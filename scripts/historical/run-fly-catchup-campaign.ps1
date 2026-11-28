@@ -19,16 +19,12 @@ param(
 )
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "catchup-ops.ps1")
+. (Join-Path $PSScriptRoot "catchup-campaign-execution.ps1")
 
 if (-not $LogOut) { $LogOut = Join-Path $PSScriptRoot "_campaign-nov26.jsonl" }
 if (-not $StatePath) { $StatePath = Join-Path $PSScriptRoot "campaign-state.nov26.json" }
 if (-not $LockPath) { $LockPath = Join-Path $PSScriptRoot ".historical-catchup.lock" }
 if (-not $LockOwnerId) { $LockOwnerId = [guid]::NewGuid().ToString("N") }
-
-function Get-ProviderTotal($Provider) {
-  if (-not $Provider) { return $null }
-  return [int]$Provider.dailyRequests + [int]$Provider.referenceRequests + [int]$Provider.nextPages
-}
 
 function Test-AuthoritativeCatchUpTerminalInLogs([string]$LogsTail, [string]$MachineId) {
   return ($LogsTail -match "$MachineId.*catch_up_partial_stop" -or $LogsTail -match "$MachineId.*rollout_complete")
@@ -59,6 +55,8 @@ $ownsCampaign = $false
 $cleanupFailed = $false
 $cleanupError = $null
 $runError = $null
+$skipExecution = $false
+$executionStarted = $false
 
 try {
   if ($AssumeLockHeld) {
@@ -74,203 +72,288 @@ try {
 
   $state = Import-CatchupCampaignStateWithDefaults -StatePath $StatePath
 
-  Assert-ZeroFlyMachines -FlyExe $FlyExe -App $App
-
-  if ($state.pendingRun -eq $true) {
-    $state.pendingRun = $false
-    $state.pendingProviderReservation = 0
+  if (Test-CampaignPendingExecutionBlocked -State $state) {
+    $haltReason = "pending_execution_unreconciled"
+    Sync-CampaignPersistentHalt -State $state -HaltReason $haltReason
     Save-CatchupCampaignStateFile -StatePath $StatePath -State $state
+    $skipExecution = $true
+  } elseif (Test-CampaignHaltedState -State $state) {
+    $haltReason = [string]$state.haltReason
+    if (-not $haltReason) { $haltReason = "campaign_halted" }
+    $skipExecution = $true
+  } elseif (Test-CampaignStuckCursorThreshold -State $state -StuckEmptyRunLimit $StuckEmptyRunLimit) {
+    $haltReason = "stuck_queue_cursor"
+    Sync-CampaignPersistentHalt -State $state -HaltReason $haltReason
+    Save-CatchupCampaignStateFile -StatePath $StatePath -State $state
+    $skipExecution = $true
   }
 
-  $runStart = [int]$state.executionsCompleted + 1
-  $maxRuns = [Math]::Min($MaxRuns, [int]$state.maxExecutions - [int]$state.executionsCompleted)
-  if ($SingleRun) { $maxRuns = 1 }
-  $providerBudget = [int]$state.providerUsed + [int]$state.providerReservedUncertain
-  if ([int]$state.executionsCompleted -ge [int]$state.maxExecutions) { throw "execution budget exhausted" }
-  $providerCap = [Math]::Min([int]$state.maxProviderRequests, $MaxCumulativeProvider)
-  $remaining = $providerCap - $providerBudget
-  if ($remaining -lt $MaxProviderPerRun) {
-    throw "remaining provider budget $remaining is below next run allowance $MaxProviderPerRun"
-  }
-
-  $null = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("secrets", "unset", "-a", $App, "HISTORICAL_CATCHUP_PREFLIGHT_ONLY")
-
-  for ($run = $runStart; $run -lt ($runStart + $maxRuns); $run++) {
-    $providerBudget = [int]$state.providerUsed + [int]$state.providerReservedUncertain
-    $remaining = [Math]::Min([int]$state.maxProviderRequests, $MaxCumulativeProvider) - $providerBudget
-    if ($remaining -lt $MaxProviderPerRun) {
-      $haltReason = "campaign_provider_budget"
-      break
-    }
-
+  if (-not $skipExecution) {
     Assert-ZeroFlyMachines -FlyExe $FlyExe -App $App
 
-    # Refresh exclusive queue cursor before every machine start (survives multi-run campaigns).
-    if ($state.queueAfterSymbol) {
-      $null = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("secrets", "set", "-a", $App, "HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL=$($state.queueAfterSymbol)")
+    $runStart = [int]$state.executionsCompleted + 1
+    $maxRuns = [Math]::Min($MaxRuns, [int]$state.maxExecutions - [int]$state.executionsCompleted)
+    if ($SingleRun) { $maxRuns = 1 }
+    $providerBudget = [int]$state.providerUsed + [int]$state.providerReservedUncertain
+    if ([int]$state.executionsCompleted -ge [int]$state.maxExecutions) { throw "execution budget exhausted" }
+    $providerCap = [Math]::Min([int]$state.maxProviderRequests, $MaxCumulativeProvider)
+    $remaining = $providerCap - $providerBudget
+    if ($remaining -lt $MaxProviderPerRun) {
+      $haltReason = "campaign_provider_budget"
+      Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
+      $skipExecution = $true
     }
+  }
 
-    $state.executionsCompleted = [int]$state.executionsCompleted + 1
-    $state.providerReservedUncertain = [int]$state.providerReservedUncertain + $MaxProviderPerRun
-    $state.pendingRun = $true
-    $state.pendingProviderReservation = $MaxProviderPerRun
-    Save-CatchupCampaignStateFile -StatePath $StatePath -State $state
+  if (-not $skipExecution) {
+    $null = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("secrets", "unset", "-a", $App, "HISTORICAL_CATCHUP_PREFLIGHT_ONLY")
+    $executionStarted = $true
 
-    $null = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("scale", "count", "1", "--process-group", "backfill", "-a", $App, "--yes")
-    if ($ScaleSettleSeconds -gt 0) { Start-Sleep -Seconds $ScaleSettleSeconds }
-    $machines = @(Get-FlyMachines -FlyExe $FlyExe -App $App)
-    if ($machines.Count -lt 1) {
-      $haltReason = "scale_up_failed"
-      break
-    }
-    $machineId = $machines[0].id
-    $started = Get-Date
-    $deadline = $started.AddMinutes($MaxWaitMinutes)
-    $logsTail = ""
-    $outcomeKnown = $false
-
-    while ((Get-Date) -lt $deadline) {
-      if ($PollSeconds -gt 0) { Start-Sleep -Seconds $PollSeconds } else { break }
-      $list = Get-FlyMachines -FlyExe $FlyExe -App $App
-      $logsTail = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("logs", "-a", $App, "--no-tail")
-      if (Test-AuthoritativeCatchUpTerminalInLogs -LogsTail $logsTail -MachineId $machineId) {
-        if ($LogSettleSeconds -gt 0) { Start-Sleep -Seconds $LogSettleSeconds }
-        $logsTail = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("logs", "-a", $App, "--no-tail")
-        $outcomeKnown = $true
+    for ($run = $runStart; $run -lt ($runStart + $maxRuns); $run++) {
+      $providerBudget = [int]$state.providerUsed + [int]$state.providerReservedUncertain
+      $remaining = [Math]::Min([int]$state.maxProviderRequests, $MaxCumulativeProvider) - $providerBudget
+      if ($remaining -lt $MaxProviderPerRun) {
+        $haltReason = "campaign_provider_budget"
+        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
         break
       }
-      if ($list.Count -eq 0 -and $logsTail -match "$machineId.*Main child exited") {
-        if ($LogSettleSeconds -gt 0) { Start-Sleep -Seconds $LogSettleSeconds }
-        $logsTail = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("logs", "-a", $App, "--no-tail")
-        $outcomeKnown = $true
+
+      Assert-ZeroFlyMachines -FlyExe $FlyExe -App $App
+
+      if ($state.queueAfterSymbol) {
+        $null = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("secrets", "set", "-a", $App, "HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL=$($state.queueAfterSymbol)")
+      }
+
+      $state.executionsCompleted = [int]$state.executionsCompleted + 1
+      $state.providerReservedUncertain = [int]$state.providerReservedUncertain + $MaxProviderPerRun
+      $state.pendingRun = $true
+      $state.pendingProviderReservation = $MaxProviderPerRun
+      $state.pendingExecutionRun = $run
+      $state.pendingExecutionMachineId = $null
+      Save-CatchupCampaignStateFile -StatePath $StatePath -State $state
+
+      try {
+        $null = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("scale", "count", "1", "--process-group", "backfill", "-a", $App, "--yes")
+      } catch {
+        $haltReason = "scale_up_failed"
+        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
         break
       }
-    }
-
-    if (-not $outcomeKnown -and $MaxWaitMinutes -le 0) {
-      $logsTail = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("logs", "-a", $App, "--no-tail")
-      if ((Test-AuthoritativeCatchUpTerminalInLogs -LogsTail $logsTail -MachineId $machineId) `
-        -or $logsTail -match "$machineId.*Main child exited") {
-        $outcomeKnown = $true
+      if ($ScaleSettleSeconds -gt 0) { Start-Sleep -Seconds $ScaleSettleSeconds }
+      $machines = @(Get-FlyMachines -FlyExe $FlyExe -App $App)
+      if ($machines.Count -lt 1) {
+        $haltReason = "scale_up_failed"
+        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
+        break
       }
-    }
+      $machineId = $machines[0].id
+      $state.pendingExecutionMachineId = $machineId
+      Save-CatchupCampaignStateFile -StatePath $StatePath -State $state
 
-    $events = Get-LatestRunEvents -MachineId $machineId
-    $terminal = $events | Where-Object { $_.event -in @('catch_up_partial_stop','rollout_complete') } | Select-Object -Last 1
-    $queueState = $events | Where-Object { $_.event -eq 'catch_up_queue_state' } | Select-Object -Last 1
+      $started = Get-Date
+      $deadline = $started.AddMinutes($MaxWaitMinutes)
+      $logsTail = ""
+      $outcomeReady = $false
 
-    $exitCode = $null
-    if ($logsTail -match "$machineId.*exited normally with code: (\d+)") {
-      $exitCode = [int]$Matches[1]
-    } elseif ($logsTail -match "$machineId.*historical backfill failed") {
-      $exitCode = 1
-    }
+      while ((Get-Date) -lt $deadline) {
+        if ($PollSeconds -gt 0) { Start-Sleep -Seconds $PollSeconds } else { break }
+        $list = @(Get-FlyMachines -FlyExe $FlyExe -App $App)
+        $logsTail = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("logs", "-a", $App, "--no-tail")
+        $workerExitConfirmed = Test-WorkerExitConfirmed -LogsTail $logsTail -MachineId $machineId -MachinesPresent $list.Count
+        $hasTerminalLogLine = Test-AuthoritativeCatchUpTerminalInLogs -LogsTail $logsTail -MachineId $machineId
+        if ($workerExitConfirmed -and $hasTerminalLogLine) {
+          if ($LogSettleSeconds -gt 0) { Start-Sleep -Seconds $LogSettleSeconds }
+          $logsTail = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("logs", "-a", $App, "--no-tail")
+          $outcomeReady = $true
+          break
+        }
+      }
 
-    $runProvider = Get-ProviderTotal $terminal.provider
-    $providerReliable = $false
-    if ($terminal -and $null -ne $runProvider -and $runProvider -gt 0) {
-      $providerReliable = $true
-    }
+      if (-not $outcomeReady -and $MaxWaitMinutes -le 0) {
+        $list = @(Get-FlyMachines -FlyExe $FlyExe -App $App)
+        $logsTail = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("logs", "-a", $App, "--no-tail")
+        $workerExitConfirmed = Test-WorkerExitConfirmed -LogsTail $logsTail -MachineId $machineId -MachinesPresent $list.Count
+        $hasTerminalLogLine = Test-AuthoritativeCatchUpTerminalInLogs -LogsTail $logsTail -MachineId $machineId
+        if ($workerExitConfirmed -and $hasTerminalLogLine) {
+          $outcomeReady = $true
+        }
+      }
 
-    if (-not $outcomeKnown -and $null -eq $exitCode) {
-      $haltReason = "unknown_machine_outcome"
-    } elseif ($outcomeKnown -and -not $terminal) {
-      $haltReason = "incomplete_terminal_evidence"
-    }
+      $events = Get-LatestRunEvents -MachineId $machineId
+      $terminal = $events | Where-Object { $_.event -in @('catch_up_partial_stop','rollout_complete') } | Select-Object -Last 1
+      $queueState = $events | Where-Object { $_.event -eq 'catch_up_queue_state' } | Select-Object -Last 1
 
-    Ensure-FlyScaleZero -FlyExe $FlyExe -App $App -SettleSeconds $ScaleZeroSettleSeconds
+      $machinesPresent = @(
+        @(Get-FlyMachines -FlyExe $FlyExe -App $App)
+      ).Count
+      $workerExitConfirmed = Test-WorkerExitConfirmed -LogsTail $logsTail -MachineId $machineId -MachinesPresent $machinesPresent
 
-    $reserved = [int]$state.pendingProviderReservation
-    if ($reserved -lt 1) { $reserved = $MaxProviderPerRun }
-    $state.pendingRun = $false
-    $state.pendingProviderReservation = 0
-    $state.providerReservedUncertain = [int]$state.providerReservedUncertain - $reserved
-    if ($providerReliable) {
-      $state.providerUsed = [int]$state.providerUsed + [int]$runProvider
-    } else {
-      $state.providerReservedUncertain = [int]$state.providerReservedUncertain + $reserved
-    }
-    if ($queueState -and $queueState.queueAfterSymbol) {
-      $state.queueAfterSymbol = [string]$queueState.queueAfterSymbol
+      $exitCode = $null
+      if ($logsTail -match "$machineId.*exited normally with code: (\d+)") {
+        $exitCode = [int]$Matches[1]
+      } elseif ($logsTail -match "$machineId.*historical backfill failed") {
+        $exitCode = 1
+      }
+
+      if ($state.lastReconciledExecutionRun -eq $run) {
+        throw "duplicate reconciliation attempted for run $run"
+      }
+
+      $reconciled = Resolve-CatchUpMachineRunOutcome `
+        -WorkerExitConfirmed $workerExitConfirmed `
+        -ExitCode $exitCode `
+        -Terminal $terminal `
+        -QueueState $queueState `
+        -ExecutionRun $run `
+        -PendingExecutionRun $state.pendingExecutionRun `
+        -MachinesPresent $machinesPresent
+
+      $terminal = $reconciled.terminal
+      $queueState = $reconciled.queueState
+      $runProvider = $reconciled.runProvider
+      $providerReliable = [bool]$reconciled.providerReliable
+      if ($reconciled.haltReason) {
+        $haltReason = [string]$reconciled.haltReason
+      }
+
       Ensure-FlyScaleZero -FlyExe $FlyExe -App $App -SettleSeconds $ScaleZeroSettleSeconds
-      $null = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("secrets", "set", "-a", $App, "HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL=$($state.queueAfterSymbol)")
-    } elseif ($terminal -and $terminal.queueAfterSymbol) {
-      $state.queueAfterSymbol = [string]$terminal.queueAfterSymbol
-    }
 
-    $resolvedAny = $false
-    if ($terminal -and [int]$terminal.symbolsResolved -gt 0) { $resolvedAny = $true }
-    if ($terminal -and [int]$terminal.batchesRun -gt 0) { $resolvedAny = $true }
-    $fingerprint = $null
-    if ($terminal -and $terminal.emptyWindowFingerprint) {
-      $fingerprint = [string]$terminal.emptyWindowFingerprint
-    } elseif ($terminal -and $terminal.stopReason -in @('unresolvable_queue_window','queue_cycle_exhausted') -and $terminal.unresolvedDeferred) {
-      $kindParts = @()
-      foreach ($p in $terminal.unresolvedDeferred.PSObject.Properties) {
-        $kindParts += "$($p.Name):$($p.Value)"
+      $reserved = [int]$state.pendingProviderReservation
+      if ($reserved -lt 1) { $reserved = $MaxProviderPerRun }
+
+      if ([bool]$reconciled.reconciliationComplete) {
+        $state.pendingRun = $false
+        $state.pendingProviderReservation = 0
+        $state.pendingExecutionRun = $null
+        $state.pendingExecutionMachineId = $null
+        $state.lastReconciledExecutionRun = $run
+        $state.providerReservedUncertain = [int]$state.providerReservedUncertain - $reserved
+        if ($providerReliable) {
+          $state.providerUsed = [int]$state.providerUsed + [int]$runProvider
+        } else {
+          $state.providerReservedUncertain = [int]$state.providerReservedUncertain + $reserved
+        }
+
+        if ($queueState -and $queueState.queueAfterSymbol) {
+          $state.queueAfterSymbol = [string]$queueState.queueAfterSymbol
+          Ensure-FlyScaleZero -FlyExe $FlyExe -App $App -SettleSeconds $ScaleZeroSettleSeconds
+          $null = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("secrets", "set", "-a", $App, "HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL=$($state.queueAfterSymbol)")
+        } elseif ($terminal -and $terminal.queueAfterSymbol) {
+          $state.queueAfterSymbol = [string]$terminal.queueAfterSymbol
+        }
+      } else {
+        $state.pendingRun = $true
+        $state.providerReservedUncertain = [int]$state.providerReservedUncertain
       }
-      $kindKey = ($kindParts | Sort-Object) -join ","
-      $fingerprint = "$($state.queueAfterSymbol)|$($terminal.symbolsAttempted)|$($terminal.eligibleSymbolsRemaining)|$kindKey"
-    }
-    if ($resolvedAny -or -not $fingerprint) {
-      $state.lastEmptyWindowFingerprint = $null
-      $state.consecutiveIdenticalEmptyRuns = 0
-    } elseif ($fingerprint -eq $state.lastEmptyWindowFingerprint) {
-      $state.consecutiveIdenticalEmptyRuns = [int]$state.consecutiveIdenticalEmptyRuns + 1
-    } else {
-      $state.lastEmptyWindowFingerprint = $fingerprint
-      $state.consecutiveIdenticalEmptyRuns = 1
-    }
 
-    Save-CatchupCampaignStateFile -StatePath $StatePath -State $state
+      $resolvedAny = $false
+      if ($reconciled.reconciliationComplete -and $terminal -and [int]$terminal.symbolsResolved -gt 0) { $resolvedAny = $true }
+      if ($reconciled.reconciliationComplete -and $terminal -and [int]$terminal.batchesRun -gt 0) { $resolvedAny = $true }
+      $fingerprint = $null
+      if ($reconciled.reconciliationComplete -and $terminal -and $terminal.emptyWindowFingerprint) {
+        $fingerprint = [string]$terminal.emptyWindowFingerprint
+      } elseif ($reconciled.reconciliationComplete -and $terminal -and $terminal.stopReason -in @('unresolvable_queue_window','queue_cycle_exhausted') -and $terminal.unresolvedDeferred) {
+        $kindParts = @()
+        foreach ($p in $terminal.unresolvedDeferred.PSObject.Properties) {
+          $kindParts += "$($p.Name):$($p.Value)"
+        }
+        $kindKey = ($kindParts | Sort-Object) -join ","
+        $fingerprint = "$($state.queueAfterSymbol)|$($terminal.symbolsAttempted)|$($terminal.eligibleSymbolsRemaining)|$kindKey"
+      }
+      if ($resolvedAny -or -not $fingerprint) {
+        $state.lastEmptyWindowFingerprint = $null
+        $state.consecutiveIdenticalEmptyRuns = 0
+      } elseif ($fingerprint -eq $state.lastEmptyWindowFingerprint) {
+        $state.consecutiveIdenticalEmptyRuns = [int]$state.consecutiveIdenticalEmptyRuns + 1
+      } else {
+        $state.lastEmptyWindowFingerprint = $fingerprint
+        $state.consecutiveIdenticalEmptyRuns = 1
+      }
 
-    $record = @{
-      run = $run
-      machineId = $machineId
-      exitCode = $exitCode
-      runProvider = $runProvider
-      providerReliable = $providerReliable
-      providerBudget = [int]$state.providerUsed + [int]$state.providerReservedUncertain
-      terminal = $terminal
-      emptyWindowFingerprint = $fingerprint
-      consecutiveIdenticalEmptyRuns = [int]$state.consecutiveIdenticalEmptyRuns
-    }
-    Add-Content -Path $LogOut -Value ($record | ConvertTo-Json -Compress -Depth 8)
+      $runHaltReason = $haltReason
+      if (-not ($runHaltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence","contradictory_terminal_evidence"))) {
+        if ($null -ne $exitCode -and $exitCode -ne 0) {
+          $runHaltReason = "worker_exit_$exitCode"
+        } elseif ([bool]$reconciled.reconciliationComplete -and $terminal) {
+          if ($terminal.event -eq 'rollout_complete') {
+            $runHaltReason = "queue_exhausted"
+          } elseif ([int]$terminal.eligibleSymbolsRemaining -eq 0) {
+            $runHaltReason = "queue_exhausted"
+          } elseif ([int]$state.consecutiveIdenticalEmptyRuns -ge $StuckEmptyRunLimit) {
+            $runHaltReason = "stuck_queue_cursor"
+          } elseif ($terminal.stopReason -eq 'queue_cycle_exhausted') {
+            $runHaltReason = "queue_cycle_exhausted"
+          } elseif ($terminal.stopReason -in @('no_progress','job_paused','provider_request_limit','provider_rate_limited','provider_transient','provider_entitlement_failure','provider_invalid_response')) {
+            $runHaltReason = [string]$terminal.stopReason
+          }
+        }
+      }
+      $haltReason = $runHaltReason
 
-    if ($haltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence")) {
-      throw "machine $machineId requires reconciliation: $haltReason"
-    }
-    if ($null -ne $exitCode -and $exitCode -ne 0) {
-      $haltReason = "worker_exit_$exitCode"
-      break
-    }
-    if ($terminal -and $terminal.event -eq 'rollout_complete') { $haltReason = "queue_exhausted"; break }
-    if ($terminal -and $terminal.eligibleSymbolsRemaining -eq 0) { $haltReason = "queue_exhausted"; break }
-    if ([int]$state.consecutiveIdenticalEmptyRuns -ge $StuckEmptyRunLimit) {
-      $haltReason = "stuck_queue_cursor"
-      break
-    }
-    if ($terminal -and $terminal.stopReason -eq 'queue_cycle_exhausted') {
-      $haltReason = "queue_cycle_exhausted"
-      break
-    }
-    # Soft empty window: cursor should have advanced; continue campaign unless hard provider/job stops.
-    if ($terminal -and $terminal.stopReason -in @('no_progress','job_paused','provider_request_limit','provider_rate_limited','provider_transient','provider_entitlement_failure','provider_invalid_response')) {
-      $haltReason = $terminal.stopReason
-      break
+      Commit-CampaignRunState -State $state -StatePath $StatePath -HaltReason $haltReason
+
+      $record = @{
+        run = $run
+        machineId = $machineId
+        exitCode = $exitCode
+        workerExitConfirmed = $workerExitConfirmed
+        runProvider = $runProvider
+        providerReliable = $providerReliable
+        reconciliationComplete = [bool]$reconciled.reconciliationComplete
+        providerBudget = [int]$state.providerUsed + [int]$state.providerReservedUncertain
+        terminal = $terminal
+        emptyWindowFingerprint = $fingerprint
+        consecutiveIdenticalEmptyRuns = [int]$state.consecutiveIdenticalEmptyRuns
+      }
+      Add-Content -Path $LogOut -Value ($record | ConvertTo-Json -Compress -Depth 8)
+
+      if ($haltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence","contradictory_terminal_evidence")) {
+        throw "machine $machineId requires reconciliation: $haltReason"
+      }
+      if ($null -ne $exitCode -and $exitCode -ne 0) {
+        break
+      }
+      if ($haltReason -in @(
+        "queue_exhausted",
+        "stuck_queue_cursor",
+        "queue_cycle_exhausted",
+        "no_progress",
+        "job_paused",
+        "provider_request_limit",
+        "provider_rate_limited",
+        "provider_transient",
+        "provider_entitlement_failure",
+        "provider_invalid_response"
+      )) {
+        break
+      }
     }
   }
 }
 catch {
   $runError = $_
+  if ($state) {
+    if ($state.pendingRun -eq $true -and -not $haltReason) {
+      $haltReason = "pending_execution_unreconciled"
+    }
+    if ($haltReason) {
+      Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
+    } elseif ($state.pendingRun -eq $true) {
+      Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason "pending_execution_unreconciled"
+    }
+  }
 }
 finally {
-  if ($ownsCampaign) {
+  if ($ownsCampaign -and $executionStarted) {
     try {
       Ensure-FlyScaleZero -FlyExe $FlyExe -App $App -SettleSeconds $ScaleZeroSettleSeconds
     } catch {
       $cleanupFailed = $true
       $cleanupError = "scale-down cleanup failed: $($_.Exception.Message)"
+      if ($state) {
+        $haltReason = if ($haltReason) { $haltReason } else { "scale_up_failed" }
+        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
+      }
     }
     try {
       Restore-FlyPreflightGuard -FlyExe $FlyExe -App $App
@@ -278,6 +361,10 @@ finally {
       $cleanupFailed = $true
       if ($cleanupError) { $cleanupError = "$cleanupError; $($_.Exception.Message)" }
       else { $cleanupError = "preflight restoration failed: $($_.Exception.Message)" }
+      if ($state) {
+        $haltReason = if ($haltReason) { $haltReason } else { "pending_execution_unreconciled" }
+        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
+      }
     }
   }
   if ($ownsLock) {
@@ -309,7 +396,9 @@ if ($cleanupFailed) {
   [Console]::Error.WriteLine("CLEANUP FAILED: $cleanupError")
   exit 3
 }
-if ($haltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence")) { exit 2 }
+if ($skipExecution -and $haltReason -eq "pending_execution_unreconciled") { exit 5 }
+if ($skipExecution) { exit 4 }
+if ($haltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence","contradictory_terminal_evidence","pending_execution_unreconciled")) { exit 2 }
 if ($haltReason -match '^worker_exit_') { exit 1 }
 if ($haltReason -eq "scale_up_failed") { exit 1 }
 if ($runError) { throw $runError }

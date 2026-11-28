@@ -10,6 +10,15 @@ $failScaleUp = Join-Path $dir "fail-scale-up"
 $failPreflight = Join-Path $dir "fail-preflight"
 $successLogs = Join-Path $dir "success-logs"
 $stuckEmptyLogs = Join-Path $dir "stuck-empty-logs"
+$contradictoryLogs = Join-Path $dir "contradictory-exit-logs"
+$terminalNoExitLogs = Join-Path $dir "terminal-no-exit-logs"
+$exitNoTerminalLogs = Join-Path $dir "exit-no-terminal-logs"
+$missingQueueLogs = Join-Path $dir "missing-queue-logs"
+$zeroProviderLogs = Join-Path $dir "zero-provider-logs"
+$malformedProviderLogs = Join-Path $dir "malformed-provider-logs"
+$missingExitCodeLogs = Join-Path $dir "missing-exit-code-logs"
+$terminalActiveMachineLogs = Join-Path $dir "terminal-active-machine-logs"
+$stringProviderLogs = Join-Path $dir "string-provider-logs"
 $unknownLogs = Join-Path $dir "unknown-logs"
 $diagnosticThenFinalLogs = Join-Path $dir "diagnostic-then-final-logs"
 $twoPhaseLogs = Join-Path $dir "two-phase-logs"
@@ -51,6 +60,13 @@ function Read-JsonFile([string]$Path) {
 }
 
 if ($joinedArgs -match '^machines list\b') {
+  if (Test-Path $terminalActiveMachineLogs) {
+    $rawMachines = (Read-JsonFile $machinesPath).Trim()
+    if ($rawMachines -ne "[]" -and $rawMachines -ne "") {
+      Write-Output '[{"id":"m1"}]'
+      exit 0
+    }
+  }
   Write-Output (Read-JsonFile $machinesPath)
   exit 0
 }
@@ -131,6 +147,58 @@ if ($args.Count -ge 1 -and $args[0] -eq "logs") {
     Write-Output "m1 Main child exited normally with code: 0"
     exit 0
   }
+  if (Test-Path $terminalNoExitLogs) {
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":1,"symbolsResolved":1,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"NOEXIT1"}'
+    Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"NOEXIT1"}'
+    Write-Output "m1 still running"
+    exit 0
+  }
+  if (Test-Path $exitNoTerminalLogs) {
+    Write-Output "m1 Main child exited normally with code: 0"
+    exit 0
+  }
+  if (Test-Path $missingQueueLogs) {
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":1,"symbolsResolved":1,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"NOQUEUE1"}'
+    Write-Output "m1 Main child exited normally with code: 0"
+    exit 0
+  }
+  if (Test-Path $zeroProviderLogs) {
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":0,"symbolsResolved":0,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":0,"referenceRequests":0,"nextPages":0},"queueAfterSymbol":"ZERO1"}'
+    Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"ZERO1"}'
+    Write-Output "m1 Main child exited normally with code: 0"
+    exit 0
+  }
+  if (Test-Path $missingExitCodeLogs) {
+    Set-Content -Path $machinesPath -Value "[]" -Encoding ascii
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":1,"symbolsResolved":1,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"NOEXITCODE1"}'
+    Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"NOEXITCODE1"}'
+    Write-Output "m1 Main child exited without exit code"
+    exit 0
+  }
+  if (Test-Path $terminalActiveMachineLogs) {
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":1,"symbolsResolved":1,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"ACTIVE1"}'
+    Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"ACTIVE1"}'
+    Write-Output "m1 still running"
+    exit 0
+  }
+  if (Test-Path $stringProviderLogs) {
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":1,"symbolsResolved":1,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":"10","referenceRequests":5,"nextPages":0},"queueAfterSymbol":"STRPROV1"}'
+    Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"STRPROV1"}'
+    Write-Output "m1 Main child exited normally with code: 0"
+    exit 0
+  }
+  if (Test-Path $malformedProviderLogs) {
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":1,"symbolsResolved":1,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":-1,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"BADPROV1"}'
+    Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"BADPROV1"}'
+    Write-Output "m1 Main child exited normally with code: 0"
+    exit 0
+  }
+  if (Test-Path $contradictoryLogs) {
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":1,"symbolsResolved":1,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"BAD1"}'
+    Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"BAD1"}'
+    Write-Output "m1 Main child exited normally with code: 1"
+    exit 0
+  }
   if (Test-Path $stuckEmptyLogs) {
     Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","stopReason":"unresolvable_queue_window","batchesRun":0,"symbolsAttempted":200,"symbolsResolved":0,"symbolsSkipped":200,"eligibleSymbolsRemaining":4735,"provider":{"dailyRequests":2,"referenceRequests":400,"nextPages":0},"unresolvedDeferred":{"ambiguous_identity":149,"unsupported_ticker":51},"queueAfterSymbol":"BKH","emptyWindowFingerprint":"BKH|200|4735|ambiguous_identity:149,unsupported_ticker:51"}'
     Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"BKH","emptyWindowFingerprint":"BKH|200|4735|ambiguous_identity:149,unsupported_ticker:51"}'
@@ -138,7 +206,7 @@ if ($args.Count -ge 1 -and $args[0] -eq "logs") {
     exit 0
   }
   if (Test-Path $successLogs) {
-    Write-Output 'm1 {"event":"catch_up_partial_stop","eligibleSymbolsRemaining":4000,"symbolsResolved":1,"batchesRun":1,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"ABC"}'
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","eligibleSymbolsRemaining":4000,"symbolsResolved":1,"symbolsAttempted":5,"batchesRun":1,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"ABC"}'
     Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"ABC"}'
     Write-Output "m1 Main child exited normally with code: 0"
     exit 0
