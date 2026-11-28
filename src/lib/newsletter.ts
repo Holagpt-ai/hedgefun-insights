@@ -1,12 +1,17 @@
-import { supabase } from "@/integrations/supabase/client";
+import { hasValidNewsletterConsent } from "@/lib/newsletter/consent";
+import { mapNewsletterWelcomeResponse } from "@/lib/newsletter/welcome-client-outcome";
 
 export async function subscribeToNewsletter(
   email: string,
-  source: string
-): Promise<{ status: "success" | "duplicate" | "invalid" | "error" }> {
+  source: string,
+  options?: { consent?: boolean },
+): Promise<{ status: "success" | "duplicate" | "invalid" | "consent_required" | "error" }> {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!email || !emailRegex.test(email.trim())) {
     return { status: "invalid" };
+  }
+  if (!hasValidNewsletterConsent(options?.consent)) {
+    return { status: "consent_required" };
   }
 
   try {
@@ -18,16 +23,20 @@ export async function subscribeToNewsletter(
           "Content-Type": "application/json",
           apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
         },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), source }),
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          source,
+          consent: true,
+          consent_version: "market-bullets-v1",
+        }),
       }
     );
-    const json = await res.json().catch(() => ({}));
-    if (res.ok && json?.success) return { status: "success" };
-    if (res.ok && json?.status === "duplicate") return { status: "duplicate" };
+    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    const outcome = mapNewsletterWelcomeResponse(res.ok, json);
+    if (outcome === "success") return { status: "success" };
+    if (outcome === "duplicate") return { status: "duplicate" };
     return { status: "error" };
   } catch {
     return { status: "error" };
   }
-  // supabase import retained for potential future authenticated reads
-  void supabase;
 }

@@ -53,11 +53,11 @@ const BillingPage = () => {
     });
   };
 
-  const planPriceLabel = view.hasProFeatureAccess
-    ? view.showListedRecurringPrice && view.listedRecurringPriceLabel
-      ? view.listedRecurringPriceLabel
-      : `Listed Pro price: $${PRICING.pro.monthly}/mo (no active self-service charge)`
-    : `$${PRICING.free.monthly} / month`;
+  const planPriceLabel = view.verifiedPaidSubscription
+    ? view.listedRecurringPriceLabel ?? `Verified paid plan`
+    : view.hasProFeatureAccess
+      ? `Pro features (not a verified paid subscription)`
+      : `$${PRICING.free.monthly} / month`;
 
   return (
     <div className="p-4 md:p-6 max-w-2xl mx-auto">

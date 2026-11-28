@@ -18,14 +18,14 @@
 | Surface | Path |
 | --- | --- |
 | Vercel | Account, billing, newsletter consent UI, `src/lib/commercial/*`, `src/lib/newsletter/*` |
-| Lovable Edge | `newsletter-manage` (JWT-authenticated self-service) |
+| Lovable Edge | **`newsletter-welcome`** (public signup + welcome only after Resend delivery) and **`newsletter-manage`** (JWT status/subscribe/unsubscribe; no welcome spam) |
 | SQL | None required for V1 (service-role writes in Edge; optional future RLS for direct client reads) |
 
 ## Authorization
 
 - Account routes: existing Supabase session; profile updates limited to granted columns (`full_name`, `preferred_language`, `preferred_theme`).
 - Newsletter manage: bearer JWT; mutations only for `auth.users.email`.
-- Public newsletter: `newsletter-welcome` unchanged insert + Resend (requires `consent: true`).
+- Public newsletter: `newsletter-welcome` pre-reads subscriber row, sends welcome only after Resend succeeds (rollback on failure; requires `consent: true`).
 
 ## Verification
 

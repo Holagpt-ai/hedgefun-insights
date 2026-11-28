@@ -1,4 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  classifySubscriberRow,
+} from "../_shared/newsletter/subscriber-lifecycle.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -54,12 +57,14 @@ Deno.serve(async (req) => {
       return json({ error: "Read failed" }, 500);
     }
     if (!data) {
-      return json({ subscribed: false, unsubscribed_at: null });
+      return json({ subscribed: false, unsubscribed_at: null, list_state: "not_on_list" });
     }
-    const subscribed = data.unsubscribed_at == null;
+    const phase = classifySubscriberRow(data);
+    const subscribed = phase === "active";
     return json({
       subscribed,
       unsubscribed_at: data.unsubscribed_at,
+      list_state: phase,
     });
   }
 
@@ -67,7 +72,7 @@ Deno.serve(async (req) => {
     return json({ error: "Method not allowed" }, 405);
   }
 
-  let body: { action?: string };
+  let body: { action?: string; consent?: boolean };
   try {
     body = await req.json();
   } catch {
@@ -76,6 +81,18 @@ Deno.serve(async (req) => {
 
   const action = body?.action;
   if (action === "unsubscribe") {
+    const { data: read, error: readErr } = await admin
+      .from("newsletter_subscribers")
+      .select("unsubscribed_at")
+      .eq("email", email)
+      .maybeSingle();
+    if (readErr) {
+      console.error("newsletter-manage pre-unsubscribe read:", readErr);
+      return json({ error: "Unsubscribe failed" }, 500);
+    }
+    if (!read || read.unsubscribed_at != null) {
+      return json({ success: true, status: "not_subscribed" });
+    }
     const { data, error } = await admin
       .from("newsletter_subscribers")
       .update({ unsubscribed_at: new Date().toISOString() })
@@ -94,17 +111,26 @@ Deno.serve(async (req) => {
   }
 
   if (action === "subscribe") {
-    const { data: existing } = await admin
+    if (body?.consent !== true) {
+      return json({ error: "Consent required" }, 400);
+    }
+
+    const { data: existing, error: readErr } = await admin
       .from("newsletter_subscribers")
-      .select("id, unsubscribed_at")
+      .select("unsubscribed_at")
       .eq("email", email)
       .maybeSingle();
+    if (readErr) {
+      console.error("newsletter-manage pre-subscribe read:", readErr);
+      return json({ error: "Subscribe failed" }, 500);
+    }
 
-    if (existing && existing.unsubscribed_at == null) {
+    const phase = classifySubscriberRow(existing);
+    if (phase === "active") {
       return json({ success: true, status: "already_subscribed" });
     }
 
-    if (existing) {
+    if (phase === "unsubscribed") {
       const { error } = await admin
         .from("newsletter_subscribers")
         .update({
@@ -116,7 +142,13 @@ Deno.serve(async (req) => {
         console.error("newsletter-manage resubscribe:", error);
         return json({ error: "Subscribe failed" }, 500);
       }
-      return json({ success: true, status: "resubscribed" });
+      return json({
+        success: true,
+        status: "resubscribed",
+        welcome_sent: false,
+        welcome_delivery:
+          "Automated welcome email is not sent from account settings; public signup uses newsletter-welcome.",
+      });
     }
 
     const { error: insertError } = await admin.from("newsletter_subscribers").insert({
@@ -127,7 +159,13 @@ Deno.serve(async (req) => {
       console.error("newsletter-manage insert:", insertError);
       return json({ error: "Subscribe failed" }, 500);
     }
-    return json({ success: true, status: "subscribed" });
+    return json({
+      success: true,
+      status: "subscribed",
+      welcome_sent: false,
+      welcome_delivery:
+        "Subscriber record created; welcome email is only sent via public newsletter-welcome after Resend delivery succeeds.",
+    });
   }
 
   return json({ error: "Invalid action" }, 400);

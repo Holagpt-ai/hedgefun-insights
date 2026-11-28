@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useState, useEffect } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { shouldApplyProfileRefresh } from "@/lib/account/profile-refresh-guard";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/contexts/ThemeContext";
 import type { User } from "@supabase/supabase-js";
@@ -25,84 +33,116 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function clearOAuthHash() {
+  if (
+    window.location.hash &&
+    (window.location.hash.includes("access_token") ||
+      window.location.hash.includes("error"))
+  ) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<AuthContextValue["profile"]>(null);
   const [loading, setLoading] = useState(true);
   const { setThemeFromProfile } = useTheme();
+  const profileGenerationRef = useRef(0);
+  const userIdRef = useRef<string | null>(null);
+
+  const bumpProfileGeneration = () => {
+    profileGenerationRef.current += 1;
+  };
+
+  const applyUser = useCallback((next: User | null) => {
+    const nextId = next?.id ?? null;
+    if (userIdRef.current !== nextId) {
+      bumpProfileGeneration();
+      userIdRef.current = nextId;
+      setProfile(null);
+    }
+    setUser(next);
+  }, []);
 
   useEffect(() => {
-    // First: set up the listener BEFORE getting session
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        
-
-        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-          setUser(session?.user ?? null);
-          setLoading(false);
-        }
-
-        if (event === 'SIGNED_OUT') {
-          setUser(null);
-          setLoading(false);
-        }
-
-        if (event === 'INITIAL_SESSION') {
-          setUser(session?.user ?? null);
-          setLoading(false);
-        }
-
-        // Clean URL hash after OAuth redirect
-        if (window.location.hash && (
-          window.location.hash.includes('access_token') ||
-          window.location.hash.includes('error')
-        )) {
-          window.history.replaceState({}, document.title, window.location.pathname);
-        }
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        bumpProfileGeneration();
+        userIdRef.current = null;
+        setUser(null);
+        setProfile(null);
+        setLoading(false);
+        return;
       }
-    );
 
-    // Second: check for existing session (handles page refresh + OAuth redirect)
+      if (
+        event === "SIGNED_IN" ||
+        event === "TOKEN_REFRESHED" ||
+        event === "INITIAL_SESSION"
+      ) {
+        applyUser(session?.user ?? null);
+        setLoading(false);
+      }
+
+      clearOAuthHash();
+    });
+
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
+      applyUser(session?.user ?? null);
       setLoading(false);
-
-      // Clean URL hash after OAuth redirect
-      if (window.location.hash && (
-        window.location.hash.includes('access_token') ||
-        window.location.hash.includes('error')
-      )) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
+      clearOAuthHash();
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [applyUser]);
 
   const refreshProfile = useCallback(async () => {
-    if (!user) {
+    const userId = userIdRef.current;
+    if (!userId) {
       setProfile(null);
       return;
     }
-    const { data } = await supabase
+    const generation = ++profileGenerationRef.current;
+    const { data, error } = await supabase
       .from("profiles")
       .select(
         "full_name, plan, email, avatar_url, preferred_theme, preferred_language, subscription_status, current_period_end, stripe_subscription_id",
       )
-      .eq("id", user.id)
+      .eq("id", userId)
       .single();
+
+    if (
+      !shouldApplyProfileRefresh({
+        requestGeneration: generation,
+        currentGeneration: profileGenerationRef.current,
+        requestedUserId: userId,
+        activeUserId: userIdRef.current,
+      })
+    ) {
+      return;
+    }
+    if (error) {
+      return;
+    }
     setProfile(data);
-    if (data?.preferred_theme) setThemeFromProfile(data.preferred_theme);
-  }, [user, setThemeFromProfile]);
+    if (data?.preferred_theme) {
+      setThemeFromProfile(data.preferred_theme);
+    }
+  }, [setThemeFromProfile]);
 
   useEffect(() => {
     void refreshProfile();
-  }, [refreshProfile]);
+  }, [user?.id, refreshProfile]);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
+    bumpProfileGeneration();
+    userIdRef.current = null;
     setProfile(null);
+    setUser(null);
+    await supabase.auth.signOut();
   };
 
   return (

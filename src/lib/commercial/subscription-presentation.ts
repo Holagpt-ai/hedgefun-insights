@@ -16,11 +16,21 @@ export type SubscriptionProfileSlice = {
   stripe_subscription_id?: string | null;
 };
 
+export type CommercialSubscriptionStatus =
+  | "none"
+  | "active"
+  | "trialing"
+  | "past_due"
+  | "canceled"
+  | "inactive";
+
 export type SubscriptionPresentation = {
   accessTierLabel: "Free" | "Pro" | "Internal";
+  /** Feature gates (plan) — not proof of payment. */
   hasProFeatureAccess: boolean;
-  /** True only when profile reflects a paid plan with a live subscription status. */
-  paidSubscriptionActive: boolean;
+  /** Provider-backed commercial subscription (Stripe id + billable status). */
+  verifiedPaidSubscription: boolean;
+  commercialStatus: CommercialSubscriptionStatus;
   billingStatusLabel: string;
   showListedRecurringPrice: boolean;
   listedRecurringPriceLabel: string | null;
@@ -28,9 +38,11 @@ export type SubscriptionPresentation = {
   entitlementSourceLabel: string;
   selfServiceBillingEnabled: boolean;
   paymentProviderRegistered: boolean;
+  /** Checkout return URL may show welcome only when this is true. */
+  allowCheckoutSuccessCelebration: boolean;
 };
 
-const ACTIVE_BILLING_STATUSES = new Set([
+const VERIFIED_COMMERCIAL_STATUSES = new Set([
   "active",
   "trialing",
   "past_due",
@@ -46,17 +58,27 @@ function formatRenewal(iso: string): string | null {
   });
 }
 
+function normalizeStatus(raw: string | null | undefined): CommercialSubscriptionStatus {
+  const s = (raw ?? "inactive").toLowerCase();
+  if (s === "active" || s === "trialing" || s === "past_due" || s === "canceled") {
+    return s;
+  }
+  return "inactive";
+}
+
 export function buildSubscriptionPresentation(
   profile: SubscriptionProfileSlice | null | undefined,
 ): SubscriptionPresentation {
   const plan = profile?.plan ?? null;
-  const status = (profile?.subscription_status ?? "inactive").toLowerCase();
+  const commercialStatus = normalizeStatus(profile?.subscription_status);
   const hasPro = hasProAccess(plan);
   const paidPlan = isPaidPlan(plan);
   const internal = isInternalPlan(plan);
-  const paidActive =
-    paidPlan && ACTIVE_BILLING_STATUSES.has(status);
   const hasStripeRecord = Boolean(profile?.stripe_subscription_id?.trim());
+  const verifiedPaid =
+    paidPlan &&
+    hasStripeRecord &&
+    VERIFIED_COMMERCIAL_STATUSES.has(commercialStatus);
   const selfService = isSelfServiceBillingEnabled();
   const providerRegistered = isPaymentProviderRegistered();
 
@@ -68,41 +90,51 @@ export function buildSubscriptionPresentation(
     "Free tier — feature access follows your profile plan in the database.";
   if (internal) {
     entitlementSourceLabel =
-      "Internal grant — Pro access without a customer subscription record.";
-  } else if (paidPlan && paidActive && hasStripeRecord && selfService) {
+      "Internal grant — Pro features without a customer subscription record.";
+  } else if (hasPro && !verifiedPaid) {
     entitlementSourceLabel =
-      "Paid subscription — status from your payment provider record.";
-  } else if (paidPlan && hasPro) {
+      "Pro features on your account — not a verified paid subscription (manual or legacy grant).";
+  } else if (verifiedPaid && selfService) {
     entitlementSourceLabel =
-      "Pro access on your account — self-service billing is not active yet; access may be a manual grant.";
+      "Verified paid subscription — status tied to your payment provider record.";
+  } else if (verifiedPaid) {
+    entitlementSourceLabel =
+      "Payment provider record on file — self-service checkout is not enabled in this app build.";
   }
 
-  let billingStatusLabel = "No active self-service subscription.";
+  let billingStatusLabel = "No verified paid subscription on file.";
   if (!selfService) {
     billingStatusLabel = providerRegistered
-      ? "Payment provider code present but checkout is disabled in this environment."
+      ? "Self-service billing disabled; no checkout in this environment."
       : "Self-service billing is not connected.";
-  } else if (paidActive) {
-    billingStatusLabel = `Subscription status: ${status}.`;
-  } else if (status === "canceled") {
-    billingStatusLabel = "Subscription canceled.";
+  } else if (verifiedPaid) {
+    billingStatusLabel = `Verified subscription status: ${commercialStatus}.`;
+  } else if (commercialStatus === "canceled") {
+    billingStatusLabel = "Previous subscription canceled.";
+  } else if (hasPro && paidPlan && !hasStripeRecord) {
+    billingStatusLabel =
+      "Pro plan on profile without payment-provider subscription id — treat as manual grant.";
   }
 
   const showListedRecurringPrice =
-    paidActive && selfService && hasStripeRecord;
+    verifiedPaid && selfService && hasStripeRecord;
   const listedRecurringPriceLabel = showListedRecurringPrice
     ? `$${PRICING.pro.monthly} / month`
     : null;
 
   const renewal =
-    paidActive && profile?.current_period_end
+    verifiedPaid &&
+    selfService &&
+    hasStripeRecord &&
+    profile?.current_period_end
       ? formatRenewal(profile.current_period_end)
       : null;
 
   return {
     accessTierLabel,
     hasProFeatureAccess: hasPro,
-    paidSubscriptionActive: paidActive,
+    verifiedPaidSubscription: verifiedPaid,
+    commercialStatus,
     billingStatusLabel,
     showListedRecurringPrice,
     listedRecurringPriceLabel,
@@ -110,5 +142,13 @@ export function buildSubscriptionPresentation(
     entitlementSourceLabel,
     selfServiceBillingEnabled: selfService,
     paymentProviderRegistered: providerRegistered,
+    allowCheckoutSuccessCelebration: verifiedPaid && selfService,
   };
+}
+
+/** @deprecated Use verifiedPaidSubscription — kept for transitional imports. */
+export function paidSubscriptionActiveFromPresentation(
+  view: SubscriptionPresentation,
+): boolean {
+  return view.verifiedPaidSubscription;
 }

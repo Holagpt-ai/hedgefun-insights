@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2026-11-28 — Batch 6 PR #284 corrections (git only; pending push)
+
+- Auth profile refresh generation guards; identity-cleared newsletter UI (loading / ready / error).
+- Separate feature entitlements from verified paid subscription (Stripe id required).
+- Newsletter welcome rollback on Resend failure; resubscribe path; manage requires consent; no duplicate welcome from account path.
+
 ## 2026-11-28 — Batch 6 Account, Newsletter & Commercial Foundation (git only; pending PR)
 
 - **Account:** display-name edit, subscription summary via `buildSubscriptionPresentation`, authenticated newsletter preferences, billing navigation.
