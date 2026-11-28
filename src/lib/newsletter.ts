@@ -1,11 +1,27 @@
 import { hasValidNewsletterConsent } from "@/lib/newsletter/consent";
 import { mapNewsletterWelcomeResponse } from "@/lib/newsletter/welcome-client-outcome";
 
+export type NewsletterSubscribeStatus =
+  | "success"
+  | "duplicate"
+  | "subscribed_welcome_pending"
+  | "invalid"
+  | "consent_required"
+  | "error";
+
+export function newsletterSubscriptionAcknowledged(status: NewsletterSubscribeStatus): boolean {
+  return (
+    status === "success" ||
+    status === "duplicate" ||
+    status === "subscribed_welcome_pending"
+  );
+}
+
 export async function subscribeToNewsletter(
   email: string,
   source: string,
   options?: { consent?: boolean },
-): Promise<{ status: "success" | "duplicate" | "invalid" | "consent_required" | "error" }> {
+): Promise<{ status: NewsletterSubscribeStatus }> {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!email || !emailRegex.test(email.trim())) {
     return { status: "invalid" };
@@ -35,6 +51,9 @@ export async function subscribeToNewsletter(
     const outcome = mapNewsletterWelcomeResponse(res.ok, json);
     if (outcome === "success") return { status: "success" };
     if (outcome === "duplicate") return { status: "duplicate" };
+    if (outcome === "subscribed_welcome_failed") {
+      return { status: "subscribed_welcome_pending" };
+    }
     return { status: "error" };
   } catch {
     return { status: "error" };

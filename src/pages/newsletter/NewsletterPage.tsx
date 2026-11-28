@@ -80,7 +80,13 @@ function IPhoneMockup() {
 export default function NewsletterPage() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<
-    "idle" | "success" | "duplicate" | "error" | "invalid" | "consent_required"
+    | "idle"
+    | "success"
+    | "duplicate"
+    | "subscribed_welcome_pending"
+    | "error"
+    | "invalid"
+    | "consent_required"
   >("idle");
   const [loading, setLoading] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
@@ -183,6 +189,12 @@ export default function NewsletterPage() {
             )}
             {status === "success" && (
               <p className="text-sm text-green-600 mt-2">✓ You're subscribed! Welcome email on its way.</p>
+            )}
+            {status === "subscribed_welcome_pending" && (
+              <p className="text-sm text-green-600 mt-2">
+                ✓ You're subscribed. The welcome email could not be delivered right away; durable
+                retry is not available yet in this release.
+              </p>
             )}
             {status === "duplicate" && (
               <p className="text-sm text-yellow-600 mt-2">You're already subscribed!</p>

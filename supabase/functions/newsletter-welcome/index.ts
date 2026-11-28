@@ -3,7 +3,7 @@ import { BRAND } from "../_shared/brand.ts";
 import { resendNewsletterEnvelope } from "../_shared/email/sender-config.ts";
 import {
   classifySubscriberRow,
-  shouldSendWelcomeEmail,
+  interpretConcurrentResubscribe,
 } from "../_shared/newsletter/subscriber-lifecycle.ts";
 
 const corsHeaders = {
@@ -28,10 +28,11 @@ async function sendWelcomeEmail(email: string): Promise<boolean> {
   const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
   if (!RESEND_API_KEY) return false;
 
-  const token = await hmacToken(email);
-  const unsubscribeUrl = `https://stocksist.com/unsubscribe?email=${encodeURIComponent(email)}&token=${token}`;
+  try {
+    const token = await hmacToken(email);
+    const unsubscribeUrl = `https://stocksist.com/unsubscribe?email=${encodeURIComponent(email)}&token=${token}`;
 
-  const welcomeHtml = `<!DOCTYPE html>
+    const welcomeHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -54,49 +55,115 @@ async function sendWelcomeEmail(email: string): Promise<boolean> {
 </body>
 </html>`;
 
-  const adminHtml = `<p>📬 New subscriber joined</p><p>Email: ${email}</p><p>Subscribed at ${new Date().toLocaleString("en-US", { timeZone: "America/New_York" })} ET</p>`;
+    const adminHtml = `<p>📬 New subscriber joined</p><p>Email: ${email}</p><p>Subscribed at ${new Date().toLocaleString("en-US", { timeZone: "America/New_York" })} ET</p>`;
 
-  const env = Deno.env.toObject();
-  const welcomeEnvelope = resendNewsletterEnvelope(env);
-  const adminEnvelope = resendNewsletterEnvelope(env, `${BRAND.name} Subscribers`);
+    const env = Deno.env.toObject();
+    const welcomeEnvelope = resendNewsletterEnvelope(env);
+    const adminEnvelope = resendNewsletterEnvelope(env, `${BRAND.name} Subscribers`);
 
-  const welcomeRes = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: welcomeEnvelope.from,
-      ...(welcomeEnvelope.reply_to ? { reply_to: welcomeEnvelope.reply_to } : {}),
-      to: [email],
-      subject: `You're in — ${BRAND.name} Market Bullets starts tomorrow 📈`,
-      html: welcomeHtml,
-      text: `Welcome to Stocksist Market Bullets!\n\nUnsubscribe: ${unsubscribeUrl}`,
-    }),
-  });
+    const welcomeRes = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: welcomeEnvelope.from,
+        ...(welcomeEnvelope.reply_to ? { reply_to: welcomeEnvelope.reply_to } : {}),
+        to: [email],
+        subject: `You're in — ${BRAND.name} Market Bullets starts tomorrow 📈`,
+        html: welcomeHtml,
+        text: `Welcome to Stocksist Market Bullets!\n\nUnsubscribe: ${unsubscribeUrl}`,
+      }),
+    });
 
-  if (!welcomeRes.ok) {
-    console.error("Welcome email error:", await welcomeRes.text());
+    if (!welcomeRes.ok) {
+      console.error("Welcome email error:", await welcomeRes.text());
+      return false;
+    }
+
+    fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: adminEnvelope.from,
+        ...(adminEnvelope.reply_to ? { reply_to: adminEnvelope.reply_to } : {}),
+        to: ["akacarlosacosta@gmail.com"],
+        subject: `📬 New subscriber: ${email}`,
+        html: adminHtml,
+      }),
+    }).catch((err) => console.error("Admin notification error:", err));
+
+    return true;
+  } catch (err) {
+    console.error("Welcome email transport error:", err);
     return false;
   }
+}
 
-  fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: adminEnvelope.from,
-      ...(adminEnvelope.reply_to ? { reply_to: adminEnvelope.reply_to } : {}),
-      to: ["akacarlosacosta@gmail.com"],
-      subject: `📬 New subscriber: ${email}`,
-      html: adminHtml,
-    }),
-  }).catch((err) => console.error("Admin notification error:", err));
+type PersistOutcome = "duplicate" | "send_welcome" | "error";
 
-  return true;
+async function persistSubscriberForWelcome(
+  supabase: ReturnType<typeof createClient>,
+  email: string,
+  source: string,
+  existing: { unsubscribed_at: string | null } | null,
+): Promise<PersistOutcome> {
+  const phase = classifySubscriberRow(existing);
+  if (phase === "active") return "duplicate";
+
+  if (phase === "unsubscribed") {
+    const { data, error } = await supabase
+      .from("newsletter_subscribers")
+      .update({ unsubscribed_at: null, source })
+      .eq("email", email)
+      .not("unsubscribed_at", "is", null)
+      .select("email")
+      .maybeSingle();
+    if (error) {
+      console.error("Resubscribe update error:", error);
+      return "error";
+    }
+    if (data) return "send_welcome";
+
+    const { data: reread, error: rereadError } = await supabase
+      .from("newsletter_subscribers")
+      .select("unsubscribed_at")
+      .eq("email", email)
+      .maybeSingle();
+    if (rereadError) {
+      console.error("Resubscribe reread error:", rereadError);
+      return "error";
+    }
+    const concurrent = interpretConcurrentResubscribe({
+      transitionRow: null,
+      currentRow: reread,
+    });
+    if (concurrent === "duplicate_active") return "duplicate";
+    return "error";
+  }
+
+  const { error: insertError } = await supabase
+    .from("newsletter_subscribers")
+    .insert({ email, source });
+
+  if (insertError) {
+    if (insertError.code === "23505") return "duplicate";
+    console.error("Subscribe insert error:", insertError);
+    return "error";
+  }
+  return "send_welcome";
+}
+
+function persistenceOkBody(welcomeSent: boolean) {
+  return {
+    success: true,
+    subscription_persisted: true,
+    welcome_sent: welcomeSent,
+  };
 }
 
 Deno.serve(async (req) => {
@@ -145,82 +212,24 @@ Deno.serve(async (req) => {
       });
     }
 
-    const phase = classifySubscriberRow(existing);
+    const persistOutcome = await persistSubscriberForWelcome(supabase, email, source, existing);
 
-    if (phase === "active") {
+    if (persistOutcome === "duplicate") {
       return new Response(JSON.stringify({ status: "duplicate" }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-
-    let priorUnsubscribedAt: string | null = null;
-    let createdNewRow = false;
-
-    if (phase === "unsubscribed") {
-      priorUnsubscribedAt = existing?.unsubscribed_at ?? null;
-      const { error: updateError } = await supabase
-        .from("newsletter_subscribers")
-        .update({ unsubscribed_at: null, source })
-        .eq("email", email);
-      if (updateError) {
-        console.error("Resubscribe update error:", updateError);
-        return new Response(JSON.stringify({ error: "Subscribe failed" }), {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-    } else {
-      const { error: insertError } = await supabase
-        .from("newsletter_subscribers")
-        .insert({ email, source });
-
-      if (insertError) {
-        if (insertError.code === "23505") {
-          return new Response(JSON.stringify({ status: "duplicate" }), {
-            status: 200,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
-        }
-        console.error("Subscribe insert error:", insertError);
-        return new Response(JSON.stringify({ error: "Subscribe failed" }), {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      createdNewRow = true;
-    }
-
-    if (!shouldSendWelcomeEmail(phase)) {
-      return new Response(JSON.stringify({ success: true }), {
-        status: 200,
+    if (persistOutcome === "error") {
+      return new Response(JSON.stringify({ error: "Subscribe failed" }), {
+        status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const sent = await sendWelcomeEmail(email);
-    if (!sent) {
-      if (createdNewRow) {
-        await supabase.from("newsletter_subscribers").delete().eq("email", email);
-      } else if (priorUnsubscribedAt) {
-        await supabase
-          .from("newsletter_subscribers")
-          .update({ unsubscribed_at: priorUnsubscribedAt })
-          .eq("email", email);
-      }
-      return new Response(
-        JSON.stringify({
-          error: "Welcome email failed",
-          subscription_persisted: false,
-        }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
-    }
+    const welcomeSent = await sendWelcomeEmail(email);
 
-    return new Response(JSON.stringify({ success: true, welcome_sent: true }), {
+    return new Response(JSON.stringify(persistenceOkBody(welcomeSent)), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

@@ -22,3 +22,13 @@ export function shouldSendWelcomeEmail(
 ): boolean {
   return phase === "not_on_list" || phase === "unsubscribed";
 }
+
+/** After a conditional resubscribe update, decide whether welcome email is still appropriate. */
+export function interpretConcurrentResubscribe(params: {
+  transitionRow: unknown;
+  currentRow: SubscriberSnapshot | null | undefined;
+}): "send_welcome" | "duplicate_active" | "failed" {
+  if (params.transitionRow) return "send_welcome";
+  if (classifySubscriberRow(params.currentRow) === "active") return "duplicate_active";
+  return "failed";
+}

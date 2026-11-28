@@ -17,7 +17,6 @@ import {
   subscribeAuthenticatedNewsletter,
   unsubscribeAuthenticatedNewsletter,
 } from "@/lib/newsletter/authenticated-newsletter";
-import { shouldApplyNewsletterRefresh } from "@/lib/account/newsletter-refresh-guard";
 import { NewsletterConsentField } from "@/components/newsletter/NewsletterConsentField";
 
 type NewsletterUiState =
@@ -27,7 +26,20 @@ type NewsletterUiState =
 
 const AccountPage = () => {
   const navigate = useNavigate();
-  const { user, profile, loading, refreshProfile } = useAuth();
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (!loading && !user) navigate("/");
+  }, [loading, user, navigate]);
+
+  if (loading || !user) return null;
+
+  return <AccountSettingsContent key={user.id} />;
+};
+
+function AccountSettingsContent() {
+  const navigate = useNavigate();
+  const { user, profile, refreshProfile } = useAuth();
   const { language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -36,49 +48,36 @@ const AccountPage = () => {
   const [newsletterState, setNewsletterState] = useState<NewsletterUiState>({ phase: "loading" });
   const [newsletterBusy, setNewsletterBusy] = useState(false);
   const [newsletterConsent, setNewsletterConsent] = useState(false);
-  const newsletterGenRef = useRef(0);
   const newsletterMutationRef = useRef(false);
+  const ownerAliveRef = useRef(true);
 
   const subscriptionView = buildSubscriptionPresentation(profile ?? undefined);
 
   useEffect(() => {
-    if (!loading && !user) navigate("/");
-  }, [loading, user, navigate]);
+    ownerAliveRef.current = true;
+    return () => {
+      ownerAliveRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     setNameDraft(profile?.full_name ?? "");
-  }, [user?.id, profile?.full_name]);
+  }, [profile?.full_name]);
 
   useEffect(() => {
-    if (!user?.id) {
-      newsletterGenRef.current += 1;
-      setNewsletterState({ phase: "loading" });
-      setNewsletterConsent(false);
-      return;
-    }
-    const userId = user.id;
-    const gen = ++newsletterGenRef.current;
     setNewsletterState({ phase: "loading" });
+    setNewsletterConsent(false);
 
     void (async () => {
       const result = await fetchAuthenticatedNewsletterStatus();
-      if (
-        !shouldApplyNewsletterRefresh({
-          requestGeneration: gen,
-          currentGeneration: newsletterGenRef.current,
-          requestedUserId: userId,
-          activeUserId: user?.id,
-        })
-      ) {
-        return;
-      }
+      if (!ownerAliveRef.current) return;
       if (result.kind === "ok") {
         setNewsletterState({ phase: "ready", subscribed: result.subscribed });
       } else {
         setNewsletterState({ phase: "error" });
       }
     })();
-  }, [user?.id]);
+  }, []);
 
   useEffect(() => {
     if (
@@ -91,7 +90,7 @@ const AccountPage = () => {
     }
   }, [searchParams, setSearchParams, subscriptionView.allowCheckoutSuccessCelebration]);
 
-  if (loading || !user) return null;
+  if (!user) return null;
 
   const initials = profile?.full_name
     ? profile.full_name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
@@ -114,15 +113,16 @@ const AccountPage = () => {
         .from("profiles")
         .update({ full_name: parsed.value })
         .eq("id", userId);
-      if (user.id !== userId) return;
+      if (!ownerAliveRef.current) return;
       if (error) {
         toast({ title: "Could not save", description: error.message, variant: "destructive" });
         return;
       }
       await refreshProfile();
+      if (!ownerAliveRef.current) return;
       toast({ title: "Profile updated" });
     } finally {
-      if (user.id === userId) setSavingName(false);
+      if (ownerAliveRef.current) setSavingName(false);
     }
   };
 
@@ -130,7 +130,8 @@ const AccountPage = () => {
     const userId = user.id;
     setLanguage(lang);
     await supabase.from("profiles").update({ preferred_language: lang }).eq("id", userId);
-    if (user.id === userId) await refreshProfile();
+    if (!ownerAliveRef.current) return;
+    await refreshProfile();
   };
 
   const handleThemeChange = async () => {
@@ -138,21 +139,13 @@ const AccountPage = () => {
     toggleTheme();
     const newTheme = theme === "light" ? "dark" : "light";
     await supabase.from("profiles").update({ preferred_theme: newTheme }).eq("id", userId);
-    if (user.id === userId) await refreshProfile();
+    if (!ownerAliveRef.current) return;
+    await refreshProfile();
   };
 
-  const reloadNewsletterStatus = async (userId: string, gen: number) => {
+  const reloadNewsletterStatus = async () => {
     const result = await fetchAuthenticatedNewsletterStatus();
-    if (
-      !shouldApplyNewsletterRefresh({
-        requestGeneration: gen,
-        currentGeneration: newsletterGenRef.current,
-        requestedUserId: userId,
-        activeUserId: user?.id,
-      })
-    ) {
-      return;
-    }
+    if (!ownerAliveRef.current) return;
     if (result.kind === "ok") {
       setNewsletterState({ phase: "ready", subscribed: result.subscribed });
     } else {
@@ -162,8 +155,6 @@ const AccountPage = () => {
 
   const toggleNewsletter = async () => {
     if (newsletterMutationRef.current || newsletterState.phase !== "ready") return;
-    const userId = user.id;
-    const gen = newsletterGenRef.current;
     const wasSubscribed = newsletterState.subscribed;
     if (!wasSubscribed && !newsletterConsent) {
       toast({
@@ -180,18 +171,10 @@ const AccountPage = () => {
       const result = wasSubscribed
         ? await unsubscribeAuthenticatedNewsletter()
         : await subscribeAuthenticatedNewsletter({ consent: newsletterConsent });
-      if (
-        !shouldApplyNewsletterRefresh({
-          requestGeneration: gen,
-          currentGeneration: newsletterGenRef.current,
-          requestedUserId: userId,
-          activeUserId: user?.id,
-        })
-      ) {
-        return;
-      }
+      if (!ownerAliveRef.current) return;
       if (result.kind === "ok") {
-        await reloadNewsletterStatus(userId, gen);
+        await reloadNewsletterStatus();
+        if (!ownerAliveRef.current) return;
         setNewsletterConsent(false);
         toast({
           title: wasSubscribed
@@ -199,6 +182,7 @@ const AccountPage = () => {
             : "Subscribed to Market Bullets",
         });
       } else {
+        if (!ownerAliveRef.current) return;
         toast({
           title: "Newsletter update failed",
           description:
@@ -209,7 +193,7 @@ const AccountPage = () => {
         });
       }
     } finally {
-      if (user?.id === userId) {
+      if (ownerAliveRef.current) {
         newsletterMutationRef.current = false;
         setNewsletterBusy(false);
       }
@@ -390,6 +374,6 @@ const AccountPage = () => {
       </div>
     </div>
   );
-};
+}
 
 export default AccountPage;

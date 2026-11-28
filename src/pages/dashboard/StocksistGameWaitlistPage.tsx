@@ -3,7 +3,7 @@ import { Gamepad2, Info, Check, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
-import { subscribeToNewsletter } from "@/lib/newsletter";
+import { newsletterSubscriptionAcknowledged, subscribeToNewsletter } from "@/lib/newsletter";
 import { NewsletterConsentField } from "@/components/newsletter/NewsletterConsentField";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -27,7 +27,7 @@ export default function StocksistGameWaitlistPage() {
     const res = await subscribeToNewsletter(trimmed, WAITLIST_SOURCE, { consent });
     setSubmitting(false);
 
-    if (res.status === "success" || res.status === "duplicate") {
+    if (newsletterSubscriptionAcknowledged(res.status)) {
       setJoined(true);
       toast({
         title: "You're on the Stocksist Game waitlist.",

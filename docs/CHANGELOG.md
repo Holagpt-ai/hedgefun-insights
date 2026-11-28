@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2026-11-28 — Batch 6 PR #284 final blocking fixes (git only; pending push)
+
+- `newsletter-welcome`: persistence independent of Resend; no compensating deletes; conditional resubscribe transitions; truthful `subscription_persisted` / `welcome_sent` body.
+- Public client maps persisted-but-no-welcome to `subscribed_welcome_pending` (not hard error).
+- `AccountPage`: account-scoped content boundary `key={user.id}` + unmount guards (no stale same-render id checks).
+
 ## 2026-11-28 — Batch 6 PR #284 corrections (git only; pending push)
 
 - Auth profile refresh generation guards; identity-cleared newsletter UI (loading / ready / error).

@@ -131,23 +131,38 @@ Deno.serve(async (req) => {
     }
 
     if (phase === "unsubscribed") {
-      const { error } = await admin
+      const { data: updated, error } = await admin
         .from("newsletter_subscribers")
         .update({
           unsubscribed_at: null,
           source: "account_settings",
         })
-        .eq("email", email);
+        .eq("email", email)
+        .not("unsubscribed_at", "is", null)
+        .select("email")
+        .maybeSingle();
       if (error) {
         console.error("newsletter-manage resubscribe:", error);
+        return json({ error: "Subscribe failed" }, 500);
+      }
+      if (!updated) {
+        const { data: reread } = await admin
+          .from("newsletter_subscribers")
+          .select("unsubscribed_at")
+          .eq("email", email)
+          .maybeSingle();
+        if (classifySubscriberRow(reread) === "active") {
+          return json({ success: true, status: "already_subscribed" });
+        }
         return json({ error: "Subscribe failed" }, 500);
       }
       return json({
         success: true,
         status: "resubscribed",
         welcome_sent: false,
+        subscription_persisted: true,
         welcome_delivery:
-          "Automated welcome email is not sent from account settings; public signup uses newsletter-welcome.",
+          "Persistence only from account settings — no automatic welcome email. Public signup uses newsletter-welcome.",
       });
     }
 

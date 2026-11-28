@@ -3,7 +3,7 @@ import { Mail, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
-import { subscribeToNewsletter } from "@/lib/newsletter";
+import { newsletterSubscriptionAcknowledged, subscribeToNewsletter } from "@/lib/newsletter";
 import { NewsletterConsentField } from "@/components/newsletter/NewsletterConsentField";
 import { COMMUNITY_WAITLIST_SOURCE, COMMUNITY_COPY } from "@/config/community.config";
 
@@ -27,7 +27,7 @@ export default function CommunityWaitlistForm() {
     const res = await subscribeToNewsletter(trimmed, COMMUNITY_WAITLIST_SOURCE, { consent });
     setSubmitting(false);
 
-    if (res.status === "success" || res.status === "duplicate") {
+    if (newsletterSubscriptionAcknowledged(res.status)) {
       setJoined(true);
       toast({
         title: "You're on the Community waitlist.",

@@ -7,7 +7,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { AuthModals } from "@/components/auth/AuthModals";
 import { trackAuthHandoff } from "@/lib/analytics/public-events";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { subscribeToNewsletter } from "@/lib/newsletter";
+import { newsletterSubscriptionAcknowledged, subscribeToNewsletter } from "@/lib/newsletter";
 import { NewsletterConsentField } from "@/components/newsletter/NewsletterConsentField";
 import { BRAND } from "@/config/brand";
 
@@ -21,7 +21,13 @@ export function Footer() {
   const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
   const [loading, setLoading] = useState(false);
   const [footerStatus, setFooterStatus] = useState<
-    "idle" | "success" | "duplicate" | "invalid" | "consent_required" | "error"
+    | "idle"
+    | "success"
+    | "duplicate"
+    | "subscribed_welcome_pending"
+    | "invalid"
+    | "consent_required"
+    | "error"
   >("idle");
   const [footerConsent, setFooterConsent] = useState(false);
 
@@ -30,7 +36,7 @@ export function Footer() {
     setFooterStatus("idle");
     const result = await subscribeToNewsletter(email, "footer", { consent: footerConsent });
     setFooterStatus(result.status);
-    if (result.status === "success") setEmail("");
+    if (newsletterSubscriptionAcknowledged(result.status)) setEmail("");
     setLoading(false);
   };
 
@@ -157,6 +163,9 @@ export function Footer() {
               )}
               {footerStatus === "success" && (
                 <p className="text-xs text-green-500">✓ Subscribed!</p>
+              )}
+              {footerStatus === "subscribed_welcome_pending" && (
+                <p className="text-xs text-green-500">✓ Subscribed (welcome email delayed).</p>
               )}
               {footerStatus === "duplicate" && (
                 <p className="text-xs text-yellow-500">Already subscribed</p>

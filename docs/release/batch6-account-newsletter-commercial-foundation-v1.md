@@ -25,12 +25,13 @@
 
 - Account routes: existing Supabase session; profile updates limited to granted columns (`full_name`, `preferred_language`, `preferred_theme`).
 - Newsletter manage: bearer JWT; mutations only for `auth.users.email`.
-- Public newsletter: `newsletter-welcome` pre-reads subscriber row, sends welcome only after Resend succeeds (rollback on failure; requires `consent: true`).
+- Public newsletter: `newsletter-welcome` pre-reads subscriber row; **persists consent independently** of Resend; welcome only when delivery succeeds; **no row rollback** on mail failure; conditional resubscribe to avoid duplicate welcomes (`consent: true`).
+- Account newsletter: `newsletter-manage` is **persistence-only** (no automatic welcome); JWT owns signed-in email only.
 
 ## Verification
 
 ```sh
 npm run typecheck
 npm run build
-npm run test -- src/lib/commercial src/lib/account src/lib/newsletter src/pages/account
+npm run test -- src/lib/commercial src/lib/account src/lib/newsletter src/pages/account/__tests__
 ```
