@@ -19,16 +19,12 @@ param(
 )
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "catchup-ops.ps1")
+. (Join-Path $PSScriptRoot "catchup-campaign-execution.ps1")
 
 if (-not $LogOut) { $LogOut = Join-Path $PSScriptRoot "_campaign-nov26.jsonl" }
 if (-not $StatePath) { $StatePath = Join-Path $PSScriptRoot "campaign-state.nov26.json" }
 if (-not $LockPath) { $LockPath = Join-Path $PSScriptRoot ".historical-catchup.lock" }
 if (-not $LockOwnerId) { $LockOwnerId = [guid]::NewGuid().ToString("N") }
-
-function Get-ProviderTotal($Provider) {
-  if (-not $Provider) { return $null }
-  return [int]$Provider.dailyRequests + [int]$Provider.referenceRequests + [int]$Provider.nextPages
-}
 
 function Test-AuthoritativeCatchUpTerminalInLogs([string]$LogsTail, [string]$MachineId) {
   return ($LogsTail -match "$MachineId.*catch_up_partial_stop" -or $LogsTail -match "$MachineId.*rollout_complete")
@@ -59,6 +55,8 @@ $ownsCampaign = $false
 $cleanupFailed = $false
 $cleanupError = $null
 $runError = $null
+$skipExecution = $false
+$reconciledRuns = @{}
 
 try {
   if ($AssumeLockHeld) {
@@ -74,6 +72,18 @@ try {
 
   $state = Import-CatchupCampaignStateWithDefaults -StatePath $StatePath
 
+  if (Test-CampaignHaltedState -State $state) {
+    $haltReason = [string]$state.haltReason
+    if (-not $haltReason) { $haltReason = "campaign_halted" }
+    $skipExecution = $true
+  } elseif (Test-CampaignStuckCursorThreshold -State $state -StuckEmptyRunLimit $StuckEmptyRunLimit) {
+    $haltReason = "stuck_queue_cursor"
+    Sync-CampaignPersistentHalt -State $state -HaltReason $haltReason
+    Save-CatchupCampaignStateFile -StatePath $StatePath -State $state
+    $skipExecution = $true
+  }
+
+  if (-not $skipExecution) {
   Assert-ZeroFlyMachines -FlyExe $FlyExe -App $App
 
   if ($state.pendingRun -eq $true) {
@@ -166,16 +176,18 @@ try {
       $exitCode = 1
     }
 
-    $runProvider = Get-ProviderTotal $terminal.provider
-    $providerReliable = $false
-    if ($terminal -and $null -ne $runProvider -and $runProvider -gt 0) {
-      $providerReliable = $true
+    if ($reconciledRuns.ContainsKey($run)) {
+      throw "duplicate reconciliation attempted for run $run"
     }
+    $reconciledRuns[$run] = $true
 
-    if (-not $outcomeKnown -and $null -eq $exitCode) {
-      $haltReason = "unknown_machine_outcome"
-    } elseif ($outcomeKnown -and -not $terminal) {
-      $haltReason = "incomplete_terminal_evidence"
+    $reconciled = Resolve-CatchUpMachineRunOutcome -OutcomeKnown $outcomeKnown -ExitCode $exitCode -Terminal $terminal -QueueState $queueState
+    $terminal = $reconciled.terminal
+    $queueState = $reconciled.queueState
+    $runProvider = $reconciled.runProvider
+    $providerReliable = [bool]$reconciled.providerReliable
+    if ($reconciled.haltReason) {
+      $haltReason = [string]$reconciled.haltReason
     }
 
     Ensure-FlyScaleZero -FlyExe $FlyExe -App $App -SettleSeconds $ScaleZeroSettleSeconds
@@ -190,12 +202,14 @@ try {
     } else {
       $state.providerReservedUncertain = [int]$state.providerReservedUncertain + $reserved
     }
-    if ($queueState -and $queueState.queueAfterSymbol) {
-      $state.queueAfterSymbol = [string]$queueState.queueAfterSymbol
-      Ensure-FlyScaleZero -FlyExe $FlyExe -App $App -SettleSeconds $ScaleZeroSettleSeconds
-      $null = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("secrets", "set", "-a", $App, "HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL=$($state.queueAfterSymbol)")
-    } elseif ($terminal -and $terminal.queueAfterSymbol) {
-      $state.queueAfterSymbol = [string]$terminal.queueAfterSymbol
+    if (-not $haltReason) {
+      if ($queueState -and $queueState.queueAfterSymbol) {
+        $state.queueAfterSymbol = [string]$queueState.queueAfterSymbol
+        Ensure-FlyScaleZero -FlyExe $FlyExe -App $App -SettleSeconds $ScaleZeroSettleSeconds
+        $null = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("secrets", "set", "-a", $App, "HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL=$($state.queueAfterSymbol)")
+      } elseif ($terminal -and $terminal.queueAfterSymbol) {
+        $state.queueAfterSymbol = [string]$terminal.queueAfterSymbol
+      }
     }
 
     $resolvedAny = $false
@@ -222,6 +236,9 @@ try {
       $state.consecutiveIdenticalEmptyRuns = 1
     }
 
+    if ($haltReason) {
+      Sync-CampaignPersistentHalt -State $state -HaltReason $haltReason
+    }
     Save-CatchupCampaignStateFile -StatePath $StatePath -State $state
 
     $record = @{
@@ -237,7 +254,7 @@ try {
     }
     Add-Content -Path $LogOut -Value ($record | ConvertTo-Json -Compress -Depth 8)
 
-    if ($haltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence")) {
+    if ($haltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence","contradictory_terminal_evidence")) {
       throw "machine $machineId requires reconciliation: $haltReason"
     }
     if ($null -ne $exitCode -and $exitCode -ne 0) {
@@ -248,6 +265,8 @@ try {
     if ($terminal -and $terminal.eligibleSymbolsRemaining -eq 0) { $haltReason = "queue_exhausted"; break }
     if ([int]$state.consecutiveIdenticalEmptyRuns -ge $StuckEmptyRunLimit) {
       $haltReason = "stuck_queue_cursor"
+      Sync-CampaignPersistentHalt -State $state -HaltReason $haltReason
+      Save-CatchupCampaignStateFile -StatePath $StatePath -State $state
       break
     }
     if ($terminal -and $terminal.stopReason -eq 'queue_cycle_exhausted') {
@@ -260,12 +279,13 @@ try {
       break
     }
   }
+  }
 }
 catch {
   $runError = $_
 }
 finally {
-  if ($ownsCampaign) {
+  if ($ownsCampaign -and -not $skipExecution) {
     try {
       Ensure-FlyScaleZero -FlyExe $FlyExe -App $App -SettleSeconds $ScaleZeroSettleSeconds
     } catch {
@@ -309,7 +329,8 @@ if ($cleanupFailed) {
   [Console]::Error.WriteLine("CLEANUP FAILED: $cleanupError")
   exit 3
 }
-if ($haltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence")) { exit 2 }
+if ($skipExecution) { exit 4 }
+if ($haltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence","contradictory_terminal_evidence")) { exit 2 }
 if ($haltReason -match '^worker_exit_') { exit 1 }
 if ($haltReason -eq "scale_up_failed") { exit 1 }
 if ($runError) { throw $runError }

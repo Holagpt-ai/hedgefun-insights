@@ -1,4 +1,5 @@
-> **2026-11-28 GitHub `main`:** **`e4c17f2669462e096fdca96f381d092d6fd6dfe6`** — PR **#283** merged (source). **Vercel production SHA and Lovable Edge deploy for #283 not re-verified here.**
+> **2026-11-28 GitHub `main`:** **`1959c6490fee611241524023e8ee1f03fc69312e`** — PR **#284** merged (Batch 6 account/newsletter/commercial). Newsletter Edge (`newsletter-manage`, `newsletter-welcome`) deploy pending Lovable; billing not activated.
+> **2026-11-28 Historical safeguards (git only):** PR #281 execution-safeguard completion in flight — persistent campaign halt + terminal reconciliation; **no** Fly worker resume from Cursor.
 >
 > **2026-11-28 Batch 6 (git only; open PR):** Account/billing/newsletter UI + `newsletter-manage` Edge source. **No** payment activation. Deploy: Vercel frontend + Lovable Edge `newsletter-manage` / `newsletter-welcome` after owner merge.
 >

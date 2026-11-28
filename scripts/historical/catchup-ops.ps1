@@ -177,6 +177,15 @@ function Import-CatchupCampaignStateWithDefaults {
   if (-not ($state.PSObject.Properties.Name -contains "consecutiveIdenticalEmptyRuns")) {
     $state | Add-Member -NotePropertyName consecutiveIdenticalEmptyRuns -NotePropertyValue 0
   }
+  if (-not ($state.PSObject.Properties.Name -contains "campaignHalted")) {
+    $state | Add-Member -NotePropertyName campaignHalted -NotePropertyValue $false
+  }
+  if (-not ($state.PSObject.Properties.Name -contains "haltReason")) {
+    $state | Add-Member -NotePropertyName haltReason -NotePropertyValue $null
+  }
+  if (-not ($state.PSObject.Properties.Name -contains "haltedAt")) {
+    $state | Add-Member -NotePropertyName haltedAt -NotePropertyValue $null
+  }
   return $state
 }
 

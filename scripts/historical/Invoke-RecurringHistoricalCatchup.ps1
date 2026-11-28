@@ -18,6 +18,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "catchup-ops.ps1")
+. (Join-Path $PSScriptRoot "catchup-campaign-execution.ps1")
 
 if (-not $StatePath) { $StatePath = Join-Path $PSScriptRoot "campaign-state.nov26.json" }
 if (-not $CampaignScript) { $CampaignScript = Join-Path $PSScriptRoot "run-fly-catchup-campaign.ps1" }
@@ -31,6 +32,14 @@ try {
     throw "another historical catch-up invocation holds $LockPath"
   }
   $ownsLock = $true
+
+  $campaignState = Import-CatchupCampaignStateWithDefaults -StatePath $StatePath
+  if (Test-CampaignHaltedState -State $campaignState) {
+    throw "campaign halted ($($campaignState.haltReason)); owner recovery required before -Execute"
+  }
+  if (Test-CampaignStuckCursorThreshold -State $campaignState) {
+    throw "campaign stuck_queue_cursor threshold already reached; owner recovery required before -Execute"
+  }
 
   Assert-ZeroFlyMachines -FlyExe $FlyExe -App $App
 

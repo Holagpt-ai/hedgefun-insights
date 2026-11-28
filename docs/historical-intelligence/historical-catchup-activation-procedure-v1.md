@@ -19,9 +19,14 @@ Owner authorization required for every step. Cursor must not deploy Fly, scale m
 | Preflight | **on** |
 | Scheduler | **disabled** |
 
-## Failure class corrected in git (this PR)
+## Failure class corrected in git (PR #281 + execution-safeguard completion)
 
 Repeated identical **200-symbol** empty windows at `BKH` (`ambiguous_identity` / `unsupported_ticker`) with `maxEmptyResolutionBatches` abort before jobs, exclusive cursor not progressing past the deferral belt, and campaign continuing empty burns. Source now exclusive-advances past deferred windows, wraps once then stops with `queue_cycle_exhausted`, raises empty-window bound to **3**, refreshes Fly queue secret every run, and halts on `stuck_queue_cursor`.
+
+**Execution safeguards (git only; not production-activated):**
+
+- **Persistent halt:** `campaign-state.nov26.json` carries `campaignHalted`, `haltReason`, and `haltedAt`. Orchestration loads state **after** lock acquisition and **refuses** a new run when halted or when `consecutiveIdenticalEmptyRuns` already reached the stuck-cursor threshold. No automatic override — owner recovery procedure required.
+- **Terminal reconciliation:** Authoritative terminals are `catch_up_partial_stop` / `rollout_complete` only (`catch_up_stop` is diagnostic). Worker exit code, terminal JSON, and `catch_up_queue_state` must agree; contradictory or missing evidence exits **2**, keeps conservative provider reservation, and does not advance queue cursor without authoritative evidence.
 
 ## Activation sequence
 

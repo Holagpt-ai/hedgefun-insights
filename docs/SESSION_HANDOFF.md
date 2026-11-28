@@ -1,8 +1,14 @@
-﻿# Session handoff — November 28, 2026 (Batch 6 Account, Newsletter & Commercial Foundation — open PR)
+﻿# Session handoff — November 28, 2026 (Historical execution safeguards completion — open PR)
 
-**GitHub `main` baseline:** **`e4c17f2669462e096fdca96f381d092d6fd6dfe6`** — PR **#283** merged (Catalyst & AI intelligence).
+**GitHub `main` baseline:** **`1959c6490fee611241524023e8ee1f03fc69312e`** — PR **#284** merged (Account, newsletter & commercial foundation).
 
-**Open PR:** Batch 6 `cursor/batch6-account-newsletter-commercial` — account profile + preferences, honest subscription/billing presentation, newsletter consent + `newsletter-manage`, provider-neutral commercial foundation (`src/lib/commercial/*`). Runbook: `docs/release/batch6-account-newsletter-commercial-foundation-v1.md`. **No** payment activation, **no** SQL apply, **no** Stripe SPA wiring.
+**Open PR:** Historical Intelligence **PR #281** execution-safeguard completion — persistent `stuck_queue_cursor` halt across invocations (`campaignHalted` in campaign state) + strict terminal/budget reconciliation (`catchup-campaign-execution.ps1`). Regression: `scripts/historical/__tests__/catchup-orchestration.tests.ps1` + `catchup-orchestration-evidence.test.ts`. **No** Fly scale-up, SQL, cron, or campaign checkpoint mutation.
+
+**Batch 6 (merged on `main`):** account/billing/newsletter UI + `newsletter-manage` / `newsletter-welcome` source. **Newsletter Edge deploy still owner/Lovable; billing remains disabled (`payments === null`).**
+
+# Session handoff — November 28, 2026 (Batch 6 Account, Newsletter & Commercial Foundation — merged)
+
+**GitHub `main` baseline:** **`1959c6490fee611241524023e8ee1f03fc69312e`** — PR **#284** merged.
 
 **Merged #283 (source only; production runtime not re-verified here):** Editorial integrity (AWK), catalyst precedence, Watchlist failed-refresh + prior analysis, AI Analyst symbol handoff. AM brief: **keyed `AIBriefCardScoped`** per `userId:briefType`; generation in-flight guard; live-clock AM supersession; **no** `sessionStorage`; **no** `briefFetchStillValid` helper layer.
 

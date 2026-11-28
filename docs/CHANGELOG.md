@@ -1,5 +1,16 @@
 ﻿# Changelog
 
+## 2026-11-28 — Historical Intelligence execution safeguards completion (git only; open PR)
+
+- **PR #284 merged** on `main` @ **`1959c6490fee611241524023e8ee1f03fc69312e`** (Batch 6 source complete; newsletter Edge deploy + billing deferral unchanged).
+- **Persistent stuck-cursor halt:** `campaignHalted` / `haltReason` / `haltedAt` on campaign state; orchestration exit **4** when halted or pre-threshold; manual + recurring paths refuse before Fly.
+- **Terminal reconciliation:** `Resolve-CatchUpMachineRunOutcome` — authoritative terminals only; contradictory/missing evidence exit **2**; conservative provider reservation; no cursor advance on failed reconciliation.
+- Tests: `catchup-orchestration.tests.ps1` (16 cases), `catchup-orchestration-evidence.test.ts`, `batch33-9-ops-safeguards.test.ts`.
+
+## 2026-11-28 — Batch 6 PR #284 merged (`1959c649`)
+
+- Account, newsletter, commercial foundation on `main`. Edge deploy for `newsletter-manage` / `newsletter-welcome` remains owner/Lovable; billing disabled.
+
 ## 2026-11-28 — Batch 6 PR #284 newsletter session identity binding (git only; pending push)
 
 - Authenticated newsletter client requires `expectedUserId`; mismatched `session.user.id` returns unauthorized without Edge fetch.

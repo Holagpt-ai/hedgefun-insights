@@ -10,6 +10,7 @@ $failScaleUp = Join-Path $dir "fail-scale-up"
 $failPreflight = Join-Path $dir "fail-preflight"
 $successLogs = Join-Path $dir "success-logs"
 $stuckEmptyLogs = Join-Path $dir "stuck-empty-logs"
+$contradictoryLogs = Join-Path $dir "contradictory-exit-logs"
 $unknownLogs = Join-Path $dir "unknown-logs"
 $diagnosticThenFinalLogs = Join-Path $dir "diagnostic-then-final-logs"
 $twoPhaseLogs = Join-Path $dir "two-phase-logs"
@@ -129,6 +130,11 @@ if ($args.Count -ge 1 -and $args[0] -eq "logs") {
     Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","stopReason":"provider_request_limit","batchesRun":1,"symbolsResolved":1,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"CUR1"}'
     Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"CUR1"}'
     Write-Output "m1 Main child exited normally with code: 0"
+    exit 0
+  }
+  if (Test-Path $contradictoryLogs) {
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":1,"symbolsResolved":1,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"BAD1"}'
+    Write-Output "m1 Main child exited normally with code: 1"
     exit 0
   }
   if (Test-Path $stuckEmptyLogs) {

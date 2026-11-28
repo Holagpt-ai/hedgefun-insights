@@ -22,8 +22,18 @@ function New-TestDir {
   return $dir
 }
 
-function New-CampaignState($Path, $Used = 3010, $Reserved = 400, $Completed = 3, $QueueAfter = $null) {
+function New-CampaignState(
+  $Path,
+  $Used = 3010,
+  $Reserved = 400,
+  $Completed = 3,
+  $QueueAfter = $null,
+  $CampaignHalted = $false,
+  $HaltReason = $null,
+  $ConsecutiveEmpty = 0
+) {
   $queueJson = if ($QueueAfter) { "`"$QueueAfter`"" } else { "null" }
+  $haltReasonJson = if ($HaltReason) { "`"$HaltReason`"" } else { "null" }
   $json = @"
 {
   "campaignId": "nov26-historical-2026-11-25",
@@ -36,7 +46,10 @@ function New-CampaignState($Path, $Used = 3010, $Reserved = 400, $Completed = 3,
   "pendingRun": false,
   "pendingProviderReservation": 0,
   "lastEmptyWindowFingerprint": null,
-  "consecutiveIdenticalEmptyRuns": 0
+  "consecutiveIdenticalEmptyRuns": $ConsecutiveEmpty,
+  "campaignHalted": $($CampaignHalted.ToString().ToLower()),
+  "haltReason": $haltReasonJson,
+  "haltedAt": null
 }
 "@
   Set-Content -Path $Path -Value $json -Encoding utf8
@@ -190,6 +203,8 @@ $stuckState = Get-Content $state -Raw | ConvertFrom-Json
 Assert-True ($stuckOut -match "stuck_queue_cursor") "identical empty windows must halt stuck_queue_cursor"
 Assert-True ([int]$stuckState.consecutiveIdenticalEmptyRuns -ge 2) "stuck counter must reach halt threshold"
 Assert-True ($stuckState.queueAfterSymbol -eq "BKH") "cursor preserved at BKH for resume after fix deploy"
+Assert-True ($stuckState.campaignHalted -eq $true) "stuck_queue_cursor must persist campaignHalted in state file"
+Assert-True ($stuckState.haltReason -eq "stuck_queue_cursor") "stuck halt reason must persist"
 $stuckCalls = @(Get-Content (Join-Path $dir "fly-calls.log"))
 Assert-True (($stuckCalls | Where-Object { $_ -match "HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL=" }).Count -ge 2) "queue secret refreshed per run"
 
@@ -253,6 +268,52 @@ $ErrorActionPreference = $prevEap
 $unknownState = Get-Content $state -Raw | ConvertFrom-Json
 Assert-True ($unknownExit -eq 2) "unknown/incomplete machine outcome must exit 2 (got $unknownExit)"
 Assert-True ($unknownState.providerReservedUncertain -ge 2900) "conservative provider reservation preserved when final evidence missing"
+
+# 12. Persisted campaignHalted blocks a separate invocation (no Fly, no execution burn).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -Completed 16 -Used 7432 -Reserved 7500 -QueueAfter "BKH" `
+  -CampaignHalted $true -HaltReason "stuck_queue_cursor" -ConsecutiveEmpty 2
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 4) "halted campaign must exit 4 (got $($result.ExitCode))"
+Assert-True (-not $result.Calls) "halted campaign must not invoke fly"
+Assert-True ($result.State.executionsCompleted -eq 16) "halted invocation must not advance executions"
+Assert-True ($result.State.providerUsed -eq 7432) "halted invocation must not change provider used"
+
+# 13. Stuck threshold persisted in state blocks restart without another run.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -Completed 16 -Used 7432 -Reserved 7500 -QueueAfter "BKH" -ConsecutiveEmpty 2
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 4) "pre-threshold stuck counter must block invocation"
+Assert-True ($result.State.campaignHalted -eq $true) "stuck threshold must persist campaignHalted"
+Assert-True ($result.State.haltReason -eq "stuck_queue_cursor") "stuck threshold must persist haltReason"
+
+# 14. Contradictory worker exit vs authoritative terminal fails closed (exit 2).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "contradictory-exit-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "contradictory terminal evidence must exit 2 (got $($result.ExitCode))"
+Assert-True ($result.State.campaignHalted -eq $true) "contradictory outcome must persist halt"
+Assert-True ($result.State.providerReservedUncertain -ge 2900) "uncertain reservation kept on contradictory outcome"
+Assert-True ($null -eq $result.State.queueAfterSymbol -or $result.State.queueAfterSymbol -ne "BAD1") "incomplete evidence must not advance queue cursor"
+
+# 15. Recurring -Execute refuses halted campaign before Fly.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -CampaignHalted $true -HaltReason "stuck_queue_cursor"
+$lock = Join-Path $dir "catch.lock"
+if (Test-Path $lock) { Remove-Item $lock -Force }
+$env:CATCHUP_TEST_DIR = $dir
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $recurring `
+  -Execute -SkipTargetResolve -TargetSession "2026-11-25" `
+  -StatePath (Join-Path $dir "state.json") -LockPath $lock -CampaignScript $campaign `
+  -FlyExe $mockFly -App "test-app"
+$haltedRecurringExit = $LASTEXITCODE
+$recurringOut = $_ 2>&1
+$ErrorActionPreference = $prevEap
+Assert-True ($haltedRecurringExit -ne 0) "recurring -Execute must refuse halted campaign"
+Assert-True (-not (Test-Path (Join-Path $dir "fly-calls.log"))) "halted recurring must not invoke fly"
 
 if ($failures.Count -gt 0) {
   Write-Output ("FAILED:`n - " + ($failures -join "`n - "))

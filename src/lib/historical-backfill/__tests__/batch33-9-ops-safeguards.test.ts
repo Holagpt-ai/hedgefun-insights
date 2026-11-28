@@ -22,7 +22,7 @@ describe("Batch 33.9 PowerShell orchestration safeguards", () => {
       {
         encoding: "utf8",
         cwd: REPO_ROOT,
-        timeout: 120_000,
+        timeout: 240_000,
       },
     );
     const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
@@ -31,5 +31,5 @@ describe("Batch 33.9 PowerShell orchestration safeguards", () => {
     }
     expect(output, output).toContain("PASS: catchup orchestration safeguards");
     expect(result.status, output).toBe(0);
-  }, 120_000);
+  }, 240_000);
 });
