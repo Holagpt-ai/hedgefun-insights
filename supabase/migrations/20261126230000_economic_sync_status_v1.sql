@@ -1,6 +1,6 @@
 -- Economic calendar sync coverage metadata (prepared for Lovable apply only).
 -- Lovable safeguard contract: CREATE TABLE → GRANTS → ENABLE RLS → POLICIES.
--- Singleton row id=1: initialize via docs/release/calendar/economic_sync_status_singleton_init_v1.sql
+-- Singleton row id=1: initialize via supabase/sql/calendar/economic_sync_status_singleton_init_v1.sql
 -- or first authorized sync-economic-calendar upsert (not embedded DML in this DDL migration).
 
 create table if not exists public.economic_sync_status (
@@ -15,10 +15,11 @@ create table if not exists public.economic_sync_status (
 );
 
 revoke all on public.economic_sync_status from public;
-revoke insert, update, delete, truncate on public.economic_sync_status from anon, authenticated;
+revoke all on public.economic_sync_status from anon, authenticated;
 grant select on public.economic_sync_status to anon, authenticated;
-revoke delete, truncate on public.economic_sync_status from service_role;
+revoke all on public.economic_sync_status from service_role;
 grant select, insert, update on public.economic_sync_status to service_role;
+revoke references, trigger on public.economic_sync_status from anon, authenticated, service_role;
 
 alter table public.economic_sync_status enable row level security;
 

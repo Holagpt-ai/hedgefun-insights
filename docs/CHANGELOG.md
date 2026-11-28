@@ -1,6 +1,11 @@
 ﻿# Changelog
 
-## 2026-11-28 — Calendar V4 + database security recovery (git only; pending PR)
+## 2026-11-28 — PR #286 privilege + pgTAP corrections (git only; on PR branch)
+
+- Economic tables: `REVOKE ALL` → narrow grants; `REFERENCES`/`TRIGGER` (and `MAINTAIN` on PG17+ in step 5 forward migration).
+- pgTAP: 56 TRUNCATE denials + full economic privilege matrix; runbook inventory **27 SELECT / 3 INSERT** policies; strengthened L0–L4 fingerprints.
+
+## 2026-11-28 — Calendar V4 + database security recovery (git only; PR #286)
 
 - Economic creation migrations: **GRANT-before-RLS** + narrow `service_role` `SELECT/INSERT/UPDATE`; explicit `REVOKE DELETE/TRUNCATE`; no `GRANT ALL`.
 - Singleton `economic_sync_status` row: owner SQL `supabase/sql/calendar/economic_sync_status_singleton_init_v1.sql` or Edge upsert (removed rejected embedded `INSERT`).

@@ -30,8 +30,10 @@
 | --- | --- |
 | **Production (Nov 26 evidence):** calendar versions **absent** from ledger; catalog objects **absent** | Apply **L2** files **1→5** in order after §2 state machine |
 | **Never applied anywhere** | Use current git contents; no ledger fabrication |
-| **Applied old checksum** of `20261126180000` / `20261126230000` (RLS-before-GRANT, no `service_role` in-file) | **Do not** rewrite ledger; step **5** reasserts grants; optional owner review of effective privileges |
+| **Applied old checksum** of `20261126180000` / `20261126230000` (RLS-before-GRANT, incomplete revokes) | **Do not** re-run edited creation files automatically. Apply **only** step **5** (`20261126250000`) as **forward-only** privilege correction (`REVOKE ALL` → narrow `GRANT` + `REFERENCES`/`TRIGGER`/`MAINTAIN` on PG17+). Re-verify with pgTAP. |
 | **Partial apply** (table exists, grants wrong) | Step **5** + §2.2 grant queries; **no** blanket replay |
+
+If `has_table_privilege` still shows excess rights after step **5**, record **role inheritance** or **`PUBLIC`** dependency — **do not** broaden to `GRANT ALL` or schema-wide revoke.
 
 **Never** mark ledger rows applied without Lovable recording execution. **Never** delete or edit historical ledger entries from git.
 
@@ -88,26 +90,60 @@ SELECT 'economic_events' AS obj, to_regclass('public.economic_events') IS NOT NU
 SELECT 'economic_sync_status' AS obj, to_regclass('public.economic_sync_status') IS NOT NULL AS exists;
 ```
 
+**Columns (economic_events — must match git, not name-only)**
+
+```sql
+SELECT column_name, data_type, is_nullable
+FROM information_schema.columns
+WHERE table_schema = 'public' AND table_name = 'economic_events'
+ORDER BY ordinal_position;
+```
+
+Expect **17** columns including `dedupe_key`, `event_date`, `fetched_at` (not null).
+
+**Singleton table (economic_sync_status)**
+
+```sql
+SELECT column_name, data_type
+FROM information_schema.columns
+WHERE table_schema = 'public' AND table_name = 'economic_sync_status'
+ORDER BY ordinal_position;
+```
+
+Expect `id smallint` with check `id = 1` via `pg_constraint`.
+
 **Constraints (economic_events)**
 
 ```sql
-SELECT conname
+SELECT conname, pg_get_constraintdef(oid)
 FROM pg_constraint
 WHERE conrelid = 'public.economic_events'::regclass
   AND conname = 'economic_events_importance_check';
 ```
 
-**RLS policies**
+**RLS enabled**
 
 ```sql
-SELECT tablename, policyname, roles, cmd, qual
+SELECT c.relname, c.relrowsecurity
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN ('economic_events', 'economic_sync_status');
+```
+
+Expect **`relrowsecurity = true`** on both.
+
+**RLS policies (definition, not name-only)**
+
+```sql
+SELECT tablename, policyname, roles, cmd, qual, with_check
 FROM pg_policies
 WHERE schemaname = 'public'
   AND tablename IN ('economic_events', 'economic_sync_status')
 ORDER BY tablename, policyname;
 ```
 
-Expect: `economic_events_public_read`, `economic_sync_status_public_read` — `SELECT` to `anon` / `authenticated`, `USING (true)`.
+Expect: `economic_events_public_read`, `economic_sync_status_public_read` — `cmd = SELECT`, roles include `anon` and `authenticated`, `qual` is `true` / `(true)`, **no** `WITH CHECK` write policies on economic tables.
 
 **Catalyst guest read**
 
@@ -129,7 +165,7 @@ WHERE n.nspname = 'public'
 
 Expect identity args: `p_from date, p_to date, p_limit integer, p_offset integer` and return type `jsonb`.
 
-**Grants (after migration 5)**
+**Effective table privileges (after step 5 — catalog + inheritance)**
 
 ```sql
 SELECT table_name, grantee, privilege_type
@@ -140,20 +176,31 @@ WHERE table_schema = 'public'
 ORDER BY table_name, grantee, privilege_type;
 ```
 
-Or:
+Approved matrix per table:
+
+| Grantee | Allowed `privilege_type` values only |
+| --- | --- |
+| `anon` | `SELECT` |
+| `authenticated` | `SELECT` |
+| `service_role` | `SELECT`, `INSERT`, `UPDATE` |
 
 ```sql
-SELECT has_table_privilege('service_role', 'public.economic_events', 'INSERT') AS sr_econ_ins;
-SELECT has_table_privilege('service_role', 'public.economic_sync_status', 'UPDATE') AS sr_sync_upd;
+-- Effective checks (preferred for inheritance)
+SELECT has_table_privilege('anon', 'public.economic_events', 'TRUNCATE') AS anon_econ_trunc;
+SELECT has_table_privilege('service_role', 'public.economic_events', 'DELETE') AS sr_econ_del;
+SELECT has_table_privilege('authenticated', 'public.catalyst_events', 'SELECT') AS auth_catalyst_sel;
+SELECT has_table_privilege('anon', 'public.catalyst_events', 'SELECT') AS anon_catalyst_sel;
 ```
+
+Post-apply pgTAP: `supabase/tests/database/economic_calendar_privileges_v1.test.sql`.
 
 ### 2.3 Match criteria (L0 / L2 / L3)
 
-- **Migration 1:** table + indexes + importance check + RLS policy name `economic_events_public_read`.
-- **Migration 2:** `anon` lacks `SELECT` on `catalyst_events`; function exists (may be superseded by 4).
-- **Migration 3:** singleton table + policy `economic_sync_status_public_read` (row `id = 1` via path **A** or **B** above).
-- **Migration 4:** paginated RPC signature; `ORDER BY` includes `ce.id ASC`; `GRANT EXECUTE` to `anon, authenticated`.
-- **Migration 5:** `service_role` has SELECT/INSERT/UPDATE on both economic tables; anon/auth lack INSERT/UPDATE/DELETE/TRUNCATE.
+- **Migration 1:** column list + indexes + `economic_events_importance_check` + **RLS on** + policy **definition** `economic_events_public_read` + privilege matrix above.
+- **Migration 2:** `anon` lacks **effective** `SELECT` on `catalyst_events`; `authenticated` **retains** direct `SELECT`.
+- **Migration 3:** `economic_sync_status` columns + **RLS on** + policy definition + privileges; row `id = 1` via path **A** or **`supabase/sql/calendar/economic_sync_status_singleton_init_v1.sql`** (**B**).
+- **Migration 4:** RPC identity args **four** + return `jsonb`; `GRANT EXECUTE` to `anon, authenticated`; paginated `ORDER BY` includes `ce.id`.
+- **Migration 5:** forward-only `REVOKE ALL` / narrow `GRANT` if ledger already has older checksum of steps **1** or **3**.
 
 ---
 
@@ -175,7 +222,7 @@ SELECT has_table_privilege('service_role', 'public.economic_sync_status', 'UPDAT
 **Post-execution verification (same session)**
 
 - Re-run §2.2 fingerprint queries.
-- Run pgTAP file `supabase/tests/database/economic_calendar_privileges_v1.test.sql` when PostgreSQL test harness available.
+- Run pgTAP `economic_calendar_privileges_v1.test.sql` (economic matrix) when isolated PostgreSQL is available — **distinct from** Vitest static contract tests.
 - Deploy **only** `sync-economic-calendar` Edge (§5) after SQL succeeds.
 
 **Compatibility:** Do **not** re-grant anon `SELECT` on `catalyst_events`. Authenticated Catalyst Intelligence keeps direct table reads under existing RLS.
@@ -241,15 +288,21 @@ Content-Type: application/json
 | Metric | Value |
 | --- | --- |
 | Named tables in report | **28** |
-| Broad **SELECT** RLS policies (mostly intentional shared market data) | **30** |
-| Excessive **TRUNCATE** grants (`anon` + `authenticated`, 2 per table) | **56** |
+| Broad RLS policies on those tables (report total) | **30** |
+| Of which **SELECT** policies | **27** |
+| Of which **INSERT** policies (anonymous intake) | **3** |
+| Excessive **TRUNCATE** combinations (`anon` + `authenticated` × 28 tables) | **56** |
 | Complete CRUD privilege matrix in export | **Not retained** — do not fabricate |
 
-**Do not** run Lovable **Fix All**. **Calendar activation** does not require TRUNCATE remediation.
+**Do not** run Lovable **Fix All**.
 
-**Separate migration (independent authorization):** `20261128180000_revoke_anon_authenticated_truncate_shared_data_v1.sql` — revokes **only** `TRUNCATE` from `anon` and `authenticated` on the **28** named tables. **Preserves** intentional public-read RLS, anonymous intake (`affiliate_applications`, `newsletter_subscribers`, `contact_submissions`), Catalyst authenticated boundary, and unrelated CRUD.
+**Launch-security requirement:** excessive **TRUNCATE** on `anon` / `authenticated` remains **OPEN** until `20261128180000_revoke_anon_authenticated_truncate_shared_data_v1.sql` is applied **or** owner explicitly dispositions the finding. Calendar five-file activation is **separately authorizable** and does **not** close TRUNCATE remediation.
 
-**Post-apply verification:** `supabase/tests/database/truncate_remediation_privileges_v1.test.sql` + effective-privilege SQL on `has_table_privilege`. If inherited grants leave TRUNCATE effective, **stop** and record the dependency — do not schema-wide revoke.
+**Separate migration:** `20261128180000_revoke_anon_authenticated_truncate_shared_data_v1.sql` — `REVOKE TRUNCATE` only for `anon` and `authenticated` on the **28** named tables.
+
+**Post-apply verification:** `supabase/tests/database/truncate_remediation_privileges_v1.test.sql` (all **56** effective denials via catalog). If inheritance leaves TRUNCATE effective, **stop** and record dependency.
+
+**Executor note:** corrected git source does **not** prove Lovable accepts GRANT-before-RLS or rejects `GRANT ALL` demands — record any platform blocker without broadening privileges.
 
 Detail: `docs/release/lovable-rls-broad-access-finding-2026-11-26.md`.
 

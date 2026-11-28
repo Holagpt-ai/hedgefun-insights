@@ -11,8 +11,8 @@
 | Metric | Count | Notes |
 | --- | --- | --- |
 | Affected **tables** | **28** | Shared / market / intake surfaces (see TRUNCATE migration for exact names) |
-| Broad **SELECT** RLS policies | **30** | Mostly **intentional** public market-data and scanner projections |
-| Excessive **TRUNCATE** on `anon` + `authenticated` | **56** | **2 per table** across the 28 tables |
+| Broad RLS policies (report total on those tables) | **30** | **27** `SELECT` + **3** `INSERT` (intake) |
+| Excessive **TRUNCATE** combinations | **56** | `anon` + `authenticated` × 28 tables |
 | Full CRUD grant matrix + `PUBLIC` / `service_role` provenance | **Missing** from export | **Do not fabricate** |
 
 **Owner instruction:** Do **not** run Lovable **Fix All**. Do **not** deduplicate `ticker_search` policies or redesign unrelated security in calendar recovery.
@@ -25,7 +25,7 @@
 | B — Service-role operational writes | Edge sync, cron, worker upserts | Calendar: narrow `economic_*` grants only |
 | C — Private authenticated user data | Journal, watchlist, billing, profile | **Out of scope** |
 | D — Unauthorized anon write to private rows | Not confirmed in export | **Separate** if evidenced later |
-| E — Excessive table **TRUNCATE** | Not required for read or intake | **Remediated in git** via `20261128180000_revoke_anon_authenticated_truncate_shared_data_v1.sql` (independent production authorization) |
+| E — Excessive table **TRUNCATE** | Not required for read or intake | **Source prepared** in `20261128180000…`; **launch-security OPEN** until production apply or owner disposition (separate from Calendar activation) |
 
 ## Intentional policies to preserve (non-exhaustive)
 

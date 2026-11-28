@@ -23,11 +23,13 @@ create table if not exists public.economic_events (
 
 create index if not exists economic_events_event_date_idx on public.economic_events (event_date);
 
+-- Effective contract: anon/authenticated SELECT only; service_role SELECT/INSERT/UPDATE only.
 revoke all on public.economic_events from public;
-revoke insert, update, delete, truncate on public.economic_events from anon, authenticated;
+revoke all on public.economic_events from anon, authenticated;
 grant select on public.economic_events to anon, authenticated;
-revoke delete, truncate on public.economic_events from service_role;
+revoke all on public.economic_events from service_role;
 grant select, insert, update on public.economic_events to service_role;
+revoke references, trigger on public.economic_events from anon, authenticated, service_role;
 
 alter table public.economic_events enable row level security;
 
