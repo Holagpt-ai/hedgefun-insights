@@ -245,6 +245,9 @@ $ErrorActionPreference = $prevEap
 $twoPhaseState = Get-Content $state -Raw | ConvertFrom-Json
 Assert-True ($twoPhaseExit -eq 0) "two-phase worker completion should succeed (exit $twoPhaseExit)"
 Assert-True ($twoPhaseState.queueAfterSymbol -eq "FAIL1") "final queue cursor applied after intermediate stop"
+Assert-True ($twoPhaseState.campaignHalted -eq $true) "provider halt persisted in same commit as reconciliation"
+Assert-True ($twoPhaseState.haltReason -eq "provider_request_limit") "provider halt reason persisted with reconciliation"
+Assert-True ($twoPhaseState.lastReconciledExecutionRun -eq 4) "reconciliation marker committed with provider halt"
 
 # 10. Campaign reloads on-disk state after lock (not a stale pre-lock snapshot).
 $dir = New-TestDir
@@ -420,7 +423,7 @@ $before = Get-Content $statePath -Raw
 . (Join-Path $opsRoot "catchup-ops.ps1")
 $mutated = $before | ConvertFrom-Json
 $mutated.providerUsed = 9999
-New-Item -ItemType File -Path (Join-Path $dir "fail-state-save") | Out-Null
+New-Item -ItemType File -Path (Join-Path $dir "fail-state-replace") | Out-Null
 $caught = $false
 try {
   Save-CatchupCampaignStateFile -StatePath $statePath -State $mutated

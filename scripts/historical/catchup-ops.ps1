@@ -224,14 +224,6 @@ function Save-CatchupCampaignStateFile {
     New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
   }
 
-  if ($env:CATCHUP_TEST_DIR) {
-    $failMarker = Join-Path $stateDir "fail-state-save"
-    if (Test-Path -LiteralPath $failMarker) {
-      Remove-Item -LiteralPath $failMarker -Force
-      throw "simulated campaign state write failure"
-    }
-  }
-
   $tmpPath = Join-Path $stateDir (".campaign-state-" + [guid]::NewGuid().ToString("N") + ".tmp")
   $utf8 = New-Object System.Text.UTF8Encoding $false
   $payload = $json + "`n"
@@ -243,22 +235,26 @@ function Save-CatchupCampaignStateFile {
     }
     $null = $verifyRaw | ConvertFrom-Json
     if (Test-Path -LiteralPath $StatePath) {
-      try {
-        [System.IO.File]::Move($tmpPath, $StatePath, $true)
-      } catch {
-        $copyOk = $false
-        try {
-          Copy-Item -LiteralPath $tmpPath -Destination $StatePath -Force
-          $copyOk = $true
-        } finally {
-          if ($copyOk) {
-            Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
-          }
+      if ($env:CATCHUP_TEST_DIR) {
+        $failReplace = Join-Path $stateDir "fail-state-replace"
+        if (Test-Path -LiteralPath $failReplace) {
+          Remove-Item -LiteralPath $failReplace -Force
+          throw "simulated campaign state replace failure"
         }
-        if (-not $copyOk) { throw }
+      }
+      $backupPath = Join-Path $stateDir (".campaign-state-" + [guid]::NewGuid().ToString("N") + ".bak")
+      try {
+        [System.IO.File]::Replace($tmpPath, $StatePath, $backupPath)
+      } finally {
+        if (Test-Path -LiteralPath $backupPath) {
+          Remove-Item -LiteralPath $backupPath -Force -ErrorAction SilentlyContinue
+        }
       }
     } else {
       [System.IO.File]::Move($tmpPath, $StatePath)
+    }
+    if (Test-Path -LiteralPath $tmpPath) {
+      Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
     }
   } catch {
     if (Test-Path -LiteralPath $tmpPath) {

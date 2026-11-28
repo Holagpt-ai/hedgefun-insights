@@ -270,6 +270,26 @@ try {
         $state.consecutiveIdenticalEmptyRuns = 1
       }
 
+      $runHaltReason = $haltReason
+      if (-not ($runHaltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence","contradictory_terminal_evidence"))) {
+        if ($null -ne $exitCode -and $exitCode -ne 0) {
+          $runHaltReason = "worker_exit_$exitCode"
+        } elseif ([bool]$reconciled.reconciliationComplete -and $terminal) {
+          if ($terminal.event -eq 'rollout_complete') {
+            $runHaltReason = "queue_exhausted"
+          } elseif ([int]$terminal.eligibleSymbolsRemaining -eq 0) {
+            $runHaltReason = "queue_exhausted"
+          } elseif ([int]$state.consecutiveIdenticalEmptyRuns -ge $StuckEmptyRunLimit) {
+            $runHaltReason = "stuck_queue_cursor"
+          } elseif ($terminal.stopReason -eq 'queue_cycle_exhausted') {
+            $runHaltReason = "queue_cycle_exhausted"
+          } elseif ($terminal.stopReason -in @('no_progress','job_paused','provider_request_limit','provider_rate_limited','provider_transient','provider_entitlement_failure','provider_invalid_response')) {
+            $runHaltReason = [string]$terminal.stopReason
+          }
+        }
+      }
+      $haltReason = $runHaltReason
+
       Commit-CampaignRunState -State $state -StatePath $StatePath -HaltReason $haltReason
 
       $record = @{
@@ -290,39 +310,21 @@ try {
       if ($haltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence","contradictory_terminal_evidence")) {
         throw "machine $machineId requires reconciliation: $haltReason"
       }
-      if ($null -ne $exitCode -and $exitCode -ne 0 -and -not $reconciled.reconciliationComplete) {
-        $haltReason = "worker_exit_$exitCode"
-        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
-        break
-      }
       if ($null -ne $exitCode -and $exitCode -ne 0) {
-        $haltReason = "worker_exit_$exitCode"
-        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
         break
       }
-      if ($reconciled.reconciliationComplete -and $terminal -and $terminal.event -eq 'rollout_complete') {
-        $haltReason = "queue_exhausted"
-        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
-        break
-      }
-      if ($reconciled.reconciliationComplete -and $terminal -and $terminal.eligibleSymbolsRemaining -eq 0) {
-        $haltReason = "queue_exhausted"
-        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
-        break
-      }
-      if ([int]$state.consecutiveIdenticalEmptyRuns -ge $StuckEmptyRunLimit) {
-        $haltReason = "stuck_queue_cursor"
-        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
-        break
-      }
-      if ($reconciled.reconciliationComplete -and $terminal -and $terminal.stopReason -eq 'queue_cycle_exhausted') {
-        $haltReason = "queue_cycle_exhausted"
-        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
-        break
-      }
-      if ($reconciled.reconciliationComplete -and $terminal -and $terminal.stopReason -in @('no_progress','job_paused','provider_request_limit','provider_rate_limited','provider_transient','provider_entitlement_failure','provider_invalid_response')) {
-        $haltReason = $terminal.stopReason
-        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
+      if ($haltReason -in @(
+        "queue_exhausted",
+        "stuck_queue_cursor",
+        "queue_cycle_exhausted",
+        "no_progress",
+        "job_paused",
+        "provider_request_limit",
+        "provider_rate_limited",
+        "provider_transient",
+        "provider_entitlement_failure",
+        "provider_invalid_response"
+      )) {
         break
       }
     }
