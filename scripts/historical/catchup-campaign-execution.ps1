@@ -7,6 +7,7 @@ $Script:CatchupPersistentHaltReasons = @(
   "incomplete_terminal_evidence",
   "unknown_machine_outcome",
   "contradictory_terminal_evidence",
+  "pending_execution_unreconciled",
   "campaign_provider_budget",
   "scale_up_failed",
   "no_progress",
@@ -45,6 +46,18 @@ function Sync-CampaignPersistentHalt {
   }
 }
 
+function Commit-CampaignHaltState {
+  param(
+    [Parameter(Mandatory = $true)]$State,
+    [Parameter(Mandatory = $true)][string]$StatePath,
+    [AllowNull()][string]$HaltReason
+  )
+  if ($HaltReason) {
+    Sync-CampaignPersistentHalt -State $State -HaltReason $HaltReason
+  }
+  Save-CatchupCampaignStateFile -StatePath $StatePath -State $State
+}
+
 function Test-CampaignStuckCursorThreshold {
   param(
     [Parameter(Mandatory = $true)]$State,
@@ -53,54 +66,189 @@ function Test-CampaignStuckCursorThreshold {
   return [int]$State.consecutiveIdenticalEmptyRuns -ge $StuckEmptyRunLimit
 }
 
-function Get-ProviderTotalFromTerminal($Provider) {
-  if (-not $Provider) { return $null }
-  return [int]$Provider.dailyRequests + [int]$Provider.referenceRequests + [int]$Provider.nextPages
+function Test-CampaignPendingExecutionBlocked {
+  param([Parameter(Mandatory = $true)]$State)
+  if ($State.pendingRun -ne $true) { return $false }
+  return $true
+}
+
+function Test-WorkerExitConfirmed {
+  param(
+    [Parameter(Mandatory = $true)][string]$LogsTail,
+    [Parameter(Mandatory = $true)][string]$MachineId,
+    [Parameter(Mandatory = $true)][int]$MachinesPresent
+  )
+  if ($LogsTail -match "$MachineId.*exited normally with code: (\d+)") { return $true }
+  if ($MachinesPresent -eq 0 -and $LogsTail -match "$MachineId.*Main child exited") { return $true }
+  if ($LogsTail -match "$MachineId.*historical backfill failed") { return $true }
+  return $false
+}
+
+function Test-AuthoritativeTerminalShape {
+  param($Terminal)
+  if (-not $Terminal) { return $false }
+  if ($Terminal.event -notin @("catch_up_partial_stop", "rollout_complete")) { return $false }
+  if ($Terminal.event -eq "catch_up_partial_stop") {
+    if ($null -eq $Terminal.batchesRun) { return $false }
+    if ($null -eq $Terminal.symbolsAttempted) { return $false }
+    if ($null -eq $Terminal.eligibleSymbolsRemaining) { return $false }
+  }
+  return $true
+}
+
+function Test-QueueStateEvidence {
+  param($QueueState, $Terminal)
+  if (-not $QueueState) { return $false }
+  if (-not $QueueState.queueAfterSymbol) { return $false }
+  if ($Terminal -and $Terminal.queueAfterSymbol) {
+    if ([string]$Terminal.queueAfterSymbol -ne [string]$QueueState.queueAfterSymbol) {
+      return $false
+    }
+  }
+  return $true
+}
+
+function Get-ValidatedProviderUsage {
+  param($Provider)
+  if (-not $Provider) {
+    return @{
+      providerReliable = $false
+      runProvider = $null
+      legitimateZero = $false
+    }
+  }
+  foreach ($name in @("dailyRequests", "referenceRequests", "nextPages")) {
+    if ($null -eq $Provider.$name) {
+      return @{
+        providerReliable = $false
+        runProvider = $null
+        legitimateZero = $false
+      }
+    }
+    try {
+      $value = [int]$Provider.$name
+    } catch {
+      return @{
+        providerReliable = $false
+        runProvider = $null
+        legitimateZero = $false
+      }
+    }
+    if ($value -lt 0) {
+      return @{
+        providerReliable = $false
+        runProvider = $null
+        legitimateZero = $false
+      }
+    }
+  }
+  $total = [int]$Provider.dailyRequests + [int]$Provider.referenceRequests + [int]$Provider.nextPages
+  return @{
+    providerReliable = $true
+    runProvider = $total
+    legitimateZero = ($total -eq 0)
+  }
 }
 
 function Resolve-CatchUpMachineRunOutcome {
   param(
-    [Parameter(Mandatory = $true)][bool]$OutcomeKnown,
+    [Parameter(Mandatory = $true)][bool]$WorkerExitConfirmed,
     [AllowNull()]$ExitCode,
     $Terminal,
-    $QueueState
+    $QueueState,
+    [Parameter(Mandatory = $true)][int]$ExecutionRun,
+    [AllowNull()]$PendingExecutionRun
   )
 
-  $runProvider = Get-ProviderTotalFromTerminal $Terminal.provider
-  $providerReliable = $false
+  $providerEval = Get-ValidatedProviderUsage -Provider $(if ($Terminal) { $Terminal.provider } else { $null })
+  $runProvider = $providerEval.runProvider
+  $providerReliable = [bool]$providerEval.providerReliable
 
-  if (-not $OutcomeKnown -and $null -eq $ExitCode) {
-    return @{
-      haltReason = "unknown_machine_outcome"
-      terminal = $Terminal
-      queueState = $QueueState
-      runProvider = $runProvider
-      providerReliable = $false
-    }
-  }
-
-  if ($OutcomeKnown -and -not $Terminal) {
-    return @{
-      haltReason = "incomplete_terminal_evidence"
-      terminal = $Terminal
-      queueState = $QueueState
-      runProvider = $runProvider
-      providerReliable = $false
-    }
-  }
-
-  if ($null -ne $ExitCode -and [int]$ExitCode -ne 0 -and $Terminal) {
+  if ($PendingExecutionRun -and [int]$PendingExecutionRun -ne $ExecutionRun) {
     return @{
       haltReason = "contradictory_terminal_evidence"
       terminal = $Terminal
       queueState = $QueueState
       runProvider = $runProvider
       providerReliable = $false
+      reconciliationComplete = $false
     }
   }
 
-  if ($Terminal -and $null -ne $runProvider -and [int]$runProvider -gt 0) {
-    $providerReliable = $true
+  if (-not $WorkerExitConfirmed) {
+    if ($Terminal) {
+      return @{
+        haltReason = "incomplete_terminal_evidence"
+        terminal = $Terminal
+        queueState = $QueueState
+        runProvider = $runProvider
+        providerReliable = $false
+        reconciliationComplete = $false
+      }
+    }
+    return @{
+      haltReason = "unknown_machine_outcome"
+      terminal = $Terminal
+      queueState = $QueueState
+      runProvider = $runProvider
+      providerReliable = $false
+      reconciliationComplete = $false
+    }
+  }
+
+  if (-not $Terminal) {
+    return @{
+      haltReason = "incomplete_terminal_evidence"
+      terminal = $Terminal
+      queueState = $QueueState
+      runProvider = $runProvider
+      providerReliable = $false
+      reconciliationComplete = $false
+    }
+  }
+
+  if (-not (Test-AuthoritativeTerminalShape -Terminal $Terminal)) {
+    return @{
+      haltReason = "incomplete_terminal_evidence"
+      terminal = $Terminal
+      queueState = $QueueState
+      runProvider = $runProvider
+      providerReliable = $false
+      reconciliationComplete = $false
+    }
+  }
+
+  if (-not (Test-QueueStateEvidence -QueueState $QueueState -Terminal $Terminal)) {
+    return @{
+      haltReason = "incomplete_terminal_evidence"
+      terminal = $Terminal
+      queueState = $QueueState
+      runProvider = $runProvider
+      providerReliable = $false
+      reconciliationComplete = $false
+    }
+  }
+
+  if ($null -ne $ExitCode -and [int]$ExitCode -ne 0) {
+    return @{
+      haltReason = "contradictory_terminal_evidence"
+      terminal = $Terminal
+      queueState = $QueueState
+      runProvider = $runProvider
+      providerReliable = $false
+      reconciliationComplete = $false
+    }
+  }
+
+  if (-not $providerReliable) {
+    return @{
+      haltReason = "incomplete_terminal_evidence"
+      terminal = $Terminal
+      queueState = $QueueState
+      runProvider = $runProvider
+      providerReliable = $false
+      reconciliationComplete = $false
+    }
   }
 
   return @{
@@ -108,6 +256,7 @@ function Resolve-CatchUpMachineRunOutcome {
     terminal = $Terminal
     queueState = $QueueState
     runProvider = $runProvider
-    providerReliable = $providerReliable
+    providerReliable = $true
+    reconciliationComplete = $true
   }
 }

@@ -6,19 +6,44 @@ export type CatchupTerminalEvidence =
   | "incomplete_terminal_evidence"
   | "contradictory_terminal_evidence";
 
+export type ProviderUsageEvidence =
+  | { kind: "reliable"; total: number; legitimateZero: boolean }
+  | { kind: "missing_or_invalid" };
+
+export function classifyProviderUsage(
+  provider: {
+    dailyRequests?: number | null;
+    referenceRequests?: number | null;
+    nextPages?: number | null;
+  } | null | undefined,
+): ProviderUsageEvidence {
+  if (!provider) return { kind: "missing_or_invalid" };
+  const fields = [provider.dailyRequests, provider.referenceRequests, provider.nextPages];
+  if (fields.some((v) => v == null || !Number.isInteger(v) || v < 0)) {
+    return { kind: "missing_or_invalid" };
+  }
+  const total = fields.reduce((sum, v) => sum + (v as number), 0);
+  return { kind: "reliable", total, legitimateZero: total === 0 };
+}
+
 export function classifyCatchupMachineRunEvidence(input: {
-  outcomeKnown: boolean;
+  workerExitConfirmed: boolean;
   exitCode: number | null;
   hasAuthoritativeTerminal: boolean;
+  hasQueueEvidence: boolean;
+  queueMatchesTerminal: boolean;
+  provider: ProviderUsageEvidence;
 }): CatchupTerminalEvidence {
-  if (!input.outcomeKnown && input.exitCode == null) {
-    return "unknown_machine_outcome";
+  if (!input.workerExitConfirmed) {
+    return input.hasAuthoritativeTerminal
+      ? "incomplete_terminal_evidence"
+      : "unknown_machine_outcome";
   }
-  if (input.outcomeKnown && !input.hasAuthoritativeTerminal) {
+  if (!input.hasAuthoritativeTerminal) return "incomplete_terminal_evidence";
+  if (!input.hasQueueEvidence || !input.queueMatchesTerminal) {
     return "incomplete_terminal_evidence";
   }
-  if (input.exitCode != null && input.exitCode !== 0 && input.hasAuthoritativeTerminal) {
-    return "contradictory_terminal_evidence";
-  }
+  if (input.exitCode != null && input.exitCode !== 0) return "contradictory_terminal_evidence";
+  if (input.provider.kind !== "reliable") return "incomplete_terminal_evidence";
   return "authoritative";
 }

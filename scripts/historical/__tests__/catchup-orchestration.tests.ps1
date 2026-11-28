@@ -30,7 +30,10 @@ function New-CampaignState(
   $QueueAfter = $null,
   $CampaignHalted = $false,
   $HaltReason = $null,
-  $ConsecutiveEmpty = 0
+  $ConsecutiveEmpty = 0,
+  $PendingRun = $false,
+  $PendingReservation = 0,
+  $PendingExecutionRun = "null"
 ) {
   $queueJson = if ($QueueAfter) { "`"$QueueAfter`"" } else { "null" }
   $haltReasonJson = if ($HaltReason) { "`"$HaltReason`"" } else { "null" }
@@ -43,8 +46,11 @@ function New-CampaignState(
   "providerReservedUncertain": $Reserved,
   "maxProviderRequests": 50000,
   "queueAfterSymbol": $queueJson,
-  "pendingRun": false,
-  "pendingProviderReservation": 0,
+  "pendingProviderReservation": $PendingReservation,
+  "pendingExecutionRun": $PendingExecutionRun,
+  "pendingExecutionMachineId": null,
+  "lastReconciledExecutionRun": null,
+  "pendingRun": $($PendingRun.ToString().ToLower()),
   "lastEmptyWindowFingerprint": null,
   "consecutiveIdenticalEmptyRuns": $ConsecutiveEmpty,
   "campaignHalted": $($CampaignHalted.ToString().ToLower()),
@@ -116,6 +122,9 @@ Assert-True ($result.State.providerReservedUncertain -ge 2900) "full per-run exp
 Assert-True ($result.State.providerUsed -eq 3010) "measured used budget preserved"
 $calls = @($result.Calls)
 Assert-True (($calls | Where-Object { $_ -match "scale count 1" }).Count -ge 1) "scale-up attempted after reservation"
+Assert-True ($result.State.pendingRun -eq $true) "scale-up failure leaves pending execution unreconciled"
+Assert-True ($result.State.campaignHalted -eq $true) "scale-up failure must persist campaignHalted"
+Assert-True ($result.State.haltReason -eq "scale_up_failed") "scale-up failure haltReason persisted"
 
 # 3. Remaining budget below per-run allowance blocks launch.
 $dir = New-TestDir
@@ -314,6 +323,69 @@ $recurringOut = $_ 2>&1
 $ErrorActionPreference = $prevEap
 Assert-True ($haltedRecurringExit -ne 0) "recurring -Execute must refuse halted campaign"
 Assert-True (-not (Test-Path (Join-Path $dir "fly-calls.log"))) "halted recurring must not invoke fly"
+
+# 16. Terminal JSON without confirmed worker exit is incomplete (no provider release).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "terminal-no-exit-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "terminal without exit must exit 2"
+Assert-True ($result.State.pendingRun -eq $true) "pending execution preserved"
+Assert-True ($result.State.providerReservedUncertain -ge 2900) "reservation retained"
+
+# 17. Confirmed exit without terminal JSON is incomplete.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "exit-no-terminal-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "exit without terminal must exit 2"
+Assert-True ($result.State.pendingRun -eq $true) "pending execution preserved"
+
+# 18. Missing queue-state evidence fails closed.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "missing-queue-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "missing queue evidence must exit 2"
+Assert-True ($result.State.queueAfterSymbol -ne "NOQUEUE1") "cursor must not advance without queue evidence"
+
+# 19. Legitimate zero provider usage reconciles once.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -Used 3010 -Reserved 400
+New-Item -ItemType File -Path (Join-Path $dir "zero-provider-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 0) "zero provider usage with valid evidence should succeed"
+Assert-True ($result.State.pendingRun -eq $false) "pending cleared after reconciliation"
+Assert-True ($result.State.providerUsed -eq 3010) "zero usage adds nothing to measured used"
+Assert-True ($result.State.lastReconciledExecutionRun -eq 4) "execution reconciled exactly once"
+
+# 20. Malformed provider counters fail closed.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "malformed-provider-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "malformed provider counters must exit 2"
+
+# 21. Unresolved pending execution blocks restart (exit 5).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -PendingRun $true -PendingReservation 2500 -PendingExecutionRun 4
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 5) "pending execution must block restart with exit 5"
+Assert-True (-not $result.Calls) "blocked restart must not invoke fly"
+Assert-True ($result.State.pendingRun -eq $true) "pending state must remain"
+
+# 22. Scale-up failure blocks a subsequent invocation.
+$dir = New-TestDir
+$statePath = Join-Path $dir "state.json"
+New-CampaignState $statePath
+New-Item -ItemType File -Path (Join-Path $dir "fail-scale-up") | Out-Null
+$first = Invoke-Campaign $dir
+$second = Invoke-Campaign $dir
+Assert-True ($first.State.haltReason -eq "scale_up_failed") "first run halts on scale failure"
+Assert-True ($second.ExitCode -eq 5) "second run blocked by pending execution"
+$firstCallCount = @($first.Calls | Measure-Object).Count
+$secondCallCount = @($second.Calls | Measure-Object).Count
+Assert-True ($secondCallCount -eq $firstCallCount) "blocked restart must not add fly calls"
 
 if ($failures.Count -gt 0) {
   Write-Output ("FAILED:`n - " + ($failures -join "`n - "))

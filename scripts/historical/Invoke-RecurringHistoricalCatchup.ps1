@@ -34,6 +34,9 @@ try {
   $ownsLock = $true
 
   $campaignState = Import-CatchupCampaignStateWithDefaults -StatePath $StatePath
+  if (Test-CampaignPendingExecutionBlocked -State $campaignState) {
+    throw "pending execution unreconciled; owner recovery required before -Execute"
+  }
   if (Test-CampaignHaltedState -State $campaignState) {
     throw "campaign halted ($($campaignState.haltReason)); owner recovery required before -Execute"
   }

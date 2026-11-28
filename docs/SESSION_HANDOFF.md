@@ -1,8 +1,10 @@
-﻿# Session handoff — November 28, 2026 (Historical execution safeguards completion — open PR)
+﻿# Session handoff — November 28, 2026 (PR #285 historical execution safety — final corrections pushed)
 
-**GitHub `main` baseline:** **`1959c6490fee611241524023e8ee1f03fc69312e`** — PR **#284** merged (Account, newsletter & commercial foundation).
+**GitHub `main` baseline:** **`1959c6490fee611241524023e8ee1f03fc69312e`** — PR **#284** merged (Batch 6).
 
-**Open PR:** Historical Intelligence **PR #281** execution-safeguard completion — persistent `stuck_queue_cursor` halt across invocations (`campaignHalted` in campaign state) + strict terminal/budget reconciliation (`catchup-campaign-execution.ps1`). Regression: `scripts/historical/__tests__/catchup-orchestration.tests.ps1` + `catchup-orchestration-evidence.test.ts`. **No** Fly scale-up, SQL, cron, or campaign checkpoint mutation.
+**Open PR:** [**#285**](https://github.com/Holagpt-ai/hedgefun-insights/pull/285) — final execution-safety corrections on top of initial safeguard head `c177080a`. Strict worker-exit + queue/provider reconciliation, persistent halts before lock release, restart-safe `pendingRun` (exit **5**), 22-case PowerShell regression + TS mirror. **No** production Fly/SQL/cron; **`campaign-state.nov26.json` unchanged** (16/20, 7432+7500/50000, BKH).
+
+**Next approved:** owner merge **#285** when satisfied → deploy corrected historical worker per activation procedure → owner authorized catch-up resume only after image + reconciliation review.
 
 **Batch 6 (merged on `main`):** account/billing/newsletter UI + `newsletter-manage` / `newsletter-welcome` source. **Newsletter Edge deploy still owner/Lovable; billing remains disabled (`payments === null`).**
 

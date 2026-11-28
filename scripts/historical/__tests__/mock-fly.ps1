@@ -11,6 +11,11 @@ $failPreflight = Join-Path $dir "fail-preflight"
 $successLogs = Join-Path $dir "success-logs"
 $stuckEmptyLogs = Join-Path $dir "stuck-empty-logs"
 $contradictoryLogs = Join-Path $dir "contradictory-exit-logs"
+$terminalNoExitLogs = Join-Path $dir "terminal-no-exit-logs"
+$exitNoTerminalLogs = Join-Path $dir "exit-no-terminal-logs"
+$missingQueueLogs = Join-Path $dir "missing-queue-logs"
+$zeroProviderLogs = Join-Path $dir "zero-provider-logs"
+$malformedProviderLogs = Join-Path $dir "malformed-provider-logs"
 $unknownLogs = Join-Path $dir "unknown-logs"
 $diagnosticThenFinalLogs = Join-Path $dir "diagnostic-then-final-logs"
 $twoPhaseLogs = Join-Path $dir "two-phase-logs"
@@ -132,8 +137,36 @@ if ($args.Count -ge 1 -and $args[0] -eq "logs") {
     Write-Output "m1 Main child exited normally with code: 0"
     exit 0
   }
+  if (Test-Path $terminalNoExitLogs) {
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":1,"symbolsResolved":1,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"NOEXIT1"}'
+    Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"NOEXIT1"}'
+    Write-Output "m1 still running"
+    exit 0
+  }
+  if (Test-Path $exitNoTerminalLogs) {
+    Write-Output "m1 Main child exited normally with code: 0"
+    exit 0
+  }
+  if (Test-Path $missingQueueLogs) {
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":1,"symbolsResolved":1,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"NOQUEUE1"}'
+    Write-Output "m1 Main child exited normally with code: 0"
+    exit 0
+  }
+  if (Test-Path $zeroProviderLogs) {
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":0,"symbolsResolved":0,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":0,"referenceRequests":0,"nextPages":0},"queueAfterSymbol":"ZERO1"}'
+    Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"ZERO1"}'
+    Write-Output "m1 Main child exited normally with code: 0"
+    exit 0
+  }
+  if (Test-Path $malformedProviderLogs) {
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":1,"symbolsResolved":1,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":-1,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"BADPROV1"}'
+    Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"BADPROV1"}'
+    Write-Output "m1 Main child exited normally with code: 0"
+    exit 0
+  }
   if (Test-Path $contradictoryLogs) {
-    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":1,"symbolsResolved":1,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"BAD1"}'
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","batchesRun":1,"symbolsResolved":1,"symbolsAttempted":5,"eligibleSymbolsRemaining":4000,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"BAD1"}'
+    Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"BAD1"}'
     Write-Output "m1 Main child exited normally with code: 1"
     exit 0
   }
@@ -144,7 +177,7 @@ if ($args.Count -ge 1 -and $args[0] -eq "logs") {
     exit 0
   }
   if (Test-Path $successLogs) {
-    Write-Output 'm1 {"event":"catch_up_partial_stop","eligibleSymbolsRemaining":4000,"symbolsResolved":1,"batchesRun":1,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"ABC"}'
+    Write-Output 'm1 {"event":"catch_up_partial_stop","outcome":"partial","eligibleSymbolsRemaining":4000,"symbolsResolved":1,"symbolsAttempted":5,"batchesRun":1,"provider":{"dailyRequests":10,"referenceRequests":5,"nextPages":0},"queueAfterSymbol":"ABC"}'
     Write-Output 'm1 {"event":"catch_up_queue_state","queueAfterSymbol":"ABC"}'
     Write-Output "m1 Main child exited normally with code: 0"
     exit 0

@@ -1,11 +1,18 @@
 ﻿# Changelog
 
-## 2026-11-28 — Historical Intelligence execution safeguards completion (git only; open PR)
+## 2026-11-28 — Historical execution safety final corrections (git only; PR #285)
+
+- **Strict terminal reconciliation:** confirmed worker exit required before releasing uncertain provider reservations; queue-state + provider counter validation; `lastReconciledExecutionRun` duplicate guard; terminal JSON alone is not sufficient.
+- **Persistent halts before lock release:** every applicable `haltReason` saved via `Commit-CampaignHaltState` before cleanup/exit; scale-up failures recorded without flyctl throw masking `scale_up_failed`.
+- **Restart-safe pending accounting:** no startup auto-clear of `pendingRun`; unresolved pending blocks new runs (exit **5**) before halted/stuck gates; `pendingExecutionRun` / `pendingExecutionMachineId` persisted.
+- **Regression:** `catchup-orchestration.tests.ps1` (22 cases), `catchup-orchestration-evidence.test.ts`, `batch33-9-ops-safeguards.test.ts` (480s harness). Production checkpoint `campaign-state.nov26.json` unchanged.
+
+## 2026-11-28 — Historical Intelligence execution safeguards completion (git only; superseded by PR #285 head)
 
 - **PR #284 merged** on `main` @ **`1959c6490fee611241524023e8ee1f03fc69312e`** (Batch 6 source complete; newsletter Edge deploy + billing deferral unchanged).
 - **Persistent stuck-cursor halt:** `campaignHalted` / `haltReason` / `haltedAt` on campaign state; orchestration exit **4** when halted or pre-threshold; manual + recurring paths refuse before Fly.
 - **Terminal reconciliation:** `Resolve-CatchUpMachineRunOutcome` — authoritative terminals only; contradictory/missing evidence exit **2**; conservative provider reservation; no cursor advance on failed reconciliation.
-- Tests: `catchup-orchestration.tests.ps1` (16 cases), `catchup-orchestration-evidence.test.ts`, `batch33-9-ops-safeguards.test.ts`.
+- Tests: `catchup-orchestration.tests.ps1` (initial 15 cases), `catchup-orchestration-evidence.test.ts`, `batch33-9-ops-safeguards.test.ts`.
 
 ## 2026-11-28 — Batch 6 PR #284 merged (`1959c649`)
 

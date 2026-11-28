@@ -23,10 +23,11 @@ Owner authorization required for every step. Cursor must not deploy Fly, scale m
 
 Repeated identical **200-symbol** empty windows at `BKH` (`ambiguous_identity` / `unsupported_ticker`) with `maxEmptyResolutionBatches` abort before jobs, exclusive cursor not progressing past the deferral belt, and campaign continuing empty burns. Source now exclusive-advances past deferred windows, wraps once then stops with `queue_cycle_exhausted`, raises empty-window bound to **3**, refreshes Fly queue secret every run, and halts on `stuck_queue_cursor`.
 
-**Execution safeguards (git only; not production-activated):**
+**Execution safeguards (git only; not production-activated; PR #285 final reconciliation):**
 
-- **Persistent halt:** `campaign-state.nov26.json` carries `campaignHalted`, `haltReason`, and `haltedAt`. Orchestration loads state **after** lock acquisition and **refuses** a new run when halted or when `consecutiveIdenticalEmptyRuns` already reached the stuck-cursor threshold. No automatic override — owner recovery procedure required.
-- **Terminal reconciliation:** Authoritative terminals are `catch_up_partial_stop` / `rollout_complete` only (`catch_up_stop` is diagnostic). Worker exit code, terminal JSON, and `catch_up_queue_state` must agree; contradictory or missing evidence exits **2**, keeps conservative provider reservation, and does not advance queue cursor without authoritative evidence.
+- **Persistent halt:** `campaign-state.nov26.json` carries `campaignHalted`, `haltReason`, and `haltedAt`. Orchestration loads state **after** lock acquisition. **Unresolved `pendingRun`** blocks before any other gate (exit **5**). Halted campaigns and pre-threshold stuck cursors refuse a new run (exit **4**). No automatic override — owner recovery procedure required.
+- **Pending execution accounting:** On run start the orchestrator persists `pendingRun`, `pendingProviderReservation`, `pendingExecutionRun`, and `pendingExecutionMachineId`. Startup **does not** clear pending state without reconciliation. `lastReconciledExecutionRun` prevents duplicate reservation release across invocations.
+- **Terminal reconciliation:** Authoritative terminals are `catch_up_partial_stop` / `rollout_complete` only (`catch_up_stop` is diagnostic). **Confirmed worker exit** (log line or zero machines) is required — terminal JSON alone is insufficient. Worker exit code, terminal shape, `catch_up_queue_state`, and provider counters must agree for the same execution run; missing, malformed, or negative provider counters do not establish measured usage (explicit zeros are valid). Contradictory or incomplete evidence exits **2**, keeps conservative provider reservation, does not advance queue cursor, and leaves `pendingRun` set until owner reconciliation.
 
 ## Activation sequence
 

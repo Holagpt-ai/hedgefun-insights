@@ -186,6 +186,15 @@ function Import-CatchupCampaignStateWithDefaults {
   if (-not ($state.PSObject.Properties.Name -contains "haltedAt")) {
     $state | Add-Member -NotePropertyName haltedAt -NotePropertyValue $null
   }
+  if (-not ($state.PSObject.Properties.Name -contains "pendingExecutionRun")) {
+    $state | Add-Member -NotePropertyName pendingExecutionRun -NotePropertyValue $null
+  }
+  if (-not ($state.PSObject.Properties.Name -contains "pendingExecutionMachineId")) {
+    $state | Add-Member -NotePropertyName pendingExecutionMachineId -NotePropertyValue $null
+  }
+  if (-not ($state.PSObject.Properties.Name -contains "lastReconciledExecutionRun")) {
+    $state | Add-Member -NotePropertyName lastReconciledExecutionRun -NotePropertyValue $null
+  }
   return $state
 }
 
