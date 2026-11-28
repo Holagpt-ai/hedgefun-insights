@@ -1,4 +1,8 @@
-> **2026-11-27 PR #283 Catalyst & AI intelligence (git only; open):** Client Vercel deploy pending owner merge. Edge deploy targets: `sync-catalyst-events`, `get-daily-brief` (unchanged entitlement), `chat` / shared `precedence.ts`. No SQL/cron/Fly/secrets. Brief card no longer uses `sessionStorage`; backend `get-daily-brief` auth remains authoritative.
+> **2026-11-28 GitHub `main`:** **`e4c17f2669462e096fdca96f381d092d6fd6dfe6`** — PR **#283** merged (source). **Vercel production SHA and Lovable Edge deploy for #283 not re-verified here.**
+>
+> **2026-11-28 Batch 6 (git only; open PR):** Account/billing/newsletter UI + `newsletter-manage` Edge source. **No** payment activation. Deploy: Vercel frontend + Lovable Edge `newsletter-manage` / `newsletter-welcome` after owner merge.
+>
+> **2026-11-27 PR #282 + #283 scanner/brief notes:** Standard-tab **5m RVOL** is **not written** on Edge `screener_results` publish (data-coverage limitation); client Radar overlay only. Brief: keyed **`AIBriefCardScoped`**; no `sessionStorage`. Watchlist AI provider failures **UNVERIFIED**.
 
 > **2026-11-27 PR #282 scanner client corrections (git only; production deploy pending):** Tab session alignment, intraday RVOL overlay on standard scanner tabs, PM Inbox early-close/3 PM gate, float partial batches, Repeat Movers terminal errors, trust-state precedence. **Source complete on branch** `cursor/scanner-market-intelligence-completion`; **Vercel production not updated** until owner merge. **5m RVOL on standard tabs:** client Radar V2 overlay in `useScreenerData` (no separate Edge `screener_results` row writer in publish path for those columns — provider coverage limits remain). Scanner Edge **v530**, Radar Fly **v50**, Option B ON, Layer C, historical worker **suspended @ BKH** unchanged.
 

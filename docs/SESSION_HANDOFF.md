@@ -1,14 +1,22 @@
-﻿# Session handoff — November 27, 2026 (Catalyst & AI intelligence — open PR)
+﻿# Session handoff — November 28, 2026 (Batch 6 Account, Newsletter & Commercial Foundation — open PR)
 
-**GitHub `main` baseline:** **`c6278fde450df6ca58f5fc7f38c9c68ddcb52480`** — PR **#282** merged (scanner session integrity).
+**GitHub `main` baseline:** **`e4c17f2669462e096fdca96f381d092d6fd6dfe6`** — PR **#283** merged (Catalyst & AI intelligence).
 
-**Open PR:** [#283](https://github.com/Holagpt-ai/hedgefun-insights/pull/283) `cursor/catalyst-ai-intelligence-completion` — head **`b3fa28942eb7b3d61cbd8592383374d55f9423cb`**. Editorial integrity (AWK), catalyst precedence reconcile, Watchlist truthful failed-refresh + prior analysis, AI Analyst symbol handoff, AM brief in-memory cache with release safeguards (`briefFetchStillValid`, live-clock AM window supersession, component lifecycle tests). **No** Edge/Fly/SQL/cron/deploy.
+**Open PR:** Batch 6 `cursor/batch6-account-newsletter-commercial` — account profile + preferences, honest subscription/billing presentation, newsletter consent + `newsletter-manage`, provider-neutral commercial foundation (`src/lib/commercial/*`). Runbook: `docs/release/batch6-account-newsletter-commercial-foundation-v1.md`. **No** payment activation, **no** SQL apply, **no** Stripe SPA wiring.
 
-**Preserved:** PR #275 containment, #270 attribution, earnings ranking (ISS-026), PM gate (#282), AI Trader shelved 2027, Calendar V4 blocked, historical **BKH** checkpoint.
+**Merged #283 (source only; production runtime not re-verified here):** Editorial integrity (AWK), catalyst precedence, Watchlist failed-refresh + prior analysis, AI Analyst symbol handoff. AM brief: **keyed `AIBriefCardScoped`** per `userId:briefType`; generation in-flight guard; live-clock AM supersession; **no** `sessionStorage`; **no** `briefFetchStillValid` helper layer.
 
-**Release corrections (same PR):** No brief `sessionStorage`; guards before cache/UI; session `user.id` must match captured user; obsolete generations cannot commit state. Catalyst opinion-editorial cannot re-promote via `detectPrimaryEventClass`. **Activation:** Lovable Edge `sync-catalyst-events`, `chat`, `get-daily-brief` unchanged entitlement; Vercel brief + watchlist + catalyst UI. Watchlist **AI_PROVIDER_ERROR** still **unverified**.
+**Preserved:** scanner **v530**, Radar **v50**, Option B **ON**, Layer C direct-SQL activation (Nov 25, **migration ledger not marked**), historical **BKH** / **16/20** / **7432+7500/50000**, Calendar V4 **blocked** (safeguards + 28-table inventory), Watchlist **AI_PROVIDER_ERROR** **UNVERIFIED**, AI Trader shelved **2027**.
 
-**Next:** owner merge → deploy touched Edge functions → acceptance on AWK editorial labeling + Watchlist refresh failure UX.
+**Next:** owner merge Batch 6 PR → Vercel account/billing/newsletter UI; Lovable deploy `newsletter-manage` + updated `newsletter-welcome` (consent gate); separate batch for `chat`/`sync-catalyst-events` if accepting #283 Edge.
+
+---
+
+# Session handoff — November 28, 2026 (Catalyst & AI intelligence — PR #283 merged)
+
+**GitHub `main`:** **`e4c17f2669462e096fdca96f381d092d6fd6dfe6`** ([#283](https://github.com/Holagpt-ai/hedgefun-insights/pull/283) squash-merged). **Source merged on `main`; Vercel/Lovable Edge runtime deploy not attested in this session.**
+
+**Scanner note (from #282, unchanged):** Standard-tab **5m RVOL** is an **unimplemented data-coverage limitation** on published `screener_results` rows (client Radar overlay only; **no** Edge row writer). Do not describe as activation-only overlay.
 
 ---
 
@@ -18,7 +26,7 @@
 
 **Merged:** [#282](https://github.com/Holagpt-ai/hedgefun-insights/pull/282) — tab session observation integrity, PM `min(3 PM, early close)` gate, intraday overlay, float partial batches, Repeat Movers terminal states, trust precedence.
 
-**Scanner acceptance:** Vercel + authenticated matrices **OPEN**. **5m RVOL** on standard tabs: client Radar overlay only — **no** Edge `screener_results` row writer.
+**Scanner acceptance:** Vercel + authenticated matrices **OPEN**. **5m RVOL** on standard tabs: **not persisted on Edge publish path** (data-coverage gap); client may overlay from Radar V2 only.
 
 ---
 # Session handoff — November 27, 2026 (Historical execution safety — PR #281)
