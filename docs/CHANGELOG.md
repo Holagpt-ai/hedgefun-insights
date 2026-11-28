@@ -1,6 +1,34 @@
 ﻿# Changelog
 
-## 2026-11-27 — PR #283 brief lifecycle simplify (pending SHA)
+## 2026-11-28 — Batch 6 PR #284 newsletter session identity binding (git only; pending push)
+
+- Authenticated newsletter client requires `expectedUserId`; mismatched `session.user.id` returns unauthorized without Edge fetch.
+
+## 2026-11-28 — Batch 6 PR #284 final blocking fixes (git only; pending push)
+
+- `newsletter-welcome`: persistence independent of Resend; no compensating deletes; conditional resubscribe transitions; truthful `subscription_persisted` / `welcome_sent` body.
+- Public client maps persisted-but-no-welcome to `subscribed_welcome_pending` (not hard error).
+- `AccountPage`: account-scoped content boundary `key={user.id}` + unmount guards (no stale same-render id checks).
+
+## 2026-11-28 — Batch 6 PR #284 corrections (git only; pending push)
+
+- Auth profile refresh generation guards; identity-cleared newsletter UI (loading / ready / error).
+- Separate feature entitlements from verified paid subscription (Stripe id required).
+- Newsletter welcome rollback on Resend failure; resubscribe path; manage requires consent; no duplicate welcome from account path.
+
+## 2026-11-28 — Batch 6 Account, Newsletter & Commercial Foundation (git only; pending PR)
+
+- **Account:** display-name edit, subscription summary via `buildSubscriptionPresentation`, authenticated newsletter preferences, billing navigation.
+- **Commercial:** provider-neutral `src/lib/commercial/*`; `VITE_SELF_SERVICE_BILLING_ENABLED` + `payments === null` gate (no live checkout).
+- **Newsletter:** explicit consent on public forms; `newsletter-welcome` requires `consent: true`; new Edge `newsletter-manage` (JWT status/subscribe/unsubscribe).
+- Runbook: `docs/release/batch6-account-newsletter-commercial-foundation-v1.md`.
+
+## 2026-11-28 — PR #283 merged (`e4c17f26`)
+
+- Catalyst editorial integrity, Watchlist refresh vs prior analysis, AI Analyst handoff, keyed **`AIBriefCardScoped`** brief lifecycle (no `sessionStorage`, no `briefFetchStillValid`).
+- **Source on `main` only** — production Vercel/Edge identity not re-verified in this entry.
+
+## 2026-11-27 — PR #283 brief lifecycle simplify (`d588f74c` on branch; merged as part of #283)
 
 - `AIBriefCard`: keyed inner scoped instance per `userId:briefType`; generation-only in-flight guard; session mismatch clears cache + unauth.
 - Removed `briefFetchStillValid` / owner-key abstractions; kept live-clock AM supersession + last-good within scope.

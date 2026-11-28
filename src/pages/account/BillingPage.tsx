@@ -1,17 +1,17 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-
 import { PRICING } from "@/config/pricing";
 import { BRAND } from "@/config/brand";
-import { hasProAccess } from "@/lib/entitlement";
 import {
   PRO_SUBSCRIPTION_FEATURE_BULLETS,
   SUBSCRIPTION_MARKET_DATA_FEATURE,
 } from "@/lib/public/public-market-copy";
 import { toast } from "@/hooks/use-toast";
 import { CreditCard, Receipt } from "lucide-react";
+import { buildSubscriptionPresentation } from "@/lib/commercial/subscription-presentation";
+import { isSelfServiceBillingEnabled } from "@/lib/commercial/payment-activation";
 
 const FREE_FEATURES = [
   SUBSCRIPTION_MARKET_DATA_FEATURE,
@@ -35,58 +35,66 @@ const BillingPage = () => {
 
   if (loading || !user) return null;
 
-  const isPro = hasProAccess(profile?.plan);
-
-  const formattedEndDate = profile?.current_period_end
-    ? new Date(profile.current_period_end).toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      })
-    : null;
+  const view = buildSubscriptionPresentation(profile ?? undefined);
+  const selfService = isSelfServiceBillingEnabled();
 
   const handleUpgrade = () => {
+    if (selfService) {
+      toast({
+        title: "Checkout",
+        description: "Payment provider integration is pending owner activation.",
+      });
+      return;
+    }
     toast({
-      title: "Coming Soon",
-      description: "Payment processing is being set up. Contact info@stocksist.com for early Pro access.",
+      title: "Self-service billing not live",
+      description:
+        "Payment processing is not enabled yet. Contact info@stocksist.com for early Pro access.",
     });
   };
 
+  const planPriceLabel = view.verifiedPaidSubscription
+    ? view.listedRecurringPriceLabel ?? `Verified paid plan`
+    : view.hasProFeatureAccess
+      ? `Pro features (not a verified paid subscription)`
+      : `$${PRICING.free.monthly} / month`;
+
   return (
     <div className="p-4 md:p-6 max-w-2xl mx-auto">
-      {/* Page Heading */}
       <h1
         className="font-bold text-foreground mb-6"
-        style={{ fontSize: "1.75rem", fontWeight: 700, borderBottom: "1px solid hsl(var(--border))", paddingBottom: 12 }}
+        style={{
+          fontSize: "1.75rem",
+          fontWeight: 700,
+          borderBottom: "1px solid hsl(var(--border))",
+          paddingBottom: 12,
+        }}
       >
         Manage Billing
       </h1>
 
-      {/* CARD 1 — Current Plan */}
       <div className="fintech-card p-6 mb-4">
         <h2 className="font-bold text-foreground mb-4" style={{ fontSize: "1rem", fontWeight: 700 }}>
           Current Plan
         </h2>
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-          {/* Left */}
           <div>
             <span
               className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${
-                isPro
+                view.hasProFeatureAccess
                   ? "bg-accent-blue text-primary-foreground"
                   : "bg-muted text-muted-foreground"
               }`}
             >
-              {isPro ? "Pro Plan" : "Free Plan"}
+              {view.accessTierLabel} Plan
             </span>
-            <p
-              className={`mt-2 font-semibold ${isPro ? "text-green" : "text-muted-foreground"}`}
-              style={{ fontSize: "1rem" }}
-            >
-              {isPro ? `$${PRICING.pro.monthly} / month` : `$${PRICING.free.monthly} / month`}
+            <p className="mt-2 font-semibold text-foreground" style={{ fontSize: "1rem" }}>
+              {planPriceLabel}
             </p>
+            <p className="text-xs text-muted-foreground mt-2">{view.entitlementSourceLabel}</p>
+            <p className="text-xs text-muted-foreground mt-1">{view.billingStatusLabel}</p>
             <ul className="mt-3 space-y-1">
-              {(isPro ? PRO_FEATURES : FREE_FEATURES).map((f) => (
+              {(view.hasProFeatureAccess ? PRO_FEATURES : FREE_FEATURES).map((f) => (
                 <li key={f} className="text-secondary-foreground" style={{ fontSize: "0.875rem" }}>
                   • {f}
                 </li>
@@ -94,21 +102,26 @@ const BillingPage = () => {
             </ul>
           </div>
 
-          {/* Right */}
           <div className="flex flex-col items-start sm:items-end gap-2 shrink-0">
-            {isPro ? (
+            {view.hasProFeatureAccess ? (
               <>
-                {formattedEndDate ? (
-                  <span className="text-xs text-muted-foreground">Next billing: {formattedEndDate}</span>
+                {view.renewalDateLabel ? (
+                  <span className="text-xs text-muted-foreground">
+                    Period end on file: {view.renewalDateLabel}
+                  </span>
                 ) : (
-                  <span className="text-xs text-muted-foreground">No active billing period</span>
+                  <span className="text-xs text-muted-foreground">No billing period on file</span>
                 )}
-                <Button variant="outline" size="sm" disabled>
-                  Self-service billing coming soon
+                <Button variant="outline" size="sm" disabled={!selfService}>
+                  {selfService ? "Manage subscription" : "Self-service billing coming soon"}
                 </Button>
               </>
             ) : (
-              <Button size="sm" className="bg-accent-blue hover:bg-accent-blue-hover text-primary-foreground" onClick={handleUpgrade}>
+              <Button
+                size="sm"
+                className="bg-accent-blue hover:bg-accent-blue-hover text-primary-foreground"
+                onClick={handleUpgrade}
+              >
                 Upgrade to Pro
               </Button>
             )}
@@ -116,8 +129,6 @@ const BillingPage = () => {
         </div>
       </div>
 
-
-      {/* CARD 2 — Payment Method */}
       <div className="fintech-card p-6 mb-4">
         <h2 className="font-bold text-foreground mb-4" style={{ fontSize: "1rem", fontWeight: 700 }}>
           Payment Method
@@ -126,17 +137,24 @@ const BillingPage = () => {
           <CreditCard className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
           <div className="space-y-1">
             <p className="text-secondary-foreground" style={{ fontSize: "0.875rem" }}>
-              Payment method management is not connected yet.
+              No payment method on file. Self-service checkout is{" "}
+              {selfService ? "enabled in config but provider is not registered" : "not enabled"}.
             </p>
             <p className="text-muted-foreground" style={{ fontSize: "0.8125rem" }}>
-              If you have manual Pro access, contact{" "}
-              <a href="mailto:info@stocksist.com" className="underline">info@stocksist.com</a> for changes.
+              Manual Pro access:{" "}
+              <a href="mailto:info@stocksist.com" className="underline">
+                info@stocksist.com
+              </a>
+              . Provider activation is tracked under{" "}
+              <Link to="/pro" className="underline">
+                Stocksist Pro
+              </Link>
+              .
             </p>
           </div>
         </div>
       </div>
 
-      {/* CARD 3 — Billing History */}
       <div className="fintech-card p-6 mb-4">
         <h2 className="font-bold text-foreground mb-4" style={{ fontSize: "1rem", fontWeight: 700 }}>
           Billing History
@@ -147,25 +165,26 @@ const BillingPage = () => {
             No billing history yet.
           </span>
           <span className="text-muted-foreground mt-1" style={{ fontSize: "0.8125rem" }}>
-            Receipts and invoices will appear here once self-service billing is connected.
+            Receipts appear here after a payment provider is approved and connected (ISS-011 deferred).
           </span>
         </div>
       </div>
 
-      {/* CARD 4 — Billing Portal */}
       <div className="fintech-card p-6">
         <h2 className="font-bold text-foreground mb-2" style={{ fontSize: "1rem", fontWeight: 700 }}>
           Invoices & Receipts
         </h2>
         <p className="text-secondary-foreground mb-4" style={{ fontSize: "0.875rem" }}>
-          Self-service billing portal coming soon. For billing help in the meantime, contact{" "}
-          <a href="mailto:info@stocksist.com" className="underline">info@stocksist.com</a>.
+          Billing portal unavailable until commercial go-live. Account settings:{" "}
+          <Link to="/account" className="underline">
+            /account
+          </Link>
+          .
         </p>
         <Button variant="outline" disabled>
-          Billing Portal Coming Soon
+          Billing portal not connected
         </Button>
       </div>
-
     </div>
   );
 };

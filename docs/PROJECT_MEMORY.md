@@ -1,5 +1,12 @@
 # Project memory
 
+## Development checkpoint — November 28, 2026 (Batch 6 account / newsletter / commercial — git only)
+
+- **`main` baseline:** **`e4c17f2669462e096fdca96f381d092d6fd6dfe6`** (PR **#283** merged).
+- **Batch 6:** Provider-neutral commercial presentation, account settings, newsletter consent + authenticated manage API (`newsletter-manage`). **No** billing go-live (**ISS-011** deferred).
+- **#283 brief architecture:** keyed inner **`AIBriefCardScoped`** (`userId:briefType`); generation guards; **not** `briefFetchStillValid`.
+- **5m RVOL (standard tabs):** Edge publish does **not** persist column — overlay/data coverage limitation, not activation-only.
+
 ## Development checkpoint — November 27, 2026 (Catalyst & AI intelligence — git only)
 
 - **`main` baseline:** **`c6278fde450df6ca58f5fc7f38c9c68ddcb52480`** (PR **#282** merged).

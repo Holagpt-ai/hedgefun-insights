@@ -3,7 +3,8 @@ import { Mail, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
-import { subscribeToNewsletter } from "@/lib/newsletter";
+import { newsletterSubscriptionAcknowledged, subscribeToNewsletter } from "@/lib/newsletter";
+import { NewsletterConsentField } from "@/components/newsletter/NewsletterConsentField";
 import { COMMUNITY_WAITLIST_SOURCE, COMMUNITY_COPY } from "@/config/community.config";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -13,6 +14,7 @@ export default function CommunityWaitlistForm() {
   const [submitting, setSubmitting] = useState(false);
   const [joined, setJoined] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,10 +24,10 @@ export default function CommunityWaitlistForm() {
     if (!EMAIL_RE.test(trimmed)) return setError("Please enter a valid email.");
 
     setSubmitting(true);
-    const res = await subscribeToNewsletter(trimmed, COMMUNITY_WAITLIST_SOURCE);
+    const res = await subscribeToNewsletter(trimmed, COMMUNITY_WAITLIST_SOURCE, { consent });
     setSubmitting(false);
 
-    if (res.status === "success" || res.status === "duplicate") {
+    if (newsletterSubscriptionAcknowledged(res.status)) {
       setJoined(true);
       toast({
         title: "You're on the Community waitlist.",
@@ -73,6 +75,12 @@ export default function CommunityWaitlistForm() {
       <p className="text-xs text-muted-foreground mb-3">
         Be first to know when Community launches. {COMMUNITY_COPY.waitlistNote}
       </p>
+      <NewsletterConsentField
+        checked={consent}
+        onCheckedChange={setConsent}
+        className="mb-3"
+        id="community-waitlist-consent"
+      />
       <div className="flex flex-col sm:flex-row gap-2">
         <Input
           type="email"
@@ -91,7 +99,7 @@ export default function CommunityWaitlistForm() {
         />
         <Button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || !consent}
           className="bg-accent-blue hover:bg-accent-blue-hover text-primary-foreground shrink-0"
         >
           {submitting ? "Joining…" : "Join Community Waitlist"}
