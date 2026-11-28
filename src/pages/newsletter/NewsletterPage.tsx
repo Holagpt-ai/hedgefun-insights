@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { subscribeToNewsletter } from "@/lib/newsletter";
+import { NewsletterConsentField } from "@/components/newsletter/NewsletterConsentField";
 import { AuthModals } from "@/components/auth/AuthModals";
 import { AdBanner } from "@/components/layout/AdBanner";
 import { BrandMark } from "@/components/brand/BrandMark";
@@ -80,31 +79,17 @@ function IPhoneMockup() {
 
 export default function NewsletterPage() {
   const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "success" | "duplicate" | "error" | "invalid">("idle");
+  const [status, setStatus] = useState<
+    "idle" | "success" | "duplicate" | "error" | "invalid" | "consent_required"
+  >("idle");
   const [loading, setLoading] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
-
-  const { data: subCountData } = useQuery({
-    queryKey: ["subscriber-count"],
-    queryFn: async () => {
-      const { count } = await supabase
-        .from("newsletter_subscribers")
-        .select("*", { count: "exact", head: true })
-        .is("unsubscribed_at", null);
-      return count ?? 0;
-    },
-  });
-
-  const displayCount = subCountData
-    ? `${(Math.floor(subCountData / 100) * 100).toLocaleString()}+`
-    : "21,200+";
-
-
+  const [consent, setConsent] = useState(false);
 
   const handleSubmit = async () => {
     setLoading(true);
     setStatus("idle");
-    const result = await subscribeToNewsletter(email, "newsletter_page");
+    const result = await subscribeToNewsletter(email, "newsletter_page", { consent });
     setLoading(false);
     setStatus(result.status);
   };
@@ -178,14 +163,24 @@ export default function NewsletterPage() {
               className="w-full h-12 border border-border rounded-md px-4 text-base bg-background text-foreground placeholder:text-muted-foreground mt-6 focus:outline-none focus:ring-2 focus:ring-ring"
             />
 
+            <NewsletterConsentField
+              checked={consent}
+              onCheckedChange={setConsent}
+              className="mt-4"
+              id="newsletter-page-consent"
+            />
+
             <button
               onClick={handleSubmit}
-              disabled={loading}
+              disabled={loading || !consent}
               className="w-full h-12 bg-primary text-primary-foreground text-base font-semibold rounded-md mt-2 hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
               {loading ? "Subscribing..." : "Join Free"}
             </button>
 
+            {status === "consent_required" && (
+              <p className="text-sm text-destructive mt-2">Please agree to receive emails.</p>
+            )}
             {status === "success" && (
               <p className="text-sm text-green-600 mt-2">✓ You're subscribed! Welcome email on its way.</p>
             )}
@@ -200,7 +195,7 @@ export default function NewsletterPage() {
             )}
 
             <p className="text-sm text-muted-foreground text-center mt-3">
-              Trusted by {displayCount} Traders.
+              Free weekday delivery before the U.S. market open.
             </p>
             <p className="text-sm text-muted-foreground text-center mt-2">
               <Link to="/privacy" className="hover:underline">Privacy Policy</Link>

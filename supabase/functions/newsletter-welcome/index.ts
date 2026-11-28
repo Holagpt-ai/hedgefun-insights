@@ -30,6 +30,13 @@ Deno.serve(async (req) => {
     const rawEmail = body?.email;
     const source = typeof body?.source === "string" ? body.source : "unknown";
 
+    if (body?.consent !== true) {
+      return new Response(JSON.stringify({ error: "Consent required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!rawEmail || typeof rawEmail !== "string" || !emailRegex.test(rawEmail.trim())) {
       return new Response(JSON.stringify({ error: "Invalid email" }), {

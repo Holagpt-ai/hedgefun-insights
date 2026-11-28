@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
 import { subscribeToNewsletter } from "@/lib/newsletter";
+import { NewsletterConsentField } from "@/components/newsletter/NewsletterConsentField";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WAITLIST_SOURCE = "stocksist_game_waitlist";
@@ -13,6 +14,7 @@ export default function StocksistGameWaitlistPage() {
   const [submitting, setSubmitting] = useState(false);
   const [joined, setJoined] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,7 +24,7 @@ export default function StocksistGameWaitlistPage() {
     if (!EMAIL_RE.test(trimmed)) return setError("Please enter a valid email.");
 
     setSubmitting(true);
-    const res = await subscribeToNewsletter(trimmed, WAITLIST_SOURCE);
+    const res = await subscribeToNewsletter(trimmed, WAITLIST_SOURCE, { consent });
     setSubmitting(false);
 
     if (res.status === "success" || res.status === "duplicate") {
@@ -98,6 +100,12 @@ export default function StocksistGameWaitlistPage() {
           <p className="text-xs text-muted-foreground mb-3">
             No launch dates are being announced yet. Join to get notified when access opens.
           </p>
+          <NewsletterConsentField
+            checked={consent}
+            onCheckedChange={setConsent}
+            className="mb-3"
+            id="game-waitlist-consent"
+          />
           <div className="flex flex-col sm:flex-row gap-2">
             <Input
               type="email"
@@ -116,7 +124,7 @@ export default function StocksistGameWaitlistPage() {
             />
             <Button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !consent}
               className="bg-accent-blue hover:bg-accent-blue-hover text-primary-foreground shrink-0"
             >
               {submitting ? "Joining..." : "Join Game Waitlist"}

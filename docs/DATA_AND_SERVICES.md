@@ -18,7 +18,7 @@ Present under `supabase/functions/` on `main`:
 | Watchlist and briefs | `get-watchlist-data`, `analyze-watchlist-tickers`, `analyze-watchlist-tickers-v2`, `run-watchlist-analysis-v2-batch`, `build-watchlist-rvol-baselines-v2`, `generate-daily-brief`, `get-daily-brief`, `brief-dispatch`, `evaluate-user-price-alerts` |
 | AI | `chat`, `mcp` |
 | Reference | `sync-news`, `sync-market-news`, `sync-earnings`, `sync-earnings-finnhub`, `invoke-sync-earnings`, `sync-ipos`, `sync-ipo-calendar`, `sync-ipo-news`, `sync-historical-ipos`, `get-stock-history`, `get-corporate-actions`, `sitemap` |
-| Billing, mail, game | `stripe-checkout`, `stripe-portal`, `stripe-webhook`, `newsletter-welcome`, `newsletter-unsubscribe`, `game-join`, `game-trade`, `game-sync-prices` |
+| Billing, mail, game | `stripe-checkout`, `stripe-portal`, `stripe-webhook`, `newsletter-welcome`, `newsletter-unsubscribe`, `newsletter-manage`, `game-join`, `game-trade`, `game-sync-prices` |
 
 `mcp` is generated from `src/lib/mcp/` by `@lovable.dev/mcp-js` `0.20.0`. Manifest: `.lovable/mcp/manifest.json`. Tools: `search_stocks`, `get_stock_quote`, `get_market_movers`, `get_market_news`.
 

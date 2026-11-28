@@ -10,6 +10,7 @@ import { formatDistanceToNow, format } from "date-fns";
 import { Newspaper, Play } from "lucide-react";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import { subscribeToNewsletter } from "@/lib/newsletter";
+import { NewsletterConsentField } from "@/components/newsletter/NewsletterConsentField";
 
 const MARKET_DATA_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/market-data`;
 const PAGE_SIZE = 20;
@@ -227,13 +228,16 @@ function ArticleSkeleton() {
 function NewsSidebar() {
   const [email, setEmail] = useState("");
   const [nlLoading, setNlLoading] = useState(false);
-  const [nlStatus, setNlStatus] = useState<"idle" | "success" | "duplicate" | "invalid" | "error">("idle");
+  const [nlStatus, setNlStatus] = useState<
+    "idle" | "success" | "duplicate" | "invalid" | "consent_required" | "error"
+  >("idle");
+  const [nlConsent, setNlConsent] = useState(false);
   const navigate = useNavigate();
 
   const handleSubscribe = async () => {
     setNlLoading(true);
     setNlStatus("idle");
-    const result = await subscribeToNewsletter(email, "news_sidebar");
+    const result = await subscribeToNewsletter(email, "news_sidebar", { consent: nlConsent });
     setNlStatus(result.status);
     setNlLoading(false);
   };
@@ -268,9 +272,15 @@ function NewsSidebar() {
           placeholder="Enter your email"
           className="mb-2"
         />
+        <NewsletterConsentField
+          checked={nlConsent}
+          onCheckedChange={setNlConsent}
+          className="mb-2"
+          id="news-sidebar-consent"
+        />
         <Button
           onClick={handleSubscribe}
-          disabled={nlLoading}
+          disabled={nlLoading || !nlConsent}
           className="w-full disabled:opacity-50"
           style={{ background: "hsl(var(--accent-blue))", color: "#fff" }}
         >

@@ -8,6 +8,7 @@ import { AuthModals } from "@/components/auth/AuthModals";
 import { trackAuthHandoff } from "@/lib/analytics/public-events";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { subscribeToNewsletter } from "@/lib/newsletter";
+import { NewsletterConsentField } from "@/components/newsletter/NewsletterConsentField";
 import { BRAND } from "@/config/brand";
 
 
@@ -19,12 +20,15 @@ export function Footer() {
   const [email, setEmail] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
   const [loading, setLoading] = useState(false);
-  const [footerStatus, setFooterStatus] = useState<"idle" | "success" | "duplicate" | "invalid" | "error">("idle");
+  const [footerStatus, setFooterStatus] = useState<
+    "idle" | "success" | "duplicate" | "invalid" | "consent_required" | "error"
+  >("idle");
+  const [footerConsent, setFooterConsent] = useState(false);
 
   const handleSubscribe = async () => {
     setLoading(true);
     setFooterStatus("idle");
-    const result = await subscribeToNewsletter(email, "footer");
+    const result = await subscribeToNewsletter(email, "footer", { consent: footerConsent });
     setFooterStatus(result.status);
     if (result.status === "success") setEmail("");
     setLoading(false);
@@ -135,13 +139,22 @@ export function Footer() {
                 onChange={(e) => setEmail(e.target.value)}
                 className="h-10 bg-white text-foreground border-0"
               />
+              <NewsletterConsentField
+                checked={footerConsent}
+                onCheckedChange={setFooterConsent}
+                className="text-footer-text/80"
+                id="footer-newsletter-consent"
+              />
               <Button
                 onClick={handleSubscribe}
-                disabled={loading}
+                disabled={loading || !footerConsent}
                 className="w-full bg-accent-blue hover:bg-accent-blue-hover text-white h-10 disabled:opacity-50"
               >
                 {loading ? "Subscribing..." : t("subscribe")}
               </Button>
+              {footerStatus === "consent_required" && (
+                <p className="text-xs text-red-400">Please agree to receive emails.</p>
+              )}
               {footerStatus === "success" && (
                 <p className="text-xs text-green-500">✓ Subscribed!</p>
               )}

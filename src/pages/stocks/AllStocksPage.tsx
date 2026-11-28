@@ -13,6 +13,7 @@ import {
 import { ArrowUpRight, Lock, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { subscribeToNewsletter } from "@/lib/newsletter";
+import { NewsletterConsentField } from "@/components/newsletter/NewsletterConsentField";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -54,12 +55,17 @@ export default function AllStocksPage() {
   const [sorting, setSorting] = useState<SortingState>([{ id: "market_cap", desc: true }]);
   const [nlEmail, setNlEmail] = useState("");
   const [nlLoading, setNlLoading] = useState(false);
-  const [nlStatus, setNlStatus] = useState<"idle" | "success" | "duplicate" | "invalid" | "error">("idle");
+  const [nlStatus, setNlStatus] = useState<
+    "idle" | "success" | "duplicate" | "invalid" | "consent_required" | "error"
+  >("idle");
+  const [nlConsent, setNlConsent] = useState(false);
 
   const handleNlSubscribe = async () => {
     setNlLoading(true);
     setNlStatus("idle");
-    const result = await subscribeToNewsletter(nlEmail, "all_stocks_sidebar");
+    const result = await subscribeToNewsletter(nlEmail, "all_stocks_sidebar", {
+      consent: nlConsent,
+    });
     setNlStatus(result.status);
     setNlLoading(false);
   };
@@ -371,7 +377,13 @@ export default function AllStocksPage() {
               <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
                 Get a daily email with the top market news in bullet point format.
               </p>
-              <div className="mt-3 flex gap-2">
+              <NewsletterConsentField
+                checked={nlConsent}
+                onCheckedChange={setNlConsent}
+                className="mt-3"
+                id="all-stocks-nl-consent"
+              />
+              <div className="mt-2 flex gap-2">
                 <Input
                   placeholder="Enter your email"
                   value={nlEmail}
@@ -381,7 +393,7 @@ export default function AllStocksPage() {
                 <Button
                   size="sm"
                   onClick={handleNlSubscribe}
-                  disabled={nlLoading}
+                  disabled={nlLoading || !nlConsent}
                   className="bg-accent-blue hover:bg-accent-blue-hover text-primary-foreground shrink-0 disabled:opacity-50"
                 >
                   {nlLoading ? "..." : "Subscribe"}
