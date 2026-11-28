@@ -164,7 +164,14 @@ function Restore-FlyPreflightGuard {
 function Import-CatchupCampaignStateWithDefaults {
   param([Parameter(Mandatory = $true)][string]$StatePath)
   if (-not (Test-Path -LiteralPath $StatePath)) { throw "missing campaign state: $StatePath" }
-  $state = Get-Content -LiteralPath $StatePath -Raw | ConvertFrom-Json
+  $raw = Get-Content -LiteralPath $StatePath -Raw
+  if ([string]::IsNullOrWhiteSpace($raw)) { throw "unreadable campaign state (empty): $StatePath" }
+  try {
+    $state = $raw | ConvertFrom-Json
+  } catch {
+    throw "unreadable campaign state (invalid JSON): $StatePath"
+  }
+  if (-not $state) { throw "unreadable campaign state (null document): $StatePath" }
   if (-not ($state.PSObject.Properties.Name -contains "pendingRun")) {
     $state | Add-Member -NotePropertyName pendingRun -NotePropertyValue $false
   }
@@ -177,6 +184,24 @@ function Import-CatchupCampaignStateWithDefaults {
   if (-not ($state.PSObject.Properties.Name -contains "consecutiveIdenticalEmptyRuns")) {
     $state | Add-Member -NotePropertyName consecutiveIdenticalEmptyRuns -NotePropertyValue 0
   }
+  if (-not ($state.PSObject.Properties.Name -contains "campaignHalted")) {
+    $state | Add-Member -NotePropertyName campaignHalted -NotePropertyValue $false
+  }
+  if (-not ($state.PSObject.Properties.Name -contains "haltReason")) {
+    $state | Add-Member -NotePropertyName haltReason -NotePropertyValue $null
+  }
+  if (-not ($state.PSObject.Properties.Name -contains "haltedAt")) {
+    $state | Add-Member -NotePropertyName haltedAt -NotePropertyValue $null
+  }
+  if (-not ($state.PSObject.Properties.Name -contains "pendingExecutionRun")) {
+    $state | Add-Member -NotePropertyName pendingExecutionRun -NotePropertyValue $null
+  }
+  if (-not ($state.PSObject.Properties.Name -contains "pendingExecutionMachineId")) {
+    $state | Add-Member -NotePropertyName pendingExecutionMachineId -NotePropertyValue $null
+  }
+  if (-not ($state.PSObject.Properties.Name -contains "lastReconciledExecutionRun")) {
+    $state | Add-Member -NotePropertyName lastReconciledExecutionRun -NotePropertyValue $null
+  }
   return $state
 }
 
@@ -186,6 +211,55 @@ function Save-CatchupCampaignStateFile {
     [Parameter(Mandatory = $true)]$State
   )
   $json = $State | ConvertTo-Json -Depth 6
+  if ([string]::IsNullOrWhiteSpace($json)) { throw "refusing to write empty campaign state payload" }
+  try {
+    $null = $json | ConvertFrom-Json
+  } catch {
+    throw "refusing to write invalid campaign state serialization"
+  }
+
+  $stateDir = Split-Path -Parent $StatePath
+  if (-not $stateDir) { $stateDir = (Get-Location).Path }
+  if (-not (Test-Path -LiteralPath $stateDir)) {
+    New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
+  }
+
+  $tmpPath = Join-Path $stateDir (".campaign-state-" + [guid]::NewGuid().ToString("N") + ".tmp")
   $utf8 = New-Object System.Text.UTF8Encoding $false
-  [System.IO.File]::WriteAllText($StatePath, $json + "`n", $utf8)
+  $payload = $json + "`n"
+  try {
+    [System.IO.File]::WriteAllText($tmpPath, $payload, $utf8)
+    $verifyRaw = [System.IO.File]::ReadAllText($tmpPath, $utf8)
+    if ([string]::IsNullOrWhiteSpace($verifyRaw)) {
+      throw "campaign state temp write empty"
+    }
+    $null = $verifyRaw | ConvertFrom-Json
+    if (Test-Path -LiteralPath $StatePath) {
+      if ($env:CATCHUP_TEST_DIR) {
+        $failReplace = Join-Path $stateDir "fail-state-replace"
+        if (Test-Path -LiteralPath $failReplace) {
+          Remove-Item -LiteralPath $failReplace -Force
+          throw "simulated campaign state replace failure"
+        }
+      }
+      $backupPath = Join-Path $stateDir (".campaign-state-" + [guid]::NewGuid().ToString("N") + ".bak")
+      try {
+        [System.IO.File]::Replace($tmpPath, $StatePath, $backupPath)
+      } finally {
+        if (Test-Path -LiteralPath $backupPath) {
+          Remove-Item -LiteralPath $backupPath -Force -ErrorAction SilentlyContinue
+        }
+      }
+    } else {
+      [System.IO.File]::Move($tmpPath, $StatePath)
+    }
+    if (Test-Path -LiteralPath $tmpPath) {
+      Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
+    }
+  } catch {
+    if (Test-Path -LiteralPath $tmpPath) {
+      Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
+    }
+    throw
+  }
 }

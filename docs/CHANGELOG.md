@@ -1,5 +1,29 @@
 ﻿# Changelog
 
+## 2026-11-28 — PR #285 execution evidence + atomic state (git only)
+
+- Worker exit uses live Fly machine count; missing exit codes do not complete `catch_up_partial_stop` unless `rollout_complete`; string/float provider counters rejected without coercion.
+- `Save-CatchupCampaignStateFile` writes via validated temp + atomic replace; failed writes preserve checkpoint; `Commit-CampaignRunState` single flush after reconciliation.
+- Vitest Batch 33.9 runs PowerShell suite in project `globalSetup` + `run-catchup-orchestration-vitest.mjs` (clean exit 0); 28 orchestration cases.
+
+## 2026-11-28 — Historical execution safety final corrections (git only; PR #285)
+
+- **Strict terminal reconciliation:** confirmed worker exit required before releasing uncertain provider reservations; queue-state + provider counter validation; `lastReconciledExecutionRun` duplicate guard; terminal JSON alone is not sufficient.
+- **Persistent halts before lock release:** every applicable `haltReason` saved via `Commit-CampaignHaltState` before cleanup/exit; scale-up failures recorded without flyctl throw masking `scale_up_failed`.
+- **Restart-safe pending accounting:** no startup auto-clear of `pendingRun`; unresolved pending blocks new runs (exit **5**) before halted/stuck gates; `pendingExecutionRun` / `pendingExecutionMachineId` persisted.
+- **Regression:** `catchup-orchestration.tests.ps1` (22 cases), `catchup-orchestration-evidence.test.ts`, `batch33-9-ops-safeguards.test.ts` (480s harness). Production checkpoint `campaign-state.nov26.json` unchanged.
+
+## 2026-11-28 — Historical Intelligence execution safeguards completion (git only; superseded by PR #285 head)
+
+- **PR #284 merged** on `main` @ **`1959c6490fee611241524023e8ee1f03fc69312e`** (Batch 6 source complete; newsletter Edge deploy + billing deferral unchanged).
+- **Persistent stuck-cursor halt:** `campaignHalted` / `haltReason` / `haltedAt` on campaign state; orchestration exit **4** when halted or pre-threshold; manual + recurring paths refuse before Fly.
+- **Terminal reconciliation:** `Resolve-CatchUpMachineRunOutcome` — authoritative terminals only; contradictory/missing evidence exit **2**; conservative provider reservation; no cursor advance on failed reconciliation.
+- Tests: `catchup-orchestration.tests.ps1` (initial 15 cases), `catchup-orchestration-evidence.test.ts`, `batch33-9-ops-safeguards.test.ts`.
+
+## 2026-11-28 — Batch 6 PR #284 merged (`1959c649`)
+
+- Account, newsletter, commercial foundation on `main`. Edge deploy for `newsletter-manage` / `newsletter-welcome` remains owner/Lovable; billing disabled.
+
 ## 2026-11-28 — Batch 6 PR #284 newsletter session identity binding (git only; pending push)
 
 - Authenticated newsletter client requires `expectedUserId`; mismatched `session.user.id` returns unauthorized without Edge fetch.

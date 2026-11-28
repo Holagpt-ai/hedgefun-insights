@@ -1,9 +1,10 @@
 # Project memory
 
-## Development checkpoint — November 28, 2026 (Batch 6 account / newsletter / commercial — git only)
+## Development checkpoint — November 28, 2026 (PR #285 execution safety final — git only)
 
-- **`main` baseline:** **`e4c17f2669462e096fdca96f381d092d6fd6dfe6`** (PR **#283** merged).
-- **Batch 6:** Provider-neutral commercial presentation, account settings, newsletter consent + authenticated manage API (`newsletter-manage`). **No** billing go-live (**ISS-011** deferred).
+- **`main` baseline:** **`1959c6490fee611241524023e8ee1f03fc69312e`** (PR **#284** merged). **Open:** PR **#285** strict worker-exit reconciliation, pending-run restart blocking (exit **5**), durable halts before lock release.
+- **Reconciliation contract:** terminal JSON alone insufficient; `catch_up_queue_state` + provider counters required for same `pendingExecutionRun`; `lastReconciledExecutionRun` prevents duplicate release. Production checkpoint **unchanged** (v57, BKH, 16/20, worker suspended).
+- **Batch 6:** merged on `main`; newsletter Edge still deploy-pending; billing **ISS-011** deferred.
 - **#283 brief architecture:** keyed inner **`AIBriefCardScoped`** (`userId:briefType`); generation guards; **not** `briefFetchStillValid`.
 - **5m RVOL (standard tabs):** Edge publish does **not** persist column — overlay/data coverage limitation, not activation-only.
 

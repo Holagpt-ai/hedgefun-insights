@@ -22,8 +22,21 @@ function New-TestDir {
   return $dir
 }
 
-function New-CampaignState($Path, $Used = 3010, $Reserved = 400, $Completed = 3, $QueueAfter = $null) {
+function New-CampaignState(
+  $Path,
+  $Used = 3010,
+  $Reserved = 400,
+  $Completed = 3,
+  $QueueAfter = $null,
+  $CampaignHalted = $false,
+  $HaltReason = $null,
+  $ConsecutiveEmpty = 0,
+  $PendingRun = $false,
+  $PendingReservation = 0,
+  $PendingExecutionRun = "null"
+) {
   $queueJson = if ($QueueAfter) { "`"$QueueAfter`"" } else { "null" }
+  $haltReasonJson = if ($HaltReason) { "`"$HaltReason`"" } else { "null" }
   $json = @"
 {
   "campaignId": "nov26-historical-2026-11-25",
@@ -33,10 +46,16 @@ function New-CampaignState($Path, $Used = 3010, $Reserved = 400, $Completed = 3,
   "providerReservedUncertain": $Reserved,
   "maxProviderRequests": 50000,
   "queueAfterSymbol": $queueJson,
-  "pendingRun": false,
-  "pendingProviderReservation": 0,
+  "pendingProviderReservation": $PendingReservation,
+  "pendingExecutionRun": $PendingExecutionRun,
+  "pendingExecutionMachineId": null,
+  "lastReconciledExecutionRun": null,
+  "pendingRun": $($PendingRun.ToString().ToLower()),
   "lastEmptyWindowFingerprint": null,
-  "consecutiveIdenticalEmptyRuns": 0
+  "consecutiveIdenticalEmptyRuns": $ConsecutiveEmpty,
+  "campaignHalted": $($CampaignHalted.ToString().ToLower()),
+  "haltReason": $haltReasonJson,
+  "haltedAt": null
 }
 "@
   Set-Content -Path $Path -Value $json -Encoding utf8
@@ -103,6 +122,9 @@ Assert-True ($result.State.providerReservedUncertain -ge 2900) "full per-run exp
 Assert-True ($result.State.providerUsed -eq 3010) "measured used budget preserved"
 $calls = @($result.Calls)
 Assert-True (($calls | Where-Object { $_ -match "scale count 1" }).Count -ge 1) "scale-up attempted after reservation"
+Assert-True ($result.State.pendingRun -eq $true) "scale-up failure leaves pending execution unreconciled"
+Assert-True ($result.State.campaignHalted -eq $true) "scale-up failure must persist campaignHalted"
+Assert-True ($result.State.haltReason -eq "scale_up_failed") "scale-up failure haltReason persisted"
 
 # 3. Remaining budget below per-run allowance blocks launch.
 $dir = New-TestDir
@@ -190,6 +212,8 @@ $stuckState = Get-Content $state -Raw | ConvertFrom-Json
 Assert-True ($stuckOut -match "stuck_queue_cursor") "identical empty windows must halt stuck_queue_cursor"
 Assert-True ([int]$stuckState.consecutiveIdenticalEmptyRuns -ge 2) "stuck counter must reach halt threshold"
 Assert-True ($stuckState.queueAfterSymbol -eq "BKH") "cursor preserved at BKH for resume after fix deploy"
+Assert-True ($stuckState.campaignHalted -eq $true) "stuck_queue_cursor must persist campaignHalted in state file"
+Assert-True ($stuckState.haltReason -eq "stuck_queue_cursor") "stuck halt reason must persist"
 $stuckCalls = @(Get-Content (Join-Path $dir "fly-calls.log"))
 Assert-True (($stuckCalls | Where-Object { $_ -match "HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL=" }).Count -ge 2) "queue secret refreshed per run"
 
@@ -221,6 +245,9 @@ $ErrorActionPreference = $prevEap
 $twoPhaseState = Get-Content $state -Raw | ConvertFrom-Json
 Assert-True ($twoPhaseExit -eq 0) "two-phase worker completion should succeed (exit $twoPhaseExit)"
 Assert-True ($twoPhaseState.queueAfterSymbol -eq "FAIL1") "final queue cursor applied after intermediate stop"
+Assert-True ($twoPhaseState.campaignHalted -eq $true) "provider halt persisted in same commit as reconciliation"
+Assert-True ($twoPhaseState.haltReason -eq "provider_request_limit") "provider halt reason persisted with reconciliation"
+Assert-True ($twoPhaseState.lastReconciledExecutionRun -eq 4) "reconciliation marker committed with provider halt"
 
 # 10. Campaign reloads on-disk state after lock (not a stale pre-lock snapshot).
 $dir = New-TestDir
@@ -253,6 +280,175 @@ $ErrorActionPreference = $prevEap
 $unknownState = Get-Content $state -Raw | ConvertFrom-Json
 Assert-True ($unknownExit -eq 2) "unknown/incomplete machine outcome must exit 2 (got $unknownExit)"
 Assert-True ($unknownState.providerReservedUncertain -ge 2900) "conservative provider reservation preserved when final evidence missing"
+
+# 12. Persisted campaignHalted blocks a separate invocation (no Fly, no execution burn).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -Completed 16 -Used 7432 -Reserved 7500 -QueueAfter "BKH" `
+  -CampaignHalted $true -HaltReason "stuck_queue_cursor" -ConsecutiveEmpty 2
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 4) "halted campaign must exit 4 (got $($result.ExitCode))"
+Assert-True (-not $result.Calls) "halted campaign must not invoke fly"
+Assert-True ($result.State.executionsCompleted -eq 16) "halted invocation must not advance executions"
+Assert-True ($result.State.providerUsed -eq 7432) "halted invocation must not change provider used"
+
+# 13. Stuck threshold persisted in state blocks restart without another run.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -Completed 16 -Used 7432 -Reserved 7500 -QueueAfter "BKH" -ConsecutiveEmpty 2
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 4) "pre-threshold stuck counter must block invocation"
+Assert-True ($result.State.campaignHalted -eq $true) "stuck threshold must persist campaignHalted"
+Assert-True ($result.State.haltReason -eq "stuck_queue_cursor") "stuck threshold must persist haltReason"
+
+# 14. Contradictory worker exit vs authoritative terminal fails closed (exit 2).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "contradictory-exit-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "contradictory terminal evidence must exit 2 (got $($result.ExitCode))"
+Assert-True ($result.State.campaignHalted -eq $true) "contradictory outcome must persist halt"
+Assert-True ($result.State.providerReservedUncertain -ge 2900) "uncertain reservation kept on contradictory outcome"
+Assert-True ($null -eq $result.State.queueAfterSymbol -or $result.State.queueAfterSymbol -ne "BAD1") "incomplete evidence must not advance queue cursor"
+
+# 15. Recurring -Execute refuses halted campaign before Fly.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -CampaignHalted $true -HaltReason "stuck_queue_cursor"
+$lock = Join-Path $dir "catch.lock"
+if (Test-Path $lock) { Remove-Item $lock -Force }
+$env:CATCHUP_TEST_DIR = $dir
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $recurring `
+  -Execute -SkipTargetResolve -TargetSession "2026-11-25" `
+  -StatePath (Join-Path $dir "state.json") -LockPath $lock -CampaignScript $campaign `
+  -FlyExe $mockFly -App "test-app"
+$haltedRecurringExit = $LASTEXITCODE
+$recurringOut = $_ 2>&1
+$ErrorActionPreference = $prevEap
+Assert-True ($haltedRecurringExit -ne 0) "recurring -Execute must refuse halted campaign"
+Assert-True (-not (Test-Path (Join-Path $dir "fly-calls.log"))) "halted recurring must not invoke fly"
+
+# 16. Terminal JSON without confirmed worker exit is incomplete (no provider release).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "terminal-no-exit-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "terminal without exit must exit 2"
+Assert-True ($result.State.pendingRun -eq $true) "pending execution preserved"
+Assert-True ($result.State.providerReservedUncertain -ge 2900) "reservation retained"
+
+# 17. Confirmed exit without terminal JSON is incomplete.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "exit-no-terminal-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "exit without terminal must exit 2"
+Assert-True ($result.State.pendingRun -eq $true) "pending execution preserved"
+
+# 18. Missing queue-state evidence fails closed.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "missing-queue-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "missing queue evidence must exit 2"
+Assert-True ($result.State.queueAfterSymbol -ne "NOQUEUE1") "cursor must not advance without queue evidence"
+
+# 19. Legitimate zero provider usage reconciles once.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -Used 3010 -Reserved 400
+New-Item -ItemType File -Path (Join-Path $dir "zero-provider-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 0) "zero provider usage with valid evidence should succeed"
+Assert-True ($result.State.pendingRun -eq $false) "pending cleared after reconciliation"
+Assert-True ($result.State.providerUsed -eq 3010) "zero usage adds nothing to measured used"
+Assert-True ($result.State.lastReconciledExecutionRun -eq 4) "execution reconciled exactly once"
+
+# 20. Malformed provider counters fail closed.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "malformed-provider-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "malformed provider counters must exit 2"
+
+# 21. Unresolved pending execution blocks restart (exit 5).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -PendingRun $true -PendingReservation 2500 -PendingExecutionRun 4
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 5) "pending execution must block restart with exit 5"
+Assert-True (-not $result.Calls) "blocked restart must not invoke fly"
+Assert-True ($result.State.pendingRun -eq $true) "pending state must remain"
+
+# 22. Scale-up failure blocks a subsequent invocation.
+$dir = New-TestDir
+$statePath = Join-Path $dir "state.json"
+New-CampaignState $statePath
+New-Item -ItemType File -Path (Join-Path $dir "fail-scale-up") | Out-Null
+$first = Invoke-Campaign $dir
+$second = Invoke-Campaign $dir
+Assert-True ($first.State.haltReason -eq "scale_up_failed") "first run halts on scale failure"
+Assert-True ($second.ExitCode -eq 5) "second run blocked by pending execution"
+$firstCallCount = @($first.Calls | Measure-Object).Count
+$secondCallCount = @($second.Calls | Measure-Object).Count
+Assert-True ($secondCallCount -eq $firstCallCount) "blocked restart must not add fly calls"
+
+# 23. Missing worker exit code keeps pending reservation (no successful reconciliation).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "missing-exit-code-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "missing exit code must exit 2"
+Assert-True ($result.State.pendingRun -eq $true) "pending preserved without exit code"
+Assert-True ($result.State.providerReservedUncertain -ge 2900) "reservation preserved"
+
+# 24. Terminal evidence while machine remains active is incomplete.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "terminal-active-machine-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "active machine with terminal must exit 2"
+Assert-True ($result.State.pendingRun -eq $true) "pending preserved with active machine"
+
+# 25. String provider counters must not coerce into measured usage.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "string-provider-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "string provider counters must exit 2"
+Assert-True ($result.State.providerUsed -eq 3010) "measured used must not advance"
+
+# 26. Interrupted campaign-state write preserves the last valid checkpoint on disk.
+$dir = New-TestDir
+$statePath = Join-Path $dir "state.json"
+New-CampaignState $statePath -Used 3010 -Completed 3
+$before = Get-Content $statePath -Raw
+. (Join-Path $opsRoot "catchup-ops.ps1")
+$mutated = $before | ConvertFrom-Json
+$mutated.providerUsed = 9999
+New-Item -ItemType File -Path (Join-Path $dir "fail-state-replace") | Out-Null
+$caught = $false
+try {
+  Save-CatchupCampaignStateFile -StatePath $statePath -State $mutated
+} catch {
+  $caught = $true
+}
+Assert-True $caught "simulated save must fail"
+$after = Get-Content $statePath -Raw
+Assert-True ($after -eq $before) "checkpoint must survive failed save"
+
+# 27. Incomplete reconciliation and persistent halt share one durable save.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "missing-queue-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.campaignHalted -eq $true) "halt persisted with incomplete evidence"
+Assert-True ($result.State.haltReason -eq "incomplete_terminal_evidence") "halt reason saved with pending state"
+Assert-True ($result.State.pendingRun -eq $true) "pending saved in same payload as halt"
+
+# 28. Restart after required persistent halt (exit 4, no Fly).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -CampaignHalted $true -HaltReason "incomplete_terminal_evidence" -PendingRun $true -PendingReservation 2500 -PendingExecutionRun 4
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 5) "pending blocks before halted restart"
+Assert-True (-not $result.Calls) "halted/pending restart must not invoke fly"
 
 if ($failures.Count -gt 0) {
   Write-Output ("FAILED:`n - " + ($failures -join "`n - "))
