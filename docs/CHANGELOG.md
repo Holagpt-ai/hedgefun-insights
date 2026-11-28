@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## 2026-11-28 — Batch 6 PR #284 newsletter session identity binding (git only; pending push)
+
+- Authenticated newsletter client requires `expectedUserId`; mismatched `session.user.id` returns unauthorized without Edge fetch.
+
 ## 2026-11-28 — Batch 6 PR #284 final blocking fixes (git only; pending push)
 
 - `newsletter-welcome`: persistence independent of Resend; no compensating deletes; conditional resubscribe transitions; truthful `subscription_persisted` / `welcome_sent` body.

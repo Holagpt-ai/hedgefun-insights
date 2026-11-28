@@ -40,6 +40,7 @@ const AccountPage = () => {
 function AccountSettingsContent() {
   const navigate = useNavigate();
   const { user, profile, refreshProfile } = useAuth();
+  const ownerUserId = user?.id ?? "";
   const { language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -69,7 +70,7 @@ function AccountSettingsContent() {
     setNewsletterConsent(false);
 
     void (async () => {
-      const result = await fetchAuthenticatedNewsletterStatus();
+      const result = await fetchAuthenticatedNewsletterStatus(ownerUserId);
       if (!ownerAliveRef.current) return;
       if (result.kind === "ok") {
         setNewsletterState({ phase: "ready", subscribed: result.subscribed });
@@ -144,7 +145,7 @@ function AccountSettingsContent() {
   };
 
   const reloadNewsletterStatus = async () => {
-    const result = await fetchAuthenticatedNewsletterStatus();
+    const result = await fetchAuthenticatedNewsletterStatus(ownerUserId);
     if (!ownerAliveRef.current) return;
     if (result.kind === "ok") {
       setNewsletterState({ phase: "ready", subscribed: result.subscribed });
@@ -169,8 +170,10 @@ function AccountSettingsContent() {
     setNewsletterBusy(true);
     try {
       const result = wasSubscribed
-        ? await unsubscribeAuthenticatedNewsletter()
-        : await subscribeAuthenticatedNewsletter({ consent: newsletterConsent });
+        ? await unsubscribeAuthenticatedNewsletter(ownerUserId)
+        : await subscribeAuthenticatedNewsletter(ownerUserId, {
+            consent: newsletterConsent,
+          });
       if (!ownerAliveRef.current) return;
       if (result.kind === "ok") {
         await reloadNewsletterStatus();

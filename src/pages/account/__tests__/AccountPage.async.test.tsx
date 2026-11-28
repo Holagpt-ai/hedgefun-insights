@@ -72,9 +72,14 @@ vi.mock("@/integrations/supabase/client", async (importOriginal) => {
     ...actual,
     supabase: {
       auth: {
-        getSession: vi.fn().mockResolvedValue({
-          data: { session: { access_token: "tok" } },
-        }),
+        getSession: vi.fn().mockImplementation(async () => ({
+          data: {
+            session: authState.user
+              ? { access_token: "tok", user: { id: authState.user.id } }
+              : null,
+          },
+          error: null,
+        })),
       },
       from: vi.fn(() => ({
         update: vi.fn(() => ({

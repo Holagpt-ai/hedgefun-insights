@@ -10,24 +10,42 @@ export type NewsletterMutationResult =
   | { kind: "unauthorized" }
   | { kind: "error" };
 
-async function authHeaders(): Promise<HeadersInit | null> {
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) return null;
-  return {
-    "Content-Type": "application/json",
-    apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-    Authorization: `Bearer ${token}`,
-  };
+type SessionHeadersResult =
+  | { kind: "ready"; headers: HeadersInit }
+  | { kind: "unauthorized" };
+
+async function sessionHeadersForUser(expectedUserId: string): Promise<SessionHeadersResult> {
+  if (!expectedUserId) return { kind: "unauthorized" };
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) return { kind: "unauthorized" };
+    const session = data.session;
+    const token = session?.access_token;
+    const sessionUserId = session?.user?.id;
+    if (!token || !sessionUserId) return { kind: "unauthorized" };
+    if (sessionUserId !== expectedUserId) return { kind: "unauthorized" };
+    return {
+      kind: "ready",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${token}`,
+      },
+    };
+  } catch {
+    return { kind: "unauthorized" };
+  }
 }
 
-export async function fetchAuthenticatedNewsletterStatus(): Promise<NewsletterStatusResult> {
-  const headers = await authHeaders();
-  if (!headers) return { kind: "unauthorized" };
+export async function fetchAuthenticatedNewsletterStatus(
+  expectedUserId: string,
+): Promise<NewsletterStatusResult> {
+  const session = await sessionHeadersForUser(expectedUserId);
+  if (session.kind !== "ready") return { kind: "unauthorized" };
   try {
     const res = await fetch(
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/newsletter-manage`,
-      { method: "GET", headers },
+      { method: "GET", headers: session.headers },
     );
     if (res.status === 401) return { kind: "unauthorized" };
     if (!res.ok) return { kind: "error" };
@@ -44,17 +62,18 @@ export async function fetchAuthenticatedNewsletterStatus(): Promise<NewsletterSt
   }
 }
 
-export async function subscribeAuthenticatedNewsletter(options?: {
-  consent?: boolean;
-}): Promise<NewsletterMutationResult> {
-  const headers = await authHeaders();
-  if (!headers) return { kind: "unauthorized" };
+export async function subscribeAuthenticatedNewsletter(
+  expectedUserId: string,
+  options?: { consent?: boolean },
+): Promise<NewsletterMutationResult> {
+  const session = await sessionHeadersForUser(expectedUserId);
+  if (session.kind !== "ready") return { kind: "unauthorized" };
   try {
     const res = await fetch(
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/newsletter-manage`,
       {
         method: "POST",
-        headers,
+        headers: session.headers,
         body: JSON.stringify({ action: "subscribe", consent: options?.consent === true }),
       },
     );
@@ -67,15 +86,17 @@ export async function subscribeAuthenticatedNewsletter(options?: {
   }
 }
 
-export async function unsubscribeAuthenticatedNewsletter(): Promise<NewsletterMutationResult> {
-  const headers = await authHeaders();
-  if (!headers) return { kind: "unauthorized" };
+export async function unsubscribeAuthenticatedNewsletter(
+  expectedUserId: string,
+): Promise<NewsletterMutationResult> {
+  const session = await sessionHeadersForUser(expectedUserId);
+  if (session.kind !== "ready") return { kind: "unauthorized" };
   try {
     const res = await fetch(
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/newsletter-manage`,
       {
         method: "POST",
-        headers,
+        headers: session.headers,
         body: JSON.stringify({ action: "unsubscribe" }),
       },
     );
