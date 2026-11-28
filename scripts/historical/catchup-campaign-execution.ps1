@@ -58,6 +58,22 @@ function Commit-CampaignHaltState {
   Save-CatchupCampaignStateFile -StatePath $StatePath -State $State
 }
 
+function Commit-CampaignRunState {
+  param(
+    [Parameter(Mandatory = $true)]$State,
+    [Parameter(Mandatory = $true)][string]$StatePath,
+    [AllowNull()][string]$HaltReason,
+    [scriptblock]$BeforeSave
+  )
+  if ($BeforeSave) {
+    & $BeforeSave $State
+  }
+  if ($HaltReason) {
+    Sync-CampaignPersistentHalt -State $State -HaltReason $HaltReason
+  }
+  Save-CatchupCampaignStateFile -StatePath $StatePath -State $State
+}
+
 function Test-CampaignStuckCursorThreshold {
   param(
     [Parameter(Mandatory = $true)]$State,
@@ -79,8 +95,17 @@ function Test-WorkerExitConfirmed {
     [Parameter(Mandatory = $true)][int]$MachinesPresent
   )
   if ($LogsTail -match "$MachineId.*exited normally with code: (\d+)") { return $true }
-  if ($MachinesPresent -eq 0 -and $LogsTail -match "$MachineId.*Main child exited") { return $true }
   if ($LogsTail -match "$MachineId.*historical backfill failed") { return $true }
+  if ($MachinesPresent -gt 0) { return $false }
+  return $false
+}
+
+function Test-ProviderCounterInteger {
+  param($Value)
+  if ($null -eq $Value) { return $false }
+  if ($Value -is [bool]) { return $false }
+  if ($Value -is [string]) { return $false }
+  if ($Value -is [int] -or $Value -is [long]) { return ($Value -ge 0) }
   return $false
 }
 
@@ -117,32 +142,25 @@ function Get-ValidatedProviderUsage {
       legitimateZero = $false
     }
   }
+  $sum = [bigint]0
   foreach ($name in @("dailyRequests", "referenceRequests", "nextPages")) {
-    if ($null -eq $Provider.$name) {
+    if (-not (Test-ProviderCounterInteger -Value $Provider.$name)) {
       return @{
         providerReliable = $false
         runProvider = $null
         legitimateZero = $false
       }
     }
-    try {
-      $value = [int]$Provider.$name
-    } catch {
-      return @{
-        providerReliable = $false
-        runProvider = $null
-        legitimateZero = $false
-      }
-    }
-    if ($value -lt 0) {
-      return @{
-        providerReliable = $false
-        runProvider = $null
-        legitimateZero = $false
-      }
+    $sum += [bigint]$Provider.$name
+  }
+  if ($sum -gt [bigint][int]::MaxValue) {
+    return @{
+      providerReliable = $false
+      runProvider = $null
+      legitimateZero = $false
     }
   }
-  $total = [int]$Provider.dailyRequests + [int]$Provider.referenceRequests + [int]$Provider.nextPages
+  $total = [int]$sum
   return @{
     providerReliable = $true
     runProvider = $total
@@ -157,8 +175,20 @@ function Resolve-CatchUpMachineRunOutcome {
     $Terminal,
     $QueueState,
     [Parameter(Mandatory = $true)][int]$ExecutionRun,
-    [AllowNull()]$PendingExecutionRun
+    [AllowNull()]$PendingExecutionRun,
+    [Parameter(Mandatory = $true)][int]$MachinesPresent = 0
   )
+
+  if ($MachinesPresent -gt 0 -and $Terminal -and $null -eq $ExitCode) {
+    return @{
+      haltReason = "incomplete_terminal_evidence"
+      terminal = $Terminal
+      queueState = $QueueState
+      runProvider = $null
+      providerReliable = $false
+      reconciliationComplete = $false
+    }
+  }
 
   $providerEval = Get-ValidatedProviderUsage -Provider $(if ($Terminal) { $Terminal.provider } else { $null })
   $runProvider = $providerEval.runProvider
@@ -229,9 +259,9 @@ function Resolve-CatchUpMachineRunOutcome {
     }
   }
 
-  if ($null -ne $ExitCode -and [int]$ExitCode -ne 0) {
+  if (-not $providerReliable) {
     return @{
-      haltReason = "contradictory_terminal_evidence"
+      haltReason = "incomplete_terminal_evidence"
       terminal = $Terminal
       queueState = $QueueState
       runProvider = $runProvider
@@ -240,9 +270,20 @@ function Resolve-CatchUpMachineRunOutcome {
     }
   }
 
-  if (-not $providerReliable) {
+  if ($null -eq $ExitCode) {
+    if ($Terminal.event -ne "rollout_complete") {
+      return @{
+        haltReason = "incomplete_terminal_evidence"
+        terminal = $Terminal
+        queueState = $QueueState
+        runProvider = $runProvider
+        providerReliable = $false
+        reconciliationComplete = $false
+      }
+    }
+  } elseif ([int]$ExitCode -ne 0) {
     return @{
-      haltReason = "incomplete_terminal_evidence"
+      haltReason = "contradictory_terminal_evidence"
       terminal = $Terminal
       queueState = $QueueState
       runProvider = $runProvider

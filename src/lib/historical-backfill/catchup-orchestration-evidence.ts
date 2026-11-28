@@ -19,7 +19,16 @@ export function classifyProviderUsage(
 ): ProviderUsageEvidence {
   if (!provider) return { kind: "missing_or_invalid" };
   const fields = [provider.dailyRequests, provider.referenceRequests, provider.nextPages];
-  if (fields.some((v) => v == null || !Number.isInteger(v) || v < 0)) {
+  if (
+    fields.some(
+      (v) =>
+        v == null ||
+        typeof v === "boolean" ||
+        typeof v === "string" ||
+        (typeof v === "number" && !Number.isInteger(v)) ||
+        (typeof v === "number" && v < 0),
+    )
+  ) {
     return { kind: "missing_or_invalid" };
   }
   const total = fields.reduce((sum, v) => sum + (v as number), 0);
@@ -29,6 +38,7 @@ export function classifyProviderUsage(
 export function classifyCatchupMachineRunEvidence(input: {
   workerExitConfirmed: boolean;
   exitCode: number | null;
+  terminalEvent?: "catch_up_partial_stop" | "rollout_complete" | null;
   hasAuthoritativeTerminal: boolean;
   hasQueueEvidence: boolean;
   queueMatchesTerminal: boolean;
@@ -44,6 +54,9 @@ export function classifyCatchupMachineRunEvidence(input: {
     return "incomplete_terminal_evidence";
   }
   if (input.exitCode != null && input.exitCode !== 0) return "contradictory_terminal_evidence";
+  if (input.exitCode == null && input.terminalEvent !== "rollout_complete") {
+    return "incomplete_terminal_evidence";
+  }
   if (input.provider.kind !== "reliable") return "incomplete_terminal_evidence";
   return "authoritative";
 }

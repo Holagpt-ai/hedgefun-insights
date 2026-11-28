@@ -183,14 +183,17 @@ try {
       $terminal = $events | Where-Object { $_.event -in @('catch_up_partial_stop','rollout_complete') } | Select-Object -Last 1
       $queueState = $events | Where-Object { $_.event -eq 'catch_up_queue_state' } | Select-Object -Last 1
 
+      $machinesPresent = @(
+        @(Get-FlyMachines -FlyExe $FlyExe -App $App)
+      ).Count
+      $workerExitConfirmed = Test-WorkerExitConfirmed -LogsTail $logsTail -MachineId $machineId -MachinesPresent $machinesPresent
+
       $exitCode = $null
       if ($logsTail -match "$machineId.*exited normally with code: (\d+)") {
         $exitCode = [int]$Matches[1]
       } elseif ($logsTail -match "$machineId.*historical backfill failed") {
         $exitCode = 1
       }
-
-      $workerExitConfirmed = Test-WorkerExitConfirmed -LogsTail $logsTail -MachineId $machineId -MachinesPresent 0
 
       if ($state.lastReconciledExecutionRun -eq $run) {
         throw "duplicate reconciliation attempted for run $run"
@@ -202,7 +205,8 @@ try {
         -Terminal $terminal `
         -QueueState $queueState `
         -ExecutionRun $run `
-        -PendingExecutionRun $state.pendingExecutionRun
+        -PendingExecutionRun $state.pendingExecutionRun `
+        -MachinesPresent $machinesPresent
 
       $terminal = $reconciled.terminal
       $queueState = $reconciled.queueState
@@ -266,7 +270,7 @@ try {
         $state.consecutiveIdenticalEmptyRuns = 1
       }
 
-      Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
+      Commit-CampaignRunState -State $state -StatePath $StatePath -HaltReason $haltReason
 
       $record = @{
         run = $run

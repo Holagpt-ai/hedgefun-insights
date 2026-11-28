@@ -387,6 +387,66 @@ $firstCallCount = @($first.Calls | Measure-Object).Count
 $secondCallCount = @($second.Calls | Measure-Object).Count
 Assert-True ($secondCallCount -eq $firstCallCount) "blocked restart must not add fly calls"
 
+# 23. Missing worker exit code keeps pending reservation (no successful reconciliation).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "missing-exit-code-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "missing exit code must exit 2"
+Assert-True ($result.State.pendingRun -eq $true) "pending preserved without exit code"
+Assert-True ($result.State.providerReservedUncertain -ge 2900) "reservation preserved"
+
+# 24. Terminal evidence while machine remains active is incomplete.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "terminal-active-machine-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "active machine with terminal must exit 2"
+Assert-True ($result.State.pendingRun -eq $true) "pending preserved with active machine"
+
+# 25. String provider counters must not coerce into measured usage.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "string-provider-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 2) "string provider counters must exit 2"
+Assert-True ($result.State.providerUsed -eq 3010) "measured used must not advance"
+
+# 26. Interrupted campaign-state write preserves the last valid checkpoint on disk.
+$dir = New-TestDir
+$statePath = Join-Path $dir "state.json"
+New-CampaignState $statePath -Used 3010 -Completed 3
+$before = Get-Content $statePath -Raw
+. (Join-Path $opsRoot "catchup-ops.ps1")
+$mutated = $before | ConvertFrom-Json
+$mutated.providerUsed = 9999
+New-Item -ItemType File -Path (Join-Path $dir "fail-state-save") | Out-Null
+$caught = $false
+try {
+  Save-CatchupCampaignStateFile -StatePath $statePath -State $mutated
+} catch {
+  $caught = $true
+}
+Assert-True $caught "simulated save must fail"
+$after = Get-Content $statePath -Raw
+Assert-True ($after -eq $before) "checkpoint must survive failed save"
+
+# 27. Incomplete reconciliation and persistent halt share one durable save.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "missing-queue-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.campaignHalted -eq $true) "halt persisted with incomplete evidence"
+Assert-True ($result.State.haltReason -eq "incomplete_terminal_evidence") "halt reason saved with pending state"
+Assert-True ($result.State.pendingRun -eq $true) "pending saved in same payload as halt"
+
+# 28. Restart after required persistent halt (exit 4, no Fly).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -CampaignHalted $true -HaltReason "incomplete_terminal_evidence" -PendingRun $true -PendingReservation 2500 -PendingExecutionRun 4
+$result = Invoke-Campaign $dir
+Assert-True ($result.ExitCode -eq 5) "pending blocks before halted restart"
+Assert-True (-not $result.Calls) "halted/pending restart must not invoke fly"
+
 if ($failures.Count -gt 0) {
   Write-Output ("FAILED:`n - " + ($failures -join "`n - "))
   exit 1

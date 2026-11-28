@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2026-11-28 — PR #285 execution evidence + atomic state (git only)
+
+- Worker exit uses live Fly machine count; missing exit codes do not complete `catch_up_partial_stop` unless `rollout_complete`; string/float provider counters rejected without coercion.
+- `Save-CatchupCampaignStateFile` writes via validated temp + atomic replace; failed writes preserve checkpoint; `Commit-CampaignRunState` single flush after reconciliation.
+- Vitest Batch 33.9 runs PowerShell suite in project `globalSetup` + `run-catchup-orchestration-vitest.mjs` (clean exit 0); 28 orchestration cases.
+
 ## 2026-11-28 — Historical execution safety final corrections (git only; PR #285)
 
 - **Strict terminal reconciliation:** confirmed worker exit required before releasing uncertain provider reservations; queue-state + provider counter validation; `lastReconciledExecutionRun` duplicate guard; terminal JSON alone is not sufficient.

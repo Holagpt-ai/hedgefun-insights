@@ -53,6 +53,30 @@ describe("catchup orchestration evidence", () => {
     ).toBe("incomplete_terminal_evidence");
   });
 
+  it("rejects missing exit code for partial stop terminals", () => {
+    expect(
+      classifyCatchupMachineRunEvidence({
+        workerExitConfirmed: true,
+        exitCode: null,
+        terminalEvent: "catch_up_partial_stop",
+        hasAuthoritativeTerminal: true,
+        hasQueueEvidence: true,
+        queueMatchesTerminal: true,
+        provider: { kind: "reliable", total: 5, legitimateZero: false },
+      }),
+    ).toBe("incomplete_terminal_evidence");
+  });
+
+  it("rejects string provider counters", () => {
+    expect(
+      classifyProviderUsage({
+        dailyRequests: "10" as unknown as number,
+        referenceRequests: 0,
+        nextPages: 0,
+      }),
+    ).toEqual({ kind: "missing_or_invalid" });
+  });
+
   it("fails closed on contradictory exit and terminal", () => {
     expect(
       classifyCatchupMachineRunEvidence({

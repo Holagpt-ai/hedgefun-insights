@@ -164,7 +164,14 @@ function Restore-FlyPreflightGuard {
 function Import-CatchupCampaignStateWithDefaults {
   param([Parameter(Mandatory = $true)][string]$StatePath)
   if (-not (Test-Path -LiteralPath $StatePath)) { throw "missing campaign state: $StatePath" }
-  $state = Get-Content -LiteralPath $StatePath -Raw | ConvertFrom-Json
+  $raw = Get-Content -LiteralPath $StatePath -Raw
+  if ([string]::IsNullOrWhiteSpace($raw)) { throw "unreadable campaign state (empty): $StatePath" }
+  try {
+    $state = $raw | ConvertFrom-Json
+  } catch {
+    throw "unreadable campaign state (invalid JSON): $StatePath"
+  }
+  if (-not $state) { throw "unreadable campaign state (null document): $StatePath" }
   if (-not ($state.PSObject.Properties.Name -contains "pendingRun")) {
     $state | Add-Member -NotePropertyName pendingRun -NotePropertyValue $false
   }
@@ -204,6 +211,59 @@ function Save-CatchupCampaignStateFile {
     [Parameter(Mandatory = $true)]$State
   )
   $json = $State | ConvertTo-Json -Depth 6
+  if ([string]::IsNullOrWhiteSpace($json)) { throw "refusing to write empty campaign state payload" }
+  try {
+    $null = $json | ConvertFrom-Json
+  } catch {
+    throw "refusing to write invalid campaign state serialization"
+  }
+
+  $stateDir = Split-Path -Parent $StatePath
+  if (-not $stateDir) { $stateDir = (Get-Location).Path }
+  if (-not (Test-Path -LiteralPath $stateDir)) {
+    New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
+  }
+
+  if ($env:CATCHUP_TEST_DIR) {
+    $failMarker = Join-Path $stateDir "fail-state-save"
+    if (Test-Path -LiteralPath $failMarker) {
+      Remove-Item -LiteralPath $failMarker -Force
+      throw "simulated campaign state write failure"
+    }
+  }
+
+  $tmpPath = Join-Path $stateDir (".campaign-state-" + [guid]::NewGuid().ToString("N") + ".tmp")
   $utf8 = New-Object System.Text.UTF8Encoding $false
-  [System.IO.File]::WriteAllText($StatePath, $json + "`n", $utf8)
+  $payload = $json + "`n"
+  try {
+    [System.IO.File]::WriteAllText($tmpPath, $payload, $utf8)
+    $verifyRaw = [System.IO.File]::ReadAllText($tmpPath, $utf8)
+    if ([string]::IsNullOrWhiteSpace($verifyRaw)) {
+      throw "campaign state temp write empty"
+    }
+    $null = $verifyRaw | ConvertFrom-Json
+    if (Test-Path -LiteralPath $StatePath) {
+      try {
+        [System.IO.File]::Move($tmpPath, $StatePath, $true)
+      } catch {
+        $copyOk = $false
+        try {
+          Copy-Item -LiteralPath $tmpPath -Destination $StatePath -Force
+          $copyOk = $true
+        } finally {
+          if ($copyOk) {
+            Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
+          }
+        }
+        if (-not $copyOk) { throw }
+      }
+    } else {
+      [System.IO.File]::Move($tmpPath, $StatePath)
+    }
+  } catch {
+    if (Test-Path -LiteralPath $tmpPath) {
+      Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
+    }
+    throw
+  }
 }
