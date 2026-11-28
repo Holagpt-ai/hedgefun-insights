@@ -16,8 +16,10 @@ describe("economic calendar service_role grants migration contract", () => {
     expect(grantsSql).toMatch(
       /GRANT SELECT, INSERT, UPDATE ON public\.economic_sync_status TO service_role/i,
     );
+    expect(grantsSql).toMatch(/REVOKE DELETE, TRUNCATE ON public\.economic_events FROM service_role/i);
     expect(grantsSql).not.toMatch(/GRANT DELETE ON public\.economic_events/i);
     expect(grantsSql).not.toMatch(/DISABLE ROW LEVEL SECURITY/i);
+    expect(grantsSql).not.toMatch(/GRANT ALL/i);
   });
 
   it("preserves anon/authenticated read-only posture", () => {

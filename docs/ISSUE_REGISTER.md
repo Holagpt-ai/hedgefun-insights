@@ -12,9 +12,9 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **Repeat Movers episodes (Nov 25–27):** Stale since **Oct 20** — **activation** after historical catch-up writes; Edge apikey + client distinctions already shipped. No redundant client rebuild.
 
-**Catalyst Calendar V4 (Nov 26–27):** PR **#278** / **#279**. Lovable source sync reportedly completed. **Production activation BLOCKED** (migration safeguards + pending 28-table / TRUNCATE evidence). Calendar SQL / economic Edge / ingest / recurring refresh **unactivated**.
+**Catalyst Calendar V4 (Nov 26–28):** PR **#278** / **#279**; **source recovery** on `main` (GRANT-before-RLS, narrow grants, singleton init path). **Production activation OPEN** — isolated Lovable apply not demonstrated. SQL / economic Edge / ingest / cron **unactivated**.
 
-**Lovable RLS report (Nov 26, reported):** Critical — **28** tables — inventory **pending**. **Do not Fix All** in calendar recovery.
+**Lovable RLS report (Nov 28 evidence):** **28** tables, **30** broad SELECT policies (mostly intentional), **56** excessive `anon`/`authenticated` TRUNCATE grants; CRUD matrix **not** retained. TRUNCATE fix prepared in `20261128180000` (**separate** production authorization). **Do not Fix All**.
 
 **Homepage Muse V21 (Nov 26, merged):** PR **#277** on `main`.
 

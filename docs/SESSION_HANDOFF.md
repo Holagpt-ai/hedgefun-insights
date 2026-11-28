@@ -1,10 +1,20 @@
-﻿# Session handoff — November 28, 2026 (PR #285 historical execution safety — final corrections pushed)
+﻿# Session handoff — November 28, 2026 (Calendar V4 + database security recovery — git only)
 
-**GitHub `main` baseline:** **`1959c6490fee611241524023e8ee1f03fc69312e`** — PR **#284** merged (Batch 6).
+**GitHub `main` baseline:** **`547da36923e4e7b4b05f2678351e427da11e8b4c`** — PR **#285** merged (Historical Intelligence execution safeguards).
 
-**Open PR:** [**#285**](https://github.com/Holagpt-ai/hedgefun-insights/pull/285) — final execution-safety corrections on top of initial safeguard head `c177080a`. Strict worker-exit + queue/provider reconciliation, persistent halts before lock release, restart-safe `pendingRun` (exit **5**), 22-case PowerShell regression + TS mirror. **No** production Fly/SQL/cron; **`campaign-state.nov26.json` unchanged** (16/20, 7432+7500/50000, BKH).
+**This batch (pending PR):** Catalyst Calendar V4 creation-migration ordering (GRANT-before-RLS + narrow `service_role` grants); singleton init via `supabase/sql/calendar/economic_sync_status_singleton_init_v1.sql` or Edge upsert; TRUNCATE remediation `20261128180000` (**28** tables, independent authorization); runbook + project memory sync. **No** production SQL/Edge/cron/secrets.
 
-**Next approved:** owner merge **#285** when satisfied → deploy corrected historical worker per activation procedure → owner authorized catch-up resume only after image + reconciliation review.
+**Calendar production:** Still **unactivated**. Isolated five-file apply per `docs/release/catalyst-calendar-v4-production-activation-v1.md`. `FINNHUB_ECONOMIC_ENABLED` **off**; recurring `5 9 * * *` **disabled**. October 2026 frontend month + FOMC Dec 9 verification remain acceptance backlog.
+
+**Preserved:** scanner **v530**, Radar **v50**, Option B **ON**, Layer C, historical **BKH** / **16/20** / **7432+7500/50000**, worker **suspended**, billing disabled, Watchlist **AI_PROVIDER_ERROR** **UNVERIFIED**, standard-tab **5m RVOL** data-coverage gap.
+
+**Next approved:** owner merge calendar/security PR → Lovable **calendar-only** SQL (not TRUNCATE unless separately authorized) → `sync-economic-calendar` deploy → bounded gov ingest Nov–Dec 2026 windows.
+
+---
+
+# Session handoff — November 28, 2026 (PR #285 historical execution safety — merged)
+
+**GitHub `main`:** **`547da36923e4e7b4b05f2678351e427da11e8b4c`** — PR **#285** merged. Strict worker-exit + queue/provider reconciliation; restart-safe `pendingRun` (exit **5**). **No** Fly resume until owner deploys corrected worker image.
 
 **Batch 6 (merged on `main`):** account/billing/newsletter UI + `newsletter-manage` / `newsletter-welcome` source. **Newsletter Edge deploy still owner/Lovable; billing remains disabled (`payments === null`).**
 

@@ -1,8 +1,10 @@
 # Catalyst Calendar V4 — production activation (Lovable Cloud only)
 
-**GitHub `main`:** PR **#278** merged @ **`5d45869905cdf77c5abe9d85f7ab660214797417`** (Nov 26, 2026).
+**GitHub `main`:** PR **#278** merged @ **`5d45869905cdf77c5abe9d85f7ab660214797417`**; recovery PR **#279**; database-security recovery corrects creation-file ordering on **`main`** after PR **#285** @ **`547da36923e4e7b4b05f2678351e427da11e8b4c`**.
 
-**Activation status:** Lovable attempted apply **Nov 26, 2026** and **stopped before changes** (ambiguous migration ledger history + missing `service_role` table grants on economic tables). **No** calendar migrations applied; **no** Edge deploy during that attempt (per Lovable).
+**Activation status:** Lovable **Nov 26** stopped before SQL (ledger ambiguity + **two creation migrations** using RLS-before-GRANT ordering + missing in-file `service_role` grants + rejected embedded singleton `INSERT`). **No** calendar migrations applied; **no** Edge deploy. **Source corrected** (GRANT-before-RLS, narrow grants, separate singleton init). **Isolated calendar-only apply remains owner/Lovable authorized** — correcting git does not prove executor acceptance.
+
+**Lovable DDL safeguard contract (creation files):** `CREATE TABLE` → **`GRANTS`** → **`ENABLE ROW LEVEL SECURITY`** → **`POLICIES`**. Steps **1** and **3** embed `service_role` `SELECT, INSERT, UPDATE` and explicit `REVOKE DELETE, TRUNCATE` — **not** `GRANT ALL`.
 
 **Do not** from Cursor or CI: `supabase db push`, apply-all-pending, ledger repair, blind replay, database reset, or production Edge deploy.
 
@@ -18,9 +20,29 @@
 | 2 | `20261126220000_catalyst_events_public_calendar_read_v1.sql` | Revoke anon `catalyst_events` SELECT; baseline RPC |
 | 3 | `20261126230000_economic_sync_status_v1.sql` | Sync coverage singleton |
 | 4 | `20261126240000_public_catalyst_calendar_pagination_v1.sql` | Paginated JSON RPC + `ce.id` tie-breaker |
-| 5 | `20261126250000_economic_calendar_service_role_grants_v1.sql` | **Corrective** — `service_role` SELECT/INSERT/UPDATE on economic tables |
+| 5 | `20261126250000_economic_calendar_service_role_grants_v1.sql` | **Idempotent** privilege reassertion (environments that applied pre-recovery DDL only) |
 
-**Five** files only. **No** other pending repo migrations in this activation.
+**Five** files only for **Calendar V4**. **No** unrelated pending migration replay. **Do not** include `20261128180000_revoke_anon_authenticated_truncate_shared_data_v1.sql` in the same bounded transaction unless owner separately authorizes TRUNCATE remediation.
+
+### Migration compatibility (checksum / multi-environment)
+
+| Environment state | Action |
+| --- | --- |
+| **Production (Nov 26 evidence):** calendar versions **absent** from ledger; catalog objects **absent** | Apply **L2** files **1→5** in order after §2 state machine |
+| **Never applied anywhere** | Use current git contents; no ledger fabrication |
+| **Applied old checksum** of `20261126180000` / `20261126230000` (RLS-before-GRANT, no `service_role` in-file) | **Do not** rewrite ledger; step **5** reasserts grants; optional owner review of effective privileges |
+| **Partial apply** (table exists, grants wrong) | Step **5** + §2.2 grant queries; **no** blanket replay |
+
+**Never** mark ledger rows applied without Lovable recording execution. **Never** delete or edit historical ledger entries from git.
+
+### Singleton `economic_sync_status` (id = 1)
+
+| Path | When |
+| --- | --- |
+| **A — Runtime (preferred)** | First authorized `POST` `sync-economic-calendar` upserts `id = 1` (`sync-economic-calendar/index.ts`) |
+| **B — Owner SQL (optional pre-seed)** | `supabase/sql/calendar/economic_sync_status_singleton_init_v1.sql` in a **separate** owner-approved session **after** migration **3** |
+
+Embedded `INSERT` was **removed** from migration **3** because Lovable rejected DML in the creation migration. **Do not** disguise DML inside DDL. `GET` tolerates missing row (`maybeSingle`).
 
 ### Required privileges after step 5
 
@@ -129,7 +151,7 @@ SELECT has_table_privilege('service_role', 'public.economic_sync_status', 'UPDAT
 
 - **Migration 1:** table + indexes + importance check + RLS policy name `economic_events_public_read`.
 - **Migration 2:** `anon` lacks `SELECT` on `catalyst_events`; function exists (may be superseded by 4).
-- **Migration 3:** singleton table + policy `economic_sync_status_public_read` + row `id = 1`.
+- **Migration 3:** singleton table + policy `economic_sync_status_public_read` (row `id = 1` via path **A** or **B** above).
 - **Migration 4:** paginated RPC signature; `ORDER BY` includes `ce.id ASC`; `GRANT EXECUTE` to `anon, authenticated`.
 - **Migration 5:** `service_role` has SELECT/INSERT/UPDATE on both economic tables; anon/auth lack INSERT/UPDATE/DELETE/TRUNCATE.
 
@@ -210,17 +232,26 @@ Content-Type: application/json
 ```
 
 - Success: `ok: true`, `sync_status_persisted: true` on response; GET shows updated `sync_status`.
-- `sync_status_persist_failed` in logs → treat as **failed** ingest even if rows partially upserted (usually missing migration **5**).
+- `sync_status_persist_failed` in logs → treat as **failed** ingest even if rows partially upserted (usually missing `service_role` grants from steps **1/3/5**).
 
 ---
 
-## 8. Lovable security finding (28 tables)
+## 8. Lovable security finding (retrieved 2026-11-28; read-only evidence)
 
-Lovable reported **Critical** — broad RLS / “everyone through” on **28** tables. **Do not Fix All** in this activation.
+| Metric | Value |
+| --- | --- |
+| Named tables in report | **28** |
+| Broad **SELECT** RLS policies (mostly intentional shared market data) | **30** |
+| Excessive **TRUNCATE** grants (`anon` + `authenticated`, 2 per table) | **56** |
+| Complete CRUD privilege matrix in export | **Not retained** — do not fabricate |
 
-See `docs/release/lovable-rls-broad-access-finding-2026-11-26.md` for classification and pending inventory.
+**Do not** run Lovable **Fix All**. **Calendar activation** does not require TRUNCATE remediation.
 
-**Calendar recovery scope:** economic `service_role` grants only. **Broader RLS audit** is a **separate** workstream; if evidence shows unauthorized writes to **private user data**, treat as **critical release blocker** outside this PR.
+**Separate migration (independent authorization):** `20261128180000_revoke_anon_authenticated_truncate_shared_data_v1.sql` — revokes **only** `TRUNCATE` from `anon` and `authenticated` on the **28** named tables. **Preserves** intentional public-read RLS, anonymous intake (`affiliate_applications`, `newsletter_subscribers`, `contact_submissions`), Catalyst authenticated boundary, and unrelated CRUD.
+
+**Post-apply verification:** `supabase/tests/database/truncate_remediation_privileges_v1.test.sql` + effective-privilege SQL on `has_table_privilege`. If inherited grants leave TRUNCATE effective, **stop** and record the dependency — do not schema-wide revoke.
+
+Detail: `docs/release/lovable-rls-broad-access-finding-2026-11-26.md`.
 
 ---
 
@@ -230,7 +261,9 @@ See `docs/release/lovable-rls-broad-access-finding-2026-11-26.md` for classifica
 | --- | --- |
 | Lovable stops on ledger ambiguity | Use §2 state machine; apply **five** calendar files individually |
 | Guest calendar empty | Verify migrations 2 + 4; RPC EXECUTE |
-| `sync_status_persist_failed` | Apply migration **5**; verify `service_role` INSERT/UPDATE |
+| `sync_status_persist_failed` | Verify grants on steps **1/3/5**; run singleton path **B** if pre-seed required |
+| Lovable rejects migration DDL order | Confirm git recovery SHA; must be GRANT-before-RLS |
+| Executor still requires `GRANT ALL` | **Stop** — record platform blocker; do **not** broaden to ALL |
 | Finnhub 403 | Keep `FINNHUB_ECONOMIC_ENABLED` false; US government POST |
 | Summary counts work, guest calendar empty | Expected until RPC applied |
 

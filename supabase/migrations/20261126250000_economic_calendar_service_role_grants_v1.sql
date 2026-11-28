@@ -1,15 +1,15 @@
--- Catalyst Calendar V4 — corrective forward migration (Lovable apply only).
--- Explicit service_role table privileges for sync-economic-calendar upserts.
--- Does not alter RLS policies or rewrite prior migration history.
+-- Catalyst Calendar V4 — idempotent privilege reassertion (Lovable apply only).
+-- Creation migrations 20261126180000 / 20261126230000 already establish the contract.
+-- This file remains for environments that applied pre-recovery DDL without service_role grants.
 
--- economic_events: public read via RLS; writes via service_role + Edge sync only.
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.economic_events FROM anon, authenticated;
 GRANT SELECT ON public.economic_events TO anon, authenticated;
+REVOKE DELETE, TRUNCATE ON public.economic_events FROM service_role;
 GRANT SELECT, INSERT, UPDATE ON public.economic_events TO service_role;
 
--- economic_sync_status: public read singleton; service_role upsert for coverage metadata.
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.economic_sync_status FROM anon, authenticated;
 GRANT SELECT ON public.economic_sync_status TO anon, authenticated;
+REVOKE DELETE, TRUNCATE ON public.economic_sync_status FROM service_role;
 GRANT SELECT, INSERT, UPDATE ON public.economic_sync_status TO service_role;
 
 COMMENT ON TABLE public.economic_events IS

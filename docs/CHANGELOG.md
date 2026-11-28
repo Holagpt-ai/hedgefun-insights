@@ -1,5 +1,17 @@
 ﻿# Changelog
 
+## 2026-11-28 — Calendar V4 + database security recovery (git only; pending PR)
+
+- Economic creation migrations: **GRANT-before-RLS** + narrow `service_role` `SELECT/INSERT/UPDATE`; explicit `REVOKE DELETE/TRUNCATE`; no `GRANT ALL`.
+- Singleton `economic_sync_status` row: owner SQL `supabase/sql/calendar/economic_sync_status_singleton_init_v1.sql` or Edge upsert (removed rejected embedded `INSERT`).
+- TRUNCATE remediation: `20261128180000_revoke_anon_authenticated_truncate_shared_data_v1.sql` — **28** tables, `anon` + `authenticated` only.
+- Vitest migration contracts + pgTAP privilege/truncate tests; runbook § migration compatibility + Nov 28 security inventory.
+- **Production:** calendar + TRUNCATE migrations **not applied**; `sync-economic-calendar` **not deployed**.
+
+## 2026-11-28 — PR #285 merged (`547da369`)
+
+- Historical Intelligence execution safeguards on `main` (strict terminal reconciliation, persistent halts, pending-run exit **5**). Worker resume still owner-authorized.
+
 ## 2026-11-28 — PR #285 execution evidence + atomic state (git only)
 
 - Worker exit uses live Fly machine count; missing exit codes do not complete `catch_up_partial_stop` unless `rollout_complete`; string/float provider counters rejected without coercion.
