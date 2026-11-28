@@ -1,16 +1,35 @@
--- Catalyst Calendar V4 — corrective forward migration (Lovable apply only).
--- Explicit service_role table privileges for sync-economic-calendar upserts.
--- Does not alter RLS policies or rewrite prior migration history.
+-- Catalyst Calendar V4 — forward-only effective privilege correction (Lovable apply only).
+-- Required when steps 20261126180000 / 20261126230000 were applied under a pre-recovery checksum
+-- (RLS-before-GRANT, incomplete revokes). Re-running edited creation files will NOT occur automatically.
+-- Idempotent: safe on greenfield that already received in-file grants from current creation SQL.
 
--- economic_events: public read via RLS; writes via service_role + Edge sync only.
-REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.economic_events FROM anon, authenticated;
-GRANT SELECT ON public.economic_events TO anon, authenticated;
-GRANT SELECT, INSERT, UPDATE ON public.economic_events TO service_role;
+DO $economic_calendar_privileges$
+DECLARE
+  v_pg17 boolean := current_setting('server_version_num')::integer >= 170000;
+BEGIN
+  -- economic_events
+  REVOKE ALL ON TABLE public.economic_events FROM PUBLIC;
+  REVOKE ALL ON TABLE public.economic_events FROM anon, authenticated;
+  GRANT SELECT ON TABLE public.economic_events TO anon, authenticated;
+  REVOKE ALL ON TABLE public.economic_events FROM service_role;
+  GRANT SELECT, INSERT, UPDATE ON TABLE public.economic_events TO service_role;
+  REVOKE REFERENCES, TRIGGER ON TABLE public.economic_events FROM anon, authenticated, service_role;
+  IF v_pg17 THEN
+    REVOKE MAINTAIN ON TABLE public.economic_events FROM anon, authenticated, service_role;
+  END IF;
 
--- economic_sync_status: public read singleton; service_role upsert for coverage metadata.
-REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.economic_sync_status FROM anon, authenticated;
-GRANT SELECT ON public.economic_sync_status TO anon, authenticated;
-GRANT SELECT, INSERT, UPDATE ON public.economic_sync_status TO service_role;
+  -- economic_sync_status
+  REVOKE ALL ON TABLE public.economic_sync_status FROM PUBLIC;
+  REVOKE ALL ON TABLE public.economic_sync_status FROM anon, authenticated;
+  GRANT SELECT ON TABLE public.economic_sync_status TO anon, authenticated;
+  REVOKE ALL ON TABLE public.economic_sync_status FROM service_role;
+  GRANT SELECT, INSERT, UPDATE ON TABLE public.economic_sync_status TO service_role;
+  REVOKE REFERENCES, TRIGGER ON TABLE public.economic_sync_status FROM anon, authenticated, service_role;
+  IF v_pg17 THEN
+    REVOKE MAINTAIN ON TABLE public.economic_sync_status FROM anon, authenticated, service_role;
+  END IF;
+END;
+$economic_calendar_privileges$;
 
 COMMENT ON TABLE public.economic_events IS
   'US and global macro releases for Catalyst Calendar V4 (provider-synced; no fabricated values). '

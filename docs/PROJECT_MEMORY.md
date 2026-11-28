@@ -1,8 +1,14 @@
 # Project memory
 
+## Development checkpoint — November 28, 2026 (Calendar V4 + DB security recovery — git only)
+
+- **`main` baseline:** **`547da36923e4e7b4b05f2678351e427da11e8b4c`** (PR **#285** merged — Historical Intelligence execution safeguards source complete). **Open:** Calendar V4 **isolated production activation** (owner/Lovable); TRUNCATE remediation migration **separate** authorization; runtime calendar acceptance **deferred**.
+- **Nov 26 Lovable evidence (retrieved Nov 28):** **28** tables, **30** broad SELECT policies (mostly intentional), **56** excessive `anon`/`authenticated` **TRUNCATE** grants; CRUD matrix **not** retained. Calendar blockers: **RLS-before-GRANT** on `20261126180000` / `20261126230000`; missing in-file `service_role` grants; rejected singleton `INSERT` — **source corrected** (GRANT-before-RLS, narrow grants, owner SQL + Edge upsert init). **Do not** `GRANT ALL` to bypass executor.
+- **Historical:** worker **suspended**, **BKH**, **16/20**, provider **7432+7500/50000**; recurring historical + calendar cron **disabled**.
+
 ## Development checkpoint — November 28, 2026 (PR #285 execution safety final — git only)
 
-- **`main` baseline:** **`1959c6490fee611241524023e8ee1f03fc69312e`** (PR **#284** merged). **Open:** PR **#285** strict worker-exit reconciliation, pending-run restart blocking (exit **5**), durable halts before lock release.
+- **`main` baseline:** **`1959c6490fee611241524023e8ee1f03fc69312e`** (PR **#284** merged). PR **#285** merged @ **`547da369`** — strict worker-exit reconciliation, pending-run restart blocking (exit **5**), durable halts before lock release.
 - **Reconciliation contract:** terminal JSON alone insufficient; `catch_up_queue_state` + provider counters required for same `pendingExecutionRun`; `lastReconciledExecutionRun` prevents duplicate release. Production checkpoint **unchanged** (v57, BKH, 16/20, worker suspended).
 - **Batch 6:** merged on `main`; newsletter Edge still deploy-pending; billing **ISS-011** deferred.
 - **#283 brief architecture:** keyed inner **`AIBriefCardScoped`** (`userId:briefType`); generation guards; **not** `briefFetchStillValid`.
@@ -32,13 +38,13 @@
 - **Historical queue (v57 BKH class):** Confirmed mechanism — dense **200-symbol** all-deferred windows (`ambiguous_identity` / `unsupported_ticker`), `maxEmptyResolutionBatches` abort before jobs, exclusive cursor failing to progress past the belt, campaign replaying identical empty burns. **Git correction:** exclusive advance past deferred windows, wrap-once `queue_cycle_exhausted`, empty-window bound **3**, per-run queue secret refresh, `stuck_queue_cursor` halt. **Worker remains suspended** (0 machines, preflight on). Campaign state preserved **16/20**, provider **7432+7500/50000**, cursor **`BKH`**, durable **599 / 340,797 / 32,939**, eligible ~**4735**, target **2026-11-25**, floor **2021-11-29**.
 - **Episodes / Repeat Movers:** Source pipeline + Edge `apikey` already in place; freshness is **activation** after catch-up writes (stale since Oct 20 until backfill resumes). No client rebuild.
 - **Recurring catch-up:** Engineering ready; scheduler **not** activated. Procedure: `docs/historical-intelligence/historical-catchup-activation-procedure-v1.md`.
-- **Calendar:** Still separately blocked pending Lovable report / migration safeguards / 28-table + TRUNCATE evidence.
+- **Calendar:** Source recovery complete in git; production **still blocked** until owner/Lovable **isolated** five-file apply + Edge deploy; Nov 28 evidence: 28 tables / 30 policies / 56 TRUNCATE grants.
 - **Preserved:** scanner **v530**, Radar **v50**, Option B **ON**, Layer C. Development first; consolidated final inspection last.
 
 ## Development checkpoint — November 27, 2026 (Homepage Watchlist fix + AI Trader shelved)
 
 - **GitHub `main`:** PR **#280** @ **`b0c6f46b`** (from PR **#279** @ **`56153eae`**). Lovable source synchronization **reportedly completed** (editor/runtime identity still independently unverified).
-- **Calendar production:** Second activation attempt **blocked before changes** by **two unchanged migration execution-safeguard conflicts**. Calendar SQL, `sync-economic-calendar` Edge, initial ingestion, and recurring refresh remain **unactivated**. Exact Lovable report + **28-table** privilege inventory still **required**. Excessive **TRUNCATE** grants **reported**; exact scope **pending evidence**.
+- **Calendar production:** Activation **blocked before changes** (migration safeguard conflicts + singleton INSERT rejection). **Source corrected** on `main` after **#285**. Inventory: **28** tables, **30** policies, **56** TRUNCATE grants (evidence Nov 28). SQL/Edge/ingest/cron **unactivated**.
 - **Homepage My Assets:** Fixed in git (PR **#280**); **runtime acceptance deferred to final inspection**.
 - **AI Trader:** removed from customer navigation; **deferred until 2027**. Infrastructure preserved OFF.
 - **Preserved:** scanner **v530**, Radar **v50**, Option B **ON**, Layer C; historical catch-up was still **suspended at `BKH`** pending this completion PR.

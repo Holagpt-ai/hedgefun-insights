@@ -1,4 +1,6 @@
-> **2026-11-28 GitHub `main`:** **`1959c6490fee611241524023e8ee1f03fc69312e`** — PR **#284** merged (Batch 6 account/newsletter/commercial). Newsletter Edge (`newsletter-manage`, `newsletter-welcome`) deploy pending Lovable; billing not activated.
+> **2026-11-28 GitHub `main`:** **`547da36923e4e7b4b05f2678351e427da11e8b4c`** — PR **#285** merged (Historical execution safeguards). **Calendar V4:** source recovery in git; **production SQL/Edge still unactivated**; isolated apply per `catalyst-calendar-v4-production-activation-v1.md`. **TRUNCATE remediation** migration prepared — **not** production-authorized in this batch.
+>
+> **2026-11-28 GitHub `main` (prior):** **`1959c6490fee611241524023e8ee1f03fc69312e`** — PR **#284** merged (Batch 6). Newsletter Edge deploy pending Lovable; billing not activated.
 > **2026-11-28 Historical safeguards (git only):** PR #281 execution-safeguard completion in flight — persistent campaign halt + terminal reconciliation; **no** Fly worker resume from Cursor.
 >
 > **2026-11-28 Batch 6 (git only; open PR):** Account/billing/newsletter UI + `newsletter-manage` Edge source. **No** payment activation. Deploy: Vercel frontend + Lovable Edge `newsletter-manage` / `newsletter-welcome` after owner merge.
