@@ -1,7 +1,10 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
+  assembleUsGovernmentIngestResult,
   buildBlsMonthlyScheduleListUrl,
   ingestBlsSchedulePages,
+  ingestFedMonthlyPages,
+  isRecognizableBlsScheduleHtml,
   parseBlsReleaseScheduleHtml,
   parseFedMonthlyNewsEventsHtml,
   summarizeUsGovernmentSyncOutcome,
@@ -16,6 +19,9 @@ const blsOfficialHtml = await Deno.readTextFile(
 );
 const blsSchedListHtml = await Deno.readTextFile(
   new URL("./fixtures/bls-2026-12-sched-list.html", import.meta.url),
+);
+const blsEmptyTrackedHtml = await Deno.readTextFile(
+  new URL("./fixtures/bls-2027-01-sched-list-no-tracked.html", import.meta.url),
 );
 
 Deno.test("buildBlsMonthlyScheduleListUrl is year/month dynamic", () => {
@@ -51,16 +57,29 @@ Deno.test("parses BLS monthly sched_list calendar rows with per-page source_url"
   assertEquals(rows.some((r) => r.event_name.includes("Christmas")), false);
 });
 
-Deno.test("ingestBlsSchedulePages — HTTP 200 with zero tracked releases is still success", () => {
+Deno.test("recognizable BLS HTML with zero qualifying releases is valid schedule", () => {
+  assertEquals(isRecognizableBlsScheduleHtml(blsEmptyTrackedHtml), true);
+  const url = buildBlsMonthlyScheduleListUrl(2027, 1);
+  const out = ingestBlsSchedulePages(
+    [{ url, status: 200, html: blsEmptyTrackedHtml }],
+    "2027-01-01",
+    "2027-01-31",
+  );
+  assertEquals(out.succeeded, true);
+  assertEquals(out.rows.length, 0);
+  assertEquals(out.errors.length, 0);
+});
+
+Deno.test("ingestBlsSchedulePages — malformed HTTP 200 is not successful coverage", () => {
   const url = buildBlsMonthlyScheduleListUrl(2026, 12);
   const out = ingestBlsSchedulePages(
     [{ url, status: 200, html: "<html><body><p>No releases</p></body></html>" }],
     "2026-12-01",
     "2026-12-31",
   );
-  assertEquals(out.succeeded, true);
+  assertEquals(out.succeeded, false);
   assertEquals(out.rows.length, 0);
-  assertEquals(out.errors.length, 0);
+  assertEquals(out.errors, [`bls_unrecognized_body:${url}`]);
 });
 
 Deno.test("ingestBlsSchedulePages — all HTTP errors fail closed", () => {
@@ -74,7 +93,24 @@ Deno.test("ingestBlsSchedulePages — all HTTP errors fail closed", () => {
   assertEquals(out.errors, [`bls_http_404:${url}`]);
 });
 
-Deno.test("ingestBlsSchedulePages — partial month failure with one success retains partial rows", () => {
+Deno.test("ingestBlsSchedulePages — rejected fetch on one month does not block another", () => {
+  const okUrl = buildBlsMonthlyScheduleListUrl(2026, 12);
+  const badUrl = buildBlsMonthlyScheduleListUrl(2026, 11);
+  const out = ingestBlsSchedulePages(
+    [
+      { url: badUrl, status: 0, fetchError: "error sending request" },
+      { url: okUrl, status: 200, html: blsSchedListHtml },
+    ],
+    "2026-11-01",
+    "2026-12-31",
+  );
+  assertEquals(out.succeeded, true);
+  assertEquals(out.errors.length, 1);
+  assertEquals(out.errors[0].startsWith("bls_fetch_rejected:"), true);
+  assertEquals(out.rows.some((r) => r.event_name === "Employment Situation"), true);
+});
+
+Deno.test("ingestBlsSchedulePages — partial HTTP failure with one valid month", () => {
   const okUrl = buildBlsMonthlyScheduleListUrl(2026, 12);
   const badUrl = buildBlsMonthlyScheduleListUrl(2026, 11);
   const out = ingestBlsSchedulePages(
@@ -100,6 +136,43 @@ Deno.test("ingestBlsSchedulePages — duplicate events across pages dedupe at fi
   ).rows;
   const employment = parsed.filter((r) => r.event_name === "Employment Situation");
   assertEquals(employment.length, 1);
+});
+
+Deno.test("assembleUsGovernmentIngestResult — Fed succeeds when all BLS fetches reject", () => {
+  const blsUrl = buildBlsMonthlyScheduleListUrl(2026, 12);
+  const fedUrl = "https://www.federalreserve.gov/newsevents/2026-december.htm";
+  const bls = ingestBlsSchedulePages(
+    [{ url: blsUrl, status: 0, fetchError: "connection reset" }],
+    "2026-12-01",
+    "2026-12-31",
+  );
+  const fed = ingestFedMonthlyPages(
+    [{ url: fedUrl, year: 2026, month: 12, status: 200, html: fedDec2026Html }],
+    "2026-12-01",
+    "2026-12-31",
+  );
+  const gov = assembleUsGovernmentIngestResult(bls, fed, "2026-12-01", "2026-12-31");
+  assertEquals(gov.sourcesSucceeded, ["federal_reserve_fomc"]);
+  assertEquals(gov.sourcesFailed, ["bls_schedule"]);
+  assertEquals(gov.partialCoverage, true);
+  assertEquals(gov.rows.some((r) => r.event_name === "FOMC Statement"), true);
+  assertEquals(summarizeUsGovernmentSyncOutcome(gov).shouldPersistSuccessMetadata, true);
+});
+
+Deno.test("ingestFedMonthlyPages — rejected fetch on one month does not block another", () => {
+  const novUrl = "https://www.federalreserve.gov/newsevents/2026-november.htm";
+  const decUrl = "https://www.federalreserve.gov/newsevents/2026-december.htm";
+  const out = ingestFedMonthlyPages(
+    [
+      { url: novUrl, year: 2026, month: 11, status: 0, fetchError: "dns error" },
+      { url: decUrl, year: 2026, month: 12, status: 200, html: fedDec2026Html },
+    ],
+    "2026-11-01",
+    "2026-12-31",
+  );
+  assertEquals(out.succeeded, true);
+  assertEquals(out.errors.length, 1);
+  assertEquals(out.rows.some((r) => r.event_name === "FOMC Statement"), true);
 });
 
 Deno.test("FOMC statement uses announcement day Dec 9 14:00 ET for Dec 8-9 meeting", () => {

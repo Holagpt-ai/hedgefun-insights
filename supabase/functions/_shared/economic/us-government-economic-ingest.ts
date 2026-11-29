@@ -21,8 +21,6 @@ const FED_MONTH_SLUGS = [
   "july", "august", "september", "october", "november", "december",
 ] as const;
 
-const US_GOV_SOURCE_KEYS = ["bls_schedule", "federal_reserve_fomc"] as const;
-
 export type UsGovernmentIngestResult = {
   rows: EconomicEventUpsertRow[];
   sourcesSucceeded: string[];
@@ -71,33 +69,134 @@ export type BlsSchedulePageResult = {
   url: string;
   status: number;
   html?: string;
+  fetchError?: string;
 };
 
-/** Merge BLS monthly schedule HTTP results — success if any page returns HTTP 200 (empty window allowed). */
+/** True when HTML matches official BLS schedule list or release-list pages (qualifying releases optional). */
+export function isRecognizableBlsScheduleHtml(html: string): boolean {
+  if (!html.trim()) return false;
+  const lower = html.toLowerCase();
+  const hasTitle =
+    lower.includes("schedule of selected releases") ||
+    lower.includes("schedule of releases for the") ||
+    (lower.includes("bls.gov") && lower.includes("/schedule/"));
+  if (!hasTitle) return false;
+
+  return (
+    /<table[^>]*class="release-list"/i.test(html) ||
+    /NOTE:\s*All times on calendar are Eastern Time/i.test(html) ||
+    /<th[^>]*>\s*Release Date\s*<\/th>/i.test(html) ||
+    (/<td[^>]*>\s*(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),/i.test(html) &&
+      /<td[^>]*>\s*[^<]*\d{1,2}:\d{2}\s*(?:AM|PM)/i.test(html))
+  );
+}
+
+export type UsGovernmentSourceIngest = {
+  rows: EconomicEventUpsertRow[];
+  errors: string[];
+  succeeded: boolean;
+};
+
+/** Merge BLS monthly schedule HTTP results — success only when at least one month has recognizable schedule HTML. */
 export function ingestBlsSchedulePages(
   pages: BlsSchedulePageResult[],
   from: string,
   to: string,
-): { rows: EconomicEventUpsertRow[]; errors: string[]; succeeded: boolean } {
+): UsGovernmentSourceIngest {
   const errors: string[] = [];
   const rows: EconomicEventUpsertRow[] = [];
-  let anyOk = false;
+  let anyValidMonth = false;
 
   for (const page of pages) {
+    if (page.fetchError) {
+      errors.push(`bls_fetch_rejected:${page.url}:${page.fetchError}`);
+      continue;
+    }
     if (page.status !== 200) {
       errors.push(`bls_http_${page.status}:${page.url}`);
       continue;
     }
-    anyOk = true;
     const html = page.html ?? "";
     if (!html.trim()) {
       errors.push(`bls_empty_body:${page.url}`);
       continue;
     }
+    if (!isRecognizableBlsScheduleHtml(html)) {
+      errors.push(`bls_unrecognized_body:${page.url}`);
+      continue;
+    }
+    anyValidMonth = true;
     rows.push(...parseBlsReleaseScheduleHtml(html, from, to, page.url));
   }
 
+  return { rows, errors, succeeded: anyValidMonth };
+}
+
+export type FedMonthlyPageResult = {
+  url: string;
+  year: number;
+  month: number;
+  status: number;
+  html?: string;
+  fetchError?: string;
+};
+
+/** Merge Federal Reserve monthly calendar fetches — per-page failures do not block other months. */
+export function ingestFedMonthlyPages(
+  pages: FedMonthlyPageResult[],
+  from: string,
+  to: string,
+): UsGovernmentSourceIngest {
+  const errors: string[] = [];
+  const rows: EconomicEventUpsertRow[] = [];
+  let anyOk = false;
+
+  for (const page of pages) {
+    if (page.fetchError) {
+      errors.push(`fed_fetch_rejected:${page.url}:${page.fetchError}`);
+      continue;
+    }
+    if (page.status !== 200) {
+      errors.push(`fed_http_${page.status}:${page.url}`);
+      continue;
+    }
+    const html = page.html ?? "";
+    if (!html.trim()) {
+      errors.push(`fed_empty_body:${page.url}`);
+      continue;
+    }
+    anyOk = true;
+    rows.push(...parseFedMonthlyNewsEventsHtml(html, from, to, page.year, page.month));
+  }
+
   return { rows, errors, succeeded: anyOk };
+}
+
+export function assembleUsGovernmentIngestResult(
+  bls: UsGovernmentSourceIngest,
+  fed: UsGovernmentSourceIngest,
+  from: string,
+  to: string,
+): UsGovernmentIngestResult {
+  void from;
+  void to;
+  const sourcesSucceeded: string[] = [];
+  const sourcesFailed: string[] = [];
+  const errors = [...bls.errors, ...fed.errors];
+  const rows = [...bls.rows, ...fed.rows];
+
+  if (bls.succeeded) {
+    sourcesSucceeded.push("bls_schedule");
+  } else {
+    sourcesFailed.push("bls_schedule");
+  }
+  if (fed.succeeded) {
+    sourcesSucceeded.push("federal_reserve_fomc");
+  } else {
+    sourcesFailed.push("federal_reserve_fomc");
+  }
+
+  return finalizeIngestResult(rows, sourcesSucceeded, sourcesFailed, errors);
 }
 
 /** Parse abbreviated BLS dates such as `Nov. 06, 2026` or `December 04, 2026`. */
@@ -337,78 +436,47 @@ export async function fetchUsGovernmentEconomicReleases(
   from: string,
   to: string,
 ): Promise<UsGovernmentIngestResult> {
-  const errors: string[] = [];
-  const sourcesSucceeded: string[] = [];
-  const sourcesFailed: string[] = [];
-  const rows: EconomicEventUpsertRow[] = [];
-
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ECONOMIC_FETCH_TIMEOUT_MS);
   const headers = { "User-Agent": "StocksistEconomicSync/1.0 (calendar-v4; contact=stocksist.com)" };
 
   try {
     const months = monthsOverlappingWindow(from, to);
-    const blsFetches = await Promise.all(
+
+    const blsFetches: BlsSchedulePageResult[] = await Promise.all(
       months.map(async ({ year, month }) => {
         const url = buildBlsMonthlyScheduleListUrl(year, month);
-        const res = await fetch(url, { signal: controller.signal, headers });
-        const html = res.ok ? await res.text() : undefined;
-        return { url, status: res.status, html };
+        try {
+          const res = await fetch(url, { signal: controller.signal, headers });
+          const html = res.ok ? await res.text() : undefined;
+          return { url, status: res.status, html };
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : "fetch_failed";
+          return { url, status: 0, fetchError: msg };
+        }
       }),
     );
-    const bls = ingestBlsSchedulePages(blsFetches, from, to);
-    rows.push(...bls.rows);
-    errors.push(...bls.errors);
-    if (bls.succeeded) {
-      sourcesSucceeded.push("bls_schedule");
-    } else if (months.length > 0) {
-      sourcesFailed.push("bls_schedule");
-    }
 
-    const fedMonths = months;
-    const fedResults = await Promise.all(
-      fedMonths.map(async ({ year, month, slug }) => {
+    const fedFetches: FedMonthlyPageResult[] = await Promise.all(
+      months.map(async ({ year, month, slug }) => {
         const url = `${FED_NEWSEVENTS_BASE}/${year}-${slug}.htm`;
-        const res = await fetch(url, { signal: controller.signal, headers });
-        return { url, year, month, res };
+        try {
+          const res = await fetch(url, { signal: controller.signal, headers });
+          const html = res.ok ? await res.text() : undefined;
+          return { url, year, month, status: res.status, html };
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : "fetch_failed";
+          return { url, year, month, status: 0, fetchError: msg };
+        }
       }),
     );
 
-    let fedOk = false;
-    for (const { url, year, month, res } of fedResults) {
-      if (!res.ok) {
-        errors.push(`fed_http_${res.status}:${url}`);
-        continue;
-      }
-      fedOk = true;
-      const html = await res.text();
-      rows.push(...parseFedMonthlyNewsEventsHtml(html, from, to, year, month));
-    }
-    if (fedOk) {
-      sourcesSucceeded.push("federal_reserve_fomc");
-    } else if (fedMonths.length > 0) {
-      sourcesFailed.push("federal_reserve_fomc");
-    }
-  } catch (e) {
-    errors.push(e instanceof Error ? e.message : "fetch_failed");
-    if (!sourcesSucceeded.includes("bls_schedule") && !sourcesFailed.includes("bls_schedule")) {
-      sourcesFailed.push("bls_schedule");
-    }
-    if (!sourcesSucceeded.includes("federal_reserve_fomc") && !sourcesFailed.includes("federal_reserve_fomc")) {
-      sourcesFailed.push("federal_reserve_fomc");
-    }
+    const bls = ingestBlsSchedulePages(blsFetches, from, to);
+    const fed = ingestFedMonthlyPages(fedFetches, from, to);
+    return assembleUsGovernmentIngestResult(bls, fed, from, to);
   } finally {
     clearTimeout(timer);
   }
-
-  for (const key of US_GOV_SOURCE_KEYS) {
-    if (!sourcesSucceeded.includes(key) && !sourcesFailed.includes(key)) {
-      sourcesFailed.push(key);
-      errors.push(`${key}_unavailable`);
-    }
-  }
-
-  return finalizeIngestResult(rows, sourcesSucceeded, sourcesFailed, errors);
 }
 
 /** @deprecated Use parseFedMonthlyNewsEventsHtml — kept for regression comparison only. */
