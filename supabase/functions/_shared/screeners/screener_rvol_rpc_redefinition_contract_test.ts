@@ -13,6 +13,8 @@ const SPRINT_RESULTS_REL =
   "../../../migrations/20260917180200_screener_rvol20d_results_rpc_v1.sql";
 const SPRINT_RESULTS_RVOL5M_REL =
   "../../../migrations/20261129103000_screener_rvol_5m_results_v1.sql";
+const SPRINT_CARRY_FORWARD_REL =
+  "../../../migrations/20260918213000_screener_rvol_carry_forward_v1.sql";
 
 const REDEFINITIONS: Array<{
   rpc: string;
@@ -81,8 +83,8 @@ const REDEFINITIONS: Array<{
   },
   {
     rpc: "finalize_screener_52w_baseline_publish_v1",
-    previousMigration: "20260916010000_screener_52w_set_based_finalizer_v1.sql",
-    sprintMigration: "20260917180000_screener_daily_volume_baseline_v1.sql",
+    previousMigration: "20260917180000_screener_daily_volume_baseline_v1.sql",
+    sprintMigration: "20260918213000_screener_rvol_carry_forward_v1.sql",
     requiredPreserved: [
       "v_state.current_generation_id IS NOT DISTINCT FROM p_generation_id",
       "wrong generation",
@@ -161,6 +163,8 @@ for (const spec of REDEFINITIONS) {
     const sprintSql = await load(
       spec.sprintMigration === "20261129103000_screener_rvol_5m_results_v1.sql"
         ? SPRINT_RESULTS_RVOL5M_REL
+        : spec.sprintMigration === "20260918213000_screener_rvol_carry_forward_v1.sql"
+        ? SPRINT_CARRY_FORWARD_REL
         : spec.sprintMigration === "20260917180200_screener_rvol20d_results_rpc_v1.sql"
         ? SPRINT_RESULTS_REL
         : SPRINT_VOLUME_REL,

@@ -8,8 +8,6 @@ ALTER TABLE public.screener_results
 COMMENT ON COLUMN public.screener_results.rvol_5m IS
   'Observation-aligned 5-minute RVOL from Radar V2 at screener publish; null when unavailable.';
 
-DROP FUNCTION IF EXISTS public.replace_screener_results_generation_v1(jsonb, uuid, timestamptz);
-DROP FUNCTION IF EXISTS public.replace_screener_results_generation_v1(jsonb, uuid, timestamptz, text, jsonb);
 CREATE OR REPLACE FUNCTION public.replace_screener_results_generation_v1(
   p_rows jsonb,
   p_sync_run_id uuid,
@@ -229,7 +227,7 @@ BEGIN
     END;
 
     IF v_tab = ANY (v_rvol_5m_tabs) THEN
-      IF v_rvol5m IS NOT NULL AND v_rvol5m < 0 THEN
+      IF v_rvol5m IS NOT NULL AND (v_rvol5m < 0 OR v_rvol5m <> v_rvol5m) THEN
         RAISE EXCEPTION 'invalid rvol_5m';
       END IF;
     ELSIF v_rvol5m IS NOT NULL THEN

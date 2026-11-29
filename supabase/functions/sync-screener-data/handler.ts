@@ -124,6 +124,34 @@ import {
 const BASE = "https://api.polygon.io";
 export const REPLACE_GENERATION_RPC = "replace_screener_results_generation_v1";
 
+function publishSymbolsFromRows(rows: ScreenerResultRow[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const row of rows) {
+    const sym = row.symbol.trim().toUpperCase();
+    if (!sym || seen.has(sym)) continue;
+    seen.add(sym);
+    out.push(sym);
+  }
+  return out;
+}
+
+/** Optional Radar read — must never block atomic scanner publication. */
+async function attachOptionalPublishRvol5m(
+  sb: Parameters<typeof loadRadarIntradayMetricOverlay>[0],
+  rows: ScreenerResultRow[],
+): Promise<ScreenerResultRow[]> {
+  try {
+    const donors = await loadRadarIntradayMetricOverlay(sb, {
+      symbols: publishSymbolsFromRows(rows),
+      startedAtMs: Date.now(),
+    });
+    return attachPersistedRvol5mToRows(rows, donors);
+  } catch {
+    return attachPersistedRvol5mToRows(rows, []);
+  }
+}
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -929,8 +957,7 @@ async function finalizeStagedScreenerGeneration(
     volumeBaselines,
     easternTradingDateFromMs(nowMs),
   );
-  const radarIntradayDonors = await loadRadarIntradayMetricOverlay(sb);
-  allRows = attachPersistedRvol5mToRows(allRows, radarIntradayDonors);
+  allRows = await attachOptionalPublishRvol5m(sb, allRows);
   logFinalizeStageExit({
     generationId: job.id,
     syncRunId,
@@ -1630,8 +1657,7 @@ export async function handleSyncScreenerData(
     volumeBaselines,
     easternTradingDateFromMs(nowMs),
   );
-  const radarIntradayDonors = await loadRadarIntradayMetricOverlay(sb);
-  allRows = attachPersistedRvol5mToRows(allRows, radarIntradayDonors);
+  allRows = await attachOptionalPublishRvol5m(sb, allRows);
 
   const tabEvaluationEvidence = buildTabEvaluationEvidence({
     universe: allTickers,

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchScreenerFeedState } from "@/lib/screeners/screener-feed-fetch";
+import { fetchScreenerResultsRows } from "@/lib/screeners/screener-results-fetch";
 import {
   loadVerifiedScreenerGeneration,
-  MAX_ROWS_FETCH,
   msUntilStaleTransition,
   unavailableView,
   validateGeneration,
@@ -75,33 +75,6 @@ function mergeScreenerPublicationMetadata(
   };
 }
 
-const ROW_SELECT = [
-  "tab_id",
-  "symbol",
-  "company_name",
-  "price",
-  "change_percent",
-  "volume",
-  "avg_volume",
-  "rvol",
-  "float_shares",
-  "gap_percent",
-  "high_52w",
-  "low_52w",
-  "market_cap",
-  "prior_session_volume",
-  "volume_ratio_prior_session",
-  "avg_volume_20d",
-  "rvol_20d",
-  "rvol_5m",
-  "day_high",
-  "day_low",
-  "range_event",
-  "provider_as_of",
-  "sync_run_id",
-  "updated_at",
-].join(",");
-
 function filterCanonicalFieldDonors(
   rows: readonly ScreenerResultRow[] | null | undefined,
 ): ScreenerResultRow[] {
@@ -139,28 +112,14 @@ async function loadRadarEnrichmentContext(
 async function fetchGenerationOnce() {
   const [stateRes, rowsRes] = await Promise.all([
     fetchScreenerFeedState(),
-    supabase
-      .from("screener_results")
-      .select(ROW_SELECT)
-      .in("tab_id", [
-        "day_trade_radar",
-        "gappers",
-        "volume_spikes",
-        "gainers_losers",
-        "unusual_volume",
-        "new_highs_lows",
-      ])
-      .order("tab_id", { ascending: true })
-      .order("volume", { ascending: false })
-      .order("symbol", { ascending: true })
-      .limit(MAX_ROWS_FETCH),
+    fetchScreenerResultsRows(),
   ]);
 
   return {
     stateRows: stateRes.stateRows,
-    resultRows: (rowsRes.data ?? null) as unknown as ScreenerResultRow[] | null,
+    resultRows: rowsRes.resultRows,
     stateError: stateRes.stateError,
-    resultError: rowsRes.error,
+    resultError: rowsRes.resultError,
   };
 }
 

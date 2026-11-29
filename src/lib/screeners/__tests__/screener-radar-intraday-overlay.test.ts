@@ -69,6 +69,19 @@ describe("canonical intraday overlay", () => {
     expect((merged as { rvol_5m?: number | null }).rvol_5m).toBeUndefined();
   });
 
+  it("does not overlay across pre-market to regular-session boundary", () => {
+    const target = screenerRow({ provider_as_of: "2026-11-28T14:15:00.000Z" });
+    const donor = {
+      symbol: "ABC",
+      provider_as_of: "2026-11-28T15:00:00.000Z",
+      rvol_5m: 6.2,
+      vol_velocity: null,
+      time_adjusted_rvol: null,
+      volume_acceleration_pct: null,
+    };
+    expect(intradayOverlayObservationCoherent(target, donor)).toBe(false);
+  });
+
   it("does not overlay across prior trading day", () => {
     const target = screenerRow({ provider_as_of: "2026-09-30T14:00:00.000Z" });
     const donor = {

@@ -4,6 +4,7 @@
  */
 
 import { parseTimestampMs } from "./screener-contract-lite.ts";
+import { resolveSyncSessionKind } from "./session-sync-context.ts";
 
 export const SCREENER_INTRADAY_OVERLAY_MAX_SKEW_MS = 20 * 60_000;
 
@@ -48,10 +49,24 @@ function providerSkewMs(
   return Math.abs(targetMs - donorMs);
 }
 
+export function intradayOverlayTradingSessionCoherent(
+  targetIso: string | null | undefined,
+  donorIso: string | null | undefined,
+): boolean {
+  const targetMs = parseTimestampMs(targetIso);
+  const donorMs = parseTimestampMs(donorIso);
+  if (targetMs === null || donorMs === null) return false;
+  return resolveSyncSessionKind(targetMs) === resolveSyncSessionKind(donorMs);
+}
+
 export function intradayOverlayObservationCoherent(
   target: Pick<IntradayOverlayTarget, "provider_as_of">,
   donor: Pick<IntradayMetricDonor, "provider_as_of">,
 ): boolean {
+  if (!intradayOverlayTradingSessionCoherent(target.provider_as_of, donor.provider_as_of)) {
+    return false;
+  }
+
   const targetDate = easternTradingDate(target.provider_as_of);
   const donorDate = easternTradingDate(donor.provider_as_of);
   if (!targetDate || !donorDate || targetDate !== donorDate) return false;

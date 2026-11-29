@@ -63,6 +63,19 @@ Deno.test("attachPersistedRvol5m: stale donor leaves null", () => {
   assertEquals(out[0].rvol_5m, null);
 });
 
+Deno.test("attachPersistedRvol5m: cross-session donor ignored (premarket vs RTH)", () => {
+  const rows = [baseRow("gappers", "XYZ", "2026-11-28T14:15:00.000Z")];
+  const donors = [
+    {
+      symbol: "XYZ",
+      provider_as_of: "2026-11-28T15:00:00.000Z",
+      rvol_5m: 3.3,
+    },
+  ];
+  const out = attachPersistedRvol5mToRows(rows, donors);
+  assertEquals(out[0].rvol_5m, null);
+});
+
 Deno.test("attachPersistedRvol5m: session-mismatch donor ignored", () => {
   const rows = [baseRow("unusual_volume", "LMN", "2026-09-30T14:00:00.000Z")];
   const donors = [
