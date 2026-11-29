@@ -2,7 +2,11 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Scanner & market intelligence (Nov 29):** Standard-tab **5m RVOL** on `screener_results`: **source complete** in pending PR — Edge publish reads current Radar V2 `rvol_5m` with session/skew coherence; **activation OPEN** (migration `20261129103000` + `sync-screener-data` deploy). Prior **#282** / **#283** client intelligence merged; **runtime deploy not verified**. Preserves v530 / Option B / Layer C checkpoint.
+**BLS economic schedule ingest (Nov 29):** Production **`sync-economic-calendar`** HTTP **404** on `https://www.bls.gov/schedule/news_release/current_year.htm` — **confirmed**. **Source fix pending PR** → official `https://www.bls.gov/schedule/{year}/{MM}_sched_list.htm`. **Edge redeploy** `sync-economic-calendar` required after merge. Gov-ingest deduplication runtime acceptance **OPEN**.
+
+**Scanner & market intelligence (Nov 29):** Standard-tab **5m RVOL** on `screener_results`: migration **`20261129103000`** applied as Lovable **0073** (owner-reported); Edge **`sync-screener-data`** deploy reported (`af758645…`). **Natural publication acceptance OPEN** (do not assert scanner **v530** current). Layer C **preserved**.
+
+**Catalyst Calendar V4 (Nov 29 activation):** Migrations **0068–0072** applied; economic tables + RPC verified; **`sync-economic-calendar`** deployed (`c30be3f0…`). **BLS source defect** remains until pending PR + Edge redeploy. Recurring economic cron **disabled**; Finnhub economic **off**. Deduplication runtime **OPEN**.
 
 **Homepage My Assets Watchlist (Nov 27):** **Fixed in git** PR **#280** @ **`b0c6f46b`**. Runtime / authenticated acceptance **deferred to final inspection**.
 
@@ -11,8 +15,6 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 **Historical catch-up queue (Nov 26–27):** Production v57 stuck at **`BKH`** — confirmed empty-window deferral-belt cycle. **Source corrected** in PR **#281** (exclusive cursor advance, wrap-once exhaustion, campaign stuck-cursor halt, partial-window cursor safety, terminal log discrimination, post-lock campaign state, unified queue ordering). **Activation OPEN** — worker still **0** machines / preflight on; do not resume until corrected image deploys. Checkpoint preserved: **16/20**, **7432+7500/50000**, durable **599 / 340,797 / 32,939**, eligible ~**4735**, target **2026-11-25**, floor **2021-11-29**. Procedure: `historical-catchup-activation-procedure-v1.md`.
 
 **Repeat Movers episodes (Nov 25–27):** Stale since **Oct 20** — **activation** after historical catch-up writes; Edge apikey + client distinctions already shipped. No redundant client rebuild.
-
-**Catalyst Calendar V4 (Nov 26–28):** PR **#278** / **#279**; **source recovery** on `main` (GRANT-before-RLS, narrow grants, singleton init path). **Production activation OPEN** — isolated Lovable apply not demonstrated. SQL / economic Edge / ingest / cron **unactivated**.
 
 **Lovable RLS report (Nov 28 evidence):** **28** tables, **30** broad SELECT policies (mostly intentional), **56** excessive `anon`/`authenticated` TRUNCATE grants; CRUD matrix **not** retained. TRUNCATE fix prepared in `20261128180000` (**separate** production authorization). **Do not Fix All**.
 

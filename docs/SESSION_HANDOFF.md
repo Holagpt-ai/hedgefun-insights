@@ -1,4 +1,18 @@
-﻿# Session handoff — November 29, 2026 (Standard-tab 5m RVOL Edge publish — PR pending)
+﻿# Session handoff — November 29, 2026 (BLS schedule source correction + activation closeout — PR pending)
+
+**GitHub `main` baseline:** **`994e3c64f9ba0a22193db5a761724e9ed66f7db8`** — PRs **#284–#287** merged. **Production activation** completed **2026-11-29 18:13–18:20 UTC** (owner-reported; preserved in `PROJECT_MEMORY.md` / `DEPLOYMENT_STATUS.md`).
+
+**This batch (git only):** Replace retired BLS URL `https://www.bls.gov/schedule/news_release/current_year.htm` (HTTP **404**) with official monthly list pages `https://www.bls.gov/schedule/{year}/{MM}_sched_list.htm`; preserve existing `release-list` + calendar-row parsers, Fed monthly ingest, ET times, dedupe keys, partial-coverage semantics. Deno regressions for success / HTTP errors / malformed HTML / duplicates. Continuity doc sync for activation evidence (ledger **0067–0073**, Edge fingerprints, AI recovery, ingest partial coverage).
+
+**Restrictions preserved:** Finnhub economic **off**; recurring ingest **disabled**; no production SQL/Edge/cron/secrets from Cursor.
+
+**Deploy after merge:** Lovable Edge **`sync-economic-calendar`** only (pick up BLS URL fix). **Do not merge** from Cursor.
+
+**Next approved:** owner merge → redeploy `sync-economic-calendar` → bounded BLS+Fed ingest acceptance (Nov–Dec 2026); deduplication runtime check.
+
+---
+
+# Session handoff — November 29, 2026 (Standard-tab 5m RVOL Edge publish — merged #287)
 
 **GitHub `main` baseline:** **`0b3c2751ef096e1b08297cff16e91efbd20fce3b`** — PRs **#284**, **#285**, **#286** merged.
 
