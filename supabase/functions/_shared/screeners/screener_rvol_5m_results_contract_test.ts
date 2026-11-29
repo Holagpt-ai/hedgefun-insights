@@ -12,7 +12,7 @@ Deno.test("static: screener rvol_5m migration adds column and RPC field", async 
   assert(sql.includes("ADD COLUMN IF NOT EXISTS rvol_5m numeric"));
   assert(sql.includes("v_rvol_5m_tabs"));
   assert(sql.includes("rvol_5m reserved for supported tabs"));
-  assert(sql.includes("v_rvol5m <> v_rvol5m"));
+  assert(sql.includes("v_rvol5m::text IN ('NaN', 'Infinity', '-Infinity')"));
   assert(sql.includes("NULLIF(e ->> 'rvol_5m', '')::numeric"));
   assertFalse(sql.includes("DROP FUNCTION IF EXISTS public.replace_screener_results_generation_v1"));
 });

@@ -227,7 +227,10 @@ BEGIN
     END;
 
     IF v_tab = ANY (v_rvol_5m_tabs) THEN
-      IF v_rvol5m IS NOT NULL AND (v_rvol5m < 0 OR v_rvol5m <> v_rvol5m) THEN
+      IF v_rvol5m IS NOT NULL AND (
+        v_rvol5m < 0
+        OR v_rvol5m::text IN ('NaN', 'Infinity', '-Infinity')
+      ) THEN
         RAISE EXCEPTION 'invalid rvol_5m';
       END IF;
     ELSIF v_rvol5m IS NOT NULL THEN
