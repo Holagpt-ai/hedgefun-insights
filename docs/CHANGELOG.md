@@ -1,6 +1,13 @@
 ﻿# Changelog
 
-## 2026-11-29 — Standard-tab 5m RVOL Edge publish (git only; PR #287)
+## 2026-11-29 — BLS schedule source correction + Nov 29 activation closeout (git only; PR pending)
+
+- **BLS ingest:** fetch official monthly schedule list pages `https://www.bls.gov/schedule/{year}/{MM}_sched_list.htm` for each month overlapping the sync window (replaces `news_release/current_year.htm`, observed HTTP **404** in production). Existing HTML parsers unchanged; per-page `source_url`; partial month HTTP failures retained as honest partial coverage when any month succeeds.
+- **Tests:** Deno regressions — `sched_list` parse, empty legitimate window, all-HTTP-failure, partial month failure, duplicate rows.
+- **Continuity:** `PROJECT_MEMORY`, `SESSION_HANDOFF`, `DEPLOYMENT_STATUS`, `ISSUE_REGISTER`, `ARCHITECTURE` — Nov 29 activation (TRUNCATE **0067**, Calendar **0068–0072**, RVOL **0073**, ledger **75**, Edge fingerprints `c30be3f0…` / `af758645…`, Anthropic credit recovery, partial gov ingest).
+- **Deploy:** `sync-economic-calendar` Edge only after merge.
+
+## 2026-11-29 — Standard-tab 5m RVOL Edge publish (merged; PR #287)
 
 - `sync-screener-data` attaches observation-coherent Radar V2 `rvol_5m` to standard-tab rows before atomic publish; bounded optional DB read; no extra provider fetches.
 - Migration `20261129103000_screener_rvol_5m_results_v1.sql` adds `screener_results.rvol_5m` + RPC validation (non-finite rejection; omittable column).
