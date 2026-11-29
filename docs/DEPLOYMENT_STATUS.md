@@ -1,3 +1,5 @@
+> **2026-11-29 GitHub `main`:** **`0b3c2751ef096e1b08297cff16e91efbd20fce3b`** — PR **#286** merged. **Pending PR:** standard-tab **`rvol_5m`** Edge publish + migration **`20261129103000`** (**not applied**). **Lovable:** corrected source parity **PASS**; read-only catalog **supported**; isolated production SQL **BLOCKED**; **no** production mutations. Security inventory: **28** tables, **30** policies (**27** SELECT, **3** INSERT), **56** TRUNCATE grant combinations.
+>
 > **2026-11-28 GitHub `main`:** **`547da36923e4e7b4b05f2678351e427da11e8b4c`** — PR **#285** merged (Historical execution safeguards). **Calendar V4:** source recovery in git; **production SQL/Edge still unactivated**; isolated apply per `catalyst-calendar-v4-production-activation-v1.md`. **TRUNCATE remediation** migration prepared — **not** production-authorized in this batch.
 >
 > **2026-11-28 GitHub `main` (prior):** **`1959c6490fee611241524023e8ee1f03fc69312e`** — PR **#284** merged (Batch 6). Newsletter Edge deploy pending Lovable; billing not activated.
@@ -5,7 +7,9 @@
 >
 > **2026-11-28 Batch 6 (git only; open PR):** Account/billing/newsletter UI + `newsletter-manage` Edge source. **No** payment activation. Deploy: Vercel frontend + Lovable Edge `newsletter-manage` / `newsletter-welcome` after owner merge.
 >
-> **2026-11-27 PR #282 + #283 scanner/brief notes:** Standard-tab **5m RVOL** is **not written** on Edge `screener_results` publish (data-coverage limitation); client Radar overlay only. Brief: keyed **`AIBriefCardScoped`**; no `sessionStorage`. Watchlist AI provider failures **UNVERIFIED**.
+> **2026-11-29 scanner 5m RVOL (git only; PR pending):** Edge finalize persists `rvol_5m` on standard-tab `screener_results` from Radar V2 (read-only DB overlay). Requires migration + `sync-screener-data` deploy before production.
+>
+> **2026-11-27 PR #282 + #283 scanner/brief notes:** Brief: keyed **`AIBriefCardScoped`**; no `sessionStorage`. Watchlist AI provider failures **UNVERIFIED**.
 
 > **2026-11-27 PR #282 scanner client corrections (git only; production deploy pending):** Tab session alignment, intraday RVOL overlay on standard scanner tabs, PM Inbox early-close/3 PM gate, float partial batches, Repeat Movers terminal errors, trust-state precedence. **Source complete on branch** `cursor/scanner-market-intelligence-completion`; **Vercel production not updated** until owner merge. **5m RVOL on standard tabs:** client Radar V2 overlay in `useScreenerData` (no separate Edge `screener_results` row writer in publish path for those columns — provider coverage limits remain). Scanner Edge **v530**, Radar Fly **v50**, Option B ON, Layer C, historical worker **suspended @ BKH** unchanged.
 
