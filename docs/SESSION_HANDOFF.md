@@ -1,4 +1,18 @@
-﻿# Session handoff — November 28, 2026 (Calendar V4 + database security recovery — git only)
+﻿# Session handoff — November 29, 2026 (Standard-tab 5m RVOL Edge publish — PR pending)
+
+**GitHub `main` baseline:** **`0b3c2751ef096e1b08297cff16e91efbd20fce3b`** — PRs **#284**, **#285**, **#286** merged.
+
+**This batch (git only):** Persist standard-tab **`rvol_5m`** on `screener_results` during `sync-screener-data` finalize — read-only Radar V2 overlay; migration **`20261129103000_screener_rvol_5m_results_v1.sql`**; client selects `rvol_5m`. **No** SQL / Edge deploy / Vercel from Cursor.
+
+**Workstream B:** No additional confirmed unfinished **source** defects bundled (runtime acceptance remains deferred).
+
+**Preserved:** scanner **v530**, Radar **v50**, Option B **ON**, Layer C, historical **BKH** / **16/20** / **7432+7500/50000**, worker **suspended**, Calendar **unactivated**, billing disabled, Watchlist **AI_PROVIDER_ERROR** **UNVERIFIED**, AI Trader shelved **2027**.
+
+**Next approved:** owner merge PR → Lovable migration + `sync-screener-data` deploy → Vercel → scanner `rvol_5m` acceptance.
+
+---
+
+# Session handoff — November 28, 2026 (Calendar V4 + database security recovery — git only)
 
 **GitHub `main` baseline:** **`547da36923e4e7b4b05f2678351e427da11e8b4c`** — PR **#285** merged (Historical Intelligence execution safeguards).
 

@@ -75,6 +75,11 @@ import {
 } from "../_shared/screeners/rows.ts";
 import { loadVolumeBaselines } from "../_shared/screeners/load-volume-baselines.ts";
 import { loadRadarPreviousCloseOverlay } from "../_shared/screeners/load-radar-previous-close-overlay.ts";
+import {
+  loadRadarIntradayMetricOverlay,
+  type RadarIntradayOverlayDbClient,
+} from "../_shared/screeners/load-radar-intraday-metric-overlay.ts";
+import { attachPersistedRvol5mToRows } from "../_shared/screeners/attach-rvol-5m-to-published-rows.ts";
 import { overlayVerifiedPreviousCloseOnUniverse } from "../_shared/screeners/normalized-market-snapshot.ts";
 import type { VolumeBaselineQuote } from "../_shared/screeners/volume-baseline.ts";
 import {
@@ -121,6 +126,36 @@ import {
 
 const BASE = "https://api.polygon.io";
 export const REPLACE_GENERATION_RPC = "replace_screener_results_generation_v1";
+
+function publishSymbolsFromRows(rows: ScreenerResultRow[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const row of rows) {
+    const sym = row.symbol.trim().toUpperCase();
+    if (!sym || seen.has(sym)) continue;
+    seen.add(sym);
+    out.push(sym);
+  }
+  return out;
+}
+
+/** Optional Radar read — must never block atomic scanner publication. */
+async function attachOptionalPublishRvol5m(
+  sb: DbClient,
+  rows: ScreenerResultRow[],
+): Promise<ScreenerResultRow[]> {
+  try {
+    const donors = await loadRadarIntradayMetricOverlay(
+      sb as unknown as RadarIntradayOverlayDbClient,
+      {
+      symbols: publishSymbolsFromRows(rows),
+      startedAtMs: Date.now(),
+    });
+    return attachPersistedRvol5mToRows(rows, donors);
+  } catch {
+    return attachPersistedRvol5mToRows(rows, []);
+  }
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -927,6 +962,7 @@ async function finalizeStagedScreenerGeneration(
     volumeBaselines,
     easternTradingDateFromMs(nowMs),
   );
+  allRows = await attachOptionalPublishRvol5m(sb, allRows);
   logFinalizeStageExit({
     generationId: job.id,
     syncRunId,
@@ -1626,6 +1662,7 @@ export async function handleSyncScreenerData(
     volumeBaselines,
     easternTradingDateFromMs(nowMs),
   );
+  allRows = await attachOptionalPublishRvol5m(sb, allRows);
 
   const tabEvaluationEvidence = buildTabEvaluationEvidence({
     universe: allTickers,

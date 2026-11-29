@@ -8438,6 +8438,7 @@ export type Database = {
           range_event: string | null
           rvol: number | null
           rvol_20d: number | null
+          rvol_5m: number | null
           symbol: string
           sync_run_id: string | null
           tab_id: string
@@ -8464,6 +8465,7 @@ export type Database = {
           range_event?: string | null
           rvol?: number | null
           rvol_20d?: number | null
+          rvol_5m?: number | null
           symbol: string
           sync_run_id?: string | null
           tab_id: string
@@ -8490,6 +8492,7 @@ export type Database = {
           range_event?: string | null
           rvol?: number | null
           rvol_20d?: number | null
+          rvol_5m?: number | null
           symbol?: string
           sync_run_id?: string | null
           tab_id?: string

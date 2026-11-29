@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 2026-11-29 — Standard-tab 5m RVOL Edge publish (git only; PR #287)
+
+- `sync-screener-data` attaches observation-coherent Radar V2 `rvol_5m` to standard-tab rows before atomic publish; bounded optional DB read; no extra provider fetches.
+- Migration `20261129103000_screener_rvol_5m_results_v1.sql` adds `screener_results.rvol_5m` + RPC validation (non-finite rejection; omittable column).
+- Frontend `fetchScreenerResultsRows` retries without `rvol_5m` when the column is absent (pre-migration safe).
+- Session-kind gate on intraday overlay (pre/RTH/AH); Deno + Vitest regressions.
+- RPC contract test corrected for `finalize_screener_52w_baseline_publish_v1` carry-forward latest migration (failure reproduced on base `0b3c2751`).
+- **Deploy order:** Lovable SQL first → Edge `sync-screener-data` → Vercel frontend.
+
 ## 2026-11-28 — PR #286 privilege + pgTAP corrections (git only; on PR branch)
 
 - Economic tables: `REVOKE ALL` → narrow grants; `REFERENCES`/`TRIGGER` (and `MAINTAIN` on PG17+ in step 5 forward migration).
