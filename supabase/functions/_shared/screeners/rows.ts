@@ -55,6 +55,8 @@ export type ScreenerResultRow = {
   day_low: number | null;
   avg_volume_20d: number | null;
   rvol_20d: number | null;
+  /** Standard tabs: observation-aligned Radar V2 5m RVOL when available at publish. */
+  rvol_5m?: number | null;
   provider_as_of: string;
   sync_run_id: string;
   updated_at: string;

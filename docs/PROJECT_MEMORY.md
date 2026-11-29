@@ -1,5 +1,11 @@
 # Project memory
 
+## Development checkpoint — November 29, 2026 (Standard-tab 5m RVOL publish — git only)
+
+- **`main` baseline:** **`0b3c2751ef096e1b08297cff16e91efbd20fce3b`** (PR **#286** merged — Calendar V4 migration safeguards + TRUNCATE remediation source). PR pending: Edge `sync-screener-data` persists **`rvol_5m`** on standard-tab `screener_results` via read-only Radar V2 overlay at publish (migration `20261129103000`; **not applied**).
+- **Lovable Nov 28 evidence:** **28** affected tables, **30** broad RLS policies (**27** SELECT, **3** INSERT), **56** excessive `anon`/`authenticated` TRUNCATE grants; corrected source parity **PASS**; read-only catalog verification **supported**; isolated production SQL execution **BLOCKED**; **no** production mutations from this channel.
+- **5m RVOL:** trusted Radar V2 values only; session/skew coherence; null when unavailable — **no** provider refetch in scanner finalize.
+
 ## Development checkpoint — November 28, 2026 (Calendar V4 + DB security recovery — git only)
 
 - **`main` baseline:** **`547da36923e4e7b4b05f2678351e427da11e8b4c`** (PR **#285** merged — Historical Intelligence execution safeguards source complete). **Open:** Calendar V4 **isolated production activation** (owner/Lovable); TRUNCATE remediation migration **separate** authorization; runtime calendar acceptance **deferred**.
@@ -12,7 +18,7 @@
 - **Reconciliation contract:** terminal JSON alone insufficient; `catch_up_queue_state` + provider counters required for same `pendingExecutionRun`; `lastReconciledExecutionRun` prevents duplicate release. Production checkpoint **unchanged** (v57, BKH, 16/20, worker suspended).
 - **Batch 6:** merged on `main`; newsletter Edge still deploy-pending; billing **ISS-011** deferred.
 - **#283 brief architecture:** keyed inner **`AIBriefCardScoped`** (`userId:briefType`); generation guards; **not** `briefFetchStillValid`.
-- **5m RVOL (standard tabs):** Edge publish does **not** persist column — overlay/data coverage limitation, not activation-only.
+- **5m RVOL (standard tabs):** persisted on Edge publish in git (Radar V2 overlay at finalize); requires migration + `sync-screener-data` deploy; client overlay still fills gaps when DB null.
 
 ## Development checkpoint — November 27, 2026 (Catalyst & AI intelligence — git only)
 

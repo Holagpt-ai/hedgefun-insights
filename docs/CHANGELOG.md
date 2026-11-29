@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-11-29 — Standard-tab 5m RVOL Edge publish (git only; PR pending)
+
+- `sync-screener-data` attaches observation-coherent Radar V2 `rvol_5m` to standard-tab rows before atomic publish; no extra provider fetches.
+- Migration `20261129103000_screener_rvol_5m_results_v1.sql` adds `screener_results.rvol_5m` + RPC validation.
+- Deno regression: valid / missing / stale / session-mismatch overlay inputs.
+- **Deploy:** Lovable SQL + Edge `sync-screener-data` + Vercel frontend (`rvol_5m` select).
+
 ## 2026-11-28 — PR #286 privilege + pgTAP corrections (git only; on PR branch)
 
 - Economic tables: `REVOKE ALL` → narrow grants; `REFERENCES`/`TRIGGER` (and `MAINTAIN` on PG17+ in step 5 forward migration).

@@ -11,6 +11,8 @@ const SPRINT_VOLUME_REL =
   "../../../migrations/20260917180000_screener_daily_volume_baseline_v1.sql";
 const SPRINT_RESULTS_REL =
   "../../../migrations/20260917180200_screener_rvol20d_results_rpc_v1.sql";
+const SPRINT_RESULTS_RVOL5M_REL =
+  "../../../migrations/20261129103000_screener_rvol_5m_results_v1.sql";
 
 const REDEFINITIONS: Array<{
   rpc: string;
@@ -95,8 +97,8 @@ const REDEFINITIONS: Array<{
   },
   {
     rpc: "replace_screener_results_generation_v1",
-    previousMigration: "20260914200000_screener_tab_evaluation_evidence_v1.sql",
-    sprintMigration: "20260917180200_screener_rvol20d_results_rpc_v1.sql",
+    previousMigration: "20260917180200_screener_rvol20d_results_rpc_v1.sql",
+    sprintMigration: "20261129103000_screener_rvol_5m_results_v1.sql",
     requiredPreserved: [
       "tab_evaluation_evidence",
       "new_highs_lows",
@@ -104,11 +106,13 @@ const REDEFINITIONS: Array<{
       "legacy avg_volume must be null",
       "day_high and day_low must both be null or both set",
       "nhl_baseline_status",
-    ],
-    allowedAdditions: [
       "avg_volume_20d",
       "rvol_20d",
       "v_rvol_tabs",
+    ],
+    allowedAdditions: [
+      "rvol_5m",
+      "v_rvol_5m_tabs",
     ],
   },
 ];
@@ -155,7 +159,9 @@ for (const spec of REDEFINITIONS) {
   Deno.test(`static: ${spec.rpc} preserves pre-Sprint behavior`, async () => {
     const prevSql = await load(`../../../migrations/${spec.previousMigration}`);
     const sprintSql = await load(
-      spec.sprintMigration === "20260917180200_screener_rvol20d_results_rpc_v1.sql"
+      spec.sprintMigration === "20261129103000_screener_rvol_5m_results_v1.sql"
+        ? SPRINT_RESULTS_RVOL5M_REL
+        : spec.sprintMigration === "20260917180200_screener_rvol20d_results_rpc_v1.sql"
         ? SPRINT_RESULTS_REL
         : SPRINT_VOLUME_REL,
     );

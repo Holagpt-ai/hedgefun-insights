@@ -75,6 +75,8 @@ import {
 } from "../_shared/screeners/rows.ts";
 import { loadVolumeBaselines } from "../_shared/screeners/load-volume-baselines.ts";
 import { loadRadarPreviousCloseOverlay } from "../_shared/screeners/load-radar-previous-close-overlay.ts";
+import { loadRadarIntradayMetricOverlay } from "../_shared/screeners/load-radar-intraday-metric-overlay.ts";
+import { attachPersistedRvol5mToRows } from "../_shared/screeners/attach-rvol-5m-to-published-rows.ts";
 import { overlayVerifiedPreviousCloseOnUniverse } from "../_shared/screeners/normalized-market-snapshot.ts";
 import type { VolumeBaselineQuote } from "../_shared/screeners/volume-baseline.ts";
 import {
@@ -927,6 +929,8 @@ async function finalizeStagedScreenerGeneration(
     volumeBaselines,
     easternTradingDateFromMs(nowMs),
   );
+  const radarIntradayDonors = await loadRadarIntradayMetricOverlay(sb);
+  allRows = attachPersistedRvol5mToRows(allRows, radarIntradayDonors);
   logFinalizeStageExit({
     generationId: job.id,
     syncRunId,
@@ -1626,6 +1630,8 @@ export async function handleSyncScreenerData(
     volumeBaselines,
     easternTradingDateFromMs(nowMs),
   );
+  const radarIntradayDonors = await loadRadarIntradayMetricOverlay(sb);
+  allRows = attachPersistedRvol5mToRows(allRows, radarIntradayDonors);
 
   const tabEvaluationEvidence = buildTabEvaluationEvidence({
     universe: allTickers,

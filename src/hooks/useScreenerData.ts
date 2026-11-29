@@ -93,6 +93,7 @@ const ROW_SELECT = [
   "volume_ratio_prior_session",
   "avg_volume_20d",
   "rvol_20d",
+  "rvol_5m",
   "day_high",
   "day_low",
   "range_event",
