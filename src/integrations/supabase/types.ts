@@ -2549,6 +2549,99 @@ export type Database = {
         }
         Relationships: []
       }
+      economic_events: {
+        Row: {
+          actual_reported_at: string | null
+          actual_value: string | null
+          consensus_estimate: string | null
+          country: string | null
+          dedupe_key: string | null
+          description: string | null
+          event_date: string
+          event_name: string
+          event_time: string | null
+          fetched_at: string
+          id: string
+          importance: string | null
+          previous_value: string | null
+          provider: string | null
+          source: string | null
+          source_url: string | null
+          units: string | null
+        }
+        Insert: {
+          actual_reported_at?: string | null
+          actual_value?: string | null
+          consensus_estimate?: string | null
+          country?: string | null
+          dedupe_key?: string | null
+          description?: string | null
+          event_date: string
+          event_name: string
+          event_time?: string | null
+          fetched_at?: string
+          id?: string
+          importance?: string | null
+          previous_value?: string | null
+          provider?: string | null
+          source?: string | null
+          source_url?: string | null
+          units?: string | null
+        }
+        Update: {
+          actual_reported_at?: string | null
+          actual_value?: string | null
+          consensus_estimate?: string | null
+          country?: string | null
+          dedupe_key?: string | null
+          description?: string | null
+          event_date?: string
+          event_name?: string
+          event_time?: string | null
+          fetched_at?: string
+          id?: string
+          importance?: string | null
+          previous_value?: string | null
+          provider?: string | null
+          source?: string | null
+          source_url?: string | null
+          units?: string | null
+        }
+        Relationships: []
+      }
+      economic_sync_status: {
+        Row: {
+          id: number
+          last_error_class: string | null
+          last_row_count: number
+          last_success_at: string | null
+          last_window_from: string | null
+          last_window_to: string | null
+          provider: string | null
+          updated_at: string
+        }
+        Insert: {
+          id?: number
+          last_error_class?: string | null
+          last_row_count?: number
+          last_success_at?: string | null
+          last_window_from?: string | null
+          last_window_to?: string | null
+          provider?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          last_error_class?: string | null
+          last_row_count?: number
+          last_success_at?: string | null
+          last_window_from?: string | null
+          last_window_to?: string | null
+          provider?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       episode_intraday_reconstruction: {
         Row: {
           after_hours_high: number | null
@@ -8438,6 +8531,7 @@ export type Database = {
           range_event: string | null
           rvol: number | null
           rvol_20d: number | null
+          rvol_5m: number | null
           symbol: string
           sync_run_id: string | null
           tab_id: string
@@ -8464,6 +8558,7 @@ export type Database = {
           range_event?: string | null
           rvol?: number | null
           rvol_20d?: number | null
+          rvol_5m?: number | null
           symbol: string
           sync_run_id?: string | null
           tab_id: string
@@ -8490,6 +8585,7 @@ export type Database = {
           range_event?: string | null
           rvol?: number | null
           rvol_20d?: number | null
+          rvol_5m?: number | null
           symbol?: string
           sync_run_id?: string | null
           tab_id?: string
@@ -11048,6 +11144,15 @@ export type Database = {
         Returns: string
       }
       prune_cron_job_run_details_v1: { Args: never; Returns: number }
+      public_catalyst_calendar_range_v1: {
+        Args: {
+          p_from: string
+          p_limit?: number
+          p_offset?: number
+          p_to: string
+        }
+        Returns: Json
+      }
       publish_screener_sync_staged_generation_v1: {
         Args: {
           p_expected_state_version: number

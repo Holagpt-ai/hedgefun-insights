@@ -470,6 +470,55 @@
       "when": 1793838735671,
       "tag": "0066_screener_sync_slim_control_json_v1",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1795975976577,
+      "tag": "0067_revoke_anon_authenticated_truncate_shared_data_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1795976005492,
+      "tag": "0068_economic_events_calendar",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1795976031868,
+      "tag": "0069_catalyst_events_public_calendar_read_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1795976047801,
+      "tag": "0070_economic_sync_status_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1795976070063,
+      "tag": "0071_public_catalyst_calendar_pagination_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1795976101133,
+      "tag": "0072_economic_calendar_service_role_grants_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1795976161357,
+      "tag": "0073_screener_rvol_5m_results_v1",
+      "breakpoints": true
     }
   ]
 }
