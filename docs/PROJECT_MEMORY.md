@@ -2,7 +2,7 @@
 
 ## Verified continuity checkpoint — November 29, 2026 (Calendar V4 + DB security + RVOL activation closeout)
 
-- **GitHub `main` baseline:** **`994e3c64f9ba0a22193db5a761724e9ed66f7db8`** (PR **#287** merged). **Production activation** reported **18:13–18:20 UTC** Nov 29 (owner/Lovable). **Open git batch:** BLS schedule source correction (`current_year.htm` HTTP **404** → official `{year}/{MM}_sched_list.htm`); requires **`sync-economic-calendar`** Edge redeploy only.
+- **GitHub `main` baseline:** **`a02b01333dff10ec76dbca883066bec1425d6754`** (PR **#288** merged). **Gov ingest post-deploy:** BLS `sched_list` **200** / **0 rows** (linked-`<td>` parser gap — corrective PR pending); Fed FOMC OK. **Production activation** **18:13–18:20 UTC** Nov 29 preserved below.
 - **Database security:** `20261128180000…` applied as Lovable history **0067**; TRUNCATE allowed combinations **53/56 → 0/56** at execution; original **56** excessive-combination inventory **preserved** in docs (not conflated with post-remediation count).
 - **Calendar V4:** migrations **0068–0072** applied; both economic tables present; public paginated calendar RPC HTTP **200**; anon direct `catalyst_events` reads denied; narrow economic `service_role` grants verified.
 - **Persistent RVOL:** `20261129103000…` applied as **0073**; column present; publish RPC remains `service_role`-only; Layer C objects **preserved**. Natural scanner `rvol_5m` publication acceptance **pending**.
