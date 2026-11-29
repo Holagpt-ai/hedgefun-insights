@@ -1,6 +1,17 @@
 # Project memory
 
-## Development checkpoint — November 29, 2026 (Standard-tab 5m RVOL publish — git only)
+## Verified continuity checkpoint — November 29, 2026 (Calendar V4 + DB security + RVOL activation closeout)
+
+- **GitHub `main` baseline:** **`994e3c64f9ba0a22193db5a761724e9ed66f7db8`** (PR **#287** merged). **Production activation** reported **18:13–18:20 UTC** Nov 29 (owner/Lovable). **Open git batch:** BLS schedule source correction (`current_year.htm` HTTP **404** → official `{year}/{MM}_sched_list.htm`); requires **`sync-economic-calendar`** Edge redeploy only.
+- **Database security:** `20261128180000…` applied as Lovable history **0067**; TRUNCATE allowed combinations **53/56 → 0/56** at execution; original **56** excessive-combination inventory **preserved** in docs (not conflated with post-remediation count).
+- **Calendar V4:** migrations **0068–0072** applied; both economic tables present; public paginated calendar RPC HTTP **200**; anon direct `catalyst_events` reads denied; narrow economic `service_role` grants verified.
+- **Persistent RVOL:** `20261129103000…` applied as **0073**; column present; publish RPC remains `service_role`-only; Layer C objects **preserved**. Natural scanner `rvol_5m` publication acceptance **pending**.
+- **Edge (reported fingerprints only):** `sync-economic-calendar` **`c30be3f0…`**; `sync-screener-data` **`af758645…`** (ten authorized functions deployed). **Do not** assert scanner **v530** as verified current running revision after this deploy.
+- **Migration ledger:** **68 → 75** entries; Lovable editor commit **`e5f0a011`** (seven applied artifacts + regenerated types). Four SQL files byte-identical to GitHub; three differ only by trailing newline. **Do not** delete/replay/reconcile history or blindly import Lovable-generated types into `main`.
+- **AI provider:** Anthropic failure confirmed **credit exhaustion**; **2,507** successful Watchlist analyses Nov 27; both Daily Briefs stored. LESL/NVVE market-data errors + unexplained AI-stage errors remain final-acceptance observations.
+- **Calendar ingest:** initial gov sync HTTP **200** partial coverage; one Fed event persisted; **BLS HTTP 404** was confirmed source defect (corrected in pending PR). Deduplication runtime acceptance **pending**. Finnhub economic ingest **disabled**; recurring economic cron **disabled**.
+
+## Development checkpoint — November 29, 2026 (Standard-tab 5m RVOL publish — merged #287)
 
 - **`main` baseline:** **`0b3c2751ef096e1b08297cff16e91efbd20fce3b`** (PR **#286** merged — Calendar V4 migration safeguards + TRUNCATE remediation source). PR pending: Edge `sync-screener-data` persists **`rvol_5m`** on standard-tab `screener_results` via read-only Radar V2 overlay at publish (migration `20261129103000`; **not applied**).
 - **Lovable Nov 28 evidence:** **28** affected tables, **30** broad RLS policies (**27** SELECT, **3** INSERT), **56** excessive `anon`/`authenticated` TRUNCATE grants; corrected source parity **PASS**; read-only catalog verification **supported**; isolated production SQL execution **BLOCKED**; **no** production mutations from this channel.

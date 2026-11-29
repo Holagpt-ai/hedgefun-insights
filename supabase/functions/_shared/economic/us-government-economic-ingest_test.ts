@@ -1,5 +1,7 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
+  buildBlsMonthlyScheduleListUrl,
+  ingestBlsSchedulePages,
   parseBlsReleaseScheduleHtml,
   parseFedMonthlyNewsEventsHtml,
   summarizeUsGovernmentSyncOutcome,
@@ -12,6 +14,16 @@ const fedDec2026Html = await Deno.readTextFile(
 const blsOfficialHtml = await Deno.readTextFile(
   new URL("./fixtures/bls-release-list-official.html", import.meta.url),
 );
+const blsSchedListHtml = await Deno.readTextFile(
+  new URL("./fixtures/bls-2026-12-sched-list.html", import.meta.url),
+);
+
+Deno.test("buildBlsMonthlyScheduleListUrl is year/month dynamic", () => {
+  assertEquals(
+    buildBlsMonthlyScheduleListUrl(2027, 3),
+    "https://www.bls.gov/schedule/2027/03_sched_list.htm",
+  );
+});
 
 Deno.test("parses official BLS release-list rows in range", () => {
   const rows = parseBlsReleaseScheduleHtml(blsOfficialHtml, "2026-11-01", "2026-12-31");
@@ -26,6 +38,68 @@ Deno.test("parses official BLS release-list rows in range", () => {
     rows.some((r) => r.event_name === "Employment Situation" && r.event_date === "2026-11-26"),
     false,
   );
+});
+
+Deno.test("parses BLS monthly sched_list calendar rows with per-page source_url", () => {
+  const url = buildBlsMonthlyScheduleListUrl(2026, 12);
+  const rows = parseBlsReleaseScheduleHtml(blsSchedListHtml, "2026-12-01", "2026-12-31", url);
+  const employment = rows.find((r) => r.event_name === "Employment Situation");
+  assertEquals(employment?.event_date, "2026-12-04");
+  assertEquals(employment?.event_time, "08:30:00");
+  assertEquals(employment?.source_url, url);
+  assertEquals(rows.some((r) => r.event_name === "Consumer Price Index"), true);
+  assertEquals(rows.some((r) => r.event_name.includes("Christmas")), false);
+});
+
+Deno.test("ingestBlsSchedulePages — HTTP 200 with zero tracked releases is still success", () => {
+  const url = buildBlsMonthlyScheduleListUrl(2026, 12);
+  const out = ingestBlsSchedulePages(
+    [{ url, status: 200, html: "<html><body><p>No releases</p></body></html>" }],
+    "2026-12-01",
+    "2026-12-31",
+  );
+  assertEquals(out.succeeded, true);
+  assertEquals(out.rows.length, 0);
+  assertEquals(out.errors.length, 0);
+});
+
+Deno.test("ingestBlsSchedulePages — all HTTP errors fail closed", () => {
+  const url = buildBlsMonthlyScheduleListUrl(2026, 11);
+  const out = ingestBlsSchedulePages(
+    [{ url, status: 404, html: undefined }],
+    "2026-11-01",
+    "2026-11-30",
+  );
+  assertEquals(out.succeeded, false);
+  assertEquals(out.errors, [`bls_http_404:${url}`]);
+});
+
+Deno.test("ingestBlsSchedulePages — partial month failure with one success retains partial rows", () => {
+  const okUrl = buildBlsMonthlyScheduleListUrl(2026, 12);
+  const badUrl = buildBlsMonthlyScheduleListUrl(2026, 11);
+  const out = ingestBlsSchedulePages(
+    [
+      { url: badUrl, status: 404 },
+      { url: okUrl, status: 200, html: blsSchedListHtml },
+    ],
+    "2026-11-01",
+    "2026-12-31",
+  );
+  assertEquals(out.succeeded, true);
+  assertEquals(out.errors.length, 1);
+  assertEquals(out.rows.some((r) => r.event_name === "Employment Situation"), true);
+});
+
+Deno.test("ingestBlsSchedulePages — duplicate events across pages dedupe at finalize", () => {
+  const url = buildBlsMonthlyScheduleListUrl(2026, 12);
+  const duplicateHtml = `${blsSchedListHtml}${blsSchedListHtml}`;
+  const parsed = ingestBlsSchedulePages(
+    [{ url, status: 200, html: duplicateHtml }],
+    "2026-12-01",
+    "2026-12-31",
+  ).rows;
+  const employment = parsed.filter((r) => r.event_name === "Employment Situation");
+  assertEquals(employment.length, 1);
 });
 
 Deno.test("FOMC statement uses announcement day Dec 9 14:00 ET for Dec 8-9 meeting", () => {

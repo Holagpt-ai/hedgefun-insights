@@ -1,7 +1,10 @@
 import type { EconomicEventUpsertRow } from "./finnhub-economic-calendar.ts";
 import { ECONOMIC_FETCH_TIMEOUT_MS } from "./finnhub-economic-calendar.ts";
 
-const BLS_SCHEDULE_URL = "https://www.bls.gov/schedule/news_release/current_year.htm";
+/** Retired single-page URL — production observed HTTP 404 (Nov 2026). */
+export const BLS_LEGACY_SCHEDULE_URL = "https://www.bls.gov/schedule/news_release/current_year.htm";
+
+const BLS_SCHEDULE_BASE = "https://www.bls.gov/schedule";
 const FED_NEWSEVENTS_BASE = "https://www.federalreserve.gov/newsevents";
 
 const BLS_TRACKED_RELEASES = new Map<string, string>([
@@ -58,6 +61,45 @@ function normalizeBlsReleaseTitle(raw: string): string | null {
   return null;
 }
 
+/** Official monthly list schedule page (Date | Time | Release tables, Eastern Time). */
+export function buildBlsMonthlyScheduleListUrl(year: number, month: number): string {
+  const mm = String(month).padStart(2, "0");
+  return `${BLS_SCHEDULE_BASE}/${year}/${mm}_sched_list.htm`;
+}
+
+export type BlsSchedulePageResult = {
+  url: string;
+  status: number;
+  html?: string;
+};
+
+/** Merge BLS monthly schedule HTTP results — success if any page returns HTTP 200 (empty window allowed). */
+export function ingestBlsSchedulePages(
+  pages: BlsSchedulePageResult[],
+  from: string,
+  to: string,
+): { rows: EconomicEventUpsertRow[]; errors: string[]; succeeded: boolean } {
+  const errors: string[] = [];
+  const rows: EconomicEventUpsertRow[] = [];
+  let anyOk = false;
+
+  for (const page of pages) {
+    if (page.status !== 200) {
+      errors.push(`bls_http_${page.status}:${page.url}`);
+      continue;
+    }
+    anyOk = true;
+    const html = page.html ?? "";
+    if (!html.trim()) {
+      errors.push(`bls_empty_body:${page.url}`);
+      continue;
+    }
+    rows.push(...parseBlsReleaseScheduleHtml(html, from, to, page.url));
+  }
+
+  return { rows, errors, succeeded: anyOk };
+}
+
 /** Parse abbreviated BLS dates such as `Nov. 06, 2026` or `December 04, 2026`. */
 export function parseBlsReleaseDate(raw: string): string | null {
   const cleaned = raw.replace(/\./g, "").replace(/\s+/g, " ").trim();
@@ -91,9 +133,15 @@ function parseFedClockTime(raw: string): string | null {
 }
 
 /** Parse BLS `release-list` tables — row-scoped names and dates only (no estimates). */
-export function parseBlsReleaseScheduleHtml(html: string, from: string, to: string): EconomicEventUpsertRow[] {
+export function parseBlsReleaseScheduleHtml(
+  html: string,
+  from: string,
+  to: string,
+  sourceUrl?: string,
+): EconomicEventUpsertRow[] {
   const rows: EconomicEventUpsertRow[] = [];
   const seen = new Set<string>();
+  const attributionUrl = sourceUrl ?? `${BLS_SCHEDULE_BASE}/news_release/bls.ics`;
 
   const tableRe = /<h2>\s*Schedule of Releases for the ([^<]+)<\/h2>[\s\S]*?<table class="release-list">([\s\S]*?)<\/table>/gi;
   let tableMatch: RegExpExecArray | null;
@@ -126,7 +174,7 @@ export function parseBlsReleaseScheduleHtml(html: string, from: string, to: stri
         previous_value: null,
         units: null,
         source: "U.S. Bureau of Labor Statistics",
-        source_url: BLS_SCHEDULE_URL,
+        source_url: attributionUrl,
         provider: "us_government",
         description: "Scheduled release date from BLS public news release calendar.",
         actual_reported_at: null,
@@ -158,7 +206,7 @@ export function parseBlsReleaseScheduleHtml(html: string, from: string, to: stri
       previous_value: null,
       units: null,
       source: "U.S. Bureau of Labor Statistics",
-      source_url: BLS_SCHEDULE_URL,
+      source_url: attributionUrl,
       provider: "us_government",
       description: "Scheduled release date from BLS public news release calendar.",
       actual_reported_at: null,
@@ -299,20 +347,27 @@ export async function fetchUsGovernmentEconomicReleases(
   const headers = { "User-Agent": "StocksistEconomicSync/1.0 (calendar-v4; contact=stocksist.com)" };
 
   try {
-    const blsRes = await fetch(BLS_SCHEDULE_URL, { signal: controller.signal, headers });
-    if (blsRes.ok) {
-      const html = await blsRes.text();
-      const parsed = parseBlsReleaseScheduleHtml(html, from, to);
-      rows.push(...parsed);
+    const months = monthsOverlappingWindow(from, to);
+    const blsFetches = await Promise.all(
+      months.map(async ({ year, month }) => {
+        const url = buildBlsMonthlyScheduleListUrl(year, month);
+        const res = await fetch(url, { signal: controller.signal, headers });
+        const html = res.ok ? await res.text() : undefined;
+        return { url, status: res.status, html };
+      }),
+    );
+    const bls = ingestBlsSchedulePages(blsFetches, from, to);
+    rows.push(...bls.rows);
+    errors.push(...bls.errors);
+    if (bls.succeeded) {
       sourcesSucceeded.push("bls_schedule");
-    } else {
-      errors.push(`bls_http_${blsRes.status}`);
+    } else if (months.length > 0) {
       sourcesFailed.push("bls_schedule");
     }
 
-    const months = monthsOverlappingWindow(from, to);
+    const fedMonths = months;
     const fedResults = await Promise.all(
-      months.map(async ({ year, month, slug }) => {
+      fedMonths.map(async ({ year, month, slug }) => {
         const url = `${FED_NEWSEVENTS_BASE}/${year}-${slug}.htm`;
         const res = await fetch(url, { signal: controller.signal, headers });
         return { url, year, month, res };
@@ -331,7 +386,7 @@ export async function fetchUsGovernmentEconomicReleases(
     }
     if (fedOk) {
       sourcesSucceeded.push("federal_reserve_fomc");
-    } else if (months.length > 0) {
+    } else if (fedMonths.length > 0) {
       sourcesFailed.push("federal_reserve_fomc");
     }
   } catch (e) {
