@@ -2,14 +2,20 @@ import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   assembleUsGovernmentIngestResult,
   buildBlsMonthlyScheduleListUrl,
+  countBlsSchedListDataRowsInWindow,
   ingestBlsSchedulePages,
   ingestFedMonthlyPages,
+  isBlsAccessDeniedHtml,
   isRecognizableBlsScheduleHtml,
   parseBlsReleaseScheduleHtml,
   parseFedMonthlyNewsEventsHtml,
   summarizeUsGovernmentSyncOutcome,
+  US_GOV_BLS_FETCH_TIMEOUT_MS,
+  US_GOV_FED_FETCH_TIMEOUT_MS,
+  evaluateBlsMonthCoverage,
   type UsGovernmentIngestResult,
 } from "./us-government-economic-ingest.ts";
+import { ECONOMIC_FETCH_TIMEOUT_MS } from "./finnhub-economic-calendar.ts";
 
 const fedDec2026Html = await Deno.readTextFile(
   new URL("./fixtures/fed-2026-december.html", import.meta.url),
@@ -22,6 +28,12 @@ const blsSchedListHtml = await Deno.readTextFile(
 );
 const blsEmptyTrackedHtml = await Deno.readTextFile(
   new URL("./fixtures/bls-2027-01-sched-list-no-tracked.html", import.meta.url),
+);
+const blsNov2026OfficialHtml = await Deno.readTextFile(
+  new URL("./fixtures/bls-2026-11-sched-list-official.html", import.meta.url),
+);
+const blsAccessDeniedHtml = await Deno.readTextFile(
+  new URL("./fixtures/bls-access-denied-akamai.html", import.meta.url),
 );
 
 Deno.test("buildBlsMonthlyScheduleListUrl is year/month dynamic", () => {
@@ -44,6 +56,43 @@ Deno.test("parses official BLS release-list rows in range", () => {
     rows.some((r) => r.event_name === "Employment Situation" && r.event_date === "2026-11-26"),
     false,
   );
+});
+
+Deno.test("US government BLS/Fed fetch timeouts are independent halves", () => {
+  assertEquals(US_GOV_BLS_FETCH_TIMEOUT_MS, Math.min(12_000, Math.floor(ECONOMIC_FETCH_TIMEOUT_MS * 0.5)));
+  assertEquals(US_GOV_FED_FETCH_TIMEOUT_MS, US_GOV_BLS_FETCH_TIMEOUT_MS);
+});
+
+Deno.test("parses official Nov 2026 sched_list HTML with linked release titles", () => {
+  const url = buildBlsMonthlyScheduleListUrl(2026, 11);
+  const rows = parseBlsReleaseScheduleHtml(blsNov2026OfficialHtml, "2026-11-01", "2026-11-30", url);
+  assertEquals(rows.some((r) => r.event_name === "Employment Situation" && r.event_date === "2026-11-06"), true);
+  assertEquals(rows.some((r) => r.event_name === "Consumer Price Index" && r.event_date === "2026-11-10"), true);
+  assertEquals(
+    countBlsSchedListDataRowsInWindow(blsNov2026OfficialHtml, "2026-11-01", "2026-11-30") >= 6,
+    true,
+  );
+});
+
+Deno.test("Akamai Access Denied body is not recognizable BLS schedule", () => {
+  assertEquals(isBlsAccessDeniedHtml(blsAccessDeniedHtml), true);
+  assertEquals(isRecognizableBlsScheduleHtml(blsAccessDeniedHtml), false);
+  const url = buildBlsMonthlyScheduleListUrl(2026, 11);
+  const out = ingestBlsSchedulePages(
+    [{ url, status: 200, html: blsAccessDeniedHtml }],
+    "2026-11-01",
+    "2026-11-30",
+  );
+  assertEquals(out.succeeded, false);
+  assertEquals(out.errors[0]?.startsWith("bls_access_denied:"), true);
+});
+
+Deno.test("evaluateBlsMonthCoverage — sched rows + macro cues + zero tracked is not success", () => {
+  const url = buildBlsMonthlyScheduleListUrl(2026, 11);
+  const errors: string[] = [];
+  const ok = evaluateBlsMonthCoverage(blsNov2026OfficialHtml, "2026-11-01", "2026-11-30", [], 3, url, errors);
+  assertEquals(ok, false);
+  assertEquals(errors, [`bls_parse_zero_tracked:${url}`]);
 });
 
 Deno.test("parses BLS monthly sched_list calendar rows with per-page source_url", () => {

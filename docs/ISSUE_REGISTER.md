@@ -2,7 +2,7 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**BLS economic schedule ingest (Nov 29):** Production **`sync-economic-calendar`** HTTP **404** on `https://www.bls.gov/schedule/news_release/current_year.htm` — **confirmed**. **Source fix pending PR** → official `https://www.bls.gov/schedule/{year}/{MM}_sched_list.htm`. **Edge redeploy** `sync-economic-calendar` required after merge. Gov-ingest deduplication runtime acceptance **OPEN**.
+**BLS economic schedule ingest (Nov 29):** PR **#288** deployed — `sched_list` HTTP **200** but **zero rows** (parser mismatch on linked `<td>` titles; **confirmed**). **Corrective PR pending** → `stripBlsHtmlToText` row parser + honest `bls_parse_zero_tracked` coverage. **Edge redeploy** `sync-economic-calendar` after merge. Lovable workspace direct BLS → HTTP **403** (not Edge). Gov-ingest dedupe runtime **OPEN**.
 
 **Scanner & market intelligence (Nov 29):** Standard-tab **5m RVOL** on `screener_results`: migration **`20261129103000`** applied as Lovable **0073** (owner-reported); Edge **`sync-screener-data`** deploy reported (`af758645…`). **Natural publication acceptance OPEN** (do not assert scanner **v530** current). Layer C **preserved**.
 

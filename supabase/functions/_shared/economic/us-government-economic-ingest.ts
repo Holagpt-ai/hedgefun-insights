@@ -7,6 +7,15 @@ export const BLS_LEGACY_SCHEDULE_URL = "https://www.bls.gov/schedule/news_releas
 const BLS_SCHEDULE_BASE = "https://www.bls.gov/schedule";
 const FED_NEWSEVENTS_BASE = "https://www.federalreserve.gov/newsevents";
 
+/** BLS and Fed use independent budgets so a slow BLS month fetch cannot starve Fed. */
+export const US_GOV_BLS_FETCH_TIMEOUT_MS = Math.min(12_000, Math.floor(ECONOMIC_FETCH_TIMEOUT_MS * 0.5));
+export const US_GOV_FED_FETCH_TIMEOUT_MS = Math.min(12_000, Math.floor(ECONOMIC_FETCH_TIMEOUT_MS * 0.5));
+
+const BLS_MONTH_NAMES = [
+  "january", "february", "march", "april", "may", "june",
+  "july", "august", "september", "october", "november", "december",
+] as const;
+
 const BLS_TRACKED_RELEASES = new Map<string, string>([
   ["employment situation", "Employment Situation"],
   ["consumer price index", "Consumer Price Index"],
@@ -72,9 +81,14 @@ export type BlsSchedulePageResult = {
   fetchError?: string;
 };
 
+/** Akamai bot block page (may appear with HTTP 200 from some clients). */
+export function isBlsAccessDeniedHtml(html: string): boolean {
+  return /Access Denied/i.test(html) && /Automated retrieval programs/i.test(html);
+}
+
 /** True when HTML matches official BLS schedule list or release-list pages (qualifying releases optional). */
 export function isRecognizableBlsScheduleHtml(html: string): boolean {
-  if (!html.trim()) return false;
+  if (!html.trim() || isBlsAccessDeniedHtml(html)) return false;
   const lower = html.toLowerCase();
   const hasTitle =
     lower.includes("schedule of selected releases") ||
@@ -97,7 +111,7 @@ export type UsGovernmentSourceIngest = {
   succeeded: boolean;
 };
 
-/** Merge BLS monthly schedule HTTP results — success only when at least one month has recognizable schedule HTML. */
+/** Merge BLS monthly schedule HTTP results — success only when at least one month yields verified schedule coverage. */
 export function ingestBlsSchedulePages(
   pages: BlsSchedulePageResult[],
   from: string,
@@ -121,15 +135,45 @@ export function ingestBlsSchedulePages(
       errors.push(`bls_empty_body:${page.url}`);
       continue;
     }
+    if (isBlsAccessDeniedHtml(html)) {
+      errors.push(`bls_access_denied:${page.url}`);
+      continue;
+    }
     if (!isRecognizableBlsScheduleHtml(html)) {
       errors.push(`bls_unrecognized_body:${page.url}`);
       continue;
     }
+
+    const tracked = parseBlsReleaseScheduleHtml(html, from, to, page.url);
+    const dataRowsInWindow = countBlsSchedListDataRowsInWindow(html, from, to);
+    const monthOk = evaluateBlsMonthCoverage(html, from, to, tracked, dataRowsInWindow, page.url, errors);
+    if (!monthOk) continue;
+
     anyValidMonth = true;
-    rows.push(...parseBlsReleaseScheduleHtml(html, from, to, page.url));
+    rows.push(...tracked);
   }
 
   return { rows, errors, succeeded: anyValidMonth };
+}
+
+export function evaluateBlsMonthCoverage(
+  html: string,
+  from: string,
+  to: string,
+  tracked: EconomicEventUpsertRow[],
+  dataRowsInWindow: number,
+  url: string,
+  errors: string[],
+): boolean {
+  void from;
+  void to;
+  if (tracked.length > 0) return true;
+  if (dataRowsInWindow === 0) return true;
+  if (htmlIndicatesMacroReleasesInWindow(html)) {
+    errors.push(`bls_parse_zero_tracked:${url}`);
+    return false;
+  }
+  return true;
 }
 
 export type FedMonthlyPageResult = {
@@ -199,13 +243,69 @@ export function assembleUsGovernmentIngestResult(
   return finalizeIngestResult(rows, sourcesSucceeded, sourcesFailed, errors);
 }
 
-/** Parse abbreviated BLS dates such as `Nov. 06, 2026` or `December 04, 2026`. */
+export function stripBlsHtmlToText(raw: string): string {
+  return raw
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Parse BLS calendar dates such as `Tuesday, November 03, 2026` without local timezone drift. */
 export function parseBlsReleaseDate(raw: string): string | null {
-  const cleaned = raw.replace(/\./g, "").replace(/\s+/g, " ").trim();
-  const parsed = Date.parse(cleaned);
+  const cleaned = stripBlsHtmlToText(raw).replace(/\./g, "").replace(/\s+/g, " ").trim();
+  const withoutWeekday = cleaned.replace(
+    /^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s*/i,
+    "",
+  ).trim();
+
+  const longMatch = withoutWeekday.match(/^([A-Za-z]+)\s+(\d{1,2}),\s+(\d{4})$/);
+  if (longMatch) {
+    const monthIdx = BLS_MONTH_NAMES.indexOf(longMatch[1].toLowerCase() as (typeof BLS_MONTH_NAMES)[number]);
+    const year = Number(longMatch[3]);
+    const day = Number(longMatch[2]);
+    if (monthIdx >= 0 && Number.isFinite(year) && day >= 1 && day <= 31) {
+      const event_date = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      return isYmd(event_date) ? event_date : null;
+    }
+  }
+
+  const parsed = Date.parse(withoutWeekday);
   if (Number.isNaN(parsed)) return null;
   const event_date = new Date(parsed).toISOString().slice(0, 10);
   return isYmd(event_date) ? event_date : null;
+}
+
+/** Count sched-list table rows with parseable dates in window (tracked status irrelevant). */
+export function countBlsSchedListDataRowsInWindow(html: string, from: string, to: string): number {
+  let count = 0;
+  const trRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
+  let trMatch: RegExpExecArray | null;
+  while ((trMatch = trRe.exec(html)) !== null) {
+    const rowHtml = trMatch[1] ?? "";
+    if (/<th/i.test(rowHtml)) continue;
+    const cells = extractBlsTableCells(rowHtml);
+    if (cells.length < 3) continue;
+    const event_date = parseBlsReleaseDate(cells[0]);
+    const release = cells[2];
+    if (!event_date || !inWindow(event_date, from, to) || !release) continue;
+    count += 1;
+  }
+  return count;
+}
+
+function htmlIndicatesMacroReleasesInWindow(html: string): boolean {
+  const lower = html.toLowerCase();
+  for (const needle of BLS_TRACKED_RELEASES.keys()) {
+    if (lower.includes(needle)) return true;
+  }
+  return false;
+}
+
+function extractBlsTableCells(rowHtml: string): string[] {
+  return [...rowHtml.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((c) =>
+    stripBlsHtmlToText(c[1] ?? "")
+  );
 }
 
 function parseBlsReleaseTime(raw: string | null | undefined): string | null {
@@ -253,7 +353,7 @@ export function parseBlsReleaseScheduleHtml(
     while ((rowMatch = rowRe.exec(tableBody)) !== null) {
       const rowHtml = rowMatch[0];
       if (/<th/i.test(rowHtml)) continue;
-      const cells = [...rowHtml.matchAll(/<td[^>]*>([^<]*)<\/td>/gi)].map((c) => c[1]?.trim() ?? "");
+      const cells = extractBlsTableCells(rowHtml);
       if (cells.length < 2) continue;
       const event_date = parseBlsReleaseDate(cells[1]);
       if (!event_date || !inWindow(event_date, from, to)) continue;
@@ -281,13 +381,16 @@ export function parseBlsReleaseScheduleHtml(
     }
   }
 
-  const calendarRowRe =
-    /<tr[^>]*>\s*<td[^>]*>\s*((?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+[^<]+)\s*<\/td>\s*<td[^>]*>\s*([^<]+)\s*<\/td>\s*<td[^>]*>\s*([^<]+)\s*<\/td>/gi;
-  let calMatch: RegExpExecArray | null;
-  while ((calMatch = calendarRowRe.exec(html)) !== null) {
-    const event_date = parseBlsReleaseDate(calMatch[1]?.replace(/^[^,]+,\s*/, "") ?? calMatch[1] ?? "");
-    const event_time = parseBlsReleaseTime(calMatch[2]);
-    const releaseCell = calMatch[3]?.trim() ?? "";
+  const trRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
+  let trMatch: RegExpExecArray | null;
+  while ((trMatch = trRe.exec(html)) !== null) {
+    const rowHtml = trMatch[1] ?? "";
+    if (/<th/i.test(rowHtml)) continue;
+    const cells = extractBlsTableCells(rowHtml);
+    if (cells.length < 3) continue;
+    const event_date = parseBlsReleaseDate(cells[0]);
+    const event_time = parseBlsReleaseTime(cells[1]);
+    const releaseCell = cells[2];
     const releaseName = normalizeBlsReleaseTitle(releaseCell);
     if (!releaseName || !event_date || !inWindow(event_date, from, to)) continue;
     const dedupe_key = `US|${releaseName.toLowerCase()}|${event_date}|`;
@@ -432,18 +535,14 @@ function finalizeIngestResult(
   };
 }
 
-export async function fetchUsGovernmentEconomicReleases(
-  from: string,
-  to: string,
-): Promise<UsGovernmentIngestResult> {
+async function fetchBlsSchedulePagesForWindow(
+  months: { year: number; month: number }[],
+  headers: Record<string, string>,
+): Promise<BlsSchedulePageResult[]> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ECONOMIC_FETCH_TIMEOUT_MS);
-  const headers = { "User-Agent": "StocksistEconomicSync/1.0 (calendar-v4; contact=stocksist.com)" };
-
+  const timer = setTimeout(() => controller.abort(), US_GOV_BLS_FETCH_TIMEOUT_MS);
   try {
-    const months = monthsOverlappingWindow(from, to);
-
-    const blsFetches: BlsSchedulePageResult[] = await Promise.all(
+    return await Promise.all(
       months.map(async ({ year, month }) => {
         const url = buildBlsMonthlyScheduleListUrl(year, month);
         try {
@@ -456,8 +555,19 @@ export async function fetchUsGovernmentEconomicReleases(
         }
       }),
     );
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
-    const fedFetches: FedMonthlyPageResult[] = await Promise.all(
+async function fetchFedSchedulePagesForWindow(
+  months: { year: number; month: number; slug: string }[],
+  headers: Record<string, string>,
+): Promise<FedMonthlyPageResult[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), US_GOV_FED_FETCH_TIMEOUT_MS);
+  try {
+    return await Promise.all(
       months.map(async ({ year, month, slug }) => {
         const url = `${FED_NEWSEVENTS_BASE}/${year}-${slug}.htm`;
         try {
@@ -470,13 +580,26 @@ export async function fetchUsGovernmentEconomicReleases(
         }
       }),
     );
-
-    const bls = ingestBlsSchedulePages(blsFetches, from, to);
-    const fed = ingestFedMonthlyPages(fedFetches, from, to);
-    return assembleUsGovernmentIngestResult(bls, fed, from, to);
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function fetchUsGovernmentEconomicReleases(
+  from: string,
+  to: string,
+): Promise<UsGovernmentIngestResult> {
+  const headers = { "User-Agent": "StocksistEconomicSync/1.0 (calendar-v4; contact=stocksist.com)" };
+  const months = monthsOverlappingWindow(from, to);
+
+  const [blsFetches, fedFetches] = await Promise.all([
+    fetchBlsSchedulePagesForWindow(months, headers),
+    fetchFedSchedulePagesForWindow(months, headers),
+  ]);
+
+  const bls = ingestBlsSchedulePages(blsFetches, from, to);
+  const fed = ingestFedMonthlyPages(fedFetches, from, to);
+  return assembleUsGovernmentIngestResult(bls, fed, from, to);
 }
 
 /** @deprecated Use parseFedMonthlyNewsEventsHtml — kept for regression comparison only. */

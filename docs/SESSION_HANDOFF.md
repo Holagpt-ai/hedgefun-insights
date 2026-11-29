@@ -1,4 +1,18 @@
-﻿# Session handoff — November 29, 2026 (BLS schedule source correction + activation closeout — PR pending)
+﻿# Session handoff — November 29, 2026 (BLS sched_list parser production correction — PR pending)
+
+**GitHub `main` baseline:** **`a02b01333dff10ec76dbca883066bec1425d6754`** — PR **#288** merged + `sync-economic-calendar` deployed.
+
+**Production evidence (post-#288):** BLS monthly `sched_list` URLs HTTP **200** (Nov/Dec); **zero BLS rows** ingested; Fed FOMC OK; dedupe OK; **coverage falsely reported full BLS success**. Lovable direct BLS fetch → HTTP **403** (Akamai); Edge receives schedule HTML.
+
+**Root cause (git fix):** Official `sched_list` rows wrap release titles in `<a>` tags — legacy regex required plain-text `<td>` and extracted **zero** events despite valid pages.
+
+**This batch:** Strip linked `<td>` text; timezone-safe date parse; `bls_parse_zero_tracked` / `bls_access_denied` coverage guards; parallel BLS/Fed with **independent** 12s timeouts (`US_GOV_BLS_FETCH_TIMEOUT_MS` / `US_GOV_FED_FETCH_TIMEOUT_MS`). Fixture `bls-2026-11-sched-list-official.html` (public schedule content + official DOM pattern).
+
+**Deploy after merge:** Lovable Edge **`sync-economic-calendar` only**. **Do not merge** from Cursor.
+
+---
+
+# Session handoff — November 29, 2026 (BLS schedule source correction + activation closeout — merged #288)
 
 **GitHub `main` baseline:** **`994e3c64f9ba0a22193db5a761724e9ed66f7db8`** — PRs **#284–#287** merged. **Production activation** completed **2026-11-29 18:13–18:20 UTC** (owner-reported; preserved in `PROJECT_MEMORY.md` / `DEPLOYMENT_STATUS.md`).
 

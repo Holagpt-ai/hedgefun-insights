@@ -1,6 +1,13 @@
 ﻿# Changelog
 
-## 2026-11-29 — BLS schedule source correction + Nov 29 activation closeout (git only; PR pending)
+## 2026-11-29 — BLS sched_list parser production correction (git only; PR pending)
+
+- **Root cause:** Official monthly list pages hyperlink release titles inside `<td>` cells; parser required flat text and returned zero tracked rows while marking BLS success.
+- **Fix:** `stripBlsHtmlToText` + `<td>`-aware row walk; UTC-safe `parseBlsReleaseDate`; `bls_parse_zero_tracked` / `bls_access_denied` coverage semantics; parallel BLS/Fed fetches with independent half-timeout budgets.
+- **Evidence:** Fixture from public `https://www.bls.gov/schedule/2026/11_sched_list.htm` content; Akamai denial sample `bls-access-denied-akamai.html` (local/Lovable curl HTTP 403 body).
+- **Deploy:** `sync-economic-calendar` Edge only after merge.
+
+## 2026-11-29 — BLS schedule source correction + Nov 29 activation closeout (merged PR #288)
 
 - **BLS ingest:** fetch official monthly schedule list pages `https://www.bls.gov/schedule/{year}/{MM}_sched_list.htm` for each month overlapping the sync window (replaces `news_release/current_year.htm`, observed HTTP **404** in production). Existing HTML parsers unchanged; per-page `source_url`; partial month HTTP failures retained as honest partial coverage when any month succeeds.
 - **Tests:** Deno regressions — `sched_list` parse, empty legitimate window, all-HTTP-failure, partial month failure, duplicate rows.
