@@ -19,7 +19,7 @@ export type RadarIntradayOverlayDbClient = {
 
 type RadarIntradayOverlayQuery = {
   eq: (col: string, value: string) => RadarIntradayOverlayQuery;
-  in: (col: string, values: readonly string[]) => RadarIntradayOverlayQuery;
+  in: (col: string, values: string[]) => RadarIntradayOverlayQuery;
   limit: (
     n: number,
   ) => PromiseLike<{ data: Array<Record<string, unknown>> | null; error: { message: string } | null }>;

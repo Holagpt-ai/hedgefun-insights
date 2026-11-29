@@ -75,7 +75,10 @@ import {
 } from "../_shared/screeners/rows.ts";
 import { loadVolumeBaselines } from "../_shared/screeners/load-volume-baselines.ts";
 import { loadRadarPreviousCloseOverlay } from "../_shared/screeners/load-radar-previous-close-overlay.ts";
-import { loadRadarIntradayMetricOverlay } from "../_shared/screeners/load-radar-intraday-metric-overlay.ts";
+import {
+  loadRadarIntradayMetricOverlay,
+  type RadarIntradayOverlayDbClient,
+} from "../_shared/screeners/load-radar-intraday-metric-overlay.ts";
 import { attachPersistedRvol5mToRows } from "../_shared/screeners/attach-rvol-5m-to-published-rows.ts";
 import { overlayVerifiedPreviousCloseOnUniverse } from "../_shared/screeners/normalized-market-snapshot.ts";
 import type { VolumeBaselineQuote } from "../_shared/screeners/volume-baseline.ts";
@@ -138,11 +141,13 @@ function publishSymbolsFromRows(rows: ScreenerResultRow[]): string[] {
 
 /** Optional Radar read — must never block atomic scanner publication. */
 async function attachOptionalPublishRvol5m(
-  sb: Parameters<typeof loadRadarIntradayMetricOverlay>[0],
+  sb: DbClient,
   rows: ScreenerResultRow[],
 ): Promise<ScreenerResultRow[]> {
   try {
-    const donors = await loadRadarIntradayMetricOverlay(sb, {
+    const donors = await loadRadarIntradayMetricOverlay(
+      sb as unknown as RadarIntradayOverlayDbClient,
+      {
       symbols: publishSymbolsFromRows(rows),
       startedAtMs: Date.now(),
     });
