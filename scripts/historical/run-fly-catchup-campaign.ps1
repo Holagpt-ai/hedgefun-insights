@@ -20,6 +20,7 @@ param(
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "catchup-ops.ps1")
 . (Join-Path $PSScriptRoot "catchup-campaign-execution.ps1")
+. (Join-Path $PSScriptRoot "catchup-entitlement.ps1")
 
 if (-not $LogOut) { $LogOut = Join-Path $PSScriptRoot "_campaign-nov26.jsonl" }
 if (-not $StatePath) { $StatePath = Join-Path $PSScriptRoot "campaign-state.nov26.json" }
@@ -122,6 +123,19 @@ try {
 
       if ($state.queueAfterSymbol) {
         $null = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("secrets", "set", "-a", $App, "HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL=$($state.queueAfterSymbol)")
+      }
+
+      try {
+        $entitlementResolved = Assert-EntitlementFloorBeforeCampaignRun -FlyExe $FlyExe -App $App
+        $probeRequests = [int]$entitlementResolved.probesUsed
+        if ($probeRequests -gt 0) {
+          $state.providerUsed = [int]$state.providerUsed + $probeRequests
+          Save-CatchupCampaignStateFile -StatePath $StatePath -State $state
+        }
+      } catch {
+        $haltReason = "provider_entitlement_failure"
+        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
+        break
       }
 
       $state.executionsCompleted = [int]$state.executionsCompleted + 1

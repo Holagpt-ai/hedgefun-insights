@@ -1,6 +1,19 @@
 ﻿# Changelog
 
-## 2026-11-29 — BLS sched_list parser production correction (git only; PR pending)
+## 2026-11-30 — Automatic rolling entitlement floor + campaign recovery docs (PR pending)
+
+- **Git:** Resolve Massive five-year drift before each campaign write — `resolve-provider-entitlement-floor.ts`, `resolve-entitlement-floor.ts`, `catchup-entitlement.ps1` wired into `run-fly-catchup-campaign.ps1` (probe budget → `providerUsed`; fail closed before execution slot). Vitest: rolling boundary, holidays, auth/429/5xx, probe accounting.
+- **Docs (not applied in prod):** run **#18** reconciliation procedure; run **#17** behavior-profile recompute command; `automatic-entitlement-floor-v1.md`. Campaign **18/20 halted** with `pendingRun` until owner reconciliation.
+
+## 2026-11-29 — Historical Intelligence Fly v78 deploy + preflight block (production ops)
+
+- Deployed `stocksist-historical-backfill-job` **v78** from `main` **`4f2daf8a`** (`deployment-01M8MGBGM5VJ88TG54EZ84M2PD`). Preflight failed: entitlement floor `2021-11-29` / SPY **403 NOT_AUTHORIZED**. No campaign write run; preflight guard restored; **0** machines.
+
+## 2026-11-29 — Calendar V4 gov ingest complete (owner-reported)
+
+- PR **#289** + `sync-economic-calendar` deploy ~20:19:40 UTC; fingerprint `750089959cccdb4e686e2c62918433875bca7293f4c94182e6f2d00063901a30`. **13** unique events; BLS Nov/Dec + FOMC; dedupe 13→13.
+
+## 2026-11-29 — BLS sched_list parser production correction (merged PR #289)
 
 - **Root cause:** Official monthly list pages hyperlink release titles inside `<td>` cells; parser required flat text and returned zero tracked rows while marking BLS success.
 - **Fix:** `stripBlsHtmlToText` + `<td>`-aware row walk; UTC-safe `parseBlsReleaseDate`; `bls_parse_zero_tracked` / `bls_access_denied` coverage semantics; parallel BLS/Fed fetches with independent half-timeout budgets.

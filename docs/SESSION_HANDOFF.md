@@ -1,4 +1,16 @@
-﻿# Session handoff — November 29, 2026 (BLS sched_list parser production correction — PR pending)
+﻿# Session handoff — November 30, 2026 (Automatic rolling entitlement — PR pending)
+
+**GitHub `main` (pre-PR):** **`4f2daf8a7f6e145d3536ee47e7127553d40f5fc3`**.
+
+**Historical campaign (production):** Run **#17** reconciled (cursor **DTCX**, **9064** measured + **7500** reserved, **4344** eligible). Run **#18** failed pre-`catch_up_start` (stale floor on **2026-11-30**); **`pendingRun: true`**, **`campaignHalted`**. Manual recovery **not applied** — `docs/historical-intelligence/campaign-run-18-reconciliation-v1.md`.
+
+**This batch (git only):** Automatic entitlement resolution before campaign writes + recovery/profile runbooks. **No** Fly deploy, secrets, campaign JSON edits, or writes.
+
+**Next (owner):** Merge PR → reconcile run **#18** → preflight → resume runs **19–20**; optional `behavior-profile-recompute-prod.ts` per `run-17-behavior-profile-recompute-v1.md`.
+
+---
+
+# Session handoff — November 29, 2026 (BLS sched_list parser production correction — PR pending)
 
 **GitHub `main` baseline:** **`a02b01333dff10ec76dbca883066bec1425d6754`** — PR **#288** merged + `sync-economic-calendar` deployed.
 

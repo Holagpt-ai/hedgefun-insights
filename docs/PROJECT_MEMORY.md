@@ -1,8 +1,13 @@
 # Project memory
 
+## Verified continuity checkpoint — November 29, 2026 (Calendar V4 ingest complete + Historical v78 preflight blocked)
+
+- **GitHub `main` baseline:** **`4f2daf8a7f6e145d3536ee47e7127553d40f5fc3`** (PR **#289** merged). **Economic calendar:** `sync-economic-calendar` fingerprint **`750089959cccdb4e686e2c62918433875bca7293f4c94182e6f2d00063901a30`** (~**20:19:40 UTC** Nov 29); **13** unique gov events; BLS+Fed both succeeded; Finnhub off; recurring off.
+- **Historical:** Run **#17** write OK (cursor **DTCX**, **4344** eligible); run **#18** failed pre-ingestion (floor **`2021-11-30`** rolled off on **2026-11-30**). Campaign **halted** `pending_execution_unreconciled` — manual recovery in `campaign-run-18-reconciliation-v1.md`. **Git fix (pending merge):** automatic rolling floor before each write (`automatic-entitlement-floor-v1.md`). Fly **0** machines; preflight **on**; scheduler **off**.
+
 ## Verified continuity checkpoint — November 29, 2026 (Calendar V4 + DB security + RVOL activation closeout)
 
-- **GitHub `main` baseline:** **`a02b01333dff10ec76dbca883066bec1425d6754`** (PR **#288** merged). **Gov ingest post-deploy:** BLS `sched_list` **200** / **0 rows** (linked-`<td>` parser gap — corrective PR pending); Fed FOMC OK. **Production activation** **18:13–18:20 UTC** Nov 29 preserved below.
+- **Production activation** **18:13–18:20 UTC** Nov 29 preserved below.
 - **Database security:** `20261128180000…` applied as Lovable history **0067**; TRUNCATE allowed combinations **53/56 → 0/56** at execution; original **56** excessive-combination inventory **preserved** in docs (not conflated with post-remediation count).
 - **Calendar V4:** migrations **0068–0072** applied; both economic tables present; public paginated calendar RPC HTTP **200**; anon direct `catalyst_events` reads denied; narrow economic `service_role` grants verified.
 - **Persistent RVOL:** `20261129103000…` applied as **0073**; column present; publish RPC remains `service_role`-only; Layer C objects **preserved**. Natural scanner `rvol_5m` publication acceptance **pending**.
@@ -77,7 +82,7 @@
 
 ## Verified continuity checkpoint — November 26, 2026 (Historical provider entitlement floor)
 
-- **Polygon/Massive (current key, no upgrade):** verified earliest daily SPY access **`2021-11-29`**; sessions before that return timeframe / `NOT_AUTHORIZED`. Fly secret **`HISTORICAL_PROVIDER_ENTITLEMENT_FLOOR_DATE=2021-11-29`**. Owner policy caps history at **five rolling years** or subscription limit — **whichever is shorter**; floor is a **rolling operational boundary** (re-probe with bounded SPY aggs), not a permanent constant. Stored rows **before** the floor are **preserved** (gap semantics only for new fetches).
+- **Polygon/Massive (current key, no upgrade):** five-year **rolling** boundary (moves daily with execution ET date). **Do not** treat Fly `HISTORICAL_PROVIDER_ENTITLEMENT_FLOOR_DATE` as permanent — orchestrator should resolve per write (`automatic-entitlement-floor-v1.md`). Stored rows **before** the floor are **preserved** (gap semantics only for new fetches).
 - **Historical catch-up Nov 26:** PR **#276** deployed as Fly **v57** `deployment-01M8CCYWZQZHBNJ9FDMAP6N2CK`. Pilot + 2 writing runs still the only durable progress (**599** securities / **340,797** rows / **32,939** episodes). v57 scans advanced a symbol cursor then **stuck at `BKH`** (repeated 200-symbol empty windows, **~4735** eligible unchanged). Campaign **16/20** executions; provider **7432** measured + **7500** reserved / **50000**. Worker **0** machines, preflight **on**. Do not resume until wrap/cursor cycling on deferred symbols is fixed.
 
 ## Verified continuity checkpoint — November 25, 2026 (scanner v530 + Option B ON; Layer C activated outside ledger)
