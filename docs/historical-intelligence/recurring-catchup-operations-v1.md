@@ -10,7 +10,7 @@
 
 1. **Overlap guard:** Before scale-up, `fly machines list` must be empty. External scheduler should use a lock (e.g. one-row lease or process mutex).
 2. **Target session:** Set `HISTORICAL_CATCHUP_TARGET_SESSION` to the latest completed session (helper: `npx vite-node scripts/historical/resolve-catchup-target.ts`).
-3. **Entitlement:** Keep `HISTORICAL_PROVIDER_ENTITLEMENT_FLOOR_DATE` at the verified Polygon boundary (re-probe quarterly; max five rolling years).
+3. **Entitlement:** `run-fly-catchup-campaign.ps1` resolves the rolling floor automatically before each write (`catchup-entitlement.ps1` + `resolve-entitlement-floor.ts`). Do not rely on a static long-lived floor secret. See `automatic-entitlement-floor-v1.md`.
 4. **Queue cursor:** After each run, persist `catch_up_queue_state.queueAfterSymbol` → Fly secret `HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL` (symbol cursor, not numeric offset).
 5. **Preflight:** Run once with `HISTORICAL_CATCHUP_PREFLIGHT_ONLY=1`, then unset for the write pass.
 6. **Bounded loop:** Use `scripts/historical/run-fly-catchup-campaign.ps1` or repeated `fly scale count 1` with caps from `historical-catchup.config.ts`.

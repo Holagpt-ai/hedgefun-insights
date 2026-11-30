@@ -119,7 +119,7 @@ New-Item -ItemType File -Path (Join-Path $dir "fail-scale-up") | Out-Null
 $result = Invoke-Campaign $dir
 Assert-True ($result.State.executionsCompleted -eq 4) "execution count persisted before launch"
 Assert-True ($result.State.providerReservedUncertain -ge 2900) "full per-run exposure reserved (2500), not 1"
-Assert-True ($result.State.providerUsed -eq 3010) "measured used budget preserved"
+Assert-True ($result.State.providerUsed -eq 3013) "entitlement probes reconciled before scale-up failure (3010+3)"
 $calls = @($result.Calls)
 Assert-True (($calls | Where-Object { $_ -match "scale count 1" }).Count -ge 1) "scale-up attempted after reservation"
 Assert-True ($result.State.pendingRun -eq $true) "scale-up failure leaves pending execution unreconciled"
@@ -169,7 +169,7 @@ $calls = Get-Content (Join-Path $dir "fly-calls.log")
 Assert-True (($calls | Where-Object { $_ -match "scale count 1" }).Count -ge 1) "nested campaign must run"
 $after = Get-Content $state -Raw | ConvertFrom-Json
 Assert-True ($after.executionsCompleted -eq 4) "nested run counts one execution"
-Assert-True ($after.providerUsed -eq 3025) "reliable provider usage reconciled (3010+15)"
+Assert-True ($after.providerUsed -eq 3028) "reliable provider usage reconciled (3010+3+15)"
 Assert-True ($after.providerReservedUncertain -eq 400) "reservation released after reliable measurement"
 
 # 6. Recurring must not remove a foreign lock.
@@ -224,7 +224,7 @@ New-Item -ItemType File -Path (Join-Path $dir "diagnostic-then-final-logs") | Ou
 $result = Invoke-Campaign $dir
 Assert-True ($result.ExitCode -eq 0) "authoritative terminal after diagnostic stop should succeed"
 Assert-True ($result.State.queueAfterSymbol -eq "CUR1") "cursor from catch_up_queue_state not diagnostic stop"
-Assert-True ($result.State.providerUsed -eq 3025) "provider totals from authoritative terminal only"
+Assert-True ($result.State.providerUsed -eq 3028) "provider totals from authoritative terminal only (incl. entitlement probes)"
 
 # 9. Two-phase logs: continue polling past intermediate catch_up_stop until final summary.
 $dir = New-TestDir
@@ -257,7 +257,7 @@ New-CampaignState $statePath -Used 8000 -Completed 10
 New-Item -ItemType File -Path (Join-Path $dir "success-logs") | Out-Null
 $result = Invoke-Campaign $dir
 Assert-True ($result.State.executionsCompleted -eq 11) "must advance from reloaded execution count 10"
-Assert-True ($result.State.providerUsed -eq 8015) "must reconcile provider from reloaded baseline 8000"
+Assert-True ($result.State.providerUsed -eq 8018) "must reconcile provider from reloaded baseline 8000 (+3 entitlement probes +15 run)"
 $campaignText = Get-Content $campaign -Raw
 Assert-True ($campaignText -match 'Import-CatchupCampaignStateWithDefaults') "campaign imports authoritative state helper"
 Assert-True ($campaignText -match 'Acquire-CatchupLock[\s\S]{0,800}Import-CatchupCampaignStateWithDefaults') "state reload follows lock acquisition"
@@ -359,7 +359,7 @@ New-Item -ItemType File -Path (Join-Path $dir "zero-provider-logs") | Out-Null
 $result = Invoke-Campaign $dir
 Assert-True ($result.ExitCode -eq 0) "zero provider usage with valid evidence should succeed"
 Assert-True ($result.State.pendingRun -eq $false) "pending cleared after reconciliation"
-Assert-True ($result.State.providerUsed -eq 3010) "zero usage adds nothing to measured used"
+Assert-True ($result.State.providerUsed -eq 3013) "zero run usage still accounts entitlement probes (3010+3)"
 Assert-True ($result.State.lastReconciledExecutionRun -eq 4) "execution reconciled exactly once"
 
 # 20. Malformed provider counters fail closed.
@@ -413,7 +413,7 @@ New-CampaignState (Join-Path $dir "state.json")
 New-Item -ItemType File -Path (Join-Path $dir "string-provider-logs") | Out-Null
 $result = Invoke-Campaign $dir
 Assert-True ($result.ExitCode -eq 2) "string provider counters must exit 2"
-Assert-True ($result.State.providerUsed -eq 3010) "measured used must not advance"
+Assert-True ($result.State.providerUsed -eq 3013) "terminal failure must not advance run usage beyond entitlement probes"
 
 # 26. Interrupted campaign-state write preserves the last valid checkpoint on disk.
 $dir = New-TestDir
@@ -449,6 +449,112 @@ New-CampaignState (Join-Path $dir "state.json") -CampaignHalted $true -HaltReaso
 $result = Invoke-Campaign $dir
 Assert-True ($result.ExitCode -eq 5) "pending blocks before halted restart"
 Assert-True (-not $result.Calls) "halted/pending restart must not invoke fly"
+
+# 29. Failed entitlement probe accounting (measured probes, no execution burn).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-fail-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.haltReason -eq "provider_entitlement_failure") "entitlement failure halts campaign"
+Assert-True ($result.State.executionsCompleted -eq 3) "failed entitlement must not consume execution slot"
+Assert-True ($result.State.providerUsed -eq 3012) "failed entitlement must reconcile probesUsed=2 (3010+2)"
+Assert-True ($result.State.providerReservedUncertain -eq 400) "probe allowance reservation released after measured failure"
+
+# 30. Budget exhaustion includes entitlement probe allowance.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -Used 48600 -Reserved 400
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.haltReason -eq "campaign_provider_budget") "insufficient budget for probes+run must halt"
+Assert-True ($result.State.executionsCompleted -eq 3) "budget exhaustion must not burn execution"
+$calls = @($result.Calls)
+Assert-True (($calls | Where-Object { $_ -match "machine run" }).Count -eq 0) "must not launch entitlement probe when budget exhausted"
+
+# 31. Entitlement probe cleanup destroys only the probe machine.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-fail-logs") | Out-Null
+$result = Invoke-Campaign $dir
+$calls = @($result.Calls)
+Assert-True (($calls | Where-Object { $_ -match "machines destroy ent-probe-1" }).Count -ge 1) "entitlement probe machine must be destroyed"
+Assert-True (($calls | Where-Object { $_ -match "machines destroy m1" }).Count -eq 0) "must not destroy unrelated machines"
+
+# 32. Stale entitlement logs (wrong executionId) must not reconcile.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-stale-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.haltReason -eq "provider_entitlement_failure") "stale entitlement logs must fail closed"
+Assert-True ($result.State.providerUsed -eq 3010) "stale logs must not credit probe usage"
+Assert-True ($result.State.providerReservedUncertain -eq 414) "conservative probe allowance retained when consumption unknown (400+14)"
+
+# 33. Entitlement failure leaves catch-up machine absent (exact ownership).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-fail-logs") | Out-Null
+$result = Invoke-Campaign $dir
+$calls = @($result.Calls)
+Assert-True (($calls | Where-Object { $_ -match "scale count 1" }).Count -eq 0) "catch-up scale-up must not run after entitlement failure"
+Assert-True (($calls | Where-Object { $_ -match "machine run" }).Count -eq 1) "only the entitlement probe machine may be launched"
+
+# 34. Pending-run and persistent halt preserved when entitlement fails (no new pending execution).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json") -CampaignHalted $false
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-fail-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.pendingRun -eq $false) "entitlement failure must not create pending catch-up execution"
+Assert-True ($result.State.campaignHalted -eq $true) "entitlement failure must persist campaignHalted"
+Assert-True ($result.State.pendingProviderReservation -eq 0) "entitlement failure must not reserve per-run write allowance"
+
+# 35. Missing executionId in entitlement JSON must fail closed (conservative reservation).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-missing-exec-id") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.haltReason -eq "provider_entitlement_failure") "missing executionId must halt"
+Assert-True ($result.State.providerUsed -eq 3010) "missing executionId must not credit probes"
+Assert-True ($result.State.providerReservedUncertain -eq 414) "conservative probe reservation retained"
+
+# 36. Resolved JSON with exit 1 is contradictory and must not reconcile.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-resolved-exit1") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.haltReason -eq "provider_entitlement_failure") "resolved+exit1 must halt"
+Assert-True ($result.State.providerUsed -eq 3010) "contradictory exit must not credit probes"
+
+# 37. probesUsed above allowance must retain conservative reservation.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-invalid-probes") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.haltReason -eq "provider_entitlement_failure") "invalid probe count must halt"
+Assert-True ($result.State.providerUsed -eq 3010) "invalid probe count must not credit usage"
+Assert-True ($result.State.providerReservedUncertain -eq 414) "invalid probe count retains allowance reservation"
+
+# 38. Both resolved and failed JSON for same execution is contradictory.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-contradictory-events") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.haltReason -eq "provider_entitlement_failure") "contradictory events must halt"
+Assert-True ($result.State.providerUsed -eq 3010) "contradictory events must not credit probes"
+
+# 39. Machine run without authoritative id must not destroy unrelated machines.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-no-machine-id") | Out-Null
+$result = Invoke-Campaign $dir
+$calls = @($result.Calls)
+Assert-True (($calls | Where-Object { $_ -match "machines destroy foreign-owned-9" }).Count -eq 0) "must not destroy foreign machine"
+Assert-True (($calls | Where-Object { $_ -match "machines destroy ent-probe" }).Count -eq 0) "must not destroy probe without authoritative machine id"
+Assert-True ($result.State.haltReason -eq "provider_entitlement_failure") "missing machine id must halt"
+
+# 40. Successful exit 1 failure JSON still reconciles valid probesUsed.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-fail-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.providerUsed -eq 3012) "exit 1 failure with probesUsed=2 must reconcile"
 
 if ($failures.Count -gt 0) {
   Write-Output ("FAILED:`n - " + ($failures -join "`n - "))
