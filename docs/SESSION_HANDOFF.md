@@ -1,12 +1,16 @@
-﻿# Session handoff — November 30, 2026 (Automatic rolling entitlement — PR pending)
+﻿# Session handoff — November 30, 2026 (Automatic rolling entitlement — PR #290 pending)
 
 **GitHub `main` (pre-PR):** **`4f2daf8a7f6e145d3536ee47e7127553d40f5fc3`**.
 
-**Historical campaign (production):** Run **#17** reconciled (cursor **DTCX**, **9064** measured + **7500** reserved, **4344** eligible). Run **#18** failed pre-`catch_up_start` (stale floor on **2026-11-30**); **`pendingRun: true`**, **`campaignHalted`**. Manual recovery **not applied** — `docs/historical-intelligence/campaign-run-18-reconciliation-v1.md`.
+**PR #290 branch:** `cursor/historical-rolling-entitlement-v1` — head **`c4973742ecebfbcaea86396a42c89b8846ecabb8`** (rolling entitlement + execution safeguard corrections). **Not merged.**
 
-**This batch (git only):** Automatic entitlement resolution before campaign writes + recovery/profile runbooks. **No** Fly deploy, secrets, campaign JSON edits, or writes.
+**Historical campaign (production):** Run **#17** reconciled (cursor **DTCX**, **9064** measured + **7500** reserved, **4344** eligible). Run **#18** failed pre-`catch_up_start` (stale floor on **2026-11-30**); **`pendingRun: true`**, **`campaignHalted`**. Manual recovery **not applied** — `docs/historical-intelligence/campaign-run-18-reconciliation-v1.md` (mandatory **9065** measured after reconcile).
 
-**Next (owner):** Merge PR → reconcile run **#18** → preflight → resume runs **19–20**; optional `behavior-profile-recompute-prod.ts` per `run-17-behavior-profile-recompute-v1.md`.
+**This batch (git only):** Fly-scoped entitlement probes (budget reserve, bounded poll, single-machine cleanup, execution-id log gate); orchestration regressions. **No** Fly deploy, secrets, campaign JSON edits, or writes.
+
+**Checks:** `npm run typecheck`; vitest entitlement **11/11**; `catchup-orchestration.tests.ps1` **PASS** (34 scenarios).
+
+**Next (owner):** Merge PR #290 → reconcile run **#18** → preflight → resume runs **19–20**; optional `behavior-profile-recompute-prod.ts` per `run-17-behavior-profile-recompute-v1.md`.
 
 ---
 

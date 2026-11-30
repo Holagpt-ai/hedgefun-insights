@@ -1,8 +1,8 @@
 ﻿# Changelog
 
-## 2026-11-30 — Automatic rolling entitlement floor + campaign recovery docs (PR pending)
+## 2026-11-30 — Automatic rolling entitlement floor + execution safeguards (PR #290 pending)
 
-- **Git:** Resolve Massive five-year drift before each campaign write — `resolve-provider-entitlement-floor.ts`, `resolve-entitlement-floor.ts`, `catchup-entitlement.ps1` wired into `run-fly-catchup-campaign.ps1` (probe budget → `providerUsed`; fail closed before execution slot). Vitest: rolling boundary, holidays, auth/429/5xx, probe accounting.
+- **Git:** Resolve Massive five-year drift before each campaign write — `resolve-provider-entitlement-floor.ts`, `resolve-entitlement-floor.ts`, `catchup-entitlement.ps1` wired into `run-fly-catchup-campaign.ps1`. **Safeguards (head `c4973742`):** pre-reserve probe allowance; Fly-only provider identity; bounded probe machine lifecycle and log gate (`executionId`); budget recheck before write slot; run **#18** reconciliation mandates **+1** probe. Vitest **11/11**; `catchup-orchestration.tests.ps1` **PASS**.
 - **Docs (not applied in prod):** run **#18** reconciliation procedure; run **#17** behavior-profile recompute command; `automatic-entitlement-floor-v1.md`. Campaign **18/20 halted** with `pendingRun` until owner reconciliation.
 
 ## 2026-11-29 — Historical Intelligence Fly v78 deploy + preflight block (production ops)
