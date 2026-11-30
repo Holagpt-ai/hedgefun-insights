@@ -30,6 +30,12 @@ $entitlementFailLogs = Join-Path $dir "entitlement-fail-logs"
 $entitlementStaleLogs = Join-Path $dir "entitlement-stale-logs"
 $entitlementBudgetExhausted = Join-Path $dir "entitlement-budget-exhausted"
 $failEntitlementProbeDestroy = Join-Path $dir "fail-entitlement-probe-destroy"
+$entitlementNoMachineId = Join-Path $dir "entitlement-no-machine-id"
+$entitlementMissingExecId = Join-Path $dir "entitlement-missing-exec-id"
+$entitlementResolvedExit1 = Join-Path $dir "entitlement-resolved-exit1"
+$entitlementInvalidProbes = Join-Path $dir "entitlement-invalid-probes"
+$entitlementContradictoryEvents = Join-Path $dir "entitlement-contradictory-events"
+$failEntitlementReconcileSave = Join-Path $dir "fail-entitlement-reconcile-save"
 
 if (-not (Test-Path $machinesPath)) { Set-Content -Path $machinesPath -Value "[]" -Encoding ascii }
 if (-not (Test-Path $secretNamesPath)) {
@@ -79,6 +85,11 @@ if ($joinedArgs -match '^machine run\b') {
   if (Test-Path $entitlementBudgetExhausted) {
     Write-Output "machine run blocked (budget exhausted fixture)"
     exit 1
+  }
+  if (Test-Path $entitlementNoMachineId) {
+    Set-Content -Path $machinesPath -Value '[{"id":"foreign-owned-9","state":"started"}]' -Encoding ascii
+    Write-Output "machine started without id in output"
+    exit 0
   }
   $execId = "fixture-exec"
   if ($joinedArgs -match 'HISTORICAL_ENTITLEMENT_EXECUTION_ID=([^\s]+)') {
@@ -188,6 +199,29 @@ if ($args.Count -ge 1 -and $args[0] -eq "logs") {
     }
     if (Test-Path $entitlementStaleLogs) {
       Write-Output ('stale-probe {"event":"entitlement_floor_resolved","executionId":"stale-other","floor":"2021-11-29","probesUsed":99}')
+      Write-Output "$probeId Main child exited normally with code: 0"
+      exit 0
+    }
+    if (Test-Path $entitlementMissingExecId) {
+      Write-Output ('{0} {{"event":"entitlement_floor_resolved","floor":"2021-11-29","probesUsed":3}}' -f $probeId)
+      Write-Output "$probeId Main child exited normally with code: 0"
+      exit 0
+    }
+    if (Test-Path $entitlementResolvedExit1) {
+      Write-Output ('{0} {{"event":"entitlement_floor_resolved","executionId":"{1}","floor":"2021-11-29","probesUsed":3}}' -f $probeId, $execId)
+      Write-Output "$probeId Main child exited normally with code: 1"
+      exit 0
+    }
+    if (Test-Path $entitlementInvalidProbes) {
+      Write-Output ('{0} {{"event":"entitlement_floor_resolved","executionId":"{1}","floor":"2021-11-29","probesUsed":99}}' -f $probeId, $execId)
+      Write-Output "$probeId Main child exited normally with code: 0"
+      Set-Content -Path $entitlementProbeCompletePath -Value "1" -Encoding ascii
+      Set-Content -Path $machinesPath -Value "[]" -Encoding ascii
+      exit 0
+    }
+    if (Test-Path $entitlementContradictoryEvents) {
+      Write-Output ('{0} {{"event":"entitlement_floor_resolved","executionId":"{1}","floor":"2021-11-29","probesUsed":3}}' -f $probeId, $execId)
+      Write-Output ('{0} {{"event":"entitlement_floor_resolve_failed","executionId":"{1}","probesUsed":2,"error":"fixture contradictory","kind":"validation_failed"}}' -f $probeId, $execId)
       Write-Output "$probeId Main child exited normally with code: 0"
       exit 0
     }

@@ -505,6 +505,57 @@ Assert-True ($result.State.pendingRun -eq $false) "entitlement failure must not 
 Assert-True ($result.State.campaignHalted -eq $true) "entitlement failure must persist campaignHalted"
 Assert-True ($result.State.pendingProviderReservation -eq 0) "entitlement failure must not reserve per-run write allowance"
 
+# 35. Missing executionId in entitlement JSON must fail closed (conservative reservation).
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-missing-exec-id") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.haltReason -eq "provider_entitlement_failure") "missing executionId must halt"
+Assert-True ($result.State.providerUsed -eq 3010) "missing executionId must not credit probes"
+Assert-True ($result.State.providerReservedUncertain -eq 414) "conservative probe reservation retained"
+
+# 36. Resolved JSON with exit 1 is contradictory and must not reconcile.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-resolved-exit1") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.haltReason -eq "provider_entitlement_failure") "resolved+exit1 must halt"
+Assert-True ($result.State.providerUsed -eq 3010) "contradictory exit must not credit probes"
+
+# 37. probesUsed above allowance must retain conservative reservation.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-invalid-probes") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.haltReason -eq "provider_entitlement_failure") "invalid probe count must halt"
+Assert-True ($result.State.providerUsed -eq 3010) "invalid probe count must not credit usage"
+Assert-True ($result.State.providerReservedUncertain -eq 414) "invalid probe count retains allowance reservation"
+
+# 38. Both resolved and failed JSON for same execution is contradictory.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-contradictory-events") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.haltReason -eq "provider_entitlement_failure") "contradictory events must halt"
+Assert-True ($result.State.providerUsed -eq 3010) "contradictory events must not credit probes"
+
+# 39. Machine run without authoritative id must not destroy unrelated machines.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-no-machine-id") | Out-Null
+$result = Invoke-Campaign $dir
+$calls = @($result.Calls)
+Assert-True (($calls | Where-Object { $_ -match "machines destroy foreign-owned-9" }).Count -eq 0) "must not destroy foreign machine"
+Assert-True (($calls | Where-Object { $_ -match "machines destroy ent-probe" }).Count -eq 0) "must not destroy probe without authoritative machine id"
+Assert-True ($result.State.haltReason -eq "provider_entitlement_failure") "missing machine id must halt"
+
+# 40. Successful exit 1 failure JSON still reconciles valid probesUsed.
+$dir = New-TestDir
+New-CampaignState (Join-Path $dir "state.json")
+New-Item -ItemType File -Path (Join-Path $dir "entitlement-fail-logs") | Out-Null
+$result = Invoke-Campaign $dir
+Assert-True ($result.State.providerUsed -eq 3012) "exit 1 failure with probesUsed=2 must reconcile"
+
 if ($failures.Count -gt 0) {
   Write-Output ("FAILED:`n - " + ($failures -join "`n - "))
   exit 1

@@ -23,6 +23,16 @@ function Parse-FlyMachineRunMachineId {
   return $null
 }
 
+function Test-EntitlementExecutionIdMatches {
+  param(
+    [Parameter(Mandatory = $true)][string]$ExecutionId,
+    [object]$Candidate
+  )
+  if ($null -eq $Candidate -or [string]::IsNullOrWhiteSpace($ExecutionId)) { return $false }
+  $lineExec = [string]$Candidate
+  return ($lineExec.Trim().Length -gt 0 -and $lineExec -eq $ExecutionId)
+}
+
 function Get-EntitlementJsonFromMachineLogs {
   param(
     [Parameter(Mandatory = $true)][string]$LogsRaw,
@@ -41,24 +51,31 @@ function Get-EntitlementJsonFromMachineLogs {
     } catch {
       continue
     }
-    $lineExec = [string]$obj.executionId
-    if ($lineExec -and $lineExec -ne $ExecutionId) { continue }
+    if (-not (Test-EntitlementExecutionIdMatches -ExecutionId $ExecutionId -Candidate $obj.executionId)) {
+      continue
+    }
     if ($obj.event -eq "entitlement_floor_resolved") {
       $resolved = $obj
     } elseif ($obj.event -eq "entitlement_floor_resolve_failed") {
       $failed = $obj
     }
   }
-  return @{ Resolved = $resolved; Failed = $failed }
+  $contradictory = ($null -ne $resolved -and $null -ne $failed)
+  return @{ Resolved = $resolved; Failed = $failed; Contradictory = $contradictory }
 }
 
-function Test-EntitlementProbeMachineExitConfirmed {
+function Get-EntitlementProbeMachineExitCode {
   param(
     [Parameter(Mandatory = $true)][string]$LogsRaw,
     [Parameter(Mandatory = $true)][string]$MachineId
   )
-  return ($LogsRaw -match "$MachineId.*exited normally with code:\s*[01]" -or
-    $LogsRaw -match "$MachineId.*exited with code:\s*[01]")
+  $pattern = [regex]::Escape($MachineId)
+  foreach ($line in ($LogsRaw -split "`n")) {
+    if ($line -notmatch $pattern) { continue }
+    if ($line -match 'exited normally with code:\s*(\d+)') { return [int]$Matches[1] }
+    if ($line -match 'exited with code:\s*(\d+)') { return [int]$Matches[1] }
+  }
+  return $null
 }
 
 function Invoke-FlyDestroyEntitlementProbeMachine {
@@ -91,6 +108,7 @@ function Invoke-FlyEntitlementFloorResolution {
   if (-not $image) { throw "missing ImageRef on latest Fly release" }
 
   $probeMachineId = $null
+  $ownedProbeMachine = $false
   try {
     $runOut = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @(
       "machine", "run", $image,
@@ -107,34 +125,40 @@ function Invoke-FlyEntitlementFloorResolution {
     )
     $probeMachineId = Parse-FlyMachineRunMachineId -Output $runOut
     if (-not $probeMachineId) {
-      $afterList = @(Get-FlyMachines -FlyExe $FlyExe -App $App)
-      if ($afterList.Count -eq 1) {
-        $probeMachineId = [string]$afterList[0].id
-      }
+      throw "Fly entitlement probe did not return an authoritative machine id"
     }
-    if (-not $probeMachineId) {
-      throw "Fly entitlement probe did not return a machine id"
-    }
+    $ownedProbeMachine = $true
 
     $deadline = (Get-Date).AddSeconds($MaxWaitSeconds)
     $parsed = $null
-    $exitConfirmed = $false
     while ((Get-Date) -lt $deadline) {
       $logs = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("logs", "-a", $App, "--no-tail")
-      $exitConfirmed = Test-EntitlementProbeMachineExitConfirmed -LogsRaw $logs -MachineId $probeMachineId
+      $exitCode = Get-EntitlementProbeMachineExitCode -LogsRaw $logs -MachineId $probeMachineId
       $candidate = Get-EntitlementJsonFromMachineLogs -LogsRaw $logs -MachineId $probeMachineId -ExecutionId $ExecutionId
-      if ($candidate.Resolved -and $exitConfirmed) {
-        if (-not $candidate.Resolved.floor) { throw "entitlement resolution returned no floor" }
-        $parsed = $candidate.Resolved
-        break
+
+      if ($candidate.Contradictory) {
+        throw "contradictory entitlement evidence (resolved and failed for execution=$ExecutionId)"
       }
-      if ($candidate.Failed -and $exitConfirmed) {
-        $msg = [string]$candidate.Failed.error
-        if (-not $msg) { $msg = "entitlement_floor_resolve_failed" }
-        $err = [System.Exception]::new($msg)
-        $err.Data["probesUsed"] = [int]$candidate.Failed.probesUsed
-        $err.Data["entitlementKind"] = [string]$candidate.Failed.kind
-        throw $err
+      if ($null -ne $exitCode) {
+        if ($candidate.Resolved -and $exitCode -ne 0) {
+          throw "contradictory entitlement evidence (resolved JSON with exit $exitCode)"
+        }
+        if ($candidate.Failed -and $exitCode -ne 1) {
+          throw "contradictory entitlement evidence (failure JSON with exit $exitCode)"
+        }
+        if ($candidate.Resolved -and $exitCode -eq 0) {
+          if (-not $candidate.Resolved.floor) { throw "entitlement resolution returned no floor" }
+          $parsed = $candidate.Resolved
+          break
+        }
+        if ($candidate.Failed -and $exitCode -eq 1) {
+          $msg = [string]$candidate.Failed.error
+          if (-not $msg) { $msg = "entitlement_floor_resolve_failed" }
+          $err = [System.Exception]::new($msg)
+          $err.Data["probesUsed"] = $candidate.Failed.probesUsed
+          $err.Data["entitlementKind"] = [string]$candidate.Failed.kind
+          throw $err
+        }
       }
       if ($PollSeconds -gt 0) { Start-Sleep -Seconds $PollSeconds }
     }
@@ -144,11 +168,10 @@ function Invoke-FlyEntitlementFloorResolution {
     }
     return $parsed
   } finally {
-    if ($probeMachineId) {
+    if ($ownedProbeMachine -and $probeMachineId) {
       Invoke-FlyDestroyEntitlementProbeMachine -FlyExe $FlyExe -App $App -MachineId $probeMachineId
+      Assert-ZeroFlyMachines -FlyExe $FlyExe -App $App
     }
-    Ensure-FlyScaleZero -FlyExe $FlyExe -App $App -SettleSeconds 0
-    Assert-ZeroFlyMachines -FlyExe $FlyExe -App $App
   }
 }
 
@@ -183,12 +206,27 @@ function Get-CampaignProviderRemaining {
   return $providerCap - $providerBudget
 }
 
+function Get-EntitlementProbeReservationPending {
+  param($State)
+  if ($state.PSObject.Properties.Name -notcontains "entitlementProbeReservationPending") { return 0 }
+  return [int]$state.entitlementProbeReservationPending
+}
+
 function Reserve-EntitlementProbeCampaignBudget {
   param(
     $State,
     [int]$ProbeAllowance
   )
+  $pending = Get-EntitlementProbeReservationPending -State $State
+  if ($pending -gt 0) {
+    throw "entitlement probe reservation already pending ($pending); refusing double reserve"
+  }
   $state.providerReservedUncertain = [int]$state.providerReservedUncertain + $ProbeAllowance
+  if ($state.PSObject.Properties.Name -notcontains "entitlementProbeReservationPending") {
+    $state | Add-Member -NotePropertyName entitlementProbeReservationPending -NotePropertyValue $ProbeAllowance
+  } else {
+    $state.entitlementProbeReservationPending = $ProbeAllowance
+  }
 }
 
 function Release-EntitlementProbeCampaignReservation {
@@ -197,21 +235,78 @@ function Release-EntitlementProbeCampaignReservation {
     [int]$ProbeAllowance
   )
   $state.providerReservedUncertain = [Math]::Max(0, [int]$state.providerReservedUncertain - $ProbeAllowance)
+  if ($state.PSObject.Properties.Name -contains "entitlementProbeReservationPending") {
+    $state.entitlementProbeReservationPending = 0
+  }
+}
+
+function Test-EntitlementProbeMeasuredCount {
+  param(
+    [object]$MeasuredProbes,
+    [int]$ProbeAllowance
+  )
+  if ($null -eq $MeasuredProbes) { return $false }
+  try {
+    $n = [int]$MeasuredProbes
+  } catch {
+    return $false
+  }
+  if ($n -lt 0 -or $n -gt $ProbeAllowance) { return $false }
+  return $true
+}
+
+function Sync-EntitlementCampaignAccountingFromDisk {
+  param(
+    $State,
+    [Parameter(Mandatory = $true)][string]$StatePath
+  )
+  $onDisk = Import-CatchupCampaignStateWithDefaults -StatePath $StatePath
+  $State.providerUsed = [int]$onDisk.providerUsed
+  $State.providerReservedUncertain = [int]$onDisk.providerReservedUncertain
+  if ($onDisk.PSObject.Properties.Name -contains "entitlementProbeReservationPending") {
+    if ($State.PSObject.Properties.Name -notcontains "entitlementProbeReservationPending") {
+      $State | Add-Member -NotePropertyName entitlementProbeReservationPending -NotePropertyValue $onDisk.entitlementProbeReservationPending
+    } else {
+      $State.entitlementProbeReservationPending = $onDisk.entitlementProbeReservationPending
+    }
+  }
 }
 
 function Reconcile-EntitlementProbeConsumption {
   param(
     $State,
     [int]$ProbeAllowance,
-    [int]$MeasuredProbes,
-    [switch]$RetainConservativeWhenUnknown
+    [int]$MeasuredProbes
   )
-  $measured = [Math]::Max(0, $MeasuredProbes)
-  if ($RetainConservativeWhenUnknown -and $measured -le 0) {
-    return
+  $pending = Get-EntitlementProbeReservationPending -State $State
+  if ($pending -ne $ProbeAllowance) {
+    return $false
   }
+  if (-not (Test-EntitlementProbeMeasuredCount -MeasuredProbes $MeasuredProbes -ProbeAllowance $ProbeAllowance)) {
+    return $false
+  }
+  $measured = [int]$MeasuredProbes
   $state.providerUsed = [int]$state.providerUsed + $measured
   Release-EntitlementProbeCampaignReservation -State $State -ProbeAllowance $ProbeAllowance
+  return $true
+}
+
+function Apply-EntitlementProbeAccountingSafe {
+  param(
+    $State,
+    [Parameter(Mandatory = $true)][string]$StatePath,
+    [int]$ProbeAllowance,
+    [object]$MeasuredProbes
+  )
+  Sync-EntitlementCampaignAccountingFromDisk -State $State -StatePath $StatePath
+  if (-not (Test-EntitlementProbeMeasuredCount -MeasuredProbes $MeasuredProbes -ProbeAllowance $ProbeAllowance)) {
+    return $false
+  }
+  if (-not (Reconcile-EntitlementProbeConsumption -State $State -ProbeAllowance $ProbeAllowance -MeasuredProbes ([int]$MeasuredProbes))) {
+    return $false
+  }
+  Save-CatchupCampaignStateFile -StatePath $StatePath -State $State
+  return $true
 }
 
 function Assert-EntitlementFloorBeforeCampaignRun {
@@ -240,24 +335,27 @@ function Assert-EntitlementFloorBeforeCampaignRun {
 
   $executionId = New-HistoricalEntitlementExecutionId
   $resolved = $null
-  $measuredProbes = 0
-  $retainConservative = $false
 
   try {
     $resolved = Resolve-HistoricalEntitlementFloor -FlyExe $FlyExe -App $App -ExecutionId $executionId
-    $measuredProbes = [int]$resolved.probesUsed
-    Reconcile-EntitlementProbeConsumption -State $State -ProbeAllowance $ProbeAllowance -MeasuredProbes $measuredProbes
-    Save-CatchupCampaignStateFile -StatePath $StatePath -State $State
+    $accounted = Apply-EntitlementProbeAccountingSafe -State $State -StatePath $StatePath -ProbeAllowance $ProbeAllowance -MeasuredProbes $resolved.probesUsed
+    if (-not $accounted) {
+      throw "entitlement probe usage invalid or not within reserved allowance (probesUsed=$($resolved.probesUsed) allowance=$ProbeAllowance)"
+    }
   } catch {
+    Sync-EntitlementCampaignAccountingFromDisk -State $State -StatePath $StatePath
+    $measuredProbes = $null
     if ($_.Exception.Data.Contains("probesUsed")) {
-      $measuredProbes = [int]$_.Exception.Data["probesUsed"]
+      $measuredProbes = $_.Exception.Data["probesUsed"]
     }
-    if ($measuredProbes -gt 0) {
-      Reconcile-EntitlementProbeConsumption -State $State -ProbeAllowance $ProbeAllowance -MeasuredProbes $measuredProbes
-    } else {
-      $retainConservative = $true
+    if ($null -ne $measuredProbes) {
+      try {
+        $null = Apply-EntitlementProbeAccountingSafe -State $State -StatePath $StatePath -ProbeAllowance $ProbeAllowance -MeasuredProbes $measuredProbes
+      } catch {
+        Sync-EntitlementCampaignAccountingFromDisk -State $State -StatePath $StatePath
+      }
     }
-    Save-CatchupCampaignStateFile -StatePath $StatePath -State $State
+    Sync-EntitlementCampaignAccountingFromDisk -State $State -StatePath $StatePath
     throw
   }
 
