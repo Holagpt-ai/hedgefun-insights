@@ -20,6 +20,7 @@ param(
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "catchup-ops.ps1")
 . (Join-Path $PSScriptRoot "catchup-campaign-execution.ps1")
+. (Join-Path $PSScriptRoot "catchup-entitlement.ps1")
 
 if (-not $LogOut) { $LogOut = Join-Path $PSScriptRoot "_campaign-nov26.jsonl" }
 if (-not $StatePath) { $StatePath = Join-Path $PSScriptRoot "campaign-state.nov26.json" }
@@ -97,8 +98,9 @@ try {
     $providerBudget = [int]$state.providerUsed + [int]$state.providerReservedUncertain
     if ([int]$state.executionsCompleted -ge [int]$state.maxExecutions) { throw "execution budget exhausted" }
     $providerCap = [Math]::Min([int]$state.maxProviderRequests, $MaxCumulativeProvider)
+    $entitlementProbeAllowance = Get-HistoricalEntitlementMaxProbeAllowance
     $remaining = $providerCap - $providerBudget
-    if ($remaining -lt $MaxProviderPerRun) {
+    if ($remaining -lt ($MaxProviderPerRun + $entitlementProbeAllowance)) {
       $haltReason = "campaign_provider_budget"
       Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
       $skipExecution = $true
@@ -112,7 +114,8 @@ try {
     for ($run = $runStart; $run -lt ($runStart + $maxRuns); $run++) {
       $providerBudget = [int]$state.providerUsed + [int]$state.providerReservedUncertain
       $remaining = [Math]::Min([int]$state.maxProviderRequests, $MaxCumulativeProvider) - $providerBudget
-      if ($remaining -lt $MaxProviderPerRun) {
+      $entitlementProbeAllowance = Get-HistoricalEntitlementMaxProbeAllowance
+      if ($remaining -lt ($MaxProviderPerRun + $entitlementProbeAllowance)) {
         $haltReason = "campaign_provider_budget"
         Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
         break
@@ -122,6 +125,18 @@ try {
 
       if ($state.queueAfterSymbol) {
         $null = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("secrets", "set", "-a", $App, "HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL=$($state.queueAfterSymbol)")
+      }
+
+      try {
+        $null = Assert-EntitlementFloorBeforeCampaignRun `
+          -FlyExe $FlyExe -App $App `
+          -State $state -StatePath $StatePath `
+          -MaxProviderPerRun $MaxProviderPerRun `
+          -MaxCumulativeProvider $MaxCumulativeProvider
+      } catch {
+        $haltReason = "provider_entitlement_failure"
+        Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
+        break
       }
 
       $state.executionsCompleted = [int]$state.executionsCompleted + 1
