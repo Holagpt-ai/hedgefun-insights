@@ -10,11 +10,12 @@ Before each campaign write iteration (before `executionsCompleted` increments):
 
 1. **`Assert-EntitlementFloorBeforeCampaignRun`** (`scripts/historical/catchup-entitlement.ps1`)
    - Requires **zero** Fly machines (overlap guard).
-   - Resolves floor via `scripts/historical/resolve-entitlement-floor.ts`:
-     - Local `POLYGON_API_KEY` when present, else one-shot Fly machine with app secrets.
-   - Sets `HISTORICAL_PROVIDER_ENTITLEMENT_FLOOR_DATE` per run (existing mechanism).
-   - Adds `probesUsed` to `campaign-state` `providerUsed` (bounded SPY probes).
-   - Destroys ephemeral probe machines; returns to zero machines.
+   - **Reserves** `ENTITLEMENT_RESOLUTION_MAX_PROBE_ALLOWANCE` (14) in `providerReservedUncertain` before any Polygon probes.
+   - Resolves floor via **one-shot Fly machine** using production app secrets (`resolve-entitlement-floor.ts` — no local `POLYGON_API_KEY` shortcut).
+   - Polls logs scoped to the **probe machine id** + `HISTORICAL_ENTITLEMENT_EXECUTION_ID`; requires confirmed exit and matching JSON (rejects stale app-wide lines).
+   - Reconciles measured `probesUsed` (success or failure); retains the full probe allowance reservation when consumption cannot be established.
+   - Rechecks remaining budget ≥ **2500** before the historical write reservation.
+   - Sets `HISTORICAL_PROVIDER_ENTITLEMENT_FLOOR_DATE` per run; destroys **only** the probe machine created for this execution (`try`/`finally`).
 
 2. **Resolver** (`src/lib/historical-backfill/resolve-provider-entitlement-floor.ts`)
    - Reference session = **ET execution date** (`entitlementReferenceSessionForExecution`).

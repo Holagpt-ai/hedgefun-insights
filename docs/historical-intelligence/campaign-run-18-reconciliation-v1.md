@@ -21,9 +21,9 @@
 | Catch-up workload | **0** |
 | Measurable terminal `provider` JSON | **none** |
 
-**Reconciliation recommendation:** credit **`providerUsed` + 1** (not the full **2500** run reservation) after log review, if owner accepts single-probe evidence.
+**Mandatory reconciliation:** credit **`providerUsed` + 1** for the confirmed failed entitlement probe (not the full **2500** run reservation). Do **not** omit confirmed provider consumption.
 
-**Reservation release:** release exactly **`pendingProviderReservation` (2500)**; preserve baseline **`providerReservedUncertain` 7500**.
+**Reservation release:** release exactly **`pendingProviderReservation` (2500)** only after evidence-backed reconciliation; preserve baseline **`providerReservedUncertain` 7500** (do not zero the uncertain reserve from run #17).
 
 ## Safe manual state transition (owner applies once)
 
@@ -33,7 +33,7 @@ After evidence archive, update `scripts/historical/campaign-state.nov26.json`:
 |--------|--------|
 | `lastReconciledExecutionRun` | **18** |
 | `executionsCompleted` | **18** (unchanged) |
-| `providerUsed` | **9065** (9064 + 1 probe) — or **9064** if owner refuses probe credit |
+| `providerUsed` | **9065** (9064 + **1** confirmed probe) |
 | `providerReservedUncertain` | **7500** |
 | `pendingRun` | **false** |
 | `pendingProviderReservation` | **0** |

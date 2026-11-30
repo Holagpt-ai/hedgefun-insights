@@ -23,6 +23,13 @@ $unknownLogs = Join-Path $dir "unknown-logs"
 $diagnosticThenFinalLogs = Join-Path $dir "diagnostic-then-final-logs"
 $twoPhaseLogs = Join-Path $dir "two-phase-logs"
 $twoPhaseMarker = Join-Path $dir "two-phase-marker.txt"
+$entitlementProbeIdPath = Join-Path $dir "entitlement-probe-machine-id.txt"
+$entitlementExecutionIdPath = Join-Path $dir "entitlement-execution-id.txt"
+$entitlementProbeCompletePath = Join-Path $dir "entitlement-probe-complete.txt"
+$entitlementFailLogs = Join-Path $dir "entitlement-fail-logs"
+$entitlementStaleLogs = Join-Path $dir "entitlement-stale-logs"
+$entitlementBudgetExhausted = Join-Path $dir "entitlement-budget-exhausted"
+$failEntitlementProbeDestroy = Join-Path $dir "fail-entitlement-probe-destroy"
 
 if (-not (Test-Path $machinesPath)) { Set-Content -Path $machinesPath -Value "[]" -Encoding ascii }
 if (-not (Test-Path $secretNamesPath)) {
@@ -57,6 +64,55 @@ Add-Content -Path $callsPath -Value $joinedArgs
 
 function Read-JsonFile([string]$Path) {
   return Get-Content -LiteralPath $Path -Raw
+}
+
+if ($joinedArgs -match '^releases\b') {
+  Write-Output '[{"ImageRef":"registry.fly.io/test-app:deployment-test"}]'
+  exit 0
+}
+
+if ($joinedArgs -match '^machine run\b') {
+  if ($joinedArgs -notmatch 'resolve-entitlement-floor') {
+    Write-Output "unhandled machine run (no entitlement script)"
+    exit 0
+  }
+  if (Test-Path $entitlementBudgetExhausted) {
+    Write-Output "machine run blocked (budget exhausted fixture)"
+    exit 1
+  }
+  $execId = "fixture-exec"
+  if ($joinedArgs -match 'HISTORICAL_ENTITLEMENT_EXECUTION_ID=([^\s]+)') {
+    $execId = $Matches[1]
+  }
+  $probeId = "ent-probe-1"
+  Set-Content -Path $entitlementProbeIdPath -Value $probeId -Encoding ascii
+  Set-Content -Path $entitlementExecutionIdPath -Value $execId -Encoding ascii
+  if (Test-Path $entitlementProbeCompletePath) { Remove-Item $entitlementProbeCompletePath -Force }
+  Set-Content -Path $machinesPath -Value ('[{"id":"' + $probeId + '","state":"started"}]') -Encoding ascii
+  Write-Output ('{"id":"' + $probeId + '","state":"started"}')
+  exit 0
+}
+
+if ($joinedArgs -match '^machines destroy\b') {
+  if (Test-Path $failEntitlementProbeDestroy) {
+    Write-Output "machines destroy failed (fixture)"
+    exit 1
+  }
+  $destroyId = $null
+  if ($joinedArgs -match 'machines destroy\s+(\S+)') { $destroyId = $Matches[1] }
+  if (-not $destroyId -and $args.Count -ge 3) { $destroyId = [string]$args[2] }
+  $raw = (Read-JsonFile $machinesPath).Trim()
+  if ($raw -and $raw -ne "[]") {
+    $machines = @($raw | ConvertFrom-Json)
+    $machines = @($machines | Where-Object { [string]$_.id -ne $destroyId })
+    if ($machines.Count -eq 0) {
+      Set-Content -Path $machinesPath -Value "[]" -Encoding ascii
+    } else {
+      Set-Content -Path $machinesPath -Value ($machines | ConvertTo-Json -Compress) -Encoding ascii
+    }
+  }
+  Write-Output "machine destroyed"
+  exit 0
 }
 
 if ($joinedArgs -match '^machines list\b') {
@@ -124,6 +180,30 @@ if ($args.Count -ge 2 -and $args[0] -eq "secrets" -and $args[1] -eq "unset") {
 }
 
 if ($args.Count -ge 1 -and $args[0] -eq "logs") {
+  if ((Test-Path $entitlementProbeIdPath) -and (-not (Test-Path $entitlementProbeCompletePath))) {
+    $probeId = (Get-Content -LiteralPath $entitlementProbeIdPath -Raw).Trim()
+    $execId = "fixture-exec"
+    if (Test-Path $entitlementExecutionIdPath) {
+      $execId = (Get-Content -LiteralPath $entitlementExecutionIdPath -Raw).Trim()
+    }
+    if (Test-Path $entitlementStaleLogs) {
+      Write-Output ('stale-probe {"event":"entitlement_floor_resolved","executionId":"stale-other","floor":"2021-11-29","probesUsed":99}')
+      Write-Output "$probeId Main child exited normally with code: 0"
+      exit 0
+    }
+    if (Test-Path $entitlementFailLogs) {
+      Write-Output ('{0} {{"event":"entitlement_floor_resolve_failed","executionId":"{1}","probesUsed":2,"error":"fixture entitlement failure","kind":"validation_failed"}}' -f $probeId, $execId)
+      Write-Output "$probeId Main child exited normally with code: 1"
+      Set-Content -Path $entitlementProbeCompletePath -Value "1" -Encoding ascii
+      Set-Content -Path $machinesPath -Value "[]" -Encoding ascii
+      exit 0
+    }
+    Write-Output ('{0} {{"event":"entitlement_floor_resolved","executionId":"{1}","floor":"2021-11-29","probesUsed":3}}' -f $probeId, $execId)
+    Write-Output "$probeId Main child exited normally with code: 0"
+    Set-Content -Path $entitlementProbeCompletePath -Value "1" -Encoding ascii
+    Set-Content -Path $machinesPath -Value "[]" -Encoding ascii
+    exit 0
+  }
   if (Test-Path $unknownLogs) {
     Write-Output "m1 still running"
     exit 0

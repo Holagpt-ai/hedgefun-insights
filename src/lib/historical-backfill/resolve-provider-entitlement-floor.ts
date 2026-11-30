@@ -24,6 +24,10 @@ import {
 
 export const DEFAULT_MAX_FLOOR_WALK_PROBES = 12;
 
+/** Conservative pre-reservation bound: walk probes + validation boundary probes. */
+export const ENTITLEMENT_RESOLUTION_MAX_PROBE_ALLOWANCE =
+  DEFAULT_MAX_FLOOR_WALK_PROBES + 2;
+
 export type EntitlementFloorProbe = (
   symbol: string,
   sessionDate: string,
@@ -48,14 +52,17 @@ export type ResolveProviderEntitlementFloorResult = {
 
 export class EntitlementFloorResolutionError extends Error {
   readonly kind: ProviderFailureKind | "walk_exhausted" | "validation_failed";
+  readonly probesUsed: number;
 
   constructor(
     message: string,
     kind: ProviderFailureKind | "walk_exhausted" | "validation_failed",
+    probesUsed = 0,
   ) {
     super(message);
     this.name = "EntitlementFloorResolutionError";
     this.kind = kind;
+    this.probesUsed = probesUsed;
   }
 }
 
@@ -100,31 +107,39 @@ function isTimeframeDenial(result: EntitlementFloorProbeResult): boolean {
   );
 }
 
-function assertRecoverableProviderFailure(result: EntitlementFloorProbeResult, session: string): void {
+function assertRecoverableProviderFailure(
+  result: EntitlementFloorProbeResult,
+  session: string,
+  probesUsed: number,
+): void {
   const kind = classifyProbeFailure(result);
   if (isTimeframeDenial(result)) return;
   if (kind === "PROVIDER_RATE_LIMIT") {
     throw new EntitlementFloorResolutionError(
       `entitlement probe rate limited for ${session}`,
       "PROVIDER_RATE_LIMIT",
+      probesUsed,
     );
   }
   if (kind === "PROVIDER_RETRYABLE" || (result.httpStatus >= 500 && result.httpStatus < 600)) {
     throw new EntitlementFloorResolutionError(
       `entitlement probe transient failure for ${session} (http=${result.httpStatus})`,
       "PROVIDER_RETRYABLE",
+      probesUsed,
     );
   }
   if (kind === "PROVIDER_NOT_AUTHORIZED_OTHER" || result.httpStatus === 401) {
     throw new EntitlementFloorResolutionError(
       `entitlement probe not authorized for ${session} (likely invalid API credentials)`,
       "PROVIDER_NOT_AUTHORIZED_OTHER",
+      probesUsed,
     );
   }
   if (result.httpStatus !== 200 || result.providerStatus !== "OK") {
     throw new EntitlementFloorResolutionError(
       `entitlement probe failed for ${session} (http=${result.httpStatus}, status=${result.providerStatus ?? "null"})`,
       "validation_failed",
+      probesUsed,
     );
   }
 }
@@ -166,12 +181,13 @@ export async function resolveAccessibleProviderEntitlementFloor(
       floor = nextTradingDay(floor).date;
       continue;
     }
-    assertRecoverableProviderFailure(atFloor, floor);
+    assertRecoverableProviderFailure(atFloor, floor, probesUsed);
   }
   if (!resolved) {
     throw new EntitlementFloorResolutionError(
       `could not resolve accessible entitlement floor within ${maxWalk} trading probes (last=${floor})`,
       "walk_exhausted",
+      probesUsed,
     );
   }
 
@@ -182,7 +198,7 @@ export async function resolveAccessibleProviderEntitlementFloor(
     );
   } catch (error) {
     if (error instanceof HistoricalEntitlementFloorValidationError) {
-      throw new EntitlementFloorResolutionError(error.message, "validation_failed");
+      throw new EntitlementFloorResolutionError(error.message, "validation_failed", probesUsed);
     }
     throw error;
   }

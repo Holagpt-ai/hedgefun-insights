@@ -98,8 +98,9 @@ try {
     $providerBudget = [int]$state.providerUsed + [int]$state.providerReservedUncertain
     if ([int]$state.executionsCompleted -ge [int]$state.maxExecutions) { throw "execution budget exhausted" }
     $providerCap = [Math]::Min([int]$state.maxProviderRequests, $MaxCumulativeProvider)
+    $entitlementProbeAllowance = Get-HistoricalEntitlementMaxProbeAllowance
     $remaining = $providerCap - $providerBudget
-    if ($remaining -lt $MaxProviderPerRun) {
+    if ($remaining -lt ($MaxProviderPerRun + $entitlementProbeAllowance)) {
       $haltReason = "campaign_provider_budget"
       Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
       $skipExecution = $true
@@ -113,7 +114,8 @@ try {
     for ($run = $runStart; $run -lt ($runStart + $maxRuns); $run++) {
       $providerBudget = [int]$state.providerUsed + [int]$state.providerReservedUncertain
       $remaining = [Math]::Min([int]$state.maxProviderRequests, $MaxCumulativeProvider) - $providerBudget
-      if ($remaining -lt $MaxProviderPerRun) {
+      $entitlementProbeAllowance = Get-HistoricalEntitlementMaxProbeAllowance
+      if ($remaining -lt ($MaxProviderPerRun + $entitlementProbeAllowance)) {
         $haltReason = "campaign_provider_budget"
         Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
         break
@@ -126,12 +128,11 @@ try {
       }
 
       try {
-        $entitlementResolved = Assert-EntitlementFloorBeforeCampaignRun -FlyExe $FlyExe -App $App
-        $probeRequests = [int]$entitlementResolved.probesUsed
-        if ($probeRequests -gt 0) {
-          $state.providerUsed = [int]$state.providerUsed + $probeRequests
-          Save-CatchupCampaignStateFile -StatePath $StatePath -State $state
-        }
+        $null = Assert-EntitlementFloorBeforeCampaignRun `
+          -FlyExe $FlyExe -App $App `
+          -State $state -StatePath $StatePath `
+          -MaxProviderPerRun $MaxProviderPerRun `
+          -MaxCumulativeProvider $MaxCumulativeProvider
       } catch {
         $haltReason = "provider_entitlement_failure"
         Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
