@@ -1,0 +1,12 @@
+[
+  {
+    "Version": 93,
+    "ImageRef": "registry.fly.io/stocksist-historical-backfill-job:deployment-01M8S6EMW7KBFCZNTERZ8DSTCA",
+    "Status": "complete"
+  },
+  {
+    "Version": 92,
+    "ImageRef": "registry.fly.io/stocksist-historical-backfill-job:deployment-01M8S6EMW7KBFCZNTERZ8DSTCA",
+    "Status": "complete"
+  }
+]

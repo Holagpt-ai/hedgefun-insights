@@ -2,7 +2,7 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Historical Final Closeout Batch 1 (Dec 1):** PR **#290** on `main` **`550bc037`**; Fly **v93** deployed; run **#18** reconciled; preflight **PASS**; campaign writes **#19–#20 OPEN** (entitlement gate failure on run **#19**). Continuity PR pending (Dockerfile + Fly release parse). Supabase read-only counts **BLOCKED** (no `SUPABASE_DB_URL`).
+**Historical Final Closeout Batch 2A (Dec 1):** PR **#291** — entitlement cleanup/orchestration fix (root cause: post-success probe cleanup, not provider API). **BLS parser, calendar dedupe, migrations 0067–0073, TRUNCATE remediation, Edge deploys, run #18, Anthropic recovery:** **complete** per Nov 29 activation + Batch 1. **BKH queue correction:** superseded — cursor **DTCX**, **18/20**. **Automatic entitlement:** manual **PASS**; integrated path **blocked** until **#291** merge + owner re-run. Campaign **7514** uncertain (**14** pending reserve). Writes **#19–#20** **OPEN**. Supabase counts **BLOCKED** (no `SUPABASE_DB_URL`).
 
 **BLS economic schedule ingest (Nov 29):** PR **#288** deployed — `sched_list` HTTP **200** but **zero rows** (parser mismatch on linked `<td>` titles; **confirmed**). **Corrective PR pending** → `stripBlsHtmlToText` row parser + honest `bls_parse_zero_tracked` coverage. **Edge redeploy** `sync-economic-calendar` after merge. Lovable workspace direct BLS → HTTP **403** (not Edge). Gov-ingest dedupe runtime **OPEN**.
 

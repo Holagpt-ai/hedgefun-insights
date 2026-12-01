@@ -1,12 +1,14 @@
-﻿# Session handoff — December 1, 2026 (Final Closeout Batch 1 — historical ops partial)
+﻿# Session handoff — December 1, 2026 (Final Closeout Batch 2A — entitlement orchestration fix)
 
 **GitHub `main`:** **`550bc037a7f5a2816fd705a8bafb1b90f3215cef`** (PR **#290** merged).
 
-**Historical Fly:** **v93** `deployment-01M8S6EMW7KBFCZNTERZ8DSTCA` (digest `sha256:24c76a02…`); rollback ref **v57** `deployment-01M8CCYWZQZHBNJ9FDMAP6N2CK` unchanged. **0** machines; preflight **on**; floor **`2021-12-02`** (rolling); cursor secret **`DTCX`**; scheduler **off**.
+**PR #291:** `cursor/final-closeout-batch1-continuity-v1` — entitlement cleanup (`Remove-OwnedEntitlementProbeMachine`, `Wait-FlyMachineAbsent`, `Get-LatestFlyReleaseImageRef`, ANSI log parse), safe deploy runbook, provider accounting proposal, partial ops attestation. **Pushed; not merged** (head SHA recorded in `CHANGELOG.md` after push).
 
-**Campaign (operator checkpoint, local JSON — not in git):** **18/20** after run **#18** reconciliation (`providerUsed` **9065**, uncertain **7514** after failed run **#19** entitlement gate). **No** authoritative write runs **#19–#20** completed. Report: `docs/historical-intelligence/final-closeout-batch1-report-v1.md`.
+**Historical Fly:** **v93** unchanged at batch end; rollback **v57** preserved. **0** machines; preflight **on**; floor **`2021-12-02`**; cursor **`DTCX`**.
 
-**Next (Batch 2):** Fix run **#19** `provider_entitlement_failure`; merge continuity PR (Dockerfile + Fly release image parse); resume bounded runs **#19–#20**; Supabase read-only counts when `SUPABASE_DB_URL` available.
+**Campaign (local JSON — not in git):** **18/20**; **`provider_entitlement_failure`**; **7514** uncertain (**7500** + **14** pending reserve). Root cause: probe **succeeded**, cleanup **failed** — see `final-closeout-batch2a-report-v1.md`.
+
+**Next (owner):** Merge PR **#291** → safe historical image deploy if digest changes → re-run integrated entitlement gate → authorize runs **#19–#20** + optional Supabase read-only counts.
 
 ---
 

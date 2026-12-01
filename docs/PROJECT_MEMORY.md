@@ -1,10 +1,12 @@
 # Project memory
 
-## Verified continuity checkpoint — December 1, 2026 (Final Closeout Batch 1 — historical partial)
+## Verified continuity checkpoint — December 1, 2026 (Final Closeout Batch 2A — entitlement fix + continuity)
 
-- **GitHub `main`:** **`550bc037a7f5a2816fd705a8bafb1b90f3215cef`** (PR **#290** rolling entitlement merged).
-- **Historical Fly:** **v93** `deployment-01M8S6EMW7KBFCZNTERZ8DSTCA` (`sha256:24c76a02…`); **0** machines; preflight **on**; rolling floor **`2021-12-02`**; queue **`DTCX`**; scheduler **off**; rollback **v57** preserved.
-- **Campaign:** Run **#18** reconciled (**9065** measured + **7500** uncertain per archive). Run **#19** write **not** completed — orchestration halted **`provider_entitlement_failure`** (**18/20**). Operator JSON + evidence: `final-closeout-batch1-report-v1.md`, `run-18-reconciliation-evidence-archive-v1.md`.
+- **GitHub `main`:** **`550bc037a7f5a2816fd705a8bafb1b90f3215cef`** (PR **#290** merged). Continuity + entitlement orchestration fix on PR **#291** (`cursor/final-closeout-batch1-continuity-v1`) — **not merged**.
+- **Historical Fly:** **v93** `deployment-01M8S6EMW7KBFCZNTERZ8DSTCA` (`sha256:24c76a02…`); **0** machines; preflight **on**; rolling floor **`2021-12-02`**; queue **`DTCX`**; scheduler **off**; rollback **v57** preserved. Safe deploy runbook: `historical-fly-deploy-safe-v1.md`.
+- **Campaign:** Run **#18** reconciled (**9065** measured; **7514** uncertain with **14** pending entitlement reserve after failed run **#19** gate). **Root cause (2A):** successful entitlement probe followed by failed owned-machine cleanup / false app-wide zero-machine assert — **not** provider entitlement API failure. Integrated gate **blocked** until PR **#291** merge + owner-authorized re-run. Writes **#19–#20** **OPEN** (**18/20**).
+- **Automatic entitlement:** Manual runtime acceptance **PASS** (4 probes, floor **2021-12-02**); integrated orchestration **blocked** pending fix deploy.
+- **Scanner/Radar (partial):** Dec 1 ~11:14 ET screenshot — **106** rows, six tabs, ten **7/7** generations; attestation `batch2a.2026-12-01.partial-scanner-radar.v1.json` — does **not** close opening-bell / AH / multi-day acceptance.
 - **Economic calendar (unchanged):** `sync-economic-calendar` fingerprint **`750089959cccdb4e686e2c62918433875bca7293f4c94182e6f2d00063901a30`**; Finnhub off; recurring off.
 
 ## Superseded checkpoint — November 29, 2026 (Historical v78 / pre-#290)

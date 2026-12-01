@@ -15,10 +15,34 @@ function New-HistoricalEntitlementExecutionId {
   return [guid]::NewGuid().ToString("N")
 }
 
+function Normalize-FlyLogText {
+  param([string]$Raw)
+  if (-not $Raw) { return "" }
+  return ($Raw -replace "\x1B\[[0-9;]*m", "")
+}
+
+function Get-LatestFlyReleaseImageRef {
+  param(
+    [Parameter(Mandatory = $true)][string]$ReleaseJsonRaw
+  )
+  $trimmed = $ReleaseJsonRaw.Trim()
+  if (-not $trimmed) { throw "empty Fly releases JSON" }
+  $parsed = $trimmed | ConvertFrom-Json
+  $releases = @($parsed)
+  if ($releases.Count -lt 1) { throw "no Fly releases in JSON" }
+  $image = [string]$releases[0].ImageRef
+  if ($image -match '\s') {
+    $image = ($image -split '\s+', 2)[0]
+  }
+  if (-not $image) { throw "missing ImageRef on latest Fly release" }
+  return $image
+}
+
 function Parse-FlyMachineRunMachineId {
   param([string]$Output)
   if ($Output -match '"id"\s*:\s*"([^"]+)"') { return $Matches[1] }
-  if ($Output -match '(?i)machine\s+([0-9a-z]+)\s+') { return $Matches[1] }
+  if ($Output -match "(?i)machine\s+ID:\s*([0-9a-z]+)") { return $Matches[1] }
+  if ($Output -match '(?i)machine\s+([0-9a-z]{10,})\s+') { return $Matches[1] }
   if ($Output -match '(?i)\b([a-f0-9]{16})\b') { return $Matches[1] }
   return $null
 }
@@ -41,7 +65,8 @@ function Get-EntitlementJsonFromMachineLogs {
   )
   $resolved = $null
   $failed = $null
-  foreach ($line in ($LogsRaw -split "`n")) {
+  $text = Normalize-FlyLogText -Raw $LogsRaw
+  foreach ($line in ($text -split "`n")) {
     if ($line -notmatch [regex]::Escape($MachineId)) { continue }
     if ($line -notmatch '\{(?:.*event.*)\}') { continue }
     $jsonStart = $line.LastIndexOf("{")
@@ -70,12 +95,35 @@ function Get-EntitlementProbeMachineExitCode {
     [Parameter(Mandatory = $true)][string]$MachineId
   )
   $pattern = [regex]::Escape($MachineId)
-  foreach ($line in ($LogsRaw -split "`n")) {
+  $text = Normalize-FlyLogText -Raw $LogsRaw
+  foreach ($line in ($text -split "`n")) {
     if ($line -notmatch $pattern) { continue }
     if ($line -match 'exited normally with code:\s*(\d+)') { return [int]$Matches[1] }
     if ($line -match 'exited with code:\s*(\d+)') { return [int]$Matches[1] }
   }
   return $null
+}
+
+function Wait-FlyMachineAbsent {
+  param(
+    [Parameter(Mandatory = $true)][string]$FlyExe,
+    [Parameter(Mandatory = $true)][string]$App,
+    [Parameter(Mandatory = $true)][string]$MachineId,
+    [int]$TimeoutSeconds = 45,
+    [int]$PollSeconds = 2
+  )
+  if ($env:CATCHUP_TEST_DIR) {
+    $TimeoutSeconds = [Math]::Min($TimeoutSeconds, 3)
+    $PollSeconds = 0
+  }
+  $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+  while ((Get-Date) -lt $deadline) {
+    $list = @(Get-FlyMachines -FlyExe $FlyExe -App $App)
+    $found = @($list | Where-Object { [string]$_.id -eq $MachineId })
+    if ($found.Count -eq 0) { return $true }
+    if ($PollSeconds -gt 0) { Start-Sleep -Seconds $PollSeconds }
+  }
+  return $false
 }
 
 function Invoke-FlyDestroyEntitlementProbeMachine {
@@ -85,7 +133,19 @@ function Invoke-FlyDestroyEntitlementProbeMachine {
     [Parameter(Mandatory = $true)][string]$MachineId
   )
   if (-not $MachineId) { return }
-  & $FlyExe machines destroy $MachineId -a $App --force 2>&1 | Out-Null
+  $null = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("machines", "destroy", $MachineId, "-a", $App, "--force")
+}
+
+function Remove-OwnedEntitlementProbeMachine {
+  param(
+    [Parameter(Mandatory = $true)][string]$FlyExe,
+    [Parameter(Mandatory = $true)][string]$App,
+    [Parameter(Mandatory = $true)][string]$MachineId
+  )
+  Invoke-FlyDestroyEntitlementProbeMachine -FlyExe $FlyExe -App $App -MachineId $MachineId
+  if (-not (Wait-FlyMachineAbsent -FlyExe $FlyExe -App $App -MachineId $MachineId)) {
+    throw "owned entitlement probe machine $MachineId was not removed from $App"
+  }
 }
 
 function Invoke-FlyEntitlementFloorResolution {
@@ -102,17 +162,11 @@ function Invoke-FlyEntitlementFloorResolution {
   }
 
   $releaseRaw = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("releases", "-a", $App, "-j")
-  $parsed = $releaseRaw | ConvertFrom-Json
-  $latest = @($parsed | Select-Object -First 1)
-  if ($latest.Count -lt 1) { throw "no Fly releases for $App" }
-  $image = [string]$latest[0].ImageRef
-  if ($image -match '\s') {
-    $image = ($image -split '\s+')[0]
-  }
-  if (-not $image) { throw "missing ImageRef on latest Fly release" }
+  $image = Get-LatestFlyReleaseImageRef -ReleaseJsonRaw $releaseRaw
 
   $probeMachineId = $null
   $ownedProbeMachine = $false
+  $resolutionResult = $null
   try {
     $runOut = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @(
       "machine", "run", $image,
@@ -134,7 +188,6 @@ function Invoke-FlyEntitlementFloorResolution {
     $ownedProbeMachine = $true
 
     $deadline = (Get-Date).AddSeconds($MaxWaitSeconds)
-    $parsed = $null
     while ((Get-Date) -lt $deadline) {
       $logs = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("logs", "-a", $App, "--no-tail")
       $exitCode = Get-EntitlementProbeMachineExitCode -LogsRaw $logs -MachineId $probeMachineId
@@ -152,7 +205,7 @@ function Invoke-FlyEntitlementFloorResolution {
         }
         if ($candidate.Resolved -and $exitCode -eq 0) {
           if (-not $candidate.Resolved.floor) { throw "entitlement resolution returned no floor" }
-          $parsed = $candidate.Resolved
+          $resolutionResult = $candidate.Resolved
           break
         }
         if ($candidate.Failed -and $exitCode -eq 1) {
@@ -161,20 +214,20 @@ function Invoke-FlyEntitlementFloorResolution {
           $err = [System.Exception]::new($msg)
           $err.Data["probesUsed"] = $candidate.Failed.probesUsed
           $err.Data["entitlementKind"] = [string]$candidate.Failed.kind
+          $err.Data["entitlementStage"] = "probe_resolution"
           throw $err
         }
       }
       if ($PollSeconds -gt 0) { Start-Sleep -Seconds $PollSeconds }
     }
 
-    if (-not $parsed) {
+    if (-not $resolutionResult) {
       throw "Fly entitlement resolution timed out (machine=$probeMachineId execution=$ExecutionId)"
     }
-    return $parsed
+    return $resolutionResult
   } finally {
     if ($ownedProbeMachine -and $probeMachineId) {
-      Invoke-FlyDestroyEntitlementProbeMachine -FlyExe $FlyExe -App $App -MachineId $probeMachineId
-      Assert-ZeroFlyMachines -FlyExe $FlyExe -App $App
+      Remove-OwnedEntitlementProbeMachine -FlyExe $FlyExe -App $App -MachineId $probeMachineId
     }
   }
 }
@@ -250,6 +303,16 @@ function Test-EntitlementProbeMeasuredCount {
     [int]$ProbeAllowance
   )
   if ($null -eq $MeasuredProbes) { return $false }
+  if ($MeasuredProbes -is [bool]) { return $false }
+  if ($MeasuredProbes -is [string]) {
+    if ($MeasuredProbes -notmatch '^\s*\d+\s*$') { return $false }
+  }
+  if (
+    $MeasuredProbes -is [double] -or $MeasuredProbes -is [float] -or $MeasuredProbes -is [decimal]
+  ) {
+    $d = [double]$MeasuredProbes
+    if ([Math]::Abs($d - [Math]::Round($d)) -gt 0.000001) { return $false }
+  }
   try {
     $n = [int]$MeasuredProbes
   } catch {

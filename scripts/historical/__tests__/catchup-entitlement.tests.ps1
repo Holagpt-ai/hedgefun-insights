@@ -1,4 +1,4 @@
-# Focused unit/regression tests for catchup-entitlement.ps1 safeguards.
+﻿# Focused unit/regression tests for catchup-entitlement.ps1 safeguards.
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot
 $opsRoot = Split-Path -Parent $here
@@ -84,6 +84,44 @@ $final = Import-CatchupCampaignStateWithDefaults -StatePath $statePath
 Assert-True $first "first reconcile must succeed"
 Assert-True (-not $second) "second reconcile must refuse (no pending reservation)"
 Assert-True ([int]$final.providerUsed -eq 103) "providerUsed credited once (100+3)"
+
+# 7. Release image resolution from real-shaped releases JSON fixture.
+$fixtureRoot = $here
+$releasesPath = Join-Path $fixtureRoot "fixtures\fly-releases-head.json"
+$releasesRaw = Get-Content -LiteralPath $releasesPath -Raw
+$image = Get-LatestFlyReleaseImageRef -ReleaseJsonRaw $releasesRaw
+Assert-True ($image -eq "registry.fly.io/stocksist-historical-backfill-job:deployment-01M8S6EMW7KBFCZNTERZ8DSTCA") "latest release ImageRef must be first array element"
+
+# 8. ANSI-stripped Fly logs + app[id] prefix (production sample).
+$samplePath = Join-Path $fixtureRoot "fixtures\fly-log-entitlement-resolved.sample.txt"
+$sampleRaw = Get-Content -LiteralPath $samplePath -Raw
+$parsedSample = Get-EntitlementJsonFromMachineLogs -LogsRaw $sampleRaw -MachineId "83d3de2a771678" -ExecutionId "fb64ad8f262b4e779f0ed53ce6a4dd6e"
+Assert-True ($null -ne $parsedSample.Resolved) "ANSI Fly log sample must yield resolved JSON"
+Assert-True ((Get-EntitlementProbeMachineExitCode -LogsRaw $sampleRaw -MachineId "83d3de2a771678") -eq 0) "ANSI Fly log sample must yield exit 0"
+
+# 9. Machine run output patterns (authoritative id).
+Assert-True ((Parse-FlyMachineRunMachineId -Output 'Success! A Machine has been launched, machine ID: 83d3de2a771678') -eq "83d3de2a771678") "machine ID: pattern parsed"
+Assert-True ((Parse-FlyMachineRunMachineId -Output '{"id":"83d3de2a771678"}') -eq "83d3de2a771678") "json id pattern parsed"
+
+# 10. Malformed probe counters rejected.
+Assert-True (-not (Test-EntitlementProbeMeasuredCount -MeasuredProbes $true -ProbeAllowance 14)) "boolean probes rejected"
+Assert-True (-not (Test-EntitlementProbeMeasuredCount -MeasuredProbes "3.5" -ProbeAllowance 14)) "fractional string probes rejected"
+Assert-True (-not (Test-EntitlementProbeMeasuredCount -MeasuredProbes 3.5 -ProbeAllowance 14)) "fractional numeric probes rejected"
+Assert-True (-not (Test-EntitlementProbeMeasuredCount -MeasuredProbes "four" -ProbeAllowance 14)) "non-numeric string probes rejected"
+
+# 11. Owned probe cleanup tolerates unrelated machines (resolution only — not app-wide zero assert).
+$dir2 = Join-Path ([System.IO.Path]::GetTempPath()) ("ent-fly-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $dir2 | Out-Null
+$env:CATCHUP_TEST_DIR = $dir2
+Set-Content -Path (Join-Path $dir2 "machines.json") -Value "[]" -Encoding ascii
+Set-Content -Path (Join-Path $dir2 "secret-names.txt") -Value "HISTORICAL_CATCHUP_PREFLIGHT_ONLY" -Encoding ascii
+New-Item -ItemType File -Path (Join-Path $dir2 "entitlement-foreign-machine") | Out-Null
+$mockFly = Join-Path $here "mock-fly.ps1"
+$res = Invoke-FlyEntitlementFloorResolution -FlyExe $mockFly -App "test-app" -ExecutionId "iso-exec-1" -MaxWaitSeconds 5 -PollSeconds 0
+Assert-True ($null -ne $res.floor) "foreign machine must not block entitlement resolution"
+$callsRaw = Get-Content -LiteralPath (Join-Path $dir2 "fly-calls.log") -ErrorAction SilentlyContinue
+$destroyForeign = @($callsRaw | Where-Object { $_ -match "machines destroy foreign-owned-9" })
+Assert-True ($destroyForeign.Count -eq 0) "must not destroy foreign machine during probe cleanup"
 
 if ($failures.Count -gt 0) {
   Write-Output ("FAILED:`n - " + ($failures -join "`n - "))

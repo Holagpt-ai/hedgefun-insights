@@ -1,0 +1,2 @@
+[2m2026-12-01T16:23:28Z[0m app[83d3de2a771678] [32miad[0m [[34minfo[0m]{"event":"entitlement_floor_resolved","executionId":"fb64ad8f262b4e779f0ed53ce6a4dd6e","floor":"2021-12-02","calendarCap":"2021-12-01","referenceSession":"2026-12-01","probesUsed":4,"probeSymbol":"SPY"}
+[2m2026-12-01T16:23:30Z[0m app[83d3de2a771678] [32miad[0m [[34minfo[0m][32m INFO[0m Main child exited normally with code: 0

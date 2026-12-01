@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-01 — Final Closeout Batch 2A (entitlement orchestration + continuity)
+
+- **Root cause:** Integrated run **#19** `provider_entitlement_failure` traced to post-success entitlement probe cleanup (`Assert-ZeroFlyMachines` after unverified destroy), not Polygon entitlement API failure.
+- **Fix (PR #291):** Owned-probe destroy verification + poll-until-absent; `Get-LatestFlyReleaseImageRef`; ANSI-stripped Fly log parsing; regression fixtures from production-shaped CLI/logs.
+- **Docs:** `final-closeout-batch2a-report-v1.md`, `historical-fly-deploy-safe-v1.md`, `provider-accounting-batch2a-reconciliation-v1.md`; attestation `batch2a.2026-12-01.partial-scanner-radar.v1.json`.
+- **Campaign state:** **not mutated** in git; reconciliation proposal only (**7514** uncertain holds **14** pending until owner re-run).
+
 ## 2026-12-01 — Final Closeout Batch 1 (historical ops partial)
 
 - **Run #18 reconciliation:** Evidence archived; operator campaign checkpoint **9065 + 7500** (local; not committed).
