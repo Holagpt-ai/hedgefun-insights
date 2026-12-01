@@ -25,6 +25,8 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION public.historical_rollout_symbols_completed_at_target(date, integer, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.historical_rollout_symbols_completed_at_target(date, integer, integer) FROM anon;
+REVOKE ALL ON FUNCTION public.historical_rollout_symbols_completed_at_target(date, integer, integer) FROM authenticated;
 GRANT EXECUTE ON FUNCTION public.historical_rollout_symbols_completed_at_target(date, integer, integer) TO service_role;
 
 COMMENT ON FUNCTION public.historical_rollout_symbols_completed_at_target(date, integer, integer) IS
