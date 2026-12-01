@@ -1,14 +1,26 @@
-﻿# Session handoff — December 1, 2026 (Final Closeout Batch 2A — entitlement orchestration fix)
+﻿# Session handoff — December 1, 2026 (Conservative reservation recovery + gate-only acceptance)
 
-**GitHub `main`:** **`550bc037a7f5a2816fd705a8bafb1b90f3215cef`** (PR **#290** merged).
+**GitHub `main`:** **`ba8669d449a2fccb4f7aa5e8b78f7c3533098a5e`** (PR **#291** merged).
 
-**PR #291:** `cursor/final-closeout-batch1-continuity-v1` — merge-safety: pending-reservation recovery runbook, `-EntitlementGateOnly`, strict probe integers, deploy abort rules. **Pushed; not merged** (see `CHANGELOG.md` for head SHA).
+**Campaign (local JSON):** **18/20**; halt **`provider_entitlement_failure`** (**not** cleared); **`providerUsed` 9068**; **`providerReservedUncertain` 7514** (permanently retains unrecoverable **14**); **`entitlementProbeReservationPending` 0**; cursor **`DTCX`**.
 
-**Historical Fly:** **v93** unchanged at batch end; rollback **v57** preserved. **0** machines; preflight **on**; floor **`2021-12-02`**; cursor **`DTCX`**.
+**Conservative pending retire:** Owner-authorized; **no** refund of **14** into available budget (`7514` uncertain unchanged).
 
-**Campaign (local JSON — not in git):** **18/20**; **`provider_entitlement_failure`**; **7514** uncertain (**7500** + **14** pending reserve). Root cause: probe **succeeded**, cleanup **failed** — see `final-closeout-batch2a-report-v1.md`.
+**Integrated gate-only:** **PASS** (exit **0**); `executionId` **`c1e008e7606842189b011302888ca6c8`**; machine **`0803429ad94458`**; **`probesUsed` 3**; floor **`2021-12-02`**.
 
-**Next (owner):** Merge PR **#291** → safe historical image deploy if digest changes → re-run integrated entitlement gate → authorize runs **#19–#20** + optional Supabase read-only counts.
+**Fly:** **0** machines; preflight **on**; image **`deployment-01M8S6EMW7KBFCZNTERZ8DSTCA`**. `Invoke-FlyNative` stderr fix on release PR (post-`ba8669d`).
+
+**Writes #19–#20:** **BLOCKED** until owner clears `campaignHalted` and authorizes write runs (entitlement path unblocked).
+
+**Evidence (local):** `_campaign-conservative-recovery.jsonl`, `_campaign-entitlement-gate-only.jsonl`; backup `conservative-recovery-20261201-140139` (agent store).
+
+**Report:** `final-closeout-batch2c-report-v1.md` (addendum).
+
+---
+
+# Session handoff — December 1, 2026 (Final Closeout Batch 2A — entitlement orchestration fix)
+
+**Superseded by Batch 2C above** for merge state and production acceptance. **PR #291** now **merged** on `main` **`ba8669d`**.
 
 ---
 
