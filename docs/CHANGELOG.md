@@ -1,5 +1,25 @@
 ﻿# Changelog
 
+## 2026-12-01 — Final historical orchestration release (Fly stderr + continuity)
+
+- **`Invoke-FlyNative`:** informational native **stderr** no longer false-fails under `Stop`; nonzero exit still throws with code + stderr text.
+- Regression: `catchup-invoke-fly-native.tests.ps1` + `fixtures/mock-native-fly.cmd`.
+- Production recovery recorded: conservative pending retire **PASS**; gate-only **PASS**; budget **33418** remaining; writes **#19–#20** still halt-blocked.
+- Continuity: Batch **2C** report + session handoff (PR **#291** merged on **`ba8669d`**).
+
+## 2026-12-01 — Conservative entitlement reservation recovery + gate-only PASS (production ops)
+
+- Owner-authorized conservative pending retire: **`entitlementProbeReservationPending` 14 → 0** without reducing **`providerReservedUncertain` 7514**.
+- Production **`-EntitlementGateOnly`**: exit **0**; **`probesUsed` 3** → **`providerUsed` 9068**; **`executionId` `c1e008e7606842189b011302888ca6c8`**; **0** machines; preflight **on**; halt **unchanged**.
+- First gate attempt failed before worker (stderr/`Stop`); unused reserve released; successful retry documented in `final-closeout-batch2c-report-v1.md`.
+
+## 2026-12-01 — Final Closeout Batch 2C (entitlement recovery — BLOCKED)
+
+- PR **#291** merged on `main` **`ba8669d449a2fccb4f7aa5e8b78f7c3533098a5e`**; operator workspace merged orchestration; campaign JSON backed up (**not** committed).
+- **Phase A:** Pending **14** entitlement reserve **not** reconciled — no authoritative integrated run **#19** `executionId` / `probesUsed` in retained Fly logs or closeout archive (manual **`fb64ad8f…`** excluded).
+- **Phase B:** `-EntitlementGateOnly` **not executed** (blocked by pending reserve guard).
+- Fly **0** machines; image **`deployment-01M8S6EMW7KBFCZNTERZ8DSTCA`** reused (**no** redeploy). Report: `final-closeout-batch2c-report-v1.md`. Runs **#19–#20** remain **BLOCKED**.
+
 ## 2026-12-01 — PR #291 merge safety (pending reserve + gate-only + strict probes)
 
 - Block new entitlement probes while `entitlementProbeReservationPending>0`; evidence-backed `Complete-PendingEntitlementProbeReconciliationFromEvidence` for prior attempt only.

@@ -79,7 +79,17 @@ function Invoke-FlyNative {
     $command = "& '$script' " + ($quoted -join " ")
     $output = & powershell.exe -NoProfile -ExecutionPolicy Bypass -Command $command 2>&1 | Out-String
   } else {
-    $output = & $FlyExe @FlyArgs 2>&1 | Out-String
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+      $chunks = & $FlyExe @FlyArgs 2>&1
+      $output = ($chunks | ForEach-Object {
+          if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.ToString() } else { "$_" }
+        }) -join "`n"
+      if ($output -and -not $output.EndsWith("`n")) { $output += "`n" }
+    } finally {
+      $ErrorActionPreference = $prevEap
+    }
   }
   $code = $LASTEXITCODE
   if ($null -eq $code) { $code = 0 }

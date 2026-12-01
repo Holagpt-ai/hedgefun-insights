@@ -1,11 +1,21 @@
 # Project memory
 
-## Verified continuity checkpoint — December 1, 2026 (Final Closeout Batch 2A — entitlement fix + continuity)
+## Verified continuity checkpoint — December 1, 2026 (Historical orchestration release)
 
-- **GitHub `main`:** **`550bc037a7f5a2816fd705a8bafb1b90f3215cef`** (PR **#290** merged). Continuity + entitlement orchestration fix on PR **#291** (`cursor/final-closeout-batch1-continuity-v1`) — **not merged**.
-- **Historical Fly:** **v93** `deployment-01M8S6EMW7KBFCZNTERZ8DSTCA` (`sha256:24c76a02…`); **0** machines; preflight **on**; rolling floor **`2021-12-02`**; queue **`DTCX`**; scheduler **off**; rollback **v57** preserved. Safe deploy runbook: `historical-fly-deploy-safe-v1.md`.
-- **Campaign:** Run **#18** reconciled (**9065** measured; **7514** uncertain with **14** pending entitlement reserve after failed run **#19** gate). **Root cause (2A):** successful entitlement probe followed by failed owned-machine cleanup / false app-wide zero-machine assert — **not** provider entitlement API failure. Integrated gate **blocked** until PR **#291** merge + owner-authorized re-run. Writes **#19–#20** **OPEN** (**18/20**).
-- **Automatic entitlement:** Manual runtime acceptance **PASS** (4 probes, floor **2021-12-02**); integrated orchestration **blocked** pending fix deploy.
+- **GitHub `main` (baseline):** **`ba8669d449a2fccb4f7aa5e8b78f7c3533098a5e`** (PR **#291** merged). **Next:** narrow PR for `Invoke-FlyNative` stderr + Batch **2C** continuity (no worker redeploy).
+- **Production recovery (complete):** conservative pending retire **PASS**; gate-only **PASS**; **`9068`** measured / **`7514`** uncertain / **33418** remaining budget; halt **unchanged**; writes **#19–#20** owner-blocked. Report: `final-closeout-batch2c-report-v1.md`.
+
+## Verified continuity checkpoint — December 1, 2026 (Conservative reservation recovery + gate-only)
+
+- **GitHub `main`:** **`ba8669d449a2fccb4f7aa5e8b78f7c3533098a5e`** (PR **#291** merged).
+- **Historical Fly:** **`deployment-01M8S6EMW7KBFCZNTERZ8DSTCA`**; **0** machines; preflight **on**; queue **`DTCX`**; scheduler **off**.
+- **Campaign (operator JSON):** **18/20**; halt **still active** (`provider_entitlement_failure`); **9068** measured; **7514** uncertain (**includes** permanently retained unrecoverable **14**); pending marker **0**. Integrated **`-EntitlementGateOnly` PASS** (exit **0**, `probesUsed` **3**).
+- **Writes #19–#20:** **BLOCKED** until owner clears halt (entitlement gate no longer blocking).
+- **Report:** `final-closeout-batch2c-report-v1.md` (addendum).
+
+## Superseded checkpoint — December 1, 2026 (Final Closeout Batch 2A — entitlement fix + continuity)
+
+- **#291** was pending merge at 2A; **2C** confirms merge on **`ba8669d`**.
 - **Scanner/Radar (partial):** Dec 1 ~11:14 ET screenshot — **106** rows, six tabs, ten **7/7** generations; attestation `batch2a.2026-12-01.partial-scanner-radar.v1.json` — does **not** close opening-bell / AH / multi-day acceptance.
 - **Economic calendar (unchanged):** `sync-economic-calendar` fingerprint **`750089959cccdb4e686e2c62918433875bca7293f4c94182e6f2d00063901a30`**; Finnhub off; recurring off.
 
