@@ -10,6 +10,7 @@ param(
   [string]$LockOwnerId = "",
   [switch]$AssumeLockHeld,
   [switch]$SingleRun,
+  [switch]$EntitlementGateOnly,
   [int]$MaxWaitMinutes = 52,
   [string]$FlyExe = "fly",
   [int]$ScaleSettleSeconds = 8,
@@ -73,7 +74,36 @@ try {
 
   $state = Import-CatchupCampaignStateWithDefaults -StatePath $StatePath
 
-  if (Test-CampaignPendingExecutionBlocked -State $state) {
+  if ($EntitlementGateOnly) {
+    if (Test-CampaignPendingExecutionBlocked -State $state) {
+      throw "pending execution blocks entitlement gate-only acceptance"
+    }
+    $pendingReserve = Get-EntitlementProbeReservationPending -State $state
+    if ($pendingReserve -gt 0) {
+      throw "entitlement_probe_reservation_pending ($pendingReserve); evidence-backed reconcile required before gate-only probe"
+    }
+    Assert-ZeroFlyMachines -FlyExe $FlyExe -App $App
+    if (-not (Test-FlyPreflightGuard -FlyExe $FlyExe -App $App)) {
+      throw "preflight guard must be active before entitlement gate-only acceptance"
+    }
+    try {
+      $null = Assert-EntitlementFloorBeforeCampaignRun `
+        -FlyExe $FlyExe -App $App `
+        -State $state -StatePath $StatePath `
+        -MaxProviderPerRun $MaxProviderPerRun `
+        -MaxCumulativeProvider $MaxCumulativeProvider
+    } catch {
+      $haltReason = "provider_entitlement_failure"
+      Commit-CampaignHaltState -State $state -StatePath $StatePath -HaltReason $haltReason
+      throw
+    }
+    Assert-ZeroFlyMachines -FlyExe $FlyExe -App $App
+    if (-not (Test-FlyPreflightGuard -FlyExe $FlyExe -App $App)) {
+      throw "preflight guard must remain active after entitlement gate-only acceptance"
+    }
+    $skipExecution = $true
+    $haltReason = $null
+  } elseif (Test-CampaignPendingExecutionBlocked -State $state) {
     $haltReason = "pending_execution_unreconciled"
     Sync-CampaignPersistentHalt -State $state -HaltReason $haltReason
     Save-CatchupCampaignStateFile -StatePath $StatePath -State $state
@@ -411,6 +441,7 @@ if ($cleanupFailed) {
   [Console]::Error.WriteLine("CLEANUP FAILED: $cleanupError")
   exit 3
 }
+if ($EntitlementGateOnly -and $skipExecution -and -not $haltReason) { exit 0 }
 if ($skipExecution -and $haltReason -eq "pending_execution_unreconciled") { exit 5 }
 if ($skipExecution) { exit 4 }
 if ($haltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence","contradictory_terminal_evidence","pending_execution_unreconciled")) { exit 2 }

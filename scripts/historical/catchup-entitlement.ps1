@@ -303,23 +303,63 @@ function Test-EntitlementProbeMeasuredCount {
     [int]$ProbeAllowance
   )
   if ($null -eq $MeasuredProbes) { return $false }
-  if ($MeasuredProbes -is [bool]) { return $false }
-  if ($MeasuredProbes -is [string]) {
-    if ($MeasuredProbes -notmatch '^\s*\d+\s*$') { return $false }
-  }
+  if ($MeasuredProbes -is [string] -or $MeasuredProbes -is [bool]) { return $false }
   if (
     $MeasuredProbes -is [double] -or $MeasuredProbes -is [float] -or $MeasuredProbes -is [decimal]
   ) {
-    $d = [double]$MeasuredProbes
-    if ([Math]::Abs($d - [Math]::Round($d)) -gt 0.000001) { return $false }
+    return $false
   }
-  try {
-    $n = [int]$MeasuredProbes
-  } catch {
+  $n = 0
+  if ($MeasuredProbes -is [int]) {
+    $n = $MeasuredProbes
+  } elseif ($MeasuredProbes -is [long]) {
+    $n64 = [int64]$MeasuredProbes
+    if ($n64 -lt 0 -or $n64 -gt [int32]::MaxValue) { return $false }
+    $n = [int]$n64
+  } else {
     return $false
   }
   if ($n -lt 0 -or $n -gt $ProbeAllowance) { return $false }
   return $true
+}
+
+function Get-StrictEntitlementProbeInteger {
+  param(
+    [object]$MeasuredProbes,
+    [int]$ProbeAllowance
+  )
+  if (-not (Test-EntitlementProbeMeasuredCount -MeasuredProbes $MeasuredProbes -ProbeAllowance $ProbeAllowance)) {
+    throw "entitlement probesUsed is not a valid integer within allowance (value=$MeasuredProbes allowance=$ProbeAllowance)"
+  }
+  if ($MeasuredProbes -is [int]) { return $MeasuredProbes }
+  return [int]([int64]$MeasuredProbes)
+}
+
+function Complete-PendingEntitlementProbeReconciliationFromEvidence {
+  param(
+    [Parameter(Mandatory = $true)]$State,
+    [Parameter(Mandatory = $true)][string]$StatePath,
+    [Parameter(Mandatory = $true)][object]$MeasuredProbes,
+    [Parameter(Mandatory = $true)][string]$PriorExecutionId,
+    [string]$EvidenceNotes = ""
+  )
+  if ([string]::IsNullOrWhiteSpace($PriorExecutionId)) {
+    throw "PriorExecutionId required for evidence-backed reconciliation (do not reconcile from a new probe)"
+  }
+  $allowance = Get-HistoricalEntitlementMaxProbeAllowance
+  $pending = Get-EntitlementProbeReservationPending -State $State
+  if ($pending -le 0) {
+    throw "no pending entitlement probe reservation to reconcile"
+  }
+  if ($pending -ne $allowance) {
+    throw "pending reservation ($pending) must equal allowance ($allowance) before evidence reconcile"
+  }
+  $measured = Get-StrictEntitlementProbeInteger -MeasuredProbes $MeasuredProbes -ProbeAllowance $allowance
+  Sync-EntitlementCampaignAccountingFromDisk -State $State -StatePath $StatePath
+  if (-not (Apply-EntitlementProbeAccountingSafe -State $State -StatePath $StatePath -ProbeAllowance $allowance -MeasuredProbes $measured)) {
+    throw "evidence-backed entitlement reconcile failed (executionId=$PriorExecutionId measured=$measured)"
+  }
+  return $measured
 }
 
 function Sync-EntitlementCampaignAccountingFromDisk {
@@ -352,7 +392,7 @@ function Reconcile-EntitlementProbeConsumption {
   if (-not (Test-EntitlementProbeMeasuredCount -MeasuredProbes $MeasuredProbes -ProbeAllowance $ProbeAllowance)) {
     return $false
   }
-  $measured = [int]$MeasuredProbes
+  $measured = Get-StrictEntitlementProbeInteger -MeasuredProbes $MeasuredProbes -ProbeAllowance $ProbeAllowance
   $state.providerUsed = [int]$state.providerUsed + $measured
   Release-EntitlementProbeCampaignReservation -State $State -ProbeAllowance $ProbeAllowance
   return $true
@@ -369,7 +409,8 @@ function Apply-EntitlementProbeAccountingSafe {
   if (-not (Test-EntitlementProbeMeasuredCount -MeasuredProbes $MeasuredProbes -ProbeAllowance $ProbeAllowance)) {
     return $false
   }
-  if (-not (Reconcile-EntitlementProbeConsumption -State $State -ProbeAllowance $ProbeAllowance -MeasuredProbes ([int]$MeasuredProbes))) {
+  $measuredInt = Get-StrictEntitlementProbeInteger -MeasuredProbes $MeasuredProbes -ProbeAllowance $ProbeAllowance
+  if (-not (Reconcile-EntitlementProbeConsumption -State $State -ProbeAllowance $ProbeAllowance -MeasuredProbes $measuredInt)) {
     return $false
   }
   Save-CatchupCampaignStateFile -StatePath $StatePath -State $State
@@ -388,6 +429,11 @@ function Assert-EntitlementFloorBeforeCampaignRun {
   )
   if ($ProbeAllowance -le 0) {
     $ProbeAllowance = Get-HistoricalEntitlementMaxProbeAllowance
+  }
+
+  $existingPending = Get-EntitlementProbeReservationPending -State $State
+  if ($existingPending -gt 0) {
+    throw "entitlement_probe_reservation_pending ($existingPending); reconcile the prior gate attempt from archived evidence before starting a new probe"
   }
 
   Assert-ZeroFlyMachines -FlyExe $FlyExe -App $App

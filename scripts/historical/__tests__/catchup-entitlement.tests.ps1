@@ -31,7 +31,12 @@ Assert-True ((Get-EntitlementProbeMachineExitCode -LogsRaw $logsExit -MachineId 
 
 # 4. Probe counts above allowance are invalid.
 Assert-True (-not (Test-EntitlementProbeMeasuredCount -MeasuredProbes 99 -ProbeAllowance 14)) "probesUsed above allowance rejected"
-Assert-True (Test-EntitlementProbeMeasuredCount -MeasuredProbes 3 -ProbeAllowance 14) "valid probe count accepted"
+Assert-True (Test-EntitlementProbeMeasuredCount -MeasuredProbes 3 -ProbeAllowance 14) "valid int probe count accepted"
+Assert-True (-not (Test-EntitlementProbeMeasuredCount -MeasuredProbes "3" -ProbeAllowance 14)) "digit string probes rejected"
+$jsonLong = '{"probesUsed":3}' | ConvertFrom-Json
+Assert-True (Test-EntitlementProbeMeasuredCount -MeasuredProbes $jsonLong.probesUsed -ProbeAllowance 14) "JSON integer probes accepted"
+$jsonDbl = '{"probesUsed":3.0}' | ConvertFrom-Json
+Assert-True (-not (Test-EntitlementProbeMeasuredCount -MeasuredProbes $jsonDbl.probesUsed -ProbeAllowance 14)) "JSON fractional probes rejected"
 
 # 5. Failed reconcile save must not double-account or double-release.
 $dir = Join-Path ([System.IO.Path]::GetTempPath()) ("ent-accounting-" + [guid]::NewGuid().ToString("N"))
@@ -122,6 +127,38 @@ Assert-True ($null -ne $res.floor) "foreign machine must not block entitlement r
 $callsRaw = Get-Content -LiteralPath (Join-Path $dir2 "fly-calls.log") -ErrorAction SilentlyContinue
 $destroyForeign = @($callsRaw | Where-Object { $_ -match "machines destroy foreign-owned-9" })
 Assert-True ($destroyForeign.Count -eq 0) "must not destroy foreign machine during probe cleanup"
+
+# 12. Pending reservation blocks a new integrated probe.
+$dir4 = Join-Path ([System.IO.Path]::GetTempPath()) ("ent-pend-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $dir4 | Out-Null
+$statePath4 = Join-Path $dir4 "state.json"
+@'
+{"campaignId":"t","executionsCompleted":18,"maxExecutions":20,"providerUsed":9065,"providerReservedUncertain":7514,"maxProviderRequests":50000,"queueAfterSymbol":"DTCX","pendingProviderReservation":0,"pendingExecutionRun":null,"pendingExecutionMachineId":null,"lastReconciledExecutionRun":18,"pendingRun":false,"campaignHalted":true,"haltReason":"provider_entitlement_failure","entitlementProbeReservationPending":14}
+'@ | Set-Content -Path $statePath4 -Encoding utf8
+$st4 = Import-CatchupCampaignStateWithDefaults -StatePath $statePath4
+$blocked = $false
+try {
+  Assert-EntitlementFloorBeforeCampaignRun -FlyExe $mockFly -App "test-app" -State $st4 -StatePath $statePath4 -MaxProviderPerRun 2500 -MaxCumulativeProvider 50000
+} catch {
+  $blocked = ($_.Exception.Message -match "entitlement_probe_reservation_pending")
+}
+Assert-True $blocked "pending reservation must block new probe before reserve"
+
+# 13. Evidence-backed reconcile (no new Fly probe).
+$dir5 = Join-Path ([System.IO.Path]::GetTempPath()) ("ent-ev-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $dir5 | Out-Null
+$statePath5 = Join-Path $dir5 "state.json"
+@'
+{"campaignId":"t","executionsCompleted":18,"maxExecutions":20,"providerUsed":9065,"providerReservedUncertain":7514,"maxProviderRequests":50000,"queueAfterSymbol":"DTCX","pendingProviderReservation":0,"pendingExecutionRun":null,"pendingExecutionMachineId":null,"lastReconciledExecutionRun":18,"pendingRun":false,"campaignHalted":true,"haltReason":"provider_entitlement_failure","entitlementProbeReservationPending":14}
+'@ | Set-Content -Path $statePath5 -Encoding utf8
+$st5 = Import-CatchupCampaignStateWithDefaults -StatePath $statePath5
+$measured5 = Complete-PendingEntitlementProbeReconciliationFromEvidence `
+  -State $st5 -StatePath $statePath5 -MeasuredProbes 4 -PriorExecutionId "run19-archive-exec-id"
+Assert-True ($measured5 -eq 4) "evidence reconcile returns measured int"
+$onDisk5 = Import-CatchupCampaignStateWithDefaults -StatePath $statePath5
+Assert-True ([int]$onDisk5.providerUsed -eq 9069) "evidence reconcile credits providerUsed once"
+Assert-True ([int]$onDisk5.providerReservedUncertain -eq 7500) "evidence reconcile releases 14 hold to baseline 7500"
+Assert-True ([int]$onDisk5.entitlementProbeReservationPending -eq 0) "pending marker cleared"
 
 if ($failures.Count -gt 0) {
   Write-Output ("FAILED:`n - " + ($failures -join "`n - "))

@@ -5,56 +5,50 @@
 
 ## Why Batch 1 briefly ran a write-capable machine
 
-`fly deploy` replaces the app release and may **start or leave machines** using the image **default process** before operator secrets are re-verified. The historical worker image runs `run-catch-up.ts` when `HISTORICAL_CATCHUP_PREFLIGHT_ONLY` is absent or not `1`. During v93 deploy, a machine (`8744e11a313028`, reported) exited **1** with a stale-floor guard — not a completed write, but it **did** consume an unplanned machine cycle without the operator’s explicit probe/campaign slot.
+`fly deploy` may create or leave machines running the image **default process** when `HISTORICAL_CATCHUP_PREFLIGHT_ONLY` is absent or not `1`. Batch 1 reported machine `8744e11a313028` (exit **1**). That is **operational deploy** overlap — **not** a campaign execution slot.
 
-## Preconditions (read-only checks)
+## Overlap protection (abort, do not destroy unowned machines)
 
-1. **Campaign halted** or owner explicitly authorizes deploy-only (no run).
-2. `fly machines list -a stocksist-historical-backfill-job` → **0** machines (record output).
-3. `fly secrets list -a stocksist-historical-backfill-job` includes **`HISTORICAL_CATCHUP_PREFLIGHT_ONLY`** (value not echoed in logs).
-4. Note rollback release: **v57** `deployment-01M8CCYWZQZHBNJ9FDMAP6N2CK` (preserved).
-5. Note current release **ImageRef** and digest from `fly releases -a stocksist-historical-backfill-job -j`.
+| Check | Action on failure |
+| --- | --- |
+| `fly machines list -a <app> --json` | **Abort** if **any** machine id is present. **Do not** `fly machines destroy` unowned or unidentified machines from this runbook. |
+| Machine ownership | **Abort** if the list cannot be tied to an authorized operator session (ambiguous overlap). |
+| Post owned-probe entitlement cleanup | **May** destroy **only** the probe id created in that entitlement invocation (orchestration code path). |
+| Before secrets / scale / writes | Campaign path must **`Assert-ZeroFlyMachines`** on the **whole app** after entitlement and before unsetting preflight or scaling to write. |
 
-## Deploy sequence (owner/Lovable or authorized shell)
+## Image-only deploy preference vs blocker
 
-1. **Set preflight before deploy** (idempotent if already set):  
-   `fly secrets set -a stocksist-historical-backfill-job HISTORICAL_CATCHUP_PREFLIGHT_ONLY=1`
-2. **Scale to zero** (if app has scale state):  
-   `fly scale count 0 -a stocksist-historical-backfill-job`
-3. **Assert zero machines** — abort if any machine id is listed.
-4. **Deploy image only** (no local campaign JSON, no `run-fly-catchup-campaign.ps1`):  
-   `fly deploy --config <historical-fly.toml> --remote-only` (or approved CI path).
-5. **Immediately post-deploy:**
-   - `fly machines list -a stocksist-historical-backfill-job` → must be **0**. If any machine exists, `fly machines destroy <id> -a stocksist-historical-backfill-job --force` for **each** unowned machine, then re-list until **0**.
-   - Re-verify **`HISTORICAL_CATCHUP_PREFLIGHT_ONLY`** present.
-   - Optional **read-only** preflight smoke (separate authorized probe): one `fly machine run` with preflight + resolver scripts only — **not** part of deploy itself.
-6. **Do not** unset preflight, **do not** activate recurring scheduler, **do not** run campaign until entitlement gate passes on the integration path.
+**Preferred:** build and push an image, promote release **without** starting the default workload:
+
+1. Remote builder produces image tag (digest recorded).
+2. `fly releases -a <app> -j` shows new `ImageRef` without a running catch-up machine.
+
+**Current blocker (document until platform path approved):** standard `fly deploy` for this app can still materialize machines on the default process group. Until an owner-approved **image-only** promote path is verified (e.g. deploy with **no** process start + immediate machine list abort), treat **full `fly deploy` as blocked** for historical unless a human explicitly accepts overlap risk and post-deploy **abort** rules below.
+
+## Preconditions (read-only)
+
+1. Campaign halted or owner authorizes deploy-only (no write).
+2. **0** machines — **abort** otherwise (no destroy).
+3. Preflight secret **present** (`HISTORICAL_CATCHUP_PREFLIGHT_ONLY`).
+4. Rollback ref: **v57** `deployment-01M8CCYWZQZHBNJ9FDMAP6N2CK`.
+5. Record current `releases -j` ImageRef + digest.
+
+## Deploy sequence (when explicitly authorized — not default in Cursor)
+
+1. Confirm preflight secret (do not echo values).
+2. `fly scale count 0` — then **abort** if machine list ≠ **0**.
+3. Deploy only via owner-approved image-only path when available; else **stop** at blocker above.
+4. **Immediately after release change:** machine list must be **0** — **abort** if not.
+5. Re-verify preflight secret present.
+6. **No** campaign script, **no** unset preflight, **no** scheduler until integrated entitlement gate passes (`-EntitlementGateOnly`).
 
 ## Rollback
 
-1. `fly releases -a stocksist-historical-backfill-job -j` — select **v57** (or documented rollback tag).
-2. Redeploy that image via platform rollback or `fly deploy --image <registry ref>`.
-3. Repeat steps 5–6 above.
+Select **v57** (or documented tag) via platform rollback; repeat **zero-machine abort** checks after rollback.
 
-## Automated local rehearsal (no production)
-
-From repo root, with `CATCHUP_TEST_DIR` and `mock-fly.ps1`:
+## Local rehearsal (no production)
 
 ```powershell
-$env:CATCHUP_TEST_DIR = "<temp>"
 powershell -NoProfile -File scripts/historical/__tests__/catchup-entitlement.tests.ps1
 powershell -NoProfile -File scripts/historical/__tests__/catchup-orchestration.tests.ps1
 ```
-
-These validate entitlement cleanup (owned probe only, poll-until-absent) but **do not** invoke production `fly deploy`.
-
-## Preserved invariants
-
-| Invariant | Enforcement |
-| --- | --- |
-| Preflight-only during deploy window | Secret set before/after deploy |
-| Zero resting machines | List + destroy stray machines post-deploy |
-| No automatic restarts | No scale-up, no campaign script |
-| No recurring scheduler | Out of scope for deploy; remain off |
-| Correct image identity | Compare `releases -j` ImageRef + digest to manifest |
-| Rollback reference | v57 tag documented in `DEPLOYMENT_STATUS.md` |

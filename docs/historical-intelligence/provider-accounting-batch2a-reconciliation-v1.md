@@ -1,55 +1,39 @@
-# Provider accounting — Batch 2A reconciliation proposal
+# Provider accounting — reconciliation proposal (v1.1)
 
-**Status:** proposal only — **no** `campaign-state` mutation in Batch 2A.
+**Status:** proposal only — **no** `campaign-state` mutation in Cursor assignments.
 
-## Authoritative checkpoint (2026-12-01)
+## Authoritative checkpoint
 
 - `executionsCompleted`: **18 / 20**
 - `providerUsed`: **9065**
-- `providerReservedUncertain`: **7514** (= **7500** baseline + **14** `entitlementProbeReservationPending`)
+- `providerReservedUncertain`: **7514** (**7500** + **14** `entitlementProbeReservationPending`)
 - `campaignHalted`: **true** — `provider_entitlement_failure`
-- `queueAfterSymbol`: **DTCX**
+- Cursor: **DTCX**
 
-## Activity ledger (avoid double-count)
+## Activity ledger
 
-| # | Activity | Machine / run | Provider impact | Campaign bucket |
-| --- | --- | --- | ---: | --- |
-| A | Run #18 terminal evidence | Campaign write | **+1** reconciled → **9065** | **Campaign measured** |
-| B | Gate 2 manual entitlement acceptance | `83d3de2a771678` | **4** probes, exit 0 | **Operational** (not in JSON) |
-| C | Gate 3 preflight | `8d04d4be941308` | **0** write probes | **None** |
-| D | Gate 4 integrated entitlement (failed cleanup) | Run #19 gate | **0** reconciled; **+14** reserve | **Uncertain hold** |
-| E | Deploy stray worker | `8744e11a313028` | **≤1** (exit 1, stale floor) | **Operational deploy** |
+| # | Activity | Impact | Bucket |
+| --- | --- | ---: | --- |
+| A | Run #18 | **+1** → **9065** | Campaign measured |
+| B | Manual acceptance | **4** probes | Operational |
+| C | Preflight worker | **0** write probes | None |
+| D | Failed gate #19 | **+14** reserve, **0** reconcile | Pending hold |
+| E | Deploy stray | **≤1** | Operational deploy |
 
-**Double-count guard:** B and D must not both credit **4** measured probes unless owner explicitly folds B into campaign JSON. D currently holds **14** allowance without measured reconcile.
+**Never** credit **B** and a **new** probe for **D**. Phase A uses **archived run #19 `executionId` + probesUsed** only — see `entitlement-pending-reservation-recovery-v1.md`.
 
-## Policy interpretation
+## Evidence-backed transition (owner, after Phase A with `measured=4` from archive)
 
-1. **Preserve** baseline **7500** uncertain reservation.
-2. **Hold** additional **14** until integrated entitlement succeeds and `Apply-EntitlementProbeAccountingSafe` runs, or owner provides alternate evidence.
-3. **Separate tracker** recommended for operational probes (B, E) if not merged into campaign.
+| Field | Current | After Phase A |
+| --- | ---: | ---: |
+| `providerUsed` | **9065** | **9069** |
+| `providerReservedUncertain` | **7514** | **7500** |
+| `entitlementProbeReservationPending` | **14** | **0** |
+| `executionsCompleted` | **18** | **18** (unchanged) |
+| Baseline uncertain **7500** | preserved | preserved |
 
-## Proposed states
+Manual **4** (B) and deploy **≤1** (E) stay **outside** campaign JSON unless separately authorized.
 
-### State S0 (current)
+## If evidence insufficient
 
-```
-providerUsed=9065, providerReservedUncertain=7514, entitlementProbeReservationPending=14, halted=true
-```
-
-### State S1 (after successful integrated entitlement only)
-
-```
-providerUsed=9069  // assumes 4 probes reconciled on success path
-providerReservedUncertain=7500
-entitlementProbeReservationPending=0
-halted=false  // requires separate owner clear
-```
-
-### State S2 (operational probes kept separate)
-
-```
-providerUsed=9065  // manual 4 not merged
-providerReservedUncertain=7500  // after successful gate reconcile of integrated attempt only
-```
-
-Owner chooses S1 vs S2 before clearing halt and resuming writes.
+Retain **7514 / pending 14** until conservative owner release is documented — **do not** start a new integrated probe.

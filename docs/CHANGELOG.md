@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2026-12-01 — PR #291 merge safety (pending reserve + gate-only + strict probes)
+
+- Block new entitlement probes while `entitlementProbeReservationPending>0`; evidence-backed `Complete-PendingEntitlementProbeReconciliationFromEvidence` for prior attempt only.
+- `-EntitlementGateOnly` on `run-fly-catchup-campaign.ps1` (no write slot; exit **0** on success).
+- Strict integer-only `probesUsed` validation; deploy runbook abort-on-overlap (no unowned destroy).
+
 ## 2026-12-01 — Final Closeout Batch 2A (entitlement orchestration + continuity)
 
 - **Root cause:** Integrated run **#19** `provider_entitlement_failure` traced to post-success entitlement probe cleanup (`Assert-ZeroFlyMachines` after unverified destroy), not Polygon entitlement API failure.
