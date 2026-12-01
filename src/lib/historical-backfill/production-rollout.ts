@@ -36,7 +36,6 @@ import {
 import { HISTORICAL_VERIFIED_EARLIEST_DAILY_DATE } from "@/config/historical-backfill.config";
 import { readHistoricalEntitlementConfigFromEnv } from "@/config/historical-entitlement.config";
 import { validateProviderEntitlementFloor } from "@/lib/historical-backfill/entitlement-floor-validation";
-import { symbolCoverageCurrentThroughTarget } from "@/lib/historical-backfill/catch-up-eligibility";
 import {
   resolveProviderStartDate,
   validateHistoricalCatchUpTargetSession,
@@ -631,15 +630,10 @@ function providerRequestTotal(counters: ProviderCounters): number {
 
 async function loadCatchUpCompleteSymbols(
   persistence: HistoricalPersistence,
-  dateFrom: string,
+  _dateFrom: string,
   targetSession: string,
 ): Promise<Set<string>> {
-  const coverage = await persistence.rollout.loadSymbolSessionCoverage(dateFrom, targetSession);
-  return new Set(
-    coverage
-      .filter((row) => symbolCoverageCurrentThroughTarget(row, targetSession))
-      .map((row) => row.symbol),
-  );
+  return persistence.rollout.loadSymbolsCompletedAtTarget(targetSession);
 }
 
 async function buildProviderStarts(

@@ -66,6 +66,7 @@ function buildPersistence(eligible: string[]): HistoricalPersistence {
       findInterruptedJob: async () => null,
       loadBackfilledSymbols: async () => new Set(),
       loadSymbolSessionCoverage: async () => [],
+      loadSymbolsCompletedAtTarget: async () => new Set(),
       loadEligibleSymbols: async () => eligible,
     },
     close: async () => undefined,

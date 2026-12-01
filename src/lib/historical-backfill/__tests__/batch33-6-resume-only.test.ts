@@ -73,6 +73,7 @@ function buildPersistence(input: {
       findInterruptedJob: input.findInterruptedJob ?? (async () => null),
       loadBackfilledSymbols: async () => new Set(),
       loadSymbolSessionCoverage: async () => [],
+      loadSymbolsCompletedAtTarget: async () => new Set(),
       loadEligibleSymbols,
     },
     close: async () => undefined,
