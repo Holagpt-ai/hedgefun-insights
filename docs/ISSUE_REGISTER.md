@@ -2,6 +2,8 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**Historical Final Closeout Batch 1 (Dec 1):** PR **#290** on `main` **`550bc037`**; Fly **v93** deployed; run **#18** reconciled; preflight **PASS**; campaign writes **#19–#20 OPEN** (entitlement gate failure on run **#19**). Continuity PR pending (Dockerfile + Fly release parse). Supabase read-only counts **BLOCKED** (no `SUPABASE_DB_URL`).
+
 **BLS economic schedule ingest (Nov 29):** PR **#288** deployed — `sched_list` HTTP **200** but **zero rows** (parser mismatch on linked `<td>` titles; **confirmed**). **Corrective PR pending** → `stripBlsHtmlToText` row parser + honest `bls_parse_zero_tracked` coverage. **Edge redeploy** `sync-economic-calendar` after merge. Lovable workspace direct BLS → HTTP **403** (not Edge). Gov-ingest dedupe runtime **OPEN**.
 
 **Scanner & market intelligence (Nov 29):** Standard-tab **5m RVOL** on `screener_results`: migration **`20261129103000`** applied as Lovable **0073** (owner-reported); Edge **`sync-screener-data`** deploy reported (`af758645…`). **Natural publication acceptance OPEN** (do not assert scanner **v530** current). Layer C **preserved**.
@@ -12,7 +14,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **AI Trader navigation (Nov 27, deferred):** Shelved until **2027**. Nav removed in PR **#280**. Infra preserved OFF. See **ISS-009**.
 
-**Historical catch-up queue (Nov 26–27):** Production v57 stuck at **`BKH`** — confirmed empty-window deferral-belt cycle. **Source corrected** in PR **#281** (exclusive cursor advance, wrap-once exhaustion, campaign stuck-cursor halt, partial-window cursor safety, terminal log discrimination, post-lock campaign state, unified queue ordering). **Activation OPEN** — worker still **0** machines / preflight on; do not resume until corrected image deploys. Checkpoint preserved: **16/20**, **7432+7500/50000**, durable **599 / 340,797 / 32,939**, eligible ~**4735**, target **2026-11-25**, floor **2021-11-29**. Procedure: `historical-catchup-activation-procedure-v1.md`.
+**Historical catch-up queue (superseded Dec 1 for campaign counters):** **v93** active; cursor **DTCX**; **18/20** after run **#18** reconciliation; writes **#19–#20** **OPEN**. Prior BKH/**16/20** checkpoint superseded — see Batch 1 report. Procedure: `historical-catchup-activation-procedure-v1.md`.
 
 **Repeat Movers episodes (Nov 25–27):** Stale since **Oct 20** — **activation** after historical catch-up writes; Edge apikey + client distinctions already shipped. No redundant client rebuild.
 

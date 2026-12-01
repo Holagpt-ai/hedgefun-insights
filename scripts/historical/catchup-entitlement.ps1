@@ -102,9 +102,13 @@ function Invoke-FlyEntitlementFloorResolution {
   }
 
   $releaseRaw = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("releases", "-a", $App, "-j")
-  $releases = @($releaseRaw | ConvertFrom-Json)
-  if ($releases.Count -lt 1) { throw "no Fly releases for $App" }
-  $image = [string]$releases[0].ImageRef
+  $parsed = $releaseRaw | ConvertFrom-Json
+  $latest = @($parsed | Select-Object -First 1)
+  if ($latest.Count -lt 1) { throw "no Fly releases for $App" }
+  $image = [string]$latest[0].ImageRef
+  if ($image -match '\s') {
+    $image = ($image -split '\s+')[0]
+  }
   if (-not $image) { throw "missing ImageRef on latest Fly release" }
 
   $probeMachineId = $null

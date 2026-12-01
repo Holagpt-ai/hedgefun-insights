@@ -1,16 +1,12 @@
-﻿# Session handoff — November 30, 2026 (Automatic rolling entitlement — PR #290 pending)
+﻿# Session handoff — December 1, 2026 (Final Closeout Batch 1 — historical ops partial)
 
-**GitHub `main` (pre-PR):** **`4f2daf8a7f6e145d3536ee47e7127553d40f5fc3`**.
+**GitHub `main`:** **`550bc037a7f5a2816fd705a8bafb1b90f3215cef`** (PR **#290** merged).
 
-**PR #290 branch:** `cursor/historical-rolling-entitlement-v1` — head **`c4973742ecebfbcaea86396a42c89b8846ecabb8`** (rolling entitlement + execution safeguard corrections). **Not merged.**
+**Historical Fly:** **v93** `deployment-01M8S6EMW7KBFCZNTERZ8DSTCA` (digest `sha256:24c76a02…`); rollback ref **v57** `deployment-01M8CCYWZQZHBNJ9FDMAP6N2CK` unchanged. **0** machines; preflight **on**; floor **`2021-12-02`** (rolling); cursor secret **`DTCX`**; scheduler **off**.
 
-**Historical campaign (production):** Run **#17** reconciled (cursor **DTCX**, **9064** measured + **7500** reserved, **4344** eligible). Run **#18** failed pre-`catch_up_start` (stale floor on **2026-11-30**); **`pendingRun: true`**, **`campaignHalted`**. Manual recovery **not applied** — `docs/historical-intelligence/campaign-run-18-reconciliation-v1.md` (mandatory **9065** measured after reconcile).
+**Campaign (operator checkpoint, local JSON — not in git):** **18/20** after run **#18** reconciliation (`providerUsed` **9065**, uncertain **7514** after failed run **#19** entitlement gate). **No** authoritative write runs **#19–#20** completed. Report: `docs/historical-intelligence/final-closeout-batch1-report-v1.md`.
 
-**This batch (git only):** Fly-scoped entitlement probes (budget reserve, bounded poll, single-machine cleanup, execution-id log gate); orchestration regressions. **No** Fly deploy, secrets, campaign JSON edits, or writes.
-
-**Checks:** `npm run typecheck`; vitest entitlement **11/11**; `catchup-orchestration.tests.ps1` **PASS** (34 scenarios).
-
-**Next (owner):** Merge PR #290 → reconcile run **#18** → preflight → resume runs **19–20**; optional `behavior-profile-recompute-prod.ts` per `run-17-behavior-profile-recompute-v1.md`.
+**Next (Batch 2):** Fix run **#19** `provider_entitlement_failure`; merge continuity PR (Dockerfile + Fly release image parse); resume bounded runs **#19–#20**; Supabase read-only counts when `SUPABASE_DB_URL` available.
 
 ---
 

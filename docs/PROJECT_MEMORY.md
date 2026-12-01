@@ -1,9 +1,15 @@
 # Project memory
 
-## Verified continuity checkpoint — November 29, 2026 (Calendar V4 ingest complete + Historical v78 preflight blocked)
+## Verified continuity checkpoint — December 1, 2026 (Final Closeout Batch 1 — historical partial)
 
-- **GitHub `main` baseline:** **`4f2daf8a7f6e145d3536ee47e7127553d40f5fc3`** (PR **#289** merged). **Economic calendar:** `sync-economic-calendar` fingerprint **`750089959cccdb4e686e2c62918433875bca7293f4c94182e6f2d00063901a30`** (~**20:19:40 UTC** Nov 29); **13** unique gov events; BLS+Fed both succeeded; Finnhub off; recurring off.
-- **Historical:** Run **#17** write OK (cursor **DTCX**, **4344** eligible); run **#18** failed pre-ingestion (floor **`2021-11-30`** rolled off on **2026-11-30**). Campaign **halted** `pending_execution_unreconciled` — manual recovery in `campaign-run-18-reconciliation-v1.md`. **Git fix (pending merge):** automatic rolling floor before each write (`automatic-entitlement-floor-v1.md`). Fly **0** machines; preflight **on**; scheduler **off**.
+- **GitHub `main`:** **`550bc037a7f5a2816fd705a8bafb1b90f3215cef`** (PR **#290** rolling entitlement merged).
+- **Historical Fly:** **v93** `deployment-01M8S6EMW7KBFCZNTERZ8DSTCA` (`sha256:24c76a02…`); **0** machines; preflight **on**; rolling floor **`2021-12-02`**; queue **`DTCX`**; scheduler **off**; rollback **v57** preserved.
+- **Campaign:** Run **#18** reconciled (**9065** measured + **7500** uncertain per archive). Run **#19** write **not** completed — orchestration halted **`provider_entitlement_failure`** (**18/20**). Operator JSON + evidence: `final-closeout-batch1-report-v1.md`, `run-18-reconciliation-evidence-archive-v1.md`.
+- **Economic calendar (unchanged):** `sync-economic-calendar` fingerprint **`750089959cccdb4e686e2c62918433875bca7293f4c94182e6f2d00063901a30`**; Finnhub off; recurring off.
+
+## Superseded checkpoint — November 29, 2026 (Historical v78 / pre-#290)
+
+- Prior **`4f2daf8a`** baseline and run **#18** `pending_execution_unreconciled` state superseded by Batch 1 reconciliation and **v93** deploy (see above).
 
 ## Verified continuity checkpoint — November 29, 2026 (Calendar V4 + DB security + RVOL activation closeout)
 
