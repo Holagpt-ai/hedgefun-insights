@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## 2026-12-01 — Historical eligibility performance V2 (target-session RPC)
+
+- RPC `historical_rollout_symbols_completed_at_target` (paginated); legacy `historical_rollout_symbols_current_through` unchanged.
+- Catch-up completed symbols via target-session index lookup; bridge list ordering fix; runbook `historical-eligibility-v2-deploy-v1.md`.
+
 ## 2026-12-01 — Final historical orchestration release (Fly stderr + continuity)
 
 - **`Invoke-FlyNative`:** informational native **stderr** no longer false-fails under `Stop`; nonzero exit still throws with code + stderr text.
