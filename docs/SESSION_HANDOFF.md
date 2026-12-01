@@ -2,7 +2,7 @@
 
 **GitHub `main`:** **`550bc037a7f5a2816fd705a8bafb1b90f3215cef`** (PR **#290** merged).
 
-**PR #291:** `cursor/final-closeout-batch1-continuity-v1` — entitlement cleanup (`Remove-OwnedEntitlementProbeMachine`, `Wait-FlyMachineAbsent`, `Get-LatestFlyReleaseImageRef`, ANSI log parse), safe deploy runbook, provider accounting proposal, partial ops attestation. **Pushed; not merged** (head SHA recorded in `CHANGELOG.md` after push).
+**PR #291:** `cursor/final-closeout-batch1-continuity-v1` — head **`9f8e5f4e6a5db79aa85a66b11a745264e83281f2`** (Batch 2A entitlement cleanup, docs, attestation). **Pushed; not merged**.
 
 **Historical Fly:** **v93** unchanged at batch end; rollback **v57** preserved. **0** machines; preflight **on**; floor **`2021-12-02`**; cursor **`DTCX`**.
 
