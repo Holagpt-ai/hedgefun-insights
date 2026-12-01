@@ -2,9 +2,9 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Historical Final Closeout Batch 2A (Dec 1):** PR **#291** — entitlement cleanup/orchestration fix (root cause: post-success probe cleanup, not provider API). **BLS parser, calendar dedupe, migrations 0067–0073, TRUNCATE remediation, Edge deploys, run #18, Anthropic recovery:** **complete** per Nov 29 activation + Batch 1. **BKH queue correction:** superseded — cursor **DTCX**, **18/20**. **Automatic entitlement:** manual **PASS**; integrated path **blocked** until **#291** merge + owner re-run. Campaign **7514** uncertain (**14** pending reserve). Writes **#19–#20** **OPEN**. Supabase counts **BLOCKED** (no `SUPABASE_DB_URL`).
+**Historical orchestration release (Dec 1):** PR **#291** merged **`ba8669d`**. Production entitlement recovery **complete** (gate-only **PASS**, budget **33418**). Pending git PR: `Invoke-FlyNative` stderr regression + continuity. Writes **#19–#20** **BLOCKED** until halt clear. Report: `final-closeout-batch2c-report-v1.md`. Supabase counts **BLOCKED** (no `SUPABASE_DB_URL`).
 
-**BLS economic schedule ingest (Nov 29):** PR **#288** deployed — `sched_list` HTTP **200** but **zero rows** (parser mismatch on linked `<td>` titles; **confirmed**). **Corrective PR pending** → `stripBlsHtmlToText` row parser + honest `bls_parse_zero_tracked` coverage. **Edge redeploy** `sync-economic-calendar` after merge. Lovable workspace direct BLS → HTTP **403** (not Edge). Gov-ingest dedupe runtime **OPEN**.
+**BLS economic schedule ingest (Nov 29):** PR **#288** deployed; parser fix landed via later calendar work — **BLS `sched_list` linked-`<td>` parser** on `main` per **#289**+ track; redeploy **`sync-economic-calendar`** when owner authorizes if fingerprint stale. Gov-ingest dedupe runtime acceptance may remain **OPEN**.
 
 **Scanner & market intelligence (Nov 29):** Standard-tab **5m RVOL** on `screener_results`: migration **`20261129103000`** applied as Lovable **0073** (owner-reported); Edge **`sync-screener-data`** deploy reported (`af758645…`). **Natural publication acceptance OPEN** (do not assert scanner **v530** current). Layer C **preserved**.
 
