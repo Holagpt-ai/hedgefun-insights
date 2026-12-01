@@ -160,6 +160,31 @@ Assert-True ([int]$onDisk5.providerUsed -eq 9069) "evidence reconcile credits pr
 Assert-True ([int]$onDisk5.providerReservedUncertain -eq 7500) "evidence reconcile releases 14 hold to baseline 7500"
 Assert-True ([int]$onDisk5.entitlementProbeReservationPending -eq 0) "pending marker cleared"
 
+# 14. Foreign machine after owned-probe cleanup must abort before floor secret or scale.
+$dir6 = Join-Path ([System.IO.Path]::GetTempPath()) ("ent-for-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $dir6 | Out-Null
+$env:CATCHUP_TEST_DIR = $dir6
+Set-Content -Path (Join-Path $dir6 "machines.json") -Value "[]" -Encoding ascii
+Set-Content -Path (Join-Path $dir6 "secret-names.txt") -Value "HISTORICAL_CATCHUP_PREFLIGHT_ONLY" -Encoding ascii
+New-Item -ItemType File -Path (Join-Path $dir6 "entitlement-foreign-machine") | Out-Null
+$statePath6 = Join-Path $dir6 "state.json"
+@'
+{"campaignId":"t","executionsCompleted":3,"maxExecutions":20,"providerUsed":3010,"providerReservedUncertain":400,"maxProviderRequests":50000,"queueAfterSymbol":null,"pendingProviderReservation":0,"pendingExecutionRun":null,"pendingExecutionMachineId":null,"lastReconciledExecutionRun":3,"pendingRun":false,"campaignHalted":false,"haltReason":null,"entitlementProbeReservationPending":0}
+'@ | Set-Content -Path $statePath6 -Encoding utf8
+$st6 = Import-CatchupCampaignStateWithDefaults -StatePath $statePath6
+$aborted = $false
+try {
+  $null = Assert-EntitlementFloorBeforeCampaignRun `
+    -FlyExe $mockFly -App "test-app" -State $st6 -StatePath $statePath6 `
+    -MaxProviderPerRun 2500 -MaxCumulativeProvider 50000
+} catch {
+  $aborted = ($_.Exception.Message -match "expected zero machines")
+}
+Assert-True $aborted "foreign overlap must abort before post-probe secret/scale"
+$calls6 = @(Get-Content -LiteralPath (Join-Path $dir6 "fly-calls.log") -ErrorAction SilentlyContinue)
+Assert-True (($calls6 | Where-Object { $_ -match "secrets set.*HISTORICAL_PROVIDER_ENTITLEMENT_FLOOR_DATE" }).Count -eq 0) "must not set floor secret after overlap"
+Assert-True (($calls6 | Where-Object { $_ -match "^scale count" }).Count -eq 0) "must not scale after overlap"
+
 if ($failures.Count -gt 0) {
   Write-Output ("FAILED:`n - " + ($failures -join "`n - "))
   exit 1

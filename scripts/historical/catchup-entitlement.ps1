@@ -478,6 +478,7 @@ function Assert-EntitlementFloorBeforeCampaignRun {
   }
 
   if (-not $resolved.floor) { throw "entitlement resolution returned no floor" }
+  Assert-ZeroFlyMachines -FlyExe $FlyExe -App $App
   Apply-HistoricalEntitlementFloorSecret -FlyExe $FlyExe -App $App -FloorDate ([string]$resolved.floor)
   Ensure-FlyScaleZero -FlyExe $FlyExe -App $App -SettleSeconds 2
   return $resolved

@@ -8,7 +8,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **Scanner & market intelligence (Nov 29):** Standard-tab **5m RVOL** on `screener_results`: migration **`20261129103000`** applied as Lovable **0073** (owner-reported); Edge **`sync-screener-data`** deploy reported (`af758645…`). **Natural publication acceptance OPEN** (do not assert scanner **v530** current). Layer C **preserved**.
 
-**Catalyst Calendar V4 (Nov 29 activation):** Migrations **0068–0072** applied; economic tables + RPC verified; **`sync-economic-calendar`** deployed (`c30be3f0…`). **BLS source defect** remains until pending PR + Edge redeploy. Recurring economic cron **disabled**; Finnhub economic **off**. Deduplication runtime **OPEN**.
+**(Historical — Nov 29)** **Catalyst Calendar V4 activation:** Migrations **0068–0072** applied; economic tables + RPC verified; **`sync-economic-calendar`** deployed (`c30be3f0…`). **Not an active activation blocker.** BLS parser follow-up is a **separate** git/deploy track (PR **#289**+). Recurring economic cron **disabled**; Finnhub economic **off**. Gov-ingest dedupe runtime acceptance may remain **OPEN** — not Calendar V4 activation.
 
 **Homepage My Assets Watchlist (Nov 27):** **Fixed in git** PR **#280** @ **`b0c6f46b`**. Runtime / authenticated acceptance **deferred to final inspection**.
 
@@ -18,11 +18,11 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **Repeat Movers episodes (Nov 25–27):** Stale since **Oct 20** — **activation** after historical catch-up writes; Edge apikey + client distinctions already shipped. No redundant client rebuild.
 
-**Lovable RLS report (Nov 28 evidence):** **28** tables, **30** broad SELECT policies (mostly intentional), **56** excessive `anon`/`authenticated` TRUNCATE grants; CRUD matrix **not** retained. TRUNCATE fix prepared in `20261128180000` (**separate** production authorization). **Do not Fix All**.
+**(Historical — Nov 29 applied)** **TRUNCATE remediation:** Lovable inventory **56** excessive `anon`/`authenticated` TRUNCATE grants; migration `20261128180000` applied as ledger **0067** (**0/56** allowed at execution). **Not an active SQL blocker.** Original **56**-combination finding **preserved** in docs; **Do not Fix All** (RLS catalog remains separate).
 
 **Homepage Muse V21 (Nov 26, merged):** PR **#277** on `main`.
 
-**Production checkpoint — November 25, 2026 (v530 + Option B ON; Layer C activated 19:34 UTC):** Edge v530; Option B **ON**; Layer C + reconcile SQL applied **direct outside ledger** @ **19:34:12 UTC** (ledger **not** marked); pubs **107**/**108** @ **19:35**/**19:40 UTC**; ISS-043 **CLOSED**. **P0 Watchlist AI:** six runs, **0** successes, `AI_PROVIDER_ERROR` ~130–171 ms — **precise upstream cause UNVERIFIED**; PR #275 adds containment + classification (pending Edge deploy). **P1 Brief:** `temporarily_unavailable` / `UNKNOWN` → reclassified `COST_GUARD` for model-not-found class. **P1 Repeat Movers:** episodes stale **Oct 20** — ingestion runbook `batch-nov25-repeat-movers-ingestion-runbook-v1.md`. **P1 ISS-024 tab delayed copy:** screener trust parity fix in same PR (Vercel).
+**(Historical — Nov 25 snapshot; superseded for provider)** **Production checkpoint:** Edge v530; Option B **ON**; Layer C @ **19:34 UTC**; ISS-043 **CLOSED**. **P0 Watchlist AI / Anthropic (`AI_PROVIDER_ERROR`):** **historical observation** — credit exhaustion **recovered Nov 27** (`PROJECT_MEMORY`); not an active P0 implementation blocker. Residual classification/acceptance tracked in final inspection only. **P1 Repeat Movers**, **ISS-024** — see active triage.
 
 **Earlier checkpoint (18:30 UTC; superseded for Layer C):** Layer C was **unapplied** in git-only state before owner direct SQL activation.
 
@@ -149,6 +149,9 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ID | Item | Boundary |
 | --- | --- | --- |
 | ISS-004 | Gate I.3 SEC activation | Historical PR #163. |
+| — | Catalyst Calendar V4 production SQL bundle (**0068–0072**) | Applied **2026-11-29**; activation blocker **closed** (dedupe acceptance optional). |
+| — | TRUNCATE grant remediation (**0067** / `20261128180000`) | Applied **2026-11-29**; not a pending deploy authorization. |
+| — | Anthropic provider credit exhaustion | **Recovered Nov 27**; 2,507 Watchlist successes owner-reported; residual errors = acceptance observation only. |
 
 ## Not a defect
 
