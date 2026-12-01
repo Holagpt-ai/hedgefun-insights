@@ -36,6 +36,10 @@ $entitlementResolvedExit1 = Join-Path $dir "entitlement-resolved-exit1"
 $entitlementInvalidProbes = Join-Path $dir "entitlement-invalid-probes"
 $entitlementContradictoryEvents = Join-Path $dir "entitlement-contradictory-events"
 $failEntitlementReconcileSave = Join-Path $dir "fail-entitlement-reconcile-save"
+$entitlementForeignMachine = Join-Path $dir "entitlement-foreign-machine"
+$entitlementSlowAbsent = Join-Path $dir "entitlement-slow-absent"
+$entitlementSlowAbsentRemain = Join-Path $dir "entitlement-slow-absent-remain"
+$entitlementSlowAbsentCount = Join-Path $dir "entitlement-slow-absent-count.txt"
 
 if (-not (Test-Path $machinesPath)) { Set-Content -Path $machinesPath -Value "[]" -Encoding ascii }
 if (-not (Test-Path $secretNamesPath)) {
@@ -99,7 +103,11 @@ if ($joinedArgs -match '^machine run\b') {
   Set-Content -Path $entitlementProbeIdPath -Value $probeId -Encoding ascii
   Set-Content -Path $entitlementExecutionIdPath -Value $execId -Encoding ascii
   if (Test-Path $entitlementProbeCompletePath) { Remove-Item $entitlementProbeCompletePath -Force }
-  Set-Content -Path $machinesPath -Value ('[{"id":"' + $probeId + '","state":"started"}]') -Encoding ascii
+  if (Test-Path $entitlementForeignMachine) {
+    Set-Content -Path $machinesPath -Value ('[{"id":"' + $probeId + '","state":"started"},{"id":"foreign-owned-9","state":"started"}]') -Encoding ascii
+  } else {
+    Set-Content -Path $machinesPath -Value ('[{"id":"' + $probeId + '","state":"started"}]') -Encoding ascii
+  }
   Write-Output ('{"id":"' + $probeId + '","state":"started"}')
   exit 0
 }
@@ -113,6 +121,14 @@ if ($joinedArgs -match '^machines destroy\b') {
   if ($joinedArgs -match 'machines destroy\s+(\S+)') { $destroyId = $Matches[1] }
   if (-not $destroyId -and $args.Count -ge 3) { $destroyId = [string]$args[2] }
   $raw = (Read-JsonFile $machinesPath).Trim()
+  if (Test-Path $entitlementSlowAbsent) {
+    if ($destroyId) {
+      Set-Content -Path $entitlementSlowAbsentRemain -Value $destroyId -Encoding ascii
+      Remove-Item $entitlementSlowAbsent -Force -ErrorAction SilentlyContinue
+    }
+    Write-Output "machine destroyed"
+    exit 0
+  }
   if ($raw -and $raw -ne "[]") {
     $machines = @($raw | ConvertFrom-Json)
     $machines = @($machines | Where-Object { [string]$_.id -ne $destroyId })
@@ -127,6 +143,35 @@ if ($joinedArgs -match '^machines destroy\b') {
 }
 
 if ($joinedArgs -match '^machines list\b') {
+  if (Test-Path $entitlementSlowAbsentRemain) {
+    $lingerId = (Get-Content -LiteralPath $entitlementSlowAbsentRemain -Raw).Trim()
+    $n = 0
+    if (Test-Path $entitlementSlowAbsentCount) {
+      $n = [int](Get-Content -LiteralPath $entitlementSlowAbsentCount -Raw).Trim()
+    }
+    $n++
+    Set-Content -Path $entitlementSlowAbsentCount -Value ([string]$n) -Encoding ascii
+    $raw = (Read-JsonFile $machinesPath).Trim()
+    $machines = @()
+    if ($raw -and $raw -ne "[]") { $machines = @($raw | ConvertFrom-Json) }
+    if ($n -lt 3) {
+      if (@($machines | Where-Object { [string]$_.id -eq $lingerId }).Count -eq 0) {
+        $machines += [pscustomobject]@{ id = $lingerId; state = "stopped" }
+      }
+    } else {
+      $machines = @($machines | Where-Object { [string]$_.id -ne $lingerId })
+      Remove-Item $entitlementSlowAbsentRemain -Force -ErrorAction SilentlyContinue
+      Remove-Item $entitlementSlowAbsentCount -Force -ErrorAction SilentlyContinue
+    }
+    if ($machines.Count -eq 0) {
+      Set-Content -Path $machinesPath -Value "[]" -Encoding ascii
+      Write-Output "[]"
+    } else {
+      Set-Content -Path $machinesPath -Value ($machines | ConvertTo-Json -Compress) -Encoding ascii
+      Write-Output ($machines | ConvertTo-Json -Compress)
+    }
+    exit 0
+  }
   if (Test-Path $terminalActiveMachineLogs) {
     $rawMachines = (Read-JsonFile $machinesPath).Trim()
     if ($rawMachines -ne "[]" -and $rawMachines -ne "") {
@@ -235,7 +280,13 @@ if ($args.Count -ge 1 -and $args[0] -eq "logs") {
     Write-Output ('{0} {{"event":"entitlement_floor_resolved","executionId":"{1}","floor":"2021-11-29","probesUsed":3}}' -f $probeId, $execId)
     Write-Output "$probeId Main child exited normally with code: 0"
     Set-Content -Path $entitlementProbeCompletePath -Value "1" -Encoding ascii
-    Set-Content -Path $machinesPath -Value "[]" -Encoding ascii
+    if (Test-Path $entitlementSlowAbsent) {
+      # Keep probe machine listed until destroy + poll (see machines destroy/list handlers).
+    } elseif (Test-Path $entitlementForeignMachine) {
+      Set-Content -Path $machinesPath -Value '[{"id":"foreign-owned-9","state":"started"}]' -Encoding ascii
+    } else {
+      Set-Content -Path $machinesPath -Value "[]" -Encoding ascii
+    }
     exit 0
   }
   if (Test-Path $unknownLogs) {

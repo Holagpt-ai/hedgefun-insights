@@ -2,25 +2,27 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**Historical Final Closeout Batch 2A (Dec 1):** PR **#291** — entitlement cleanup/orchestration fix (root cause: post-success probe cleanup, not provider API). **BLS parser, calendar dedupe, migrations 0067–0073, TRUNCATE remediation, Edge deploys, run #18, Anthropic recovery:** **complete** per Nov 29 activation + Batch 1. **BKH queue correction:** superseded — cursor **DTCX**, **18/20**. **Automatic entitlement:** manual **PASS**; integrated path **blocked** until **#291** merge + owner re-run. Campaign **7514** uncertain (**14** pending reserve). Writes **#19–#20** **OPEN**. Supabase counts **BLOCKED** (no `SUPABASE_DB_URL`).
+
 **BLS economic schedule ingest (Nov 29):** PR **#288** deployed — `sched_list` HTTP **200** but **zero rows** (parser mismatch on linked `<td>` titles; **confirmed**). **Corrective PR pending** → `stripBlsHtmlToText` row parser + honest `bls_parse_zero_tracked` coverage. **Edge redeploy** `sync-economic-calendar` after merge. Lovable workspace direct BLS → HTTP **403** (not Edge). Gov-ingest dedupe runtime **OPEN**.
 
 **Scanner & market intelligence (Nov 29):** Standard-tab **5m RVOL** on `screener_results`: migration **`20261129103000`** applied as Lovable **0073** (owner-reported); Edge **`sync-screener-data`** deploy reported (`af758645…`). **Natural publication acceptance OPEN** (do not assert scanner **v530** current). Layer C **preserved**.
 
-**Catalyst Calendar V4 (Nov 29 activation):** Migrations **0068–0072** applied; economic tables + RPC verified; **`sync-economic-calendar`** deployed (`c30be3f0…`). **BLS source defect** remains until pending PR + Edge redeploy. Recurring economic cron **disabled**; Finnhub economic **off**. Deduplication runtime **OPEN**.
+**(Historical — Nov 29)** **Catalyst Calendar V4 activation:** Migrations **0068–0072** applied; economic tables + RPC verified; **`sync-economic-calendar`** deployed (`c30be3f0…`). **Not an active activation blocker.** BLS parser follow-up is a **separate** git/deploy track (PR **#289**+). Recurring economic cron **disabled**; Finnhub economic **off**. Gov-ingest dedupe runtime acceptance may remain **OPEN** — not Calendar V4 activation.
 
 **Homepage My Assets Watchlist (Nov 27):** **Fixed in git** PR **#280** @ **`b0c6f46b`**. Runtime / authenticated acceptance **deferred to final inspection**.
 
 **AI Trader navigation (Nov 27, deferred):** Shelved until **2027**. Nav removed in PR **#280**. Infra preserved OFF. See **ISS-009**.
 
-**Historical catch-up queue (Nov 26–27):** Production v57 stuck at **`BKH`** — confirmed empty-window deferral-belt cycle. **Source corrected** in PR **#281** (exclusive cursor advance, wrap-once exhaustion, campaign stuck-cursor halt, partial-window cursor safety, terminal log discrimination, post-lock campaign state, unified queue ordering). **Activation OPEN** — worker still **0** machines / preflight on; do not resume until corrected image deploys. Checkpoint preserved: **16/20**, **7432+7500/50000**, durable **599 / 340,797 / 32,939**, eligible ~**4735**, target **2026-11-25**, floor **2021-11-29**. Procedure: `historical-catchup-activation-procedure-v1.md`.
+**Historical catch-up queue (superseded Dec 1 for campaign counters):** **v93** active; cursor **DTCX**; **18/20** after run **#18** reconciliation; writes **#19–#20** **OPEN**. Prior BKH/**16/20** checkpoint superseded — see Batch 1 report. Procedure: `historical-catchup-activation-procedure-v1.md`.
 
 **Repeat Movers episodes (Nov 25–27):** Stale since **Oct 20** — **activation** after historical catch-up writes; Edge apikey + client distinctions already shipped. No redundant client rebuild.
 
-**Lovable RLS report (Nov 28 evidence):** **28** tables, **30** broad SELECT policies (mostly intentional), **56** excessive `anon`/`authenticated` TRUNCATE grants; CRUD matrix **not** retained. TRUNCATE fix prepared in `20261128180000` (**separate** production authorization). **Do not Fix All**.
+**(Historical — Nov 29 applied)** **TRUNCATE remediation:** Lovable inventory **56** excessive `anon`/`authenticated` TRUNCATE grants; migration `20261128180000` applied as ledger **0067** (**0/56** allowed at execution). **Not an active SQL blocker.** Original **56**-combination finding **preserved** in docs; **Do not Fix All** (RLS catalog remains separate).
 
 **Homepage Muse V21 (Nov 26, merged):** PR **#277** on `main`.
 
-**Production checkpoint — November 25, 2026 (v530 + Option B ON; Layer C activated 19:34 UTC):** Edge v530; Option B **ON**; Layer C + reconcile SQL applied **direct outside ledger** @ **19:34:12 UTC** (ledger **not** marked); pubs **107**/**108** @ **19:35**/**19:40 UTC**; ISS-043 **CLOSED**. **P0 Watchlist AI:** six runs, **0** successes, `AI_PROVIDER_ERROR` ~130–171 ms — **precise upstream cause UNVERIFIED**; PR #275 adds containment + classification (pending Edge deploy). **P1 Brief:** `temporarily_unavailable` / `UNKNOWN` → reclassified `COST_GUARD` for model-not-found class. **P1 Repeat Movers:** episodes stale **Oct 20** — ingestion runbook `batch-nov25-repeat-movers-ingestion-runbook-v1.md`. **P1 ISS-024 tab delayed copy:** screener trust parity fix in same PR (Vercel).
+**(Historical — Nov 25 snapshot; superseded for provider)** **Production checkpoint:** Edge v530; Option B **ON**; Layer C @ **19:34 UTC**; ISS-043 **CLOSED**. **P0 Watchlist AI / Anthropic (`AI_PROVIDER_ERROR`):** **historical observation** — credit exhaustion **recovered Nov 27** (`PROJECT_MEMORY`); not an active P0 implementation blocker. Residual classification/acceptance tracked in final inspection only. **P1 Repeat Movers**, **ISS-024** — see active triage.
 
 **Earlier checkpoint (18:30 UTC; superseded for Layer C):** Layer C was **unapplied** in git-only state before owner direct SQL activation.
 
@@ -147,6 +149,9 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ID | Item | Boundary |
 | --- | --- | --- |
 | ISS-004 | Gate I.3 SEC activation | Historical PR #163. |
+| — | Catalyst Calendar V4 production SQL bundle (**0068–0072**) | Applied **2026-11-29**; activation blocker **closed** (dedupe acceptance optional). |
+| — | TRUNCATE grant remediation (**0067** / `20261128180000`) | Applied **2026-11-29**; not a pending deploy authorization. |
+| — | Anthropic provider credit exhaustion | **Recovered Nov 27**; 2,507 Watchlist successes owner-reported; residual errors = acceptance observation only. |
 
 ## Not a defect
 
