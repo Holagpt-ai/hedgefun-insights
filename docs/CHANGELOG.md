@@ -1,6 +1,26 @@
 ﻿# Changelog
 
-## 2026-11-30 — Automatic rolling entitlement floor + execution safeguards (PR #290 pending)
+## 2026-12-01 — PR #291 merge safety (pending reserve + gate-only + strict probes)
+
+- Block new entitlement probes while `entitlementProbeReservationPending>0`; evidence-backed `Complete-PendingEntitlementProbeReconciliationFromEvidence` for prior attempt only.
+- `-EntitlementGateOnly` on `run-fly-catchup-campaign.ps1` (no write slot; exit **0** on success).
+- Strict integer-only `probesUsed` validation; deploy runbook abort-on-overlap (no unowned destroy).
+
+## 2026-12-01 — Final Closeout Batch 2A (entitlement orchestration + continuity)
+
+- **Root cause:** Integrated run **#19** `provider_entitlement_failure` traced to post-success entitlement probe cleanup (`Assert-ZeroFlyMachines` after unverified destroy), not Polygon entitlement API failure.
+- **Fix (PR #291):** Owned-probe destroy verification + poll-until-absent; `Get-LatestFlyReleaseImageRef`; ANSI-stripped Fly log parsing; regression fixtures from production-shaped CLI/logs.
+- **Docs:** `final-closeout-batch2a-report-v1.md`, `historical-fly-deploy-safe-v1.md`, `provider-accounting-batch2a-reconciliation-v1.md`; attestation `batch2a.2026-12-01.partial-scanner-radar.v1.json`.
+- **Campaign state:** **not mutated** in git; reconciliation proposal only (**7514** uncertain holds **14** pending until owner re-run).
+
+## 2026-12-01 — Final Closeout Batch 1 (historical ops partial)
+
+- **Run #18 reconciliation:** Evidence archived; operator campaign checkpoint **9065 + 7500** (local; not committed).
+- **Fly:** Deployed **v93** with `scripts/historical` in worker image; rolling floor **`2021-12-02`**; preflight **PASS** (`catch_up_preflight_ok`, exit **0**).
+- **Campaign:** Run **#19** entitlement gate **FAIL** (`provider_entitlement_failure`); runs **#19–#20** writes **not** completed (**18/20**).
+- **Git (continuity PR, pending):** Dockerfile `COPY scripts/historical`; Fly release `ImageRef` parse fix in `catchup-entitlement.ps1`.
+
+## 2026-11-30 — Automatic rolling entitlement floor + execution safeguards (PR #290 merged)
 
 - **Git:** Resolve Massive five-year drift before each campaign write — `resolve-provider-entitlement-floor.ts`, `resolve-entitlement-floor.ts`, `catchup-entitlement.ps1` wired into `run-fly-catchup-campaign.ps1`. **Safeguards (head `c4973742`):** pre-reserve probe allowance; Fly-only provider identity; bounded probe machine lifecycle and log gate (`executionId`); budget recheck before write slot; run **#18** reconciliation mandates **+1** probe. Vitest **11/11**; `catchup-orchestration.tests.ps1` **PASS**.
 - **Docs (not applied in prod):** run **#18** reconciliation procedure; run **#17** behavior-profile recompute command; `automatic-entitlement-floor-v1.md`. Campaign **18/20 halted** with `pendingRun` until owner reconciliation.

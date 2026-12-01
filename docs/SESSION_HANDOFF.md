@@ -1,16 +1,14 @@
-﻿# Session handoff — November 30, 2026 (Automatic rolling entitlement — PR #290 pending)
+﻿# Session handoff — December 1, 2026 (Final Closeout Batch 2A — entitlement orchestration fix)
 
-**GitHub `main` (pre-PR):** **`4f2daf8a7f6e145d3536ee47e7127553d40f5fc3`**.
+**GitHub `main`:** **`550bc037a7f5a2816fd705a8bafb1b90f3215cef`** (PR **#290** merged).
 
-**PR #290 branch:** `cursor/historical-rolling-entitlement-v1` — head **`c4973742ecebfbcaea86396a42c89b8846ecabb8`** (rolling entitlement + execution safeguard corrections). **Not merged.**
+**PR #291:** `cursor/final-closeout-batch1-continuity-v1` — merge-safety: pending-reservation recovery runbook, `-EntitlementGateOnly`, strict probe integers, deploy abort rules. **Pushed; not merged** (see `CHANGELOG.md` for head SHA).
 
-**Historical campaign (production):** Run **#17** reconciled (cursor **DTCX**, **9064** measured + **7500** reserved, **4344** eligible). Run **#18** failed pre-`catch_up_start` (stale floor on **2026-11-30**); **`pendingRun: true`**, **`campaignHalted`**. Manual recovery **not applied** — `docs/historical-intelligence/campaign-run-18-reconciliation-v1.md` (mandatory **9065** measured after reconcile).
+**Historical Fly:** **v93** unchanged at batch end; rollback **v57** preserved. **0** machines; preflight **on**; floor **`2021-12-02`**; cursor **`DTCX`**.
 
-**This batch (git only):** Fly-scoped entitlement probes (budget reserve, bounded poll, single-machine cleanup, execution-id log gate); orchestration regressions. **No** Fly deploy, secrets, campaign JSON edits, or writes.
+**Campaign (local JSON — not in git):** **18/20**; **`provider_entitlement_failure`**; **7514** uncertain (**7500** + **14** pending reserve). Root cause: probe **succeeded**, cleanup **failed** — see `final-closeout-batch2a-report-v1.md`.
 
-**Checks:** `npm run typecheck`; vitest entitlement **11/11**; `catchup-orchestration.tests.ps1` **PASS** (34 scenarios).
-
-**Next (owner):** Merge PR #290 → reconcile run **#18** → preflight → resume runs **19–20**; optional `behavior-profile-recompute-prod.ts` per `run-17-behavior-profile-recompute-v1.md`.
+**Next (owner):** Merge PR **#291** → safe historical image deploy if digest changes → re-run integrated entitlement gate → authorize runs **#19–#20** + optional Supabase read-only counts.
 
 ---
 
