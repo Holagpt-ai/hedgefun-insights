@@ -1,9 +1,25 @@
 # Project memory
 
-## Verified continuity checkpoint — December 1, 2026 (Historical orchestration release)
+## Verified continuity checkpoint — December 2, 2026 (Final Closeout Batch C)
 
-- **GitHub `main` (baseline):** **`ba8669d449a2fccb4f7aa5e8b78f7c3533098a5e`** (PR **#291** merged). **Next:** narrow PR for `Invoke-FlyNative` stderr + Batch **2C** continuity (no worker redeploy).
-- **Production recovery (complete):** conservative pending retire **PASS**; gate-only **PASS**; **`9068`** measured / **`7514`** uncertain / **33418** remaining budget; halt **unchanged**; writes **#19–#20** owner-blocked. Report: `final-closeout-batch2c-report-v1.md`.
+- **Hard deadline:** **2026-12-05** project completion. **Feature freeze** — closeout and activation only.
+- **GitHub `main`:** **`a61dbf338572507e6d8ce3cd6c13c9c40b04e494`** (PR **#294** merged). PR **#293** continuity rebased (not auto-merged).
+- **Immediate priority:** **behavior-profile activation** (`behavior-profile-activation-v1.md`); canonical `behavior_profile_list_candidates_v1` at runtime.
+- **Historical Fly:** **`deployment-01M8S6EMW7KBFCZNTERZ8DSTCA`**; **0** machines; preflight **on**; scheduler **off**; cursor **`DTCX`**.
+- **Campaign (halted):** **19/20** slots consumed (**18** reconciled); **`9071`** measured / **`10014`** uncertain (**2500** pending write reserve); run **#19** **unreconciled**; halt **`incomplete_terminal_evidence`**; run **#20** **not** authorized. External backup **`batch-c-backup-20261202-091648`**.
+- **Inventory (reported 2026-12-01):** **1147** securities / **1.28M** daily rows / **109k** episodes / **187** profiles — estimates; RPC candidate list is authoritative.
+- **Launch tracks complete (preserved):** Calendar V4, TRUNCATE remediation, entitlement gate recovery.
+- **Outstanding:** standard-tab **`rvol_5m`** publication acceptance; Scanner/Radar **partial** only; local **`daily_briefs`** CI migration chain (**isolated** from profile work).
+- **Coordination:** Claude Code — historical ops V2 + campaign recovery; Cursor — profiles + continuity; Lovable — authorized production SQL/Edge.
+- **Reports:** `final-closeout-batch2d-report-v1.md`, `final-closeout-batch-c-report-v1.md`.
+
+## Superseded — December 1, 2026 (Final Closeout Batch 2D)
+
+- Run **#19** failed reconciliation on **`8858e090`**. Superseded by Batch C counters above.
+
+## Superseded — December 1, 2026 (orchestration release / 2C)
+
+- PR **#292** merged; gate-only **PASS** at **9068**/**7514** before Batch **2D**. Report: `final-closeout-batch2c-report-v1.md`.
 
 ## Verified continuity checkpoint — December 1, 2026 (Conservative reservation recovery + gate-only)
 
