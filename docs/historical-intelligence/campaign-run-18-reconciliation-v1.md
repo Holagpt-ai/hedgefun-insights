@@ -1,5 +1,7 @@
 # Campaign run #18 — manual reconciliation (prepared, not applied)
 
+> **Superseded (Dec 2, 2026) for campaign state, lock, logs and recovery:** see `historical-operational-reliability-v2.md`. Campaign state now lives in the external store (`%LOCALAPPDATA%/Stocksist/historical-campaign/<campaignId>/`), not `scripts/historical/campaign-state.nov26.json`. Do **not** restore the 16/BKH checkpoint or hand-edit state JSON; this page is a historical record.
+
 **Machine:** `8655526f4615e8`  
 **Worker exit:** `1`  
 **Failure:** entitlement validation before `catch_up_start` (`2021-11-30` timeframe denial on **2026-11-30** execution date)  

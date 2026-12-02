@@ -9,6 +9,8 @@ $failScaleZero = Join-Path $dir "fail-scale-zero"
 $failScaleUp = Join-Path $dir "fail-scale-up"
 $failPreflight = Join-Path $dir "fail-preflight"
 $successLogs = Join-Path $dir "success-logs"
+$workerFailedLogs = Join-Path $dir "worker-failed-logs"
+$workerFailedWritesLogs = Join-Path $dir "worker-failed-writes-logs"
 $stuckEmptyLogs = Join-Path $dir "stuck-empty-logs"
 $contradictoryLogs = Join-Path $dir "contradictory-exit-logs"
 $terminalNoExitLogs = Join-Path $dir "terminal-no-exit-logs"
@@ -320,6 +322,19 @@ if ($args.Count -ge 1 -and $args[0] -eq "logs") {
   }
   if (Test-Path $exitNoTerminalLogs) {
     Write-Output "m1 Main child exited normally with code: 0"
+    exit 0
+  }
+  if (Test-Path $workerFailedLogs) {
+    Set-Content -Path $machinesPath -Value "[]" -Encoding ascii
+    Write-Output 'm1 {"event":"catch_up_failed","stage":"load_completed_symbols","writeOperationsAttempted":false,"errorName":"HistoricalBridgeError","errorCode":"57014","bridgeAction":"historical_rollout_symbols_completed_at_target","bridgeStatus":502,"message":"canceling statement due to statement timeout","provider":{"dailyRequests":0,"referenceRequests":2,"http403":0,"http429":0,"nextPages":0}}'
+    Write-Output "m1 canceling statement due to statement timeout"
+    Write-Output "m1 Main child exited normally with code: 1"
+    exit 0
+  }
+  if (Test-Path $workerFailedWritesLogs) {
+    Set-Content -Path $machinesPath -Value "[]" -Encoding ascii
+    Write-Output 'm1 {"event":"catch_up_failed","stage":"advance_job","writeOperationsAttempted":true,"errorName":"Error","errorCode":null,"bridgeAction":null,"bridgeStatus":null,"message":"batch 1 failed","provider":{"dailyRequests":40,"referenceRequests":5,"http403":0,"http429":0,"nextPages":1}}'
+    Write-Output "m1 Main child exited normally with code: 1"
     exit 0
   }
   if (Test-Path $missingQueueLogs) {

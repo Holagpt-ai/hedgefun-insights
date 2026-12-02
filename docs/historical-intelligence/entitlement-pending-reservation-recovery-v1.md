@@ -1,5 +1,7 @@
 # Pending entitlement reservation recovery (v1)
 
+> **Superseded (Dec 2, 2026) for campaign state, lock, logs and recovery:** see `historical-operational-reliability-v2.md`. Campaign state now lives in the external store (`%LOCALAPPDATA%/Stocksist/historical-campaign/<campaignId>/`), not `scripts/historical/campaign-state.nov26.json`. Do **not** restore the 16/BKH checkpoint or hand-edit state JSON; this page is a historical record.
+
 **Checkpoint (operator JSON, not in git):** `providerUsed=9065`, `providerReservedUncertain=7514` (**7500** baseline + **14** pending), `entitlementProbeReservationPending=14`, `executionsCompleted=18`, `campaignHalted=true`, cursor **DTCX**.
 
 ## Rule: never double-reserve or cross-reconcile

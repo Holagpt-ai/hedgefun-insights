@@ -1,4 +1,21 @@
-﻿# Session handoff — December 2, 2026 (Final Closeout Batch C)
+﻿# Session handoff — December 2, 2026 (Historical Operational Reliability V2)
+
+**Branch / PR:** `claude/historical-operational-reliability-v2` → https://github.com/Holagpt-ai/hedgefun-insights/pull/297 (head code commit `f66fcefa`; docs follow-up on the same branch). **Not merged. Not deployed.** Base `main` **`db235c9c`** (#296).
+
+**Landed in the PR:** external campaign-state store (outside every worktree; worktree paths refused, exit 64); one shared lock beside the state; atomic saves with retained backups (`.bak` no longer deleted); append-only SHA-256 journal with `stale_or_modified_checkpoint` rejection; worker `catch_up_failed` event (stage, write flag, bridge action, DB code, provider counters) and new persistent halt `worker_failed`; wait ends on confirmed worker exit; run log isolated (`-LogOut` passed through, tests never touch the repo); owner commands `Initialize-CatchupCampaignStore`, `Resolve-CatchupFailedExecution` (Evidence / Conservative), `Clear-CatchupCampaignHalt`, `Restore-CatchupCampaignCheckpoint`. In-repo `campaign-state.nov26.json` untracked and ignored. Runbook: `historical-intelligence/historical-operational-reliability-v2.md`.
+
+**Campaign (preserved, unchanged):** **19/20**, **18** reconciled, **9071**/**10014**, cursor **`DTCX`**, `pendingRun` on **#19** (`827400b7394d58`, reservation **2500**), halt **`incomplete_terminal_evidence`** @ `2026-12-01T20:37:24.9245530Z`. Hash-verified backup `run19-halted-20261201T205436Z` (SHA-256 `086d0dc5…3378`). **External store seeded (local only):** `%LOCALAPPDATA%Stocksisthistorical-campaign
+ov26-historical-2026-11-25campaign-state.nov26.json`, byte-identical to the backup, journal seq 1 `imported`. Run **#20** **not started**.
+
+**Deployment state checked:** none deployed. Fly worker image, `radar-worker-bridge` Edge and production DB **not touched**.
+
+**Open:** owner choice for run **#19** retirement (Option A Evidence 9073/7514/19 needs Lovable-confirmed measured count; Option B Conservative 9071/10014/18); halt clearance; worker redeploy (Fly) and `radar-worker-bridge` deploy (Lovable) only if owner wants `catch_up_failed` / table error codes live. Batch218 worktree checkpoint was reverted to 16/BKH on Dec 2 09:16; do not use it.
+
+**Next approved:** review + merge this PR (owner). No further development batch.
+
+---
+
+# Session handoff — December 2, 2026 (Final Closeout Batch C)
 
 **GitHub `main`:** **`48e1560832524883f244ef0a188b32147bc656e8`** (PR **#295** merged). **Deadline 2026-12-05.** **Feature freeze.**
 

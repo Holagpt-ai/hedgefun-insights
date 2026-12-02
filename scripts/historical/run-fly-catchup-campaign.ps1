@@ -23,9 +23,24 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "catchup-campaign-execution.ps1")
 . (Join-Path $PSScriptRoot "catchup-entitlement.ps1")
 
-if (-not $LogOut) { $LogOut = Join-Path $PSScriptRoot "_campaign-nov26.jsonl" }
-if (-not $StatePath) { $StatePath = Join-Path $PSScriptRoot "campaign-state.nov26.json" }
-if (-not $LockPath) { $LockPath = Join-Path $PSScriptRoot ".historical-catchup.lock" }
+# Reliability V2: campaign state, lock and run log live in the external campaign store
+# (outside every Git worktree). There is no in-repo default; the lock and run log default
+# to the state's directory so every worktree contends for the same lock.
+if (-not $StatePath) {
+  [Console]::Error.WriteLine("-StatePath is required (external campaign store, e.g. $(Get-CatchupDefaultStoreRoot)\<campaignId>\campaign-state.<name>.json)")
+  exit 64
+}
+$StatePath = Get-CatchupFullPath -Path $StatePath
+if (-not $LockPath) { $LockPath = Get-CatchupDefaultLockPath -StatePath $StatePath }
+if (-not $LogOut) { $LogOut = Get-CatchupDefaultRunLogPath -StatePath $StatePath }
+try {
+  Assert-CatchupPathOutsideWorktree -Path $StatePath -Label "campaign state"
+  Assert-CatchupPathOutsideWorktree -Path $LockPath -Label "campaign lock"
+  Assert-CatchupPathOutsideWorktree -Path $LogOut -Label "campaign run log"
+} catch {
+  [Console]::Error.WriteLine($_.Exception.Message)
+  exit 64
+}
 if (-not $LockOwnerId) { $LockOwnerId = [guid]::NewGuid().ToString("N") }
 
 function Test-AuthoritativeCatchUpTerminalInLogs([string]$LogsTail, [string]$MachineId) {
@@ -205,8 +220,10 @@ try {
         $list = @(Get-FlyMachines -FlyExe $FlyExe -App $App)
         $logsTail = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("logs", "-a", $App, "--no-tail")
         $workerExitConfirmed = Test-WorkerExitConfirmed -LogsTail $logsTail -MachineId $machineId -MachinesPresent $list.Count
-        $hasTerminalLogLine = Test-AuthoritativeCatchUpTerminalInLogs -LogsTail $logsTail -MachineId $machineId
-        if ($workerExitConfirmed -and $hasTerminalLogLine) {
+        if ($workerExitConfirmed) {
+          # Prompt termination (Reliability V2): once the worker process has exited there
+          # is nothing more to wait for. Settle once so trailing log lines arrive, refetch,
+          # and reconcile, whether or not an authoritative terminal was emitted.
           if ($LogSettleSeconds -gt 0) { Start-Sleep -Seconds $LogSettleSeconds }
           $logsTail = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("logs", "-a", $App, "--no-tail")
           $outcomeReady = $true
@@ -218,15 +235,16 @@ try {
         $list = @(Get-FlyMachines -FlyExe $FlyExe -App $App)
         $logsTail = Invoke-FlyNative -FlyExe $FlyExe -FlyArgs @("logs", "-a", $App, "--no-tail")
         $workerExitConfirmed = Test-WorkerExitConfirmed -LogsTail $logsTail -MachineId $machineId -MachinesPresent $list.Count
-        $hasTerminalLogLine = Test-AuthoritativeCatchUpTerminalInLogs -LogsTail $logsTail -MachineId $machineId
-        if ($workerExitConfirmed -and $hasTerminalLogLine) {
+        if ($workerExitConfirmed) {
           $outcomeReady = $true
         }
       }
+      $waitSeconds = [int]((Get-Date) - $started).TotalSeconds
 
       $events = Get-LatestRunEvents -MachineId $machineId
       $terminal = $events | Where-Object { $_.event -in @('catch_up_partial_stop','rollout_complete') } | Select-Object -Last 1
       $queueState = $events | Where-Object { $_.event -eq 'catch_up_queue_state' } | Select-Object -Last 1
+      $failureEvent = $events | Where-Object { $_.event -eq 'catch_up_failed' } | Select-Object -Last 1
 
       $machinesPresent = @(
         @(Get-FlyMachines -FlyExe $FlyExe -App $App)
@@ -251,7 +269,14 @@ try {
         -QueueState $queueState `
         -ExecutionRun $run `
         -PendingExecutionRun $state.pendingExecutionRun `
-        -MachinesPresent $machinesPresent
+        -MachinesPresent $machinesPresent `
+        -Failure $failureEvent
+
+      $failureRecord = $null
+      if ($reconciled.failure) {
+        $failureRecord = ConvertTo-CatchupFailureRecord -Failure $reconciled.failure -ExecutionRun $run -MachineId $machineId -ExitCode $exitCode
+      }
+      Set-CatchupStateField -State $state -Name "pendingExecutionFailure" -Value $failureRecord
 
       $terminal = $reconciled.terminal
       $queueState = $reconciled.queueState
@@ -316,7 +341,7 @@ try {
       }
 
       $runHaltReason = $haltReason
-      if (-not ($runHaltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence","contradictory_terminal_evidence"))) {
+      if (-not ($runHaltReason -in $Script:CatchupReconciliationRequiredHaltReasons)) {
         if ($null -ne $exitCode -and $exitCode -ne 0) {
           $runHaltReason = "worker_exit_$exitCode"
         } elseif ([bool]$reconciled.reconciliationComplete -and $terminal) {
@@ -345,14 +370,17 @@ try {
         runProvider = $runProvider
         providerReliable = $providerReliable
         reconciliationComplete = [bool]$reconciled.reconciliationComplete
+        haltReason = $haltReason
+        waitSeconds = $waitSeconds
         providerBudget = [int]$state.providerUsed + [int]$state.providerReservedUncertain
         terminal = $terminal
+        failure = $failureRecord
         emptyWindowFingerprint = $fingerprint
         consecutiveIdenticalEmptyRuns = [int]$state.consecutiveIdenticalEmptyRuns
       }
       Add-Content -Path $LogOut -Value ($record | ConvertTo-Json -Compress -Depth 8)
 
-      if ($haltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence","contradictory_terminal_evidence")) {
+      if ($haltReason -in $Script:CatchupReconciliationRequiredHaltReasons) {
         throw "machine $machineId requires reconciliation: $haltReason"
       }
       if ($null -ne $exitCode -and $exitCode -ne 0) {
@@ -444,7 +472,7 @@ if ($cleanupFailed) {
 if ($EntitlementGateOnly -and $skipExecution -and -not $haltReason) { exit 0 }
 if ($skipExecution -and $haltReason -eq "pending_execution_unreconciled") { exit 5 }
 if ($skipExecution) { exit 4 }
-if ($haltReason -in @("unknown_machine_outcome","incomplete_terminal_evidence","contradictory_terminal_evidence","pending_execution_unreconciled")) { exit 2 }
+if ($haltReason -in ($Script:CatchupReconciliationRequiredHaltReasons + @("pending_execution_unreconciled"))) { exit 2 }
 if ($haltReason -match '^worker_exit_') { exit 1 }
 if ($haltReason -eq "scale_up_failed") { exit 1 }
 if ($runError) { throw $runError }

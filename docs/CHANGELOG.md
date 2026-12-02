@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## 2026-12-02 — Historical Operational Reliability V2 (PR open, not deployed)
+
+- **PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/297 (head code commit `f66fcefa`; docs follow-up on the same branch), branch `claude/historical-operational-reliability-v2` from `main` `db235c9c`.
+- **Store:** campaign state, lock, run log, journal and backups live in `%LOCALAPPDATA%\Stocksist\historical-campaign\<campaignId>\`; scripts refuse worktree paths; `-StatePath` required; in-repo `campaign-state.nov26.json` removed from git and ignored.
+- **Checkpoint safety:** retained backups on every replace; SHA-256 journal; stale or out-of-band-modified checkpoints rejected (no auto-reset).
+- **Worker failure:** `catch_up_failed` event from `runHistoricalCatchUpRollout`; bridge errors carry action + DB code; `radar-worker-bridge` table errors return `code`/`detail`; orchestrator halts `worker_failed`, records `pendingExecutionFailure`, and stops waiting once worker exit is confirmed.
+- **Recovery:** `Resolve-CatchupFailedExecution.ps1` (Evidence / Conservative), `Clear-CatchupCampaignHalt.ps1`, `Restore-CatchupCampaignCheckpoint.ps1`, `Initialize-CatchupCampaignStore.ps1` — dry run by default, shared lock, journaled.
+- **Tests:** `catchup-reliability-v2.tests.ps1` (wired into Vitest `catchup-ops`), `historical-catchup-failure-reporting.test.ts`.
+- **Campaign:** unchanged — **19/20**, **9071**/**10014**, **DTCX**, run **#19** pending, halted. Run **#20** not started. Nothing deployed.
+
 ## 2026-12-02 — Final Closeout Batch C (behavior-profile bridge transport)
 
 - **Program:** Hard completion deadline **2026-12-05**; **feature freeze**. Behavior-profile activation via **radar-worker-bridge** when `RADAR_BRIDGE_URL` + `RADAR_WORKER_SECRET` set (PR **#296**, head **`855e88ae`**); direct Postgres path retained when bridge unset.
