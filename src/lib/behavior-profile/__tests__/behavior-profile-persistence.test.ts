@@ -191,6 +191,9 @@ describe("behavior profile persistence", () => {
     });
     expect(batch.processed).toBe(2);
     expect(batch.recomputed).toBe(1);
+    expect(batch.created).toBe(1);
+    expect(batch.updated).toBe(0);
+    expect(batch.failed).toBe(0);
     expect(batch.skipped).toBe(1);
     expect(batch.done).toBe(false);
     expect(batch.nextAfterSecurityId).toBe(OTHER_ID);

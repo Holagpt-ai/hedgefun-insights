@@ -23,10 +23,14 @@ export interface RecomputeSecurityBehaviorProfilesInput {
 export interface RecomputeSecurityBehaviorProfilesResult {
   processed: number;
   recomputed: number;
+  created: number;
+  updated: number;
   skipped: number;
+  failed: number;
   done: boolean;
   nextAfterSecurityId: SecurityId | null;
   lastSecurityId: SecurityId | null;
+  failures: Array<{ securityId: SecurityId; error: string }>;
 }
 
 function shouldRecompute(candidate: BehaviorProfileCandidate, force: boolean): boolean {
@@ -54,15 +58,23 @@ export async function recomputeSecurityBehaviorProfiles(
     return {
       processed: 0,
       recomputed: 0,
+      created: 0,
+      updated: 0,
       skipped: 0,
+      failed: 0,
       done: true,
       nextAfterSecurityId: null,
       lastSecurityId: afterSecurityId,
+      failures: [],
     };
   }
 
   let recomputed = 0;
+  let created = 0;
+  let updated = 0;
   let skipped = 0;
+  let failed = 0;
+  const failures: Array<{ securityId: SecurityId; error: string }> = [];
   let lastSecurityId: SecurityId | null = null;
   for (const candidate of candidates) {
     lastSecurityId = candidate.securityId;
@@ -70,22 +82,35 @@ export async function recomputeSecurityBehaviorProfiles(
       skipped += 1;
       continue;
     }
-    await recomputeSecurityBehaviorProfile({
-      securityId: candidate.securityId,
-      profiles: input.profiles,
-      source: input.source,
-      computedAt: input.computedAt,
-    });
-    recomputed += 1;
+    const isCreate = candidate.profileComputedAt == null;
+    try {
+      await recomputeSecurityBehaviorProfile({
+        securityId: candidate.securityId,
+        profiles: input.profiles,
+        source: input.source,
+        computedAt: input.computedAt,
+      });
+      recomputed += 1;
+      if (isCreate) created += 1;
+      else updated += 1;
+    } catch (error) {
+      failed += 1;
+      const message = error instanceof Error ? error.message : String(error);
+      failures.push({ securityId: candidate.securityId, error: message });
+    }
   }
 
   const done = candidates.length < batchSize;
   return {
     processed: candidates.length,
     recomputed,
+    created,
+    updated,
     skipped,
+    failed,
     done,
     nextAfterSecurityId: done ? null : lastSecurityId,
     lastSecurityId,
+    failures,
   };
 }
