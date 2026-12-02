@@ -60,6 +60,12 @@ if ($Apply) {
   try {
     if (Test-Path -LiteralPath $StatePath) { throw "target campaign state already exists: $StatePath" }
     [System.IO.File]::Copy((Get-CatchupFullPath -Path $SourcePath), $StatePath, $false)
+    # Verified backups are kept read-only; File.Copy carries that attribute over, which
+    # would make every later save fail. Attributes are not part of the hashed bytes.
+    $copied = Get-Item -LiteralPath $StatePath
+    if ($copied.Attributes -band [System.IO.FileAttributes]::ReadOnly) {
+      $copied.Attributes = $copied.Attributes -bxor [System.IO.FileAttributes]::ReadOnly
+    }
     $written = Get-CatchupFileSha256 -Path $StatePath
     if ($written -ne $sourceSha) { throw "copied checkpoint sha256 $written does not match source $sourceSha" }
     $null = Add-CatchupJournalEntry -StatePath $StatePath -Event "imported" -StateSha256 $written `
