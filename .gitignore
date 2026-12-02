@@ -36,3 +36,12 @@ supabase/.temp/
 .lovable-sync-verify/
 # Batch 211 — source-only sync status reports
 .lovable-sync-verify/
+
+# Historical catch-up operational state lives in the external campaign store
+# (%LOCALAPPDATA%\Stocksist\historical-campaign\<campaignId>\), never in a worktree.
+scripts/historical/campaign-state*.json
+scripts/historical/_campaign-*
+scripts/historical/*.journal.jsonl
+scripts/historical/*.backups/
+scripts/historical/.historical-catchup.lock
+scripts/historical/__tests__/.__catchup_orchestration_passed

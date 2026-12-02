@@ -6,6 +6,7 @@ param(
   [string]$StatePath = "",
   [string]$CampaignScript = "",
   [string]$LockPath = "",
+  [string]$LogOut = "",
   [string]$LockOwnerId = "",
   [int]$MaxWaitMinutes = 52,
   [string]$FlyExe = "fly",
@@ -20,9 +21,16 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "catchup-ops.ps1")
 . (Join-Path $PSScriptRoot "catchup-campaign-execution.ps1")
 
-if (-not $StatePath) { $StatePath = Join-Path $PSScriptRoot "campaign-state.nov26.json" }
+if (-not $StatePath) {
+  throw "-StatePath is required (external campaign store, e.g. $(Get-CatchupDefaultStoreRoot)\<campaignId>\campaign-state.<name>.json)"
+}
+$StatePath = Get-CatchupFullPath -Path $StatePath
 if (-not $CampaignScript) { $CampaignScript = Join-Path $PSScriptRoot "run-fly-catchup-campaign.ps1" }
-if (-not $LockPath) { $LockPath = Join-Path $PSScriptRoot ".historical-catchup.lock" }
+if (-not $LockPath) { $LockPath = Get-CatchupDefaultLockPath -StatePath $StatePath }
+if (-not $LogOut) { $LogOut = Get-CatchupDefaultRunLogPath -StatePath $StatePath }
+Assert-CatchupPathOutsideWorktree -Path $StatePath -Label "campaign state"
+Assert-CatchupPathOutsideWorktree -Path $LockPath -Label "campaign lock"
+Assert-CatchupPathOutsideWorktree -Path $LogOut -Label "campaign run log"
 if (-not $LockOwnerId) { $LockOwnerId = [guid]::NewGuid().ToString("N") }
 
 $ownsLock = $false
@@ -71,6 +79,7 @@ try {
   & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $CampaignScript `
     -StatePath $StatePath `
     -LockPath $LockPath `
+    -LogOut $LogOut `
     -LockOwnerId $LockOwnerId `
     -AssumeLockHeld `
     -MaxRuns 1 `

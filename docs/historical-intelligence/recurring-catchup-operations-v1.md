@@ -1,5 +1,7 @@
 # Recurring historical daily catch-up (prepared — not activated)
 
+> **Superseded (Dec 2, 2026) for campaign state, lock, logs and recovery:** see `historical-operational-reliability-v2.md`. Campaign state now lives in the external store (`%LOCALAPPDATA%/Stocksist/historical-campaign/<campaignId>/`), not `scripts/historical/campaign-state.nov26.json`. Do **not** restore the 16/BKH checkpoint or hand-edit state JSON; this page is a historical record.
+
 ## Current state
 
 - Fly app `stocksist-historical-backfill-job` is **one-shot** (`min_machines_running = 0`, `auto_start_machines = false`, `restart = never`).

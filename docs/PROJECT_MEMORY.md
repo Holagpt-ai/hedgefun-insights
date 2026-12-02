@@ -1,5 +1,11 @@
 # Project memory
 
+## Decision — December 2, 2026 (Historical Operational Reliability V2)
+
+- **Campaign state is never stored in a Git worktree.** Canonical store: `%LOCALAPPDATA%\Stocksist\historical-campaign\<campaignId>\` (state, journal, backups, runs log, shared lock). Do not recreate `scripts/historical/campaign-state.nov26.json`.
+- **Checkpoints change only through** `Save-CatchupCampaignStateFile` or the owner commands; hand edits and git restores are rejected by the journal (`stale_or_modified_checkpoint`). Recovery is explicit (`Restore-CatchupCampaignCheckpoint.ps1`), never automatic.
+- **Failed executions** are retired only with `Resolve-CatchupFailedExecution.ps1` (Evidence needs a measured count; Conservative keeps the reservation uncertain). Retirement never clears the halt.
+
 ## Verified continuity checkpoint — December 2, 2026 (Final Closeout Batch C)
 
 - **Hard deadline:** **2026-12-05** project completion. **Feature freeze** — closeout and activation only.
