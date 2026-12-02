@@ -10966,6 +10966,14 @@ export type Database = {
           symbol: string
         }[]
       }
+      historical_rollout_symbols_completed_at_target: {
+        Args: { p_limit?: number; p_offset?: number; p_target_session: string }
+        Returns: {
+          latest_session: string
+          session_count: number
+          symbol: string
+        }[]
+      }
       historical_symbol_history_facts_match: {
         Args: {
           p_existing: Database["public"]["Tables"]["security_symbol_history"]["Row"]

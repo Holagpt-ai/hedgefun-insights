@@ -236,6 +236,7 @@ describe("Batch 33.1 release-safety", () => {
         findInterruptedJob: async () => ({ jobId: started.record.jobId, state: "RUNNING" }),
         loadBackfilledSymbols: async () => new Set<string>(),
         loadSymbolSessionCoverage: async () => [],
+        loadSymbolsCompletedAtTarget: async () => new Set(),
         loadEligibleSymbols: async () => [],
       },
       close: async () => undefined,

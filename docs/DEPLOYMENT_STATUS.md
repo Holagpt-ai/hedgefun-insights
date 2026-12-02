@@ -1,4 +1,8 @@
-> **2026-12-01 Historical conservative recovery + gate-only (prod ops; no redeploy):** `main` **`ba8669d`**. Fly **v97** / image **`deployment-01M8S6EMW7KBFCZNTERZ8DSTCA`**. **0** machines; preflight **on**; cursor **`DTCX`**. Campaign **18/20** halted (**not** cleared); **9068** measured / **7514** uncertain (includes retired **14** pending); integrated entitlement gate **PASS** (`probesUsed` **3**, floor **`2021-12-02`**). Writes **#19–#20** remain owner-blocked on halt. Report: `final-closeout-batch2c-report-v1.md`.
+> **2026-12-02 Final Closeout Batch C (git only):** `main` **`a61dbf338572507e6d8ce3cd6c13c9c40b04e494`** (PR **#294**). Feature freeze to **2026-12-05**. Behavior-profile activation runner in git; **no** production profile writes from Cursor. Campaign state unchanged (Batch **2D**). Report: `final-closeout-batch-c-report-v1.md`.
+>
+> **2026-12-01 Historical Batch 2D (prod writes; no redeploy):** `main` **`8858e090`** (PR **#292**). Run **#19** failed reconciliation (worker exit **1**, DB statement timeout); halt **`incomplete_terminal_evidence`**; **19** slots / **18** reconciled; **9071** measured / **10014** uncertain; run **#20** not started. **0** machines; preflight **on**. Report: `final-closeout-batch2d-report-v1.md`.
+>
+> **2026-12-01 Historical 2C gate-only (complete):** **9068**/**7514** at entitlement acceptance; `final-closeout-batch2c-report-v1.md`.
 >
 > **2026-12-01 Historical Final Closeout Batch 1 (partial):** Run **#18** reconciled (**9065** measured); run **#19** write **not** completed (`provider_entitlement_failure`). Rollback ref **v57** preserved. Report: `docs/historical-intelligence/final-closeout-batch1-report-v1.md`.
 

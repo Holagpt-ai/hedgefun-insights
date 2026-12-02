@@ -1,229 +1,338 @@
 /**
- * Historical Behavior Profile V1 — production recompute runner.
+ * Production behavior-profile activation runner.
  *
- * Server-side only. Uses the tested profile builder and orchestration.
- * Does not change formulas, thresholds, or schema. Never prints credentials.
- *
- * Candidate enumeration and the profile write mirror
- * behavior_profile_list_candidates_v1 / behavior_profile_upsert_v1 exactly;
- * they are issued inline because the authorized server session used here is
- * not the service_role that owns EXECUTE on those SECURITY DEFINER functions.
+ * Transport: radar-worker-bridge (preferred when RADAR_BRIDGE_URL is set) or direct Postgres.
+ * Canonical list/upsert via behavior_profile_list_candidates / behavior_profile_upsert on the bridge,
+ * or behavior_profile_list_candidates_v1 / behavior_profile_upsert_v1 over Postgres.
+ * Does not fetch market data or mutate campaign state.
  */
 
-import postgres from "postgres";
-import { behaviorProfileFromRow, behaviorProfileToRow } from "@/lib/behavior-profile/behavior-profile-record";
-import type {
-  BehaviorProfileCandidate,
-  BehaviorProfileRepository,
-  ListBehaviorProfileOptions,
+import { parseBehaviorProfileRunnerConfig } from "@/lib/behavior-profile/behavior-profile-runner-config";
+import {
+  BridgeBehaviorProfileRepository,
+  PostgresBehaviorProfileRepository,
 } from "@/lib/behavior-profile/behavior-profile-repository";
+import { verifyBehaviorProfileBridgeConnection } from "@/lib/behavior-profile/behavior-profile-bridge-guard";
 import { recomputeSecurityBehaviorProfiles } from "@/lib/behavior-profile/recompute-security-behavior-profiles";
+import {
+  HistoricalBridgeClient,
+  requireHistoricalBridgeConfig,
+} from "@/lib/persistence/historical-bridge-client";
+import {
+  resolveHistoricalPersistenceTransport,
+  type HistoricalPersistenceTransport,
+} from "@/lib/persistence/historical-persistence";
+import {
+  loadDotEnvFiles,
+  openProductionSql,
+  PRODUCTION_PROJECT_REF,
+  requireProductionDatabaseUrl,
+  verifyProductionDatabaseConnection,
+} from "@/lib/persistence/production-database";
+import { BridgeSecurityIntelligenceRepository } from "@/lib/security-intelligence/bridge-security-intelligence";
 import { PostgresSecurityIntelligenceRepository } from "@/lib/security-intelligence/postgres-security-intelligence";
-import type { SecurityBehaviorProfile } from "@/types/behavior-profile";
+import type { BehaviorProfileRepository } from "@/lib/behavior-profile/behavior-profile-repository";
+import type { BehaviorProfileSourceReader } from "@/lib/behavior-profile/recompute-behavior-profile";
 import type { SecurityId } from "@/types/security-identity";
+import type { Sql } from "postgres";
 
-const dbUrl = process.env.SUPABASE_DB_URL;
-if (!dbUrl) throw new Error("SUPABASE_DB_URL missing");
+export type BehaviorProfileRunStopReason =
+  | "exhausted"
+  | "max_securities"
+  | "max_batches"
+  | "failed_security"
+  | "fatal";
 
-const BATCH_SIZE = Number(process.env.PROFILE_BATCH_SIZE ?? 50);
-const MAX_BATCHES = Number(process.env.PROFILE_MAX_BATCHES ?? 10000);
+loadDotEnvFiles();
 
-const CANDIDATE_SQL = `
-  WITH daily AS (
-    SELECT d.security_id, max(d.session_date) AS max_history_date, count(*)::bigint AS daily_row_count
-    FROM public.security_daily_history d
-    GROUP BY d.security_id
-  ),
-  episodes AS (
-    SELECT e.security_id, max((e.episode_start AT TIME ZONE 'UTC')::date) AS max_episode_date,
-           count(*)::bigint AS episode_row_count
-    FROM public.market_behavior_episodes e
-    GROUP BY e.security_id
-  )
-  SELECT
-    daily.security_id,
-    daily.max_history_date::text AS max_history_date,
-    episodes.max_episode_date::text AS max_episode_date,
-    daily.daily_row_count,
-    coalesce(episodes.episode_row_count, 0::bigint) AS episode_row_count,
-    profiles.computed_at AS profile_computed_at,
-    profiles.latest_source_history_date::text AS profile_latest_history_date,
-    profiles.latest_episode_date_used::text AS profile_latest_episode_date,
-    profiles.profile_version
-  FROM daily
-  LEFT JOIN episodes ON episodes.security_id = daily.security_id
-  LEFT JOIN public.security_behavior_profiles profiles ON profiles.security_id = daily.security_id
-  WHERE $1::uuid IS NULL OR daily.security_id > $1::uuid
-  ORDER BY daily.security_id
-  LIMIT greatest(1, least(coalesce($2::integer, 50), 500))
-`;
+const config = parseBehaviorProfileRunnerConfig();
 
-const INSERT_SQL = `
-  WITH r AS (SELECT $1::text::jsonb AS p)
-  INSERT INTO public.security_behavior_profiles (
-    security_id, profile_version, observed_symbol, computed_at,
-    history_start_date, history_end_date, sessions_observed, episode_count, sample_size_quality,
-    notable_count, significant_count, extreme_count,
-    positive_episode_count, negative_episode_count, mixed_episode_count,
-    positive_episode_pct, negative_episode_pct,
-    median_episode_move_pct, average_episode_move_pct,
-    max_positive_episode_move_pct, max_negative_episode_move_pct, median_absolute_move_pct,
-    median_episode_volume, median_episode_rvol, max_episode_rvol, median_episode_dollar_volume,
-    episodes_per_30_sessions, episodes_per_90_sessions, median_days_between_episodes,
-    most_recent_episode_date, prior_comparable_episode_count,
-    positive_close_upper_quartile_pct, positive_close_near_high_pct, negative_close_near_low_pct,
-    continuation_sample_size, next_session_positive_continuation_count,
-    next_session_negative_continuation_count, next_session_positive_continuation_rate,
-    next_session_negative_continuation_rate,
-    latest_source_history_date, latest_episode_date_used,
-    source_daily_row_count, source_episode_count, updated_at
-  )
-  SELECT
-    (p->>'security_id')::uuid,
-    coalesce(nullif(p->>'profile_version', ''), 'v1'),
-    nullif(p->>'observed_symbol', ''),
-    (p->>'computed_at')::timestamptz,
-    nullif(p->>'history_start_date', '')::date,
-    nullif(p->>'history_end_date', '')::date,
-    coalesce((p->>'sessions_observed')::integer, 0),
-    coalesce((p->>'episode_count')::integer, 0),
-    p->>'sample_size_quality',
-    coalesce((p->>'notable_count')::integer, 0),
-    coalesce((p->>'significant_count')::integer, 0),
-    coalesce((p->>'extreme_count')::integer, 0),
-    coalesce((p->>'positive_episode_count')::integer, 0),
-    coalesce((p->>'negative_episode_count')::integer, 0),
-    coalesce((p->>'mixed_episode_count')::integer, 0),
-    nullif(p->>'positive_episode_pct', '')::numeric,
-    nullif(p->>'negative_episode_pct', '')::numeric,
-    nullif(p->>'median_episode_move_pct', '')::numeric,
-    nullif(p->>'average_episode_move_pct', '')::numeric,
-    nullif(p->>'max_positive_episode_move_pct', '')::numeric,
-    nullif(p->>'max_negative_episode_move_pct', '')::numeric,
-    nullif(p->>'median_absolute_move_pct', '')::numeric,
-    nullif(p->>'median_episode_volume', '')::numeric,
-    nullif(p->>'median_episode_rvol', '')::numeric,
-    nullif(p->>'max_episode_rvol', '')::numeric,
-    nullif(p->>'median_episode_dollar_volume', '')::numeric,
-    nullif(p->>'episodes_per_30_sessions', '')::numeric,
-    nullif(p->>'episodes_per_90_sessions', '')::numeric,
-    nullif(p->>'median_days_between_episodes', '')::numeric,
-    nullif(p->>'most_recent_episode_date', '')::date,
-    coalesce((p->>'prior_comparable_episode_count')::integer, 0),
-    nullif(p->>'positive_close_upper_quartile_pct', '')::numeric,
-    nullif(p->>'positive_close_near_high_pct', '')::numeric,
-    nullif(p->>'negative_close_near_low_pct', '')::numeric,
-    coalesce((p->>'continuation_sample_size')::integer, 0),
-    coalesce((p->>'next_session_positive_continuation_count')::integer, 0),
-    coalesce((p->>'next_session_negative_continuation_count')::integer, 0),
-    nullif(p->>'next_session_positive_continuation_rate', '')::numeric,
-    nullif(p->>'next_session_negative_continuation_rate', '')::numeric,
-    nullif(p->>'latest_source_history_date', '')::date,
-    nullif(p->>'latest_episode_date_used', '')::date,
-    coalesce((p->>'source_daily_row_count')::integer, 0),
-    coalesce((p->>'source_episode_count')::integer, 0),
-    now()
-  FROM r
-`;
-
-type Sql = ReturnType<typeof postgres>;
-
-class ProductionBehaviorProfileRepository implements BehaviorProfileRepository {
-  constructor(private readonly sql: Sql) {}
-
-  async getSecurityBehaviorProfile(securityId: SecurityId): Promise<SecurityBehaviorProfile | null> {
-    const rows = await this.sql.unsafe(
-      "SELECT * FROM public.security_behavior_profiles WHERE security_id = $1 LIMIT 1",
-      [securityId],
-    ) as Record<string, unknown>[];
-    return rows[0] ? behaviorProfileFromRow(rows[0]) : null;
-  }
-
-  async upsertSecurityBehaviorProfile(profile: SecurityBehaviorProfile): Promise<void> {
-    await this.sql.unsafe(INSERT_SQL, [JSON.stringify(behaviorProfileToRow(profile))]);
-  }
-
-  async listSecurityBehaviorProfiles(options: ListBehaviorProfileOptions = {}): Promise<SecurityBehaviorProfile[]> {
-    const rows = await this.sql.unsafe(
-      "SELECT * FROM public.security_behavior_profiles ORDER BY security_id LIMIT $1",
-      [options.limit ?? 100],
-    ) as Record<string, unknown>[];
-    return rows.map(behaviorProfileFromRow);
-  }
-
-  async listRecomputeCandidates(afterSecurityId: SecurityId | null, limit: number): Promise<BehaviorProfileCandidate[]> {
-    const rows = await this.sql.unsafe(CANDIDATE_SQL, [afterSecurityId, limit]) as Record<string, unknown>[];
-    return rows.map((row) => ({
-      securityId: String(row.security_id),
-      maxHistoryDate: typeof row.max_history_date === "string" ? row.max_history_date.slice(0, 10) : null,
-      maxEpisodeDate: typeof row.max_episode_date === "string" ? row.max_episode_date.slice(0, 10) : null,
-      dailyRowCount: Number(row.daily_row_count ?? 0),
-      episodeRowCount: Number(row.episode_row_count ?? 0),
-      profileComputedAt: row.profile_computed_at ? new Date(row.profile_computed_at as string).toISOString() : null,
-      profileLatestHistoryDate: typeof row.profile_latest_history_date === "string"
-        ? row.profile_latest_history_date.slice(0, 10)
-        : null,
-      profileLatestEpisodeDate: typeof row.profile_latest_episode_date === "string"
-        ? row.profile_latest_episode_date.slice(0, 10)
-        : null,
-      profileVersion: typeof row.profile_version === "string" ? row.profile_version : null,
-    }));
-  }
+function logEvent(payload: Record<string, unknown>): void {
+  console.log(JSON.stringify(payload));
 }
 
-async function main(): Promise<void> {
-  const sql = postgres(dbUrl!, { max: 2, prepare: false, connect_timeout: 15 });
-  const profiles = new ProductionBehaviorProfileRepository(sql);
-  const intelligence = new PostgresSecurityIntelligenceRepository(sql);
-  const source = {
-    listDailyHistory: (securityId: SecurityId) => intelligence.listDailyHistory(securityId),
-    listEpisodes: (securityId: SecurityId) => intelligence.listEpisodes(securityId),
-  };
+function sanitizeError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  return raw
+    .replace(/postgres(?:ql)?:\/\/[^\s]+/gi, "[redacted-db-url]")
+    .replace(/Bearer\s+\S+/gi, "[redacted-bearer]");
+}
 
+interface RunnerDeps {
+  transport: HistoricalPersistenceTransport;
+  profiles: BehaviorProfileRepository;
+  source: BehaviorProfileSourceReader;
+  close: () => Promise<void>;
+  fetchInventory: () => Promise<Record<string, unknown> | null>;
+  identityVerified: boolean;
+  guardPayload: Record<string, unknown>;
+}
+
+async function openRunnerDeps(transport: HistoricalPersistenceTransport): Promise<RunnerDeps> {
+  if (transport === "bridge") {
+    const bridgeConfig = requireHistoricalBridgeConfig();
+    const bridge = new HistoricalBridgeClient(bridgeConfig);
+    const identity = await verifyBehaviorProfileBridgeConnection(bridge, bridgeConfig.bridgeUrl);
+    if (!identity.verified) {
+      throw new Error(
+        "behavior-profile bridge identity check failed: production host or list_candidates probe",
+      );
+    }
+    const profiles = new BridgeBehaviorProfileRepository(bridge);
+    const intelligence = new BridgeSecurityIntelligenceRepository(bridge);
+    return {
+      transport,
+      profiles,
+      source: {
+        listDailyHistory: (securityId: SecurityId) => intelligence.listDailyHistory(securityId),
+        listEpisodes: (securityId: SecurityId) => intelligence.listEpisodes(securityId),
+      },
+      close: async () => {},
+      fetchInventory: async () => ({ inventorySkipped: true, reason: "bridge_transport" }),
+      identityVerified: identity.verified,
+      guardPayload: {
+        event: "project_guard",
+        projectRef: PRODUCTION_PROJECT_REF,
+        transport: "bridge",
+        verified: identity.verified,
+        bridgeHost: identity.hostname,
+        bridgePath: identity.pathname,
+        canListCandidates: identity.canListCandidates,
+        pilotMode: config.pilotMode,
+        maxSecurities: config.maxSecurities,
+      },
+    };
+  }
+
+  const configuredUrl = requireProductionDatabaseUrl();
+  const sql = openProductionSql(configuredUrl);
+  const identity = await verifyProductionDatabaseConnection(sql, configuredUrl);
+  if (!identity.verified) {
+    await sql.end({ timeout: 5 });
+    throw new Error(
+      "behavior-profile postgres identity check failed: RPC missing or EXECUTE denied for connected role",
+    );
+  }
+  const profiles = new PostgresBehaviorProfileRepository(sql);
+  const intelligence = new PostgresSecurityIntelligenceRepository(sql);
+  return {
+    transport,
+    profiles,
+    source: {
+      listDailyHistory: (securityId: SecurityId) => intelligence.listDailyHistory(securityId),
+      listEpisodes: (securityId: SecurityId) => intelligence.listEpisodes(securityId),
+    },
+    close: async () => {
+      await sql.end({ timeout: 5 });
+    },
+    fetchInventory: async () => fetchPostgresInventory(sql),
+    identityVerified: identity.verified,
+    guardPayload: {
+      event: "project_guard",
+      projectRef: PRODUCTION_PROJECT_REF,
+      transport: "postgres",
+      verified: identity.verified,
+      endpointMode: identity.endpoint.mode,
+      endpointHost: identity.endpoint.hostname,
+      endpointUser: identity.endpoint.username,
+      currentDatabase: identity.currentDatabase,
+      hasCandidatesRpc: identity.hasBehaviorProfileCandidatesRpc,
+      hasUpsertRpc: identity.hasBehaviorProfileUpsertRpc,
+      canExecuteCandidatesRpc: identity.canExecuteBehaviorProfileCandidatesRpc,
+      canExecuteUpsertRpc: identity.canExecuteBehaviorProfileUpsertRpc,
+      pilotMode: config.pilotMode,
+      maxSecurities: config.maxSecurities,
+    },
+  };
+}
+
+async function fetchPostgresInventory(sql: Sql): Promise<Record<string, unknown> | null> {
+  const rows = await sql.unsafe(`
+    WITH daily AS (
+      SELECT count(DISTINCT security_id)::int AS securities,
+             count(*)::bigint AS daily_rows
+      FROM public.security_daily_history
+    ),
+    episodes AS (SELECT count(*)::bigint AS episode_rows FROM public.market_behavior_episodes),
+    profiles AS (SELECT count(*)::int AS profile_rows FROM public.security_behavior_profiles)
+    SELECT daily.securities, daily.daily_rows, episodes.episode_rows, profiles.profile_rows
+    FROM daily, episodes, profiles
+  `) as Array<{
+    securities: number;
+    daily_rows: string;
+    episode_rows: string;
+    profile_rows: number;
+  }>;
+  return rows[0] ?? null;
+}
+
+async function main(): Promise<number> {
+  let transport: HistoricalPersistenceTransport;
+  try {
+    transport = resolveHistoricalPersistenceTransport();
+  } catch (error) {
+    console.error(JSON.stringify({
+      event: "fatal",
+      error: sanitizeError(error),
+    }));
+    return 1;
+  }
+
+  let deps: RunnerDeps | null = null;
   const started = Date.now();
-  let cursor: SecurityId | null = null;
-  let batches = 0;
+  let batchesCompleted = 0;
   let processed = 0;
   let recomputed = 0;
+  let created = 0;
+  let updated = 0;
   let skipped = 0;
-  let firstBatch: unknown = null;
+  let failed = 0;
+  let done = false;
+  let stopReason: BehaviorProfileRunStopReason = "exhausted";
+  let resumeCursor: SecurityId | null = config.afterSecurityId;
+  const failedSecurityIds: SecurityId[] = [];
+  const failureSamples: Array<{ securityId: SecurityId; error: string }> = [];
+  let identityVerified = false;
+  let inventory: Record<string, unknown> | null = null;
 
   try {
-    for (; batches < MAX_BATCHES; batches += 1) {
+    deps = await openRunnerDeps(transport);
+    identityVerified = deps.identityVerified;
+    logEvent(deps.guardPayload);
+
+    let cursor: SecurityId | null = config.afterSecurityId;
+    while (batchesCompleted < config.maxBatches) {
+      if (config.maxSecurities !== null && processed >= config.maxSecurities) {
+        stopReason = "max_securities";
+        break;
+      }
+
+      const remaining = config.maxSecurities === null
+        ? config.batchSize
+        : Math.min(config.batchSize, config.maxSecurities - processed);
+      if (remaining < 1) {
+        stopReason = "max_securities";
+        break;
+      }
+
       const result = await recomputeSecurityBehaviorProfiles({
-        profiles,
-        source,
+        profiles: deps.profiles,
+        source: deps.source,
         afterSecurityId: cursor,
-        batchSize: BATCH_SIZE,
+        batchSize: remaining,
+        force: config.force,
       });
+
+      batchesCompleted += 1;
       processed += result.processed;
       recomputed += result.recomputed;
+      created += result.created;
+      updated += result.updated;
       skipped += result.skipped;
-      if (firstBatch === null) firstBatch = result;
-      console.log(JSON.stringify({ event: "batch", batch: batches + 1, ...result }));
-      if (result.done) break;
+      failed += result.failed;
+
+      for (const entry of result.failures) {
+        if (!failedSecurityIds.includes(entry.securityId)) {
+          failedSecurityIds.push(entry.securityId);
+        }
+        if (failureSamples.length < 25) {
+          failureSamples.push(entry);
+        }
+      }
+
+      logEvent({
+        event: "batch",
+        transport: deps.transport,
+        batch: batchesCompleted,
+        ...result,
+        failures: result.failures.map((f) => ({
+          securityId: f.securityId,
+          error: sanitizeError(f.error),
+        })),
+      });
+
+      if (result.stoppedOnFailure) {
+        stopReason = "failed_security";
+        resumeCursor = result.nextAfterSecurityId;
+        done = false;
+        break;
+      }
+
+      if (result.done) {
+        done = true;
+        stopReason = "exhausted";
+        resumeCursor = null;
+        break;
+      }
+
       cursor = result.nextAfterSecurityId;
-      if (!cursor) break;
+      resumeCursor = cursor;
+      if (!cursor) {
+        done = true;
+        stopReason = "exhausted";
+        resumeCursor = null;
+        break;
+      }
+
+      if (config.maxSecurities !== null && processed >= config.maxSecurities) {
+        stopReason = "max_securities";
+        done = false;
+        break;
+      }
     }
+
+    if (batchesCompleted >= config.maxBatches && !done && stopReason !== "failed_security" && stopReason !== "max_securities") {
+      stopReason = "max_batches";
+      done = false;
+    }
+  } catch (error) {
+    stopReason = "fatal";
+    done = false;
+    throw error;
   } finally {
-    const totals = await sql.unsafe(
-      "SELECT count(*)::int AS profiles FROM public.security_behavior_profiles",
-    ) as Array<{ profiles: number }>;
-    console.log(JSON.stringify({
-      event: "summary",
-      batches: batches + 1,
-      processed,
-      recomputed,
-      skipped,
-      firstBatch,
-      totalProfiles: totals[0]?.profiles ?? null,
-      runtimeSeconds: Math.round((Date.now() - started) / 1000),
-    }));
-    await sql.end({ timeout: 5 });
+    if (deps) {
+      try {
+        inventory = await deps.fetchInventory();
+      } catch (inventoryError) {
+        inventory = { error: sanitizeError(inventoryError) };
+      }
+
+      logEvent({
+        event: "summary",
+        projectRef: PRODUCTION_PROJECT_REF,
+        transport: deps.transport,
+        identityVerified,
+        done,
+        stopReason,
+        batchesCompleted,
+        processed,
+        recomputed,
+        created,
+        updated,
+        skipped,
+        failed,
+        failedSecurityIds,
+        resumeCursor: done ? null : resumeCursor,
+        pilotMode: config.pilotMode,
+        maxSecurities: config.maxSecurities,
+        failureSamples: failureSamples.map((f) => ({
+          securityId: f.securityId,
+          error: sanitizeError(f.error),
+        })),
+        inventory,
+        runtimeSeconds: Math.round((Date.now() - started) / 1000),
+      });
+
+      await deps.close();
+    }
   }
+
+  return failed > 0 ? 2 : 0;
 }
 
-main().catch((error) => {
-  console.error(JSON.stringify({ event: "fatal", error: String(error instanceof Error ? error.message : error) }));
-  process.exit(1);
-});
+main()
+  .then((code) => process.exit(code))
+  .catch((error) => {
+    console.error(JSON.stringify({ event: "fatal", error: sanitizeError(error) }));
+    process.exit(1);
+  });

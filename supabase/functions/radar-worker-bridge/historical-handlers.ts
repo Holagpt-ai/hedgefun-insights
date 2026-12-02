@@ -17,6 +17,7 @@ export const HISTORICAL_COVERAGE_GAP_BATCH_RPC = "historical_apply_coverage_gap_
 export const HISTORICAL_INTERRUPTED_JOB_RPC = "historical_find_interrupted_backfill_job";
 export const HISTORICAL_BACKFILLED_SYMBOLS_RPC = "historical_rollout_backfilled_symbols";
 export const HISTORICAL_SYMBOLS_CURRENT_THROUGH_RPC = "historical_rollout_symbols_current_through";
+export const HISTORICAL_SYMBOLS_COMPLETED_AT_TARGET_RPC = "historical_rollout_symbols_completed_at_target";
 
 export const SECURITIES_TABLE = "securities";
 export const SYMBOL_HISTORY_TABLE = "security_symbol_history";
@@ -127,7 +128,7 @@ async function selectPage(
 ): Promise<Response> {
   let query = historicalDb(db).from(table).select(cols);
   if (apply) query = apply(query);
-  else if (orderCol) query = query.order(orderCol, { ascending: true }) as HistoricalSelectQuery;
+  if (orderCol) query = query.order(orderCol, { ascending: true }) as HistoricalSelectQuery;
   const result = await query.range(page.offset, page.offset + page.limit - 1);
   if (result.error) return jsonResponse({ ok: false, error: "persist_failed" }, 502);
   const rows = result.data ?? [];
@@ -251,6 +252,16 @@ export async function handleHistoricalAction(
       return await rpcResult(HISTORICAL_SYMBOLS_CURRENT_THROUGH_RPC, {
         p_date_from: dateFrom,
         p_date_to: dateTo,
+      });
+    }
+    case "historical_rollout_symbols_completed_at_target": {
+      const target = readDate(body.p_target_session);
+      const page = readPage(body);
+      if (!target || !page) return jsonResponse({ error: "invalid_body" }, 400);
+      return await rpcResult(HISTORICAL_SYMBOLS_COMPLETED_AT_TARGET_RPC, {
+        p_target_session: target,
+        p_limit: page.limit,
+        p_offset: page.offset,
       });
     }
     case "historical_get_job": {

@@ -23,10 +23,16 @@ export interface RecomputeSecurityBehaviorProfilesInput {
 export interface RecomputeSecurityBehaviorProfilesResult {
   processed: number;
   recomputed: number;
+  created: number;
+  updated: number;
   skipped: number;
+  failed: number;
   done: boolean;
   nextAfterSecurityId: SecurityId | null;
   lastSecurityId: SecurityId | null;
+  failures: Array<{ securityId: SecurityId; error: string }>;
+  stoppedOnFailure: boolean;
+  resumeSecurityId: SecurityId | null;
 }
 
 function shouldRecompute(candidate: BehaviorProfileCandidate, force: boolean): boolean {
@@ -54,38 +60,79 @@ export async function recomputeSecurityBehaviorProfiles(
     return {
       processed: 0,
       recomputed: 0,
+      created: 0,
+      updated: 0,
       skipped: 0,
+      failed: 0,
       done: true,
       nextAfterSecurityId: null,
       lastSecurityId: afterSecurityId,
+      failures: [],
+      stoppedOnFailure: false,
+      resumeSecurityId: null,
     };
   }
 
   let recomputed = 0;
+  let created = 0;
+  let updated = 0;
   let skipped = 0;
+  let failed = 0;
+  const failures: Array<{ securityId: SecurityId; error: string }> = [];
   let lastSecurityId: SecurityId | null = null;
+  let lastAdvanceSecurityId: SecurityId | null = null;
+  let examined = 0;
+  let stoppedOnFailure = false;
+  let resumeSecurityId: SecurityId | null = null;
   for (const candidate of candidates) {
     lastSecurityId = candidate.securityId;
+    examined += 1;
     if (!shouldRecompute(candidate, input.force === true)) {
       skipped += 1;
+      lastAdvanceSecurityId = candidate.securityId;
       continue;
     }
-    await recomputeSecurityBehaviorProfile({
-      securityId: candidate.securityId,
-      profiles: input.profiles,
-      source: input.source,
-      computedAt: input.computedAt,
-    });
-    recomputed += 1;
+    const isCreate = candidate.profileComputedAt == null;
+    try {
+      await recomputeSecurityBehaviorProfile({
+        securityId: candidate.securityId,
+        profiles: input.profiles,
+        source: input.source,
+        computedAt: input.computedAt,
+      });
+      recomputed += 1;
+      if (isCreate) created += 1;
+      else updated += 1;
+      lastAdvanceSecurityId = candidate.securityId;
+    } catch (error) {
+      failed += 1;
+      const message = error instanceof Error ? error.message : String(error);
+      failures.push({ securityId: candidate.securityId, error: message });
+      stoppedOnFailure = true;
+      resumeSecurityId = candidate.securityId;
+      break;
+    }
   }
 
-  const done = candidates.length < batchSize;
+  const exhausted = candidates.length < batchSize;
+  const done = exhausted && !stoppedOnFailure;
+  const nextAfterSecurityId = done
+    ? null
+    : stoppedOnFailure
+      ? lastAdvanceSecurityId ?? afterSecurityId
+      : lastSecurityId;
   return {
-    processed: candidates.length,
+    processed: examined,
     recomputed,
+    created,
+    updated,
     skipped,
+    failed,
     done,
-    nextAfterSecurityId: done ? null : lastSecurityId,
+    nextAfterSecurityId,
     lastSecurityId,
+    failures,
+    stoppedOnFailure,
+    resumeSecurityId,
   };
 }

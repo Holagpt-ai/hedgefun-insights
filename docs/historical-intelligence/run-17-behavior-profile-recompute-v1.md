@@ -8,7 +8,8 @@ From repository root (production Postgres required):
 
 ```sh
 # Requires HISTORICAL_PRODUCTION_DATABASE_URL or SUPABASE_DB_URL targeting zcjptaolpumhtlwhlemq (production).
-export SUPABASE_DB_URL="<owner-supplied-production-url>"
+export HISTORICAL_PRODUCTION_DATABASE_URL="<owner-supplied-production-url>"
+export PROFILE_MAX_SECURITIES=25
 npx vite-node --config vitest.config.ts scripts/historical/behavior-profile-recompute-prod.ts
 ```
 
@@ -27,6 +28,8 @@ npx vite-node --config vitest.config.ts scripts/historical/behavior-profile-reco
 |-----|---------|---------|
 | `PROFILE_BATCH_SIZE` | **50** | Securities per batch |
 | `PROFILE_MAX_BATCHES` | **10000** | Upper batch bound |
+| `PROFILE_MAX_SECURITIES` | **0** (unlimited) | Pilot: **25** |
+| `PROFILE_AFTER_SECURITY_ID` | unset | Resume cursor UUID |
 
 Candidate selection: `listRecomputeCandidates` — securities whose stored profile `latest_*_date` lags max daily/episode dates (includes run-**#17** enrichments when stale).
 

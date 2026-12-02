@@ -81,6 +81,35 @@ describe("HistoricalBridgeClient", () => {
         && error.message.includes("conflicting daily history"));
   });
 
+  it("paginates bridge rpc result responses", async () => {
+    const fullPage = Array.from({ length: 500 }, (_, i) => ({
+      symbol: `SYM${i}`,
+      latest_session: "2026-11-25",
+      session_count: 1,
+    }));
+    const fetchMock = vi.fn(async (_url, init) => {
+      const body = JSON.parse(String((init as RequestInit).body));
+      const offset = body.page_offset as number;
+      const result = offset === 0
+        ? fullPage
+        : [{ symbol: "BBB", latest_session: "2026-11-25", session_count: 1 }];
+      return new Response(JSON.stringify({
+        ok: true,
+        result,
+      }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new HistoricalBridgeClient({
+      bridgeUrl: BRIDGE_URL,
+      workerSecret: SECRET,
+    });
+    const rows = await client.fetchAllRpcRows("historical_rollout_symbols_completed_at_target", {
+      p_target_session: "2026-11-25",
+    });
+    expect(rows).toHaveLength(501);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("paginates bridge list responses", async () => {
     const fetchMock = vi.fn(async (_url, init) => {
       const body = JSON.parse(String((init as RequestInit).body));

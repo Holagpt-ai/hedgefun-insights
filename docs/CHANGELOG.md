@@ -1,5 +1,26 @@
 ﻿# Changelog
 
+## 2026-12-02 — Final Closeout Batch C (behavior-profile bridge transport)
+
+- **Program:** Hard completion deadline **2026-12-05**; **feature freeze**. Behavior-profile activation via **radar-worker-bridge** when `RADAR_BRIDGE_URL` + `RADAR_WORKER_SECRET` set (PR **#296**, head **`855e88ae`**); direct Postgres path retained when bridge unset.
+- **GitHub `main`:** **`48e1560832524883f244ef0a188b32147bc656e8`** — PR **#295** merged (behavior-profile activation). PR **#293** continuity merged earlier.
+- **Campaign (preserved):** **19/20** slots; halt **`incomplete_terminal_evidence`**; run **#20** **not** authorized.
+- **Runner:** `behavior-profile-recompute-prod.ts` + `behavior-profile-bridge-guard.ts`; runbook `behavior-profile-activation-v1.md`. **Production pilot not run** from Cursor (credentials required).
+
+## 2026-12-02 — Final Closeout Batch C (continuity + behavior-profile activation source)
+
+- **Runner (PR #295):** production project guard, canonical RPC path, bounded batch/cursor, created/updated/failed counts.
+
+## 2026-12-01 — Historical eligibility performance V2 (target-session RPC) — PR #294 merged
+
+- RPC `historical_rollout_symbols_completed_at_target` (paginated); legacy `historical_rollout_symbols_current_through` unchanged.
+- Catch-up completed symbols via target-session index lookup; bridge list ordering fix; runbook `historical-eligibility-v2-deploy-v1.md`.
+
+## 2026-12-01 — Final Closeout Batch 2D (campaign write attempt — BLOCKED)
+
+- Entitlement halt cleared; run **#19** launched (`827400b7394d58`); worker **exit 1** (statement timeout); **no** terminal catch-up JSON; orchestrator **`incomplete_terminal_evidence`**.
+- Run **#20** **not** executed. Checkpoint **9071**/**10014**; **`pendingRun`** on **#19**. Continuity: `final-closeout-batch2d-report-v1.md`.
+
 ## 2026-12-01 — Final historical orchestration release (Fly stderr + continuity)
 
 - **`Invoke-FlyNative`:** informational native **stderr** no longer false-fails under `Stop`; nonzero exit still throws with code + stderr text.
