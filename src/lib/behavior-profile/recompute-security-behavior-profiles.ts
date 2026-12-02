@@ -80,6 +80,7 @@ export async function recomputeSecurityBehaviorProfiles(
   let failed = 0;
   const failures: Array<{ securityId: SecurityId; error: string }> = [];
   let lastSecurityId: SecurityId | null = null;
+  let lastAdvanceSecurityId: SecurityId | null = null;
   let examined = 0;
   let stoppedOnFailure = false;
   let resumeSecurityId: SecurityId | null = null;
@@ -88,6 +89,7 @@ export async function recomputeSecurityBehaviorProfiles(
     examined += 1;
     if (!shouldRecompute(candidate, input.force === true)) {
       skipped += 1;
+      lastAdvanceSecurityId = candidate.securityId;
       continue;
     }
     const isCreate = candidate.profileComputedAt == null;
@@ -101,6 +103,7 @@ export async function recomputeSecurityBehaviorProfiles(
       recomputed += 1;
       if (isCreate) created += 1;
       else updated += 1;
+      lastAdvanceSecurityId = candidate.securityId;
     } catch (error) {
       failed += 1;
       const message = error instanceof Error ? error.message : String(error);
@@ -116,7 +119,7 @@ export async function recomputeSecurityBehaviorProfiles(
   const nextAfterSecurityId = done
     ? null
     : stoppedOnFailure
-      ? resumeSecurityId
+      ? lastAdvanceSecurityId ?? afterSecurityId
       : lastSecurityId;
   return {
     processed: examined,

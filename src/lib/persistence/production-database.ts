@@ -90,6 +90,9 @@ export interface ProductionDatabaseIdentity {
   currentDatabase: string;
   hasBehaviorProfileCandidatesRpc: boolean;
   hasBehaviorProfileUpsertRpc: boolean;
+  canExecuteBehaviorProfileCandidatesRpc: boolean;
+  canExecuteBehaviorProfileUpsertRpc: boolean;
+  connectedRole: string;
   verified: boolean;
 }
 
@@ -103,17 +106,36 @@ export async function verifyProductionDatabaseConnection(
   const rows = await sql.unsafe(`
     SELECT
       current_database()::text AS current_database,
+      current_user::text AS connected_role,
       to_regprocedure('public.behavior_profile_list_candidates_v1(uuid, integer)') IS NOT NULL AS has_candidates_rpc,
-      to_regprocedure('public.behavior_profile_upsert_v1(jsonb)') IS NOT NULL AS has_upsert_rpc
+      to_regprocedure('public.behavior_profile_upsert_v1(jsonb)') IS NOT NULL AS has_upsert_rpc,
+      has_function_privilege(
+        current_user,
+        'public.behavior_profile_list_candidates_v1(uuid, integer)',
+        'EXECUTE'
+      ) AS can_exec_candidates_rpc,
+      has_function_privilege(
+        current_user,
+        'public.behavior_profile_upsert_v1(jsonb)',
+        'EXECUTE'
+      ) AS can_exec_upsert_rpc
   `) as Array<{
     current_database: string;
+    connected_role: string;
     has_candidates_rpc: boolean;
     has_upsert_rpc: boolean;
+    can_exec_candidates_rpc: boolean;
+    can_exec_upsert_rpc: boolean;
   }>;
   const row = rows[0];
   if (!row?.has_candidates_rpc || !row.has_upsert_rpc) {
     throw new Error(
       "connected database is missing canonical behavior_profile_list_candidates_v1 or behavior_profile_upsert_v1",
+    );
+  }
+  if (!row.can_exec_candidates_rpc || !row.can_exec_upsert_rpc) {
+    throw new Error(
+      `connected role ${row.connected_role ?? "unknown"} lacks EXECUTE on canonical behavior_profile_list_candidates_v1 or behavior_profile_upsert_v1`,
     );
   }
 
@@ -122,6 +144,9 @@ export async function verifyProductionDatabaseConnection(
     currentDatabase: row.current_database,
     hasBehaviorProfileCandidatesRpc: row.has_candidates_rpc,
     hasBehaviorProfileUpsertRpc: row.has_upsert_rpc,
+    canExecuteBehaviorProfileCandidatesRpc: row.can_exec_candidates_rpc,
+    canExecuteBehaviorProfileUpsertRpc: row.can_exec_upsert_rpc,
+    connectedRole: row.connected_role,
     verified: true,
   };
 }

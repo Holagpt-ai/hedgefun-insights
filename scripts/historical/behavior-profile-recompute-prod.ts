@@ -70,6 +70,8 @@ async function main(): Promise<number> {
       currentDatabase: identity.currentDatabase,
       hasCandidatesRpc: identity.hasBehaviorProfileCandidatesRpc,
       hasUpsertRpc: identity.hasBehaviorProfileUpsertRpc,
+      canExecuteCandidatesRpc: identity.canExecuteBehaviorProfileCandidatesRpc,
+      canExecuteUpsertRpc: identity.canExecuteBehaviorProfileUpsertRpc,
       pilotMode: config.pilotMode,
       maxSecurities: config.maxSecurities,
     });
@@ -133,7 +135,7 @@ async function main(): Promise<number> {
 
       if (result.stoppedOnFailure) {
         stopReason = "failed_security";
-        resumeCursor = result.resumeSecurityId;
+        resumeCursor = result.nextAfterSecurityId;
         done = false;
         break;
       }

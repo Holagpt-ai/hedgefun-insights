@@ -12,7 +12,7 @@ Activates `security_behavior_profiles` from existing `security_daily_history` an
 | `PROFILE_BATCH_SIZE` | Optional (default **50**) | Securities per batch (max **500**) |
 | `PROFILE_MAX_BATCHES` | Optional (default **10000**) | Batch loop cap |
 | `PROFILE_MAX_SECURITIES` | Optional (unset = unlimited) | **Total candidate cap** — processed count includes skipped, failed, and recomputed |
-| `PROFILE_AFTER_SECURITY_ID` | Optional | Resume UUID cursor (from prior `summary.resumeCursor`) |
+| `PROFILE_AFTER_SECURITY_ID` | Optional | Resume UUID cursor (from prior `summary.resumeCursor`; exclusive `>` pagination — never set to a `failedSecurityIds` entry) |
 | `PROFILE_FORCE` | Optional | **Disallowed for pilot** (`PROFILE_MAX_SECURITIES` ≤ **25**). Otherwise `1`/`true` forces recompute (not for normal pilot/idempotency rerun). |
 
 ## Pilot (owner-authorized, ≤ 25 securities)
