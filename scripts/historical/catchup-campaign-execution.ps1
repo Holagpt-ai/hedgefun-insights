@@ -17,8 +17,53 @@ $Script:CatchupPersistentHaltReasons = @(
   "provider_transient",
   "provider_entitlement_failure",
   "provider_invalid_response",
-  "unresolvable_queue_window"
+  "unresolvable_queue_window",
+  "worker_failed"
 )
+
+# Halt reasons that leave the execution pending and need an owner reconciliation
+# (Resolve-CatchupFailedExecution.ps1) before another run can start.
+$Script:CatchupReconciliationRequiredHaltReasons = @(
+  "unknown_machine_outcome",
+  "incomplete_terminal_evidence",
+  "contradictory_terminal_evidence",
+  "worker_failed"
+)
+
+function Test-CatchupFailureEventShape {
+  # Structured worker failure (catch_up_failed) emitted by runHistoricalCatchUpRollout.
+  param($Failure)
+  if (-not $Failure) { return $false }
+  if ($Failure.event -ne "catch_up_failed") { return $false }
+  if (-not ($Failure.stage -is [string]) -or [string]::IsNullOrWhiteSpace($Failure.stage)) { return $false }
+  if (-not ($Failure.writeOperationsAttempted -is [bool])) { return $false }
+  return $true
+}
+
+function ConvertTo-CatchupFailureRecord {
+  param(
+    [Parameter(Mandatory = $true)]$Failure,
+    [Parameter(Mandatory = $true)][int]$ExecutionRun,
+    [AllowNull()][string]$MachineId,
+    [AllowNull()]$ExitCode
+  )
+  $providerEval = Get-ValidatedProviderUsage -Provider $Failure.provider
+  return [pscustomobject][ordered]@{
+    executionRun = $ExecutionRun
+    machineId = $MachineId
+    exitCode = $ExitCode
+    capturedAt = [DateTime]::UtcNow.ToString("o")
+    stage = [string]$Failure.stage
+    errorName = if ($Failure.errorName) { [string]$Failure.errorName } else { $null }
+    errorCode = if ($Failure.errorCode) { [string]$Failure.errorCode } else { $null }
+    bridgeAction = if ($Failure.bridgeAction) { [string]$Failure.bridgeAction } else { $null }
+    message = if ($Failure.message) { [string]$Failure.message } else { $null }
+    writeOperationsAttempted = [bool]$Failure.writeOperationsAttempted
+    provider = $Failure.provider
+    providerReliable = [bool]$providerEval.providerReliable
+    measuredProviderRequests = $providerEval.runProvider
+  }
+}
 
 function Test-CampaignHaltedState {
   param([Parameter(Mandatory = $true)]$State)
@@ -176,7 +221,8 @@ function Resolve-CatchUpMachineRunOutcome {
     $QueueState,
     [Parameter(Mandatory = $true)][int]$ExecutionRun,
     [AllowNull()]$PendingExecutionRun,
-    [Parameter(Mandatory = $true)][int]$MachinesPresent = 0
+    [Parameter(Mandatory = $true)][int]$MachinesPresent = 0,
+    $Failure = $null
   )
 
   if ($MachinesPresent -gt 0 -and $Terminal -and $null -eq $ExitCode) {
@@ -187,6 +233,34 @@ function Resolve-CatchUpMachineRunOutcome {
       runProvider = $null
       providerReliable = $false
       reconciliationComplete = $false
+    }
+  }
+
+  # A structured worker failure never reconciles automatically: it keeps the execution
+  # pending (full reservation retained) and records what the worker reported so the
+  # owner can retire it with Resolve-CatchupFailedExecution.ps1.
+  if ($Failure -and $WorkerExitConfirmed) {
+    if ($Terminal) {
+      return @{
+        haltReason = "contradictory_terminal_evidence"
+        terminal = $Terminal
+        queueState = $QueueState
+        runProvider = $null
+        providerReliable = $false
+        reconciliationComplete = $false
+        failure = $(if (Test-CatchupFailureEventShape -Failure $Failure) { $Failure } else { $null })
+      }
+    }
+    if (Test-CatchupFailureEventShape -Failure $Failure) {
+      return @{
+        haltReason = "worker_failed"
+        terminal = $null
+        queueState = $QueueState
+        runProvider = $null
+        providerReliable = $false
+        reconciliationComplete = $false
+        failure = $Failure
+      }
     }
   }
 

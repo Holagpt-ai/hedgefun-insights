@@ -5,7 +5,7 @@ import type { DbClient } from "./handler.ts";
 
 type DbSelectResult = {
   data: Array<Record<string, unknown>> | null;
-  error: { message: string } | null;
+  error: { message: string; code?: string | null } | null;
 };
 
 export const HISTORICAL_PAGE_MAX = 500;
@@ -45,7 +45,7 @@ type HistoricalDb = any;
 
 export type HistoricalTableQuery = {
   select: (cols: string) => HistoricalSelectQuery;
-  insert: (row: Record<string, unknown>) => Promise<{ error: { message: string } | null }>;
+  insert: (row: Record<string, unknown>) => Promise<{ error: { message: string; code?: string | null } | null }>;
   update: (row: Record<string, unknown>) => HistoricalUpdateQuery;
 };
 
@@ -57,11 +57,11 @@ export type HistoricalSelectQuery = {
   order: (col: string, opts?: { ascending?: boolean }) => HistoricalSelectQuery;
   range: (from: number, to: number) => Promise<DbSelectResult>;
   limit: (n: number) => Promise<DbSelectResult>;
-  maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: { message: string } | null }>;
+  maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: { message: string; code?: string | null } | null }>;
 };
 
 export type HistoricalUpdateQuery = {
-  eq: (col: string, value: string) => Promise<{ error: { message: string } | null }>;
+  eq: (col: string, value: string) => Promise<{ error: { message: string; code?: string | null } | null }>;
 };
 
 function readNonNegInt(value: unknown): number | null {
@@ -118,6 +118,16 @@ function jsonResponse(data: unknown, status = 200): Response {
   });
 }
 
+/** Table/select failures carry the same code/detail shape as RPC failures (Reliability V2). */
+function persistFailedResponse(error: { message: string; code?: string | null }): Response {
+  return jsonResponse({
+    ok: false,
+    error: "persist_failed",
+    code: typeof error.code === "string" ? error.code : null,
+    detail: typeof error.message === "string" ? error.message.slice(0, 500) : null,
+  }, 502);
+}
+
 async function selectPage(
   db: DbClient,
   table: string,
@@ -130,7 +140,7 @@ async function selectPage(
   if (apply) query = apply(query);
   if (orderCol) query = query.order(orderCol, { ascending: true }) as HistoricalSelectQuery;
   const result = await query.range(page.offset, page.offset + page.limit - 1);
-  if (result.error) return jsonResponse({ ok: false, error: "persist_failed" }, 502);
+  if (result.error) return persistFailedResponse(result.error);
   const rows = result.data ?? [];
   return jsonResponse({
     ok: true,
@@ -271,14 +281,14 @@ export async function handleHistoricalAction(
         .select(BACKFILL_JOB_SELECT)
         .eq("job_id", jobId)
         .maybeSingle();
-      if (result.error) return jsonResponse({ ok: false, error: "persist_failed" }, 502);
+      if (result.error) return persistFailedResponse(result.error);
       return jsonResponse({ ok: true, job: result.data });
     }
     case "historical_create_job": {
       const row = readJobRecord(body, false);
       if (!row) return jsonResponse({ error: "invalid_body" }, 400);
       const insert = await historicalDb(db).from(BACKFILL_JOBS_TABLE).insert(row);
-      if (insert.error) return jsonResponse({ ok: false, error: "persist_failed" }, 502);
+      if (insert.error) return persistFailedResponse(insert.error);
       return jsonResponse({ ok: true });
     }
     case "historical_update_job": {
@@ -288,7 +298,7 @@ export async function handleHistoricalAction(
       }
       const jobId = String(row.job_id);
       const update = await historicalDb(db).from(BACKFILL_JOBS_TABLE).update(row).eq("job_id", jobId);
-      if (update.error) return jsonResponse({ ok: false, error: "persist_failed" }, 502);
+      if (update.error) return persistFailedResponse(update.error);
       return jsonResponse({ ok: true });
     }
     case "historical_list_eligible_symbols": {
@@ -335,7 +345,7 @@ export async function handleHistoricalAction(
         .eq("security_id", securityId)
         .eq("session_date", sessionDate)
         .maybeSingle();
-      if (result.error) return jsonResponse({ ok: false, error: "persist_failed" }, 502);
+      if (result.error) return persistFailedResponse(result.error);
       return jsonResponse({ ok: true, row: result.data });
     }
     case "historical_list_daily_history": {
@@ -373,7 +383,7 @@ export async function handleHistoricalAction(
         .lte("effective_from", eventDate)
         .or(`effective_to.is.null,effective_to.gte.${eventDate}`)
         .limit(10);
-      if (result.error) return jsonResponse({ ok: false, error: "persist_failed" }, 502);
+      if (result.error) return persistFailedResponse(result.error);
       const rows = result.data ?? [];
       if (rows.length !== 1) return jsonResponse({ ok: true, symbol: null });
       const row = rows[0];

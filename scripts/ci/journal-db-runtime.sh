@@ -110,10 +110,14 @@ write_disposable_prereqs() {
   # This file is generated at job start and deleted in cleanup; it is not
   # a production migration.
   cat > "$STUB" <<'SQL'
+-- Committed bootstrap: 20260611190000_production_table_bootstrap_for_supabase_chain.sql
 CREATE TABLE IF NOT EXISTS public.daily_briefs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   brief_type text,
   brief_date date,
+  content text,
+  generated_at timestamptz,
+  market_snapshot jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE public.daily_briefs ENABLE ROW LEVEL SECURITY;

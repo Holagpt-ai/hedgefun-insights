@@ -51,11 +51,11 @@ Runtime candidate selection: **`behavior_profile_list_candidates_v1`** only.
 | Track | Status |
 | --- | --- |
 | Calendar V4 + TRUNCATE + entitlement gate | **Complete** (Nov 29 activation) |
-| Standard-tab **`rvol_5m`** | Migration applied; **natural publication acceptance OPEN** |
+| Standard-tab **`rvol_5m`** | Column migration **applied** in production; **natural publication acceptance OPEN** (do not reapply migration) |
 | Scanner / Radar | **Partial** acceptance (`batch2a` attestation) |
 | Behavior profiles | **Activation source ready**; pilot pending |
 | Historical catch-up writes | **Blocked** on run **#19** recovery |
-| Local `daily_briefs` CI migration chain | **OPEN** — does not block profile unit tests |
+| Local `daily_briefs` CI migration chain | **Fixed in PR #298** — local-only bootstrap; **not** production DDL |
 
 ## Deferred (explicit)
 

@@ -51,6 +51,7 @@ import {
 } from "@/lib/persistence/historical-persistence";
 import {
   HistoricalBridgeClient,
+  HistoricalBridgeError,
   RetryableBridgeError,
   requireHistoricalBridgeConfig,
 } from "@/lib/persistence/historical-bridge-client";
@@ -1053,30 +1054,76 @@ export async function runHistoricalCatchUpResumeOnly(
   }
 }
 
+/** Stage of runHistoricalCatchUpRollout that was executing when it threw (Reliability V2). */
+export type CatchUpFailureStage =
+  | "target_resolution"
+  | "entitlement_validation"
+  | "find_interrupted_job"
+  | "resume_interrupted_job"
+  | "load_completed_symbols"
+  | "load_eligible_symbols"
+  | "symbol_resolution"
+  | "load_provider_starts"
+  | "start_job"
+  | "advance_job"
+  | "final_load_completed_symbols"
+  | "final_load_eligible_symbols"
+  | "final_find_interrupted_job"
+  | "close_persistence";
+
+interface CatchUpFailureTracker {
+  stage: CatchUpFailureStage;
+  /** True once a stage that may write (resume, identity resolution, job start/advance) began. */
+  writeOperationsAttempted: boolean;
+  targetSession: string | null;
+  close: (() => Promise<void>) | null;
+}
+
+/**
+ * Structured worker failure (`catch_up_failed`). Emitted once when the catch-up run throws,
+ * before the process exits 1, so the operator records the failing stage, whether writes
+ * were possible, and the provider counters instead of a bare exit code. Secrets redacted.
+ */
+export function buildCatchUpFailedEvent(input: {
+  stage: CatchUpFailureStage;
+  writeOperationsAttempted: boolean;
+  counters: ProviderCounters;
+  error: unknown;
+  targetSession: string | null;
+  batchesRun: number;
+  symbolsAttempted: number;
+  queueAfterSymbol: string | null;
+}): Record<string, unknown> {
+  const root = input.error instanceof IdentityResolutionPersistenceError ? input.error.cause : input.error;
+  const sanitized = sanitizeIdentityPersistenceError(root);
+  const bridgeError = root instanceof HistoricalBridgeError || root instanceof RetryableBridgeError ? root : null;
+  const errorCode = root instanceof HistoricalBridgeError && root.code ? root.code : sanitized.errorCode;
+  return {
+    event: "catch_up_failed",
+    stage: input.stage,
+    writeOperationsAttempted: input.writeOperationsAttempted,
+    targetSession: input.targetSession,
+    batchesRun: input.batchesRun,
+    symbolsAttempted: input.symbolsAttempted,
+    queueAfterSymbol: input.queueAfterSymbol,
+    errorName: input.error instanceof Error ? input.error.name : typeof input.error,
+    errorCode,
+    bridgeAction: bridgeError?.action ?? null,
+    bridgeStatus: bridgeError?.status ?? null,
+    message: sanitized.errorMessage,
+    provider: { ...input.counters },
+  };
+}
+
 export async function runHistoricalCatchUpRollout(
   options: HistoricalCatchUpRolloutOptions = {},
 ): Promise<ProductionRolloutResult> {
-  if (options.loadLocalEnv) loadDotEnvFiles();
-  const targetResolved = resolveHistoricalCatchUpTargetSession({
-    envValue: process.env[HISTORICAL_CATCHUP_TARGET_ENV],
-    explicitTarget: options.targetSession,
-    now: options.now,
-  });
-  if (targetResolved.ok === false) {
-    throw new Error(targetResolved.error);
-  }
-  const targetSession = targetResolved.targetSession;
-  const dateFrom = PRODUCTION_DATE_FROM;
-  const limits = options.limits ?? readHistoricalCatchupLimitsFromEnv();
-  const eligibilityBatchSize = readHistoricalCatchupEligibilityBatchSizeFromEnv();
-
-  const startedAt = Date.now();
-  const key = requirePolygonKey();
-  const persistence = createHistoricalPersistence({
-    loadLocalEnv: options.loadLocalEnv,
-    persistenceOverride: options.persistenceOverride,
-  });
-  const { identity, intelligence } = persistence;
+  const failure: CatchUpFailureTracker = {
+    stage: "target_resolution",
+    writeOperationsAttempted: false,
+    targetSession: null,
+    close: null,
+  };
   const counters: ProviderCounters = {
     dailyRequests: 0,
     referenceRequests: 0,
@@ -1084,344 +1131,419 @@ export async function runHistoricalCatchUpRollout(
     http429: 0,
     nextPages: 0,
   };
-  const logs: RequestLog[] = [];
-  const budget = new ProviderRequestBudget(limits.maxProviderRequestsPerRun);
-  const providerEntitlementFloor = await validateEntitlementConfigForRollout(key, budget, counters, logs);
-  const engine = createEngine(persistence, key, budget, counters, logs, providerEntitlementFloor);
-
-  logEvent({
-    event: "catch_up_start",
-    targetSession,
-    completedSession: targetResolved.completedSession,
-    transport: persistence.transport,
-    limits,
-    eligibilityBatchSize,
-    effectiveEligibilityBatchSize: effectiveEligibilityBatchSize(
-      eligibilityBatchSize,
-      limits.maxSymbolsPerRun,
-    ),
-    entitlementFloor: providerEntitlementFloor,
-  });
-
-  let stopReason: CatchUpStopReason = "none";
-  let blockedInterruptedJobId: string | null = null;
-
-  const resumeResult = await resumeInterruptedJobs(
-    engine,
-    persistence,
-    dateFrom,
-    targetSession,
-    limits,
-    counters,
-    budget,
-  );
-  if (resumeResult.blockNewJobs) {
-    stopReason = resumeResult.stopReason;
-    blockedInterruptedJobId = resumeResult.interruptedJobId;
-    logEvent({
-      event: "catch_up_stop",
-      reason: stopReason,
-      jobId: blockedInterruptedJobId,
-      counters,
-    });
-  }
-
   let batchesRun = 0;
   let symbolsAttempted = 0;
-  let symbolsResolved = 0;
-  let symbolsSkipped = 0;
-  let noProgressBatches = 0;
-  let emptyResolutionBatches = 0;
-  let wrappedOnce = false;
-  let lastEmptyWindowFingerprint: string | null = null;
-  const deferredUnresolved: CatchUpSymbolResolution[] = [];
+  let queueAfterSymbol: string | null = null;
+  try {
+    if (options.loadLocalEnv) loadDotEnvFiles();
+    const targetResolved = resolveHistoricalCatchUpTargetSession({
+      envValue: process.env[HISTORICAL_CATCHUP_TARGET_ENV],
+      explicitTarget: options.targetSession,
+      now: options.now,
+    });
+    if (targetResolved.ok === false) {
+      throw new Error(targetResolved.error);
+    }
+    const targetSession = targetResolved.targetSession;
+    failure.targetSession = targetSession;
+    const dateFrom = PRODUCTION_DATE_FROM;
+    const limits = options.limits ?? readHistoricalCatchupLimitsFromEnv();
+    const eligibilityBatchSize = readHistoricalCatchupEligibilityBatchSizeFromEnv();
 
-  let queueAfterSymbol = readHistoricalCatchupQueueAfterSymbolFromEnv();
-  const maxScansDefault = limits.maxSymbolsPerRun;
-  const maxScansPerBatch = readHistoricalCatchupMaxResolutionScansPerBatchFromEnv(
-    { get: (name) => process.env[name] },
-    maxScansDefault,
-  );
+    const startedAt = Date.now();
+    const key = requirePolygonKey();
+    const persistence = createHistoricalPersistence({
+      loadLocalEnv: options.loadLocalEnv,
+      persistenceOverride: options.persistenceOverride,
+    });
+    failure.close = () => persistence.close();
+    const { identity, intelligence } = persistence;
+    const logs: RequestLog[] = [];
+    const budget = new ProviderRequestBudget(limits.maxProviderRequestsPerRun);
+    failure.stage = "entitlement_validation";
+    const providerEntitlementFloor = await validateEntitlementConfigForRollout(key, budget, counters, logs);
+    const engine = createEngine(persistence, key, budget, counters, logs, providerEntitlementFloor);
 
-  while (
-    !blockedInterruptedJobId
-    && batchesRun < limits.maxBatchesPerRun
-    && symbolsAttempted < limits.maxSymbolsPerRun
-  ) {
-    const complete = await loadCatchUpCompleteSymbols(persistence, dateFrom, targetSession);
-    const eligible = normalizeEligibleSymbols(
-      await persistence.rollout.loadEligibleSymbols(complete, PRODUCTION_CANARY_SYMBOLS),
-    );
-    if (eligible.length === 0) break;
-
-    const trancheSize = resolveEligibilityTrancheSize({
-      batchesRun,
-      eligibilityBatchSize,
+    logEvent({
+      event: "catch_up_start",
+      targetSession,
+      completedSession: targetResolved.completedSession,
+      transport: persistence.transport,
       limits,
-      symbolsAttempted,
+      eligibilityBatchSize,
+      effectiveEligibilityBatchSize: effectiveEligibilityBatchSize(
+        eligibilityBatchSize,
+        limits.maxSymbolsPerRun,
+      ),
+      entitlementFloor: providerEntitlementFloor,
     });
-    const scanBudget = resolveCatchUpScanBudget({
-      trancheSize,
-      remainingSymbolBudget: limits.maxSymbolsPerRun - symbolsAttempted,
-      maxScansPerBatch,
-    });
-    const plan = planNextCatchUpQueueWindow({
-      eligible,
-      afterSymbol: queueAfterSymbol,
-      scanSize: scanBudget,
-      wrappedOnce,
-    });
-    if (plan.wrapped) wrappedOnce = true;
-    if (plan.exhausted && plan.window.length === 0) {
-      stopReason = symbolsResolved === 0 && batchesRun === 0
-        ? "queue_cycle_exhausted"
-        : "no_progress";
+
+    let stopReason: CatchUpStopReason = "none";
+    let blockedInterruptedJobId: string | null = null;
+
+    failure.stage = "find_interrupted_job";
+    const interruptedAtStart = await persistence.rollout.findInterruptedJob(dateFrom, targetSession);
+    let resumeResult: ResumeInterruptedJobsResult = {
+      blockNewJobs: false,
+      stopReason: "none",
+      interruptedJobId: null,
+    };
+    if (interruptedAtStart) {
+      failure.stage = "resume_interrupted_job";
+      failure.writeOperationsAttempted = true;
+      const resumed = await resumeInterruptedJobById(
+        engine,
+        persistence,
+        interruptedAtStart.jobId,
+        limits,
+        counters,
+        budget,
+      );
+      resumeResult = {
+        blockNewJobs: resumed.blockNewJobs,
+        stopReason: resumed.stopReason,
+        interruptedJobId: resumed.interruptedJobId,
+      };
+    }
+    if (resumeResult.blockNewJobs) {
+      stopReason = resumeResult.stopReason;
+      blockedInterruptedJobId = resumeResult.interruptedJobId;
       logEvent({
         event: "catch_up_stop",
         reason: stopReason,
-        queueAfterSymbol,
-        wrappedOnce,
-        symbolsResolved,
+        jobId: blockedInterruptedJobId,
+        counters,
       });
-      break;
     }
-    const batchSymbols = plan.window;
-    if (batchSymbols.length === 0) break;
-    const queueStartIndex = plan.startIndex;
 
-    const batchNumber = batchesRun + 1;
-    const batchStarted = Date.now();
-    const recordedAt = new Date().toISOString();
-    const securityIds: SecurityId[] = [];
-    const batchDeferred: CatchUpSymbolResolution[] = [];
-    let resolutionStopped = false;
-    let resolutionInterruptedAtIndex: number | null = null;
-    const queueCursorBeforeBatch = queueAfterSymbol;
-    for (let symbolIndex = 0; symbolIndex < batchSymbols.length; symbolIndex += 1) {
-      const symbol = batchSymbols[symbolIndex]!;
-      symbolsAttempted += 1;
-      try {
-        const outcome = await resolveSymbolForCatchUp(
-          symbol,
-          key,
-          identity,
-          recordedAt,
-          budget,
-          counters,
-          logs,
-          targetSession,
-        );
-        if (outcome.kind === "resolved" && outcome.securityId) {
-          securityIds.push(outcome.securityId);
-          symbolsResolved += 1;
-        } else if (isDeferrableCatchUpResolutionKind(outcome.kind)) {
-          symbolsSkipped += 1;
-          batchDeferred.push(outcome);
-          deferredUnresolved.push(outcome);
-        } else {
-          symbolsSkipped += 1;
-          batchDeferred.push(outcome);
-        }
-      } catch (error) {
-        resolutionInterruptedAtIndex = symbolIndex;
-        if (error instanceof CatchUpProviderResolutionError) {
-          const reason = error.kind === "provider_rate_limited"
-            ? "provider_rate_limited"
-            : error.kind === "provider_entitlement"
-              ? "provider_entitlement_failure"
-              : error.kind === "provider_invalid_response"
-                ? "provider_invalid_response"
-                : "provider_transient";
-          stopReason = reason;
-          resolutionStopped = true;
-          logEvent({
-            event: "catch_up_stop",
-            reason: stopReason,
-            symbol: error.symbol,
-            providerHttpStatus: error.providerHttpStatus,
-            providerStatus: error.providerStatus,
-            counters,
-            phase: "symbol_resolution",
-          });
-          break;
-        }
-        if (isProviderBudgetExhausted(error)) {
-          stopReason = "provider_request_limit";
-          resolutionStopped = true;
-          logEvent({ event: "catch_up_stop", reason: stopReason, counters, phase: "symbol_resolution" });
-          break;
-        }
-        if (error instanceof IdentityResolutionPersistenceError) {
-          logIdentityResolutionFailure({
-            symbol: error.symbol,
-            symbolIndex: symbolIndex + 1,
-            symbolsAttempted,
-            targetSession,
-            stage: error.stage,
-            providerRequestsUsed: providerRequestTotal(counters),
-            providerRequestsMax: limits.maxProviderRequestsPerRun,
-            backfillJobCreated: batchesRun > 0 || blockedInterruptedJobId !== null,
-            error,
-          });
-        }
-        throw error;
-      }
-    }
-    queueAfterSymbol = applyCatchUpWindowQueueCursor({
-      batchSymbols,
-      resolutionStopped,
-      interruptionIndex: resolutionInterruptedAtIndex,
-      priorQueueAfterSymbol: queueCursorBeforeBatch,
-      plannedNextAfterSymbol: plan.nextAfterSymbol,
-    });
-    if (resolutionStopped && securityIds.length === 0) break;
-    if (securityIds.length === 0) {
-      emptyResolutionBatches += 1;
-      const deferredByKind = summarizeDeferredByKind(batchDeferred);
-      const fingerprint = emptyQueueWindowFingerprint({
-        queueAfterSymbol,
-        scanned: batchSymbols.length,
-        deferredByKind,
-        eligibleSymbolsRemaining: eligible.length,
+    let symbolsResolved = 0;
+    let symbolsSkipped = 0;
+    let noProgressBatches = 0;
+    let emptyResolutionBatches = 0;
+    let wrappedOnce = false;
+    let lastEmptyWindowFingerprint: string | null = null;
+    const deferredUnresolved: CatchUpSymbolResolution[] = [];
+
+    queueAfterSymbol = readHistoricalCatchupQueueAfterSymbolFromEnv();
+    const maxScansDefault = limits.maxSymbolsPerRun;
+    const maxScansPerBatch = readHistoricalCatchupMaxResolutionScansPerBatchFromEnv(
+      { get: (name) => process.env[name] },
+      maxScansDefault,
+    );
+
+    while (
+      !blockedInterruptedJobId
+      && batchesRun < limits.maxBatchesPerRun
+      && symbolsAttempted < limits.maxSymbolsPerRun
+    ) {
+      failure.stage = "load_completed_symbols";
+      const complete = await loadCatchUpCompleteSymbols(persistence, dateFrom, targetSession);
+      failure.stage = "load_eligible_symbols";
+      const eligible = normalizeEligibleSymbols(
+        await persistence.rollout.loadEligibleSymbols(complete, PRODUCTION_CANARY_SYMBOLS),
+      );
+      if (eligible.length === 0) break;
+
+      const trancheSize = resolveEligibilityTrancheSize({
+        batchesRun,
+        eligibilityBatchSize,
+        limits,
+        symbolsAttempted,
       });
-      lastEmptyWindowFingerprint = fingerprint;
-      logEvent({
-        event: "batch_skipped",
-        batch: batchNumber,
-        reason: "no_resolvable_identities",
-        queueAfterSymbol,
-        queueStartIndex,
-        scanned: batchSymbols.length,
-        deferredByKind,
-        emptyWindowFingerprint: fingerprint,
+      const scanBudget = resolveCatchUpScanBudget({
+        trancheSize,
+        remainingSymbolBudget: limits.maxSymbolsPerRun - symbolsAttempted,
+        maxScansPerBatch,
+      });
+      const plan = planNextCatchUpQueueWindow({
+        eligible,
+        afterSymbol: queueAfterSymbol,
+        scanSize: scanBudget,
         wrappedOnce,
       });
-      if (emptyResolutionBatches >= limits.maxEmptyResolutionBatches) {
-        stopReason = "unresolvable_queue_window";
+      if (plan.wrapped) wrappedOnce = true;
+      if (plan.exhausted && plan.window.length === 0) {
+        stopReason = symbolsResolved === 0 && batchesRun === 0
+          ? "queue_cycle_exhausted"
+          : "no_progress";
         logEvent({
           event: "catch_up_stop",
           reason: stopReason,
           queueAfterSymbol,
-          emptyResolutionBatches,
-          emptyWindowFingerprint: fingerprint,
-          note: "cursor advanced past deferred window; resume from HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL",
+          wrappedOnce,
+          symbolsResolved,
         });
         break;
       }
-      continue;
-    }
-    emptyResolutionBatches = 0;
+      const batchSymbols = plan.window;
+      if (batchSymbols.length === 0) break;
+      const queueStartIndex = plan.startIndex;
 
-    const providerStarts = await buildProviderStarts(intelligence, securityIds, dateFrom);
-    const started = await engine.start({
-      securities: securityIds.map((securityId) => ({ securityId })),
-      completedSessionDate: targetSession,
-      dateFrom,
-      dateTo: targetSession,
-      recordedAt,
-      jobType: "SECURITY_DAILY_HISTORY_CATCHUP",
-      providerStarts,
+      const batchNumber = batchesRun + 1;
+      const batchStarted = Date.now();
+      const recordedAt = new Date().toISOString();
+      const securityIds: SecurityId[] = [];
+      const batchDeferred: CatchUpSymbolResolution[] = [];
+      let resolutionStopped = false;
+      let resolutionInterruptedAtIndex: number | null = null;
+      const queueCursorBeforeBatch = queueAfterSymbol;
+      for (let symbolIndex = 0; symbolIndex < batchSymbols.length; symbolIndex += 1) {
+        const symbol = batchSymbols[symbolIndex]!;
+        symbolsAttempted += 1;
+        failure.stage = "symbol_resolution";
+        failure.writeOperationsAttempted = true;
+        try {
+          const outcome = await resolveSymbolForCatchUp(
+            symbol,
+            key,
+            identity,
+            recordedAt,
+            budget,
+            counters,
+            logs,
+            targetSession,
+          );
+          if (outcome.kind === "resolved" && outcome.securityId) {
+            securityIds.push(outcome.securityId);
+            symbolsResolved += 1;
+          } else if (isDeferrableCatchUpResolutionKind(outcome.kind)) {
+            symbolsSkipped += 1;
+            batchDeferred.push(outcome);
+            deferredUnresolved.push(outcome);
+          } else {
+            symbolsSkipped += 1;
+            batchDeferred.push(outcome);
+          }
+        } catch (error) {
+          resolutionInterruptedAtIndex = symbolIndex;
+          if (error instanceof CatchUpProviderResolutionError) {
+            const reason = error.kind === "provider_rate_limited"
+              ? "provider_rate_limited"
+              : error.kind === "provider_entitlement"
+                ? "provider_entitlement_failure"
+                : error.kind === "provider_invalid_response"
+                  ? "provider_invalid_response"
+                  : "provider_transient";
+            stopReason = reason;
+            resolutionStopped = true;
+            logEvent({
+              event: "catch_up_stop",
+              reason: stopReason,
+              symbol: error.symbol,
+              providerHttpStatus: error.providerHttpStatus,
+              providerStatus: error.providerStatus,
+              counters,
+              phase: "symbol_resolution",
+            });
+            break;
+          }
+          if (isProviderBudgetExhausted(error)) {
+            stopReason = "provider_request_limit";
+            resolutionStopped = true;
+            logEvent({ event: "catch_up_stop", reason: stopReason, counters, phase: "symbol_resolution" });
+            break;
+          }
+          if (error instanceof IdentityResolutionPersistenceError) {
+            logIdentityResolutionFailure({
+              symbol: error.symbol,
+              symbolIndex: symbolIndex + 1,
+              symbolsAttempted,
+              targetSession,
+              stage: error.stage,
+              providerRequestsUsed: providerRequestTotal(counters),
+              providerRequestsMax: limits.maxProviderRequestsPerRun,
+              backfillJobCreated: batchesRun > 0 || blockedInterruptedJobId !== null,
+              error,
+            });
+          }
+          throw error;
+        }
+      }
+      queueAfterSymbol = applyCatchUpWindowQueueCursor({
+        batchSymbols,
+        resolutionStopped,
+        interruptionIndex: resolutionInterruptedAtIndex,
+        priorQueueAfterSymbol: queueCursorBeforeBatch,
+        plannedNextAfterSymbol: plan.nextAfterSymbol,
+      });
+      if (resolutionStopped && securityIds.length === 0) break;
+      if (securityIds.length === 0) {
+        emptyResolutionBatches += 1;
+        const deferredByKind = summarizeDeferredByKind(batchDeferred);
+        const fingerprint = emptyQueueWindowFingerprint({
+          queueAfterSymbol,
+          scanned: batchSymbols.length,
+          deferredByKind,
+          eligibleSymbolsRemaining: eligible.length,
+        });
+        lastEmptyWindowFingerprint = fingerprint;
+        logEvent({
+          event: "batch_skipped",
+          batch: batchNumber,
+          reason: "no_resolvable_identities",
+          queueAfterSymbol,
+          queueStartIndex,
+          scanned: batchSymbols.length,
+          deferredByKind,
+          emptyWindowFingerprint: fingerprint,
+          wrappedOnce,
+        });
+        if (emptyResolutionBatches >= limits.maxEmptyResolutionBatches) {
+          stopReason = "unresolvable_queue_window";
+          logEvent({
+            event: "catch_up_stop",
+            reason: stopReason,
+            queueAfterSymbol,
+            emptyResolutionBatches,
+            emptyWindowFingerprint: fingerprint,
+            note: "cursor advanced past deferred window; resume from HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL",
+          });
+          break;
+        }
+        continue;
+      }
+      emptyResolutionBatches = 0;
+
+      failure.stage = "load_provider_starts";
+      const providerStarts = await buildProviderStarts(intelligence, securityIds, dateFrom);
+      failure.stage = "start_job";
+      const started = await engine.start({
+        securities: securityIds.map((securityId) => ({ securityId })),
+        completedSessionDate: targetSession,
+        dateFrom,
+        dateTo: targetSession,
+        recordedAt,
+        jobType: "SECURITY_DAILY_HISTORY_CATCHUP",
+        providerStarts,
+      });
+      if (!started.ok) throw new Error(started.reason);
+      failure.stage = "advance_job";
+      const stats = await advanceJobWithinFlyLimits(engine, started.record.jobId, limits, counters, budget);
+      batchesRun += 1;
+
+      if (stats.rowsWritten === 0 && stats.state === "COMPLETE") {
+        noProgressBatches += 1;
+      } else {
+        noProgressBatches = 0;
+      }
+
+      logEvent({
+        event: "batch_complete",
+        batch: batchNumber,
+        jobId: started.record.jobId,
+        state: stats.state,
+        securitiesProcessed: stats.securitiesProcessed,
+        rowsWritten: stats.rowsWritten,
+        episodesWritten: episodesWritten(stats),
+        providerErrors: stats.providerErrors,
+        elapsedMs: Date.now() - batchStarted,
+      });
+
+      if (stats.state === "FAILED") {
+        throw new Error(`batch ${batchNumber} failed`);
+      }
+      if (stats.state === "PAUSED") {
+        stopReason = "job_paused";
+        blockedInterruptedJobId = started.record.jobId;
+        logEvent({ event: "catch_up_stop", reason: stopReason, jobId: started.record.jobId });
+        break;
+      }
+      if (stats.state === "RUNNING") {
+        stopReason = budget.used >= limits.maxProviderRequestsPerRun
+          ? "provider_request_limit"
+          : "fly_run_limits";
+        blockedInterruptedJobId = started.record.jobId;
+        logEvent({ event: "catch_up_stop", reason: stopReason, jobId: started.record.jobId });
+        break;
+      }
+      if (resolutionStopped) break;
+      if (noProgressBatches >= limits.maxNoProgressBatches) {
+        stopReason = "no_progress";
+        logEvent({ event: "catch_up_stop", reason: stopReason, batch: batchNumber });
+        break;
+      }
+    }
+
+    failure.stage = "final_load_completed_symbols";
+    const completeSymbols = await loadCatchUpCompleteSymbols(persistence, dateFrom, targetSession);
+    failure.stage = "final_load_eligible_symbols";
+    const eligibleRemaining = (await persistence.rollout.loadEligibleSymbols(
+      completeSymbols,
+      PRODUCTION_CANARY_SYMBOLS,
+    )).length;
+    failure.stage = "final_find_interrupted_job";
+    const interruptedStill = blockedInterruptedJobId
+      ?? (await persistence.rollout.findInterruptedJob(dateFrom, targetSession))?.jobId
+      ?? null;
+
+    const outcome = resolveCatchUpRolloutOutcome({
+      stopReason,
+      eligibleSymbolsRemaining: eligibleRemaining,
+      interruptedJobId: interruptedStill,
     });
-    if (!started.ok) throw new Error(started.reason);
-    const stats = await advanceJobWithinFlyLimits(engine, started.record.jobId, limits, counters, budget);
-    batchesRun += 1;
-
-    if (stats.rowsWritten === 0 && stats.state === "COMPLETE") {
-      noProgressBatches += 1;
-    } else {
-      noProgressBatches = 0;
-    }
-
+    const eventName = catchUpRolloutEventName(outcome);
     logEvent({
-      event: "batch_complete",
-      batch: batchNumber,
-      jobId: started.record.jobId,
-      state: stats.state,
-      securitiesProcessed: stats.securitiesProcessed,
-      rowsWritten: stats.rowsWritten,
-      episodesWritten: episodesWritten(stats),
-      providerErrors: stats.providerErrors,
-      elapsedMs: Date.now() - batchStarted,
+      event: eventName,
+      outcome,
+      stopReason,
+      targetSession,
+      batchesRun,
+      symbolsAttempted,
+      symbolsResolved,
+      symbolsSkipped,
+      eligibleSymbolsRemaining: eligibleRemaining,
+      interruptedJobId: interruptedStill,
+      provider: counters,
+      unresolvedDeferred: summarizeDeferredByKind(deferredUnresolved),
+      queueAfterSymbol,
+      emptyWindowFingerprint: lastEmptyWindowFingerprint,
+      wrappedOnce,
+      elapsedMs: Date.now() - startedAt,
     });
-
-    if (stats.state === "FAILED") {
-      throw new Error(`batch ${batchNumber} failed`);
+    logEvent({
+      event: "catch_up_queue_state",
+      targetSession,
+      queueAfterSymbol,
+      eligibleTotal: eligibleRemaining,
+      emptyWindowFingerprint: lastEmptyWindowFingerprint,
+      note: "persist HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL before next Fly run",
+    });
+    failure.stage = "close_persistence";
+    failure.close = null;
+    await persistence.close();
+    return {
+      batchesRun,
+      symbolsAttempted,
+      symbolsResolved,
+      symbolsSkipped,
+      provider: counters,
+      runtimeMs: Date.now() - startedAt,
+      outcome,
+      stopReason,
+      eligibleSymbolsRemaining: eligibleRemaining,
+    };
+  } catch (error) {
+    logEvent(buildCatchUpFailedEvent({
+      stage: failure.stage,
+      writeOperationsAttempted: failure.writeOperationsAttempted,
+      counters,
+      error,
+      targetSession: failure.targetSession,
+      batchesRun,
+      symbolsAttempted,
+      queueAfterSymbol,
+    }));
+    const close = failure.close;
+    failure.close = null;
+    if (close) {
+      try {
+        await close();
+      } catch {
+        // The original failure is the one reported; a close error must not mask it.
+      }
     }
-    if (stats.state === "PAUSED") {
-      stopReason = "job_paused";
-      blockedInterruptedJobId = started.record.jobId;
-      logEvent({ event: "catch_up_stop", reason: stopReason, jobId: started.record.jobId });
-      break;
-    }
-    if (stats.state === "RUNNING") {
-      stopReason = budget.used >= limits.maxProviderRequestsPerRun
-        ? "provider_request_limit"
-        : "fly_run_limits";
-      blockedInterruptedJobId = started.record.jobId;
-      logEvent({ event: "catch_up_stop", reason: stopReason, jobId: started.record.jobId });
-      break;
-    }
-    if (resolutionStopped) break;
-    if (noProgressBatches >= limits.maxNoProgressBatches) {
-      stopReason = "no_progress";
-      logEvent({ event: "catch_up_stop", reason: stopReason, batch: batchNumber });
-      break;
-    }
+    throw error;
   }
-
-  const completeSymbols = await loadCatchUpCompleteSymbols(persistence, dateFrom, targetSession);
-  const eligibleRemaining = (await persistence.rollout.loadEligibleSymbols(
-    completeSymbols,
-    PRODUCTION_CANARY_SYMBOLS,
-  )).length;
-  const interruptedStill = blockedInterruptedJobId
-    ?? (await persistence.rollout.findInterruptedJob(dateFrom, targetSession))?.jobId
-    ?? null;
-
-  const outcome = resolveCatchUpRolloutOutcome({
-    stopReason,
-    eligibleSymbolsRemaining: eligibleRemaining,
-    interruptedJobId: interruptedStill,
-  });
-  const eventName = catchUpRolloutEventName(outcome);
-  logEvent({
-    event: eventName,
-    outcome,
-    stopReason,
-    targetSession,
-    batchesRun,
-    symbolsAttempted,
-    symbolsResolved,
-    symbolsSkipped,
-    eligibleSymbolsRemaining: eligibleRemaining,
-    interruptedJobId: interruptedStill,
-    provider: counters,
-    unresolvedDeferred: summarizeDeferredByKind(deferredUnresolved),
-    queueAfterSymbol,
-    emptyWindowFingerprint: lastEmptyWindowFingerprint,
-    wrappedOnce,
-    elapsedMs: Date.now() - startedAt,
-  });
-  logEvent({
-    event: "catch_up_queue_state",
-    targetSession,
-    queueAfterSymbol,
-    eligibleTotal: eligibleRemaining,
-    emptyWindowFingerprint: lastEmptyWindowFingerprint,
-    note: "persist HISTORICAL_CATCHUP_QUEUE_AFTER_SYMBOL before next Fly run",
-  });
-  await persistence.close();
-  return {
-    batchesRun,
-    symbolsAttempted,
-    symbolsResolved,
-    symbolsSkipped,
-    provider: counters,
-    runtimeMs: Date.now() - startedAt,
-    outcome,
-    stopReason,
-    eligibleSymbolsRemaining: eligibleRemaining,
-  };
 }
 
 /** @deprecated Use runHistoricalCatchUpRollout — requires HISTORICAL_CATCHUP_TARGET_SESSION. */

@@ -1,5 +1,7 @@
 # Historical catch-up — resumable activation procedure (prepared, not executed)
 
+> **Superseded (Dec 2, 2026) for campaign state, lock, logs and recovery:** see `historical-operational-reliability-v2.md`. Campaign state now lives in the external store (`%LOCALAPPDATA%/Stocksist/historical-campaign/<campaignId>/`), not `scripts/historical/campaign-state.nov26.json`. Do **not** restore the 16/BKH checkpoint or hand-edit state JSON; this page is a historical record.
+
 Owner authorization required for every step. Cursor must not deploy Fly, scale machines, unset preflight, or write production data.
 
 ## Preserved production checkpoint (do not reset)

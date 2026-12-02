@@ -5,9 +5,14 @@ export const HISTORICAL_BRIDGE_PAGE_LIMIT = 500;
 export const HISTORICAL_BRIDGE_MAX_ATTEMPTS = 3;
 
 export class HistoricalBridgeError extends Error {
+  /** Bridge action that failed; stamped by HistoricalBridgeClient.call (Reliability V2). */
+  action: string | null = null;
+
   constructor(
     message: string,
     readonly status: number,
+    /** Database error code returned with persist_failed (e.g. 57014 statement timeout). */
+    readonly code: string | null = null,
   ) {
     super(message);
     this.name = "HistoricalBridgeError";
@@ -15,10 +20,17 @@ export class HistoricalBridgeError extends Error {
 }
 
 export class RetryableBridgeError extends Error {
+  /** Bridge action that failed; stamped by HistoricalBridgeClient.call (Reliability V2). */
+  action: string | null = null;
+
   constructor(readonly status: number) {
     super("retryable");
     this.name = "RetryableBridgeError";
   }
+}
+
+function persistFailedCode(parsed: Record<string, unknown>): string | null {
+  return typeof parsed.code === "string" && parsed.code.trim() ? parsed.code.trim().slice(0, 32) : null;
 }
 
 function isRetryableStatus(status: number): boolean {
@@ -78,6 +90,20 @@ export class HistoricalBridgeClient {
   async call(action: string, body: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
     const requestId = crypto.randomUUID();
     const payload = JSON.stringify({ action, ...body, request_id: requestId });
+    try {
+      return await this.sendWithRetry(payload);
+    } catch (error) {
+      if (
+        (error instanceof HistoricalBridgeError || error instanceof RetryableBridgeError)
+        && error.action === null
+      ) {
+        error.action = action;
+      }
+      throw error;
+    }
+  }
+
+  private sendWithRetry(payload: string): Promise<Record<string, unknown>> {
     return withRetry(async () => {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
@@ -106,7 +132,7 @@ export class HistoricalBridgeClient {
           }
           if (isRecord(parsed) && parsed.ok === false && parsed.error === "persist_failed") {
             const detail = typeof parsed.detail === "string" ? parsed.detail : "persist_failed";
-            throw new HistoricalBridgeError(detail, res.status);
+            throw new HistoricalBridgeError(detail, res.status, persistFailedCode(parsed));
           }
           throw new RetryableBridgeError(res.status);
         }
@@ -121,7 +147,7 @@ export class HistoricalBridgeClient {
         if (!res.ok) {
           if (isRecord(parsed) && parsed.ok === false && parsed.error === "persist_failed") {
             const detail = typeof parsed.detail === "string" ? parsed.detail : "persist_failed";
-            throw new HistoricalBridgeError(detail, res.status);
+            throw new HistoricalBridgeError(detail, res.status, persistFailedCode(parsed));
           }
           const reason = isRecord(parsed) && typeof parsed.error === "string" ? parsed.error : "bridge_http_error";
           throw new HistoricalBridgeError(reason, res.status);
@@ -132,7 +158,7 @@ export class HistoricalBridgeClient {
         }
         if (parsed.ok === false && parsed.error === "persist_failed") {
           const detail = typeof parsed.detail === "string" ? parsed.detail : "persist_failed";
-          throw new HistoricalBridgeError(detail, 502);
+          throw new HistoricalBridgeError(detail, 502, persistFailedCode(parsed));
         }
         return parsed;
       } catch (error) {

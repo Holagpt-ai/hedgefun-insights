@@ -1,6 +1,8 @@
 # Shared lock, Fly invocation, and cleanup helpers for historical catch-up.
 # Dot-source from operator scripts. Not a scheduled entrypoint.
 
+. (Join-Path $PSScriptRoot "catchup-state-store.ps1")
+
 function Get-CatchupLockOwner {
   param([Parameter(Mandatory = $true)][string]$LockPath)
   if (-not (Test-Path -LiteralPath $LockPath)) { return $null }
@@ -18,13 +20,18 @@ function Acquire-CatchupLock {
     [Parameter(Mandatory = $true)][string]$LockPath,
     [Parameter(Mandatory = $true)][string]$OwnerId
   )
+  Assert-CatchupPathOutsideWorktree -Path $LockPath -Label "campaign lock"
   $dir = Split-Path -Parent $LockPath
   if ($dir -and -not (Test-Path -LiteralPath $dir)) {
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
   }
+  # The lock lives beside the external campaign state, so every worktree contends for
+  # the same file. Host and working directory identify the holder for operators.
   $payload = @{
     ownerId = $OwnerId
     pid = $PID
+    host = [System.Environment]::MachineName
+    cwd = (Get-Location).Path
     createdAt = [DateTime]::UtcNow.ToString("o")
   } | ConvertTo-Json -Compress
   try {
@@ -173,7 +180,9 @@ function Restore-FlyPreflightGuard {
 
 function Import-CatchupCampaignStateWithDefaults {
   param([Parameter(Mandatory = $true)][string]$StatePath)
+  Assert-CatchupPathOutsideWorktree -Path $StatePath -Label "campaign state"
   if (-not (Test-Path -LiteralPath $StatePath)) { throw "missing campaign state: $StatePath" }
+  Assert-CatchupCheckpointCurrent -StatePath $StatePath
   $raw = Get-Content -LiteralPath $StatePath -Raw
   if ([string]::IsNullOrWhiteSpace($raw)) { throw "unreadable campaign state (empty): $StatePath" }
   try {
@@ -212,64 +221,65 @@ function Import-CatchupCampaignStateWithDefaults {
   if (-not ($state.PSObject.Properties.Name -contains "lastReconciledExecutionRun")) {
     $state | Add-Member -NotePropertyName lastReconciledExecutionRun -NotePropertyValue $null
   }
+  if (-not ($state.PSObject.Properties.Name -contains "pendingExecutionFailure")) {
+    $state | Add-Member -NotePropertyName pendingExecutionFailure -NotePropertyValue $null
+  }
   return $state
 }
 
 function Save-CatchupCampaignStateFile {
+  # Atomic save (Reliability V2): rejects worktree paths and stale/modified checkpoints,
+  # keeps the replaced checkpoint as a retained backup, and appends a journal entry.
   param(
     [Parameter(Mandatory = $true)][string]$StatePath,
-    [Parameter(Mandatory = $true)]$State
+    [Parameter(Mandatory = $true)]$State,
+    [string]$JournalEvent = "save",
+    $JournalDetails = $null
   )
-  $json = $State | ConvertTo-Json -Depth 6
-  if ([string]::IsNullOrWhiteSpace($json)) { throw "refusing to write empty campaign state payload" }
-  try {
-    $null = $json | ConvertFrom-Json
-  } catch {
-    throw "refusing to write invalid campaign state serialization"
-  }
+  Assert-CatchupPathOutsideWorktree -Path $StatePath -Label "campaign state"
+  $payload = ConvertTo-CatchupStatePayload -State $State
+  Assert-CatchupCheckpointCurrent -StatePath $StatePath
+  $null = Write-CatchupCheckpointBytes -StatePath $StatePath -Payload $payload -State $State `
+    -JournalEvent $JournalEvent -JournalDetails $JournalDetails
+}
 
-  $stateDir = Split-Path -Parent $StatePath
-  if (-not $stateDir) { $stateDir = (Get-Location).Path }
-  if (-not (Test-Path -LiteralPath $stateDir)) {
-    New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
+function Invoke-CatchupOwnerStateChange {
+  # Owner recovery commands (Reliability V2). Takes the shared campaign lock, loads the
+  # journaled checkpoint, applies $Mutate to a copy, prints the field-level difference,
+  # and saves with a journal event only when -Apply is given. Never touches Fly.
+  param(
+    [Parameter(Mandatory = $true)][string]$StatePath,
+    [string]$LockPath = "",
+    [Parameter(Mandatory = $true)][string]$JournalEvent,
+    [Parameter(Mandatory = $true)][scriptblock]$Mutate,
+    $JournalDetails = $null,
+    [switch]$Apply
+  )
+  $StatePath = Get-CatchupFullPath -Path $StatePath
+  if (-not $LockPath) { $LockPath = Get-CatchupDefaultLockPath -StatePath $StatePath }
+  $ownerId = "owner-" + [guid]::NewGuid().ToString("N")
+  if (-not (Acquire-CatchupLock -LockPath $LockPath -OwnerId $ownerId)) {
+    throw "campaign lock exists: $LockPath (another catch-up or recovery command is running)"
   }
-
-  $tmpPath = Join-Path $stateDir (".campaign-state-" + [guid]::NewGuid().ToString("N") + ".tmp")
-  $utf8 = New-Object System.Text.UTF8Encoding $false
-  $payload = $json + "`n"
   try {
-    [System.IO.File]::WriteAllText($tmpPath, $payload, $utf8)
-    $verifyRaw = [System.IO.File]::ReadAllText($tmpPath, $utf8)
-    if ([string]::IsNullOrWhiteSpace($verifyRaw)) {
-      throw "campaign state temp write empty"
+    $before = Import-CatchupCampaignStateWithDefaults -StatePath $StatePath
+    $after = (ConvertTo-CatchupStatePayload -State $before) | ConvertFrom-Json
+    & $Mutate $after
+    $diff = @(Get-CatchupCheckpointDifferences -Before $before -After $after)
+    $result = [ordered]@{
+      event = $JournalEvent
+      mode = if ($Apply) { "apply" } else { "dry_run" }
+      statePath = $StatePath
+      changes = $diff
+      details = $JournalDetails
     }
-    $null = $verifyRaw | ConvertFrom-Json
-    if (Test-Path -LiteralPath $StatePath) {
-      if ($env:CATCHUP_TEST_DIR) {
-        $failReplace = Join-Path $stateDir "fail-state-replace"
-        if (Test-Path -LiteralPath $failReplace) {
-          Remove-Item -LiteralPath $failReplace -Force
-          throw "simulated campaign state replace failure"
-        }
-      }
-      $backupPath = Join-Path $stateDir (".campaign-state-" + [guid]::NewGuid().ToString("N") + ".bak")
-      try {
-        [System.IO.File]::Replace($tmpPath, $StatePath, $backupPath)
-      } finally {
-        if (Test-Path -LiteralPath $backupPath) {
-          Remove-Item -LiteralPath $backupPath -Force -ErrorAction SilentlyContinue
-        }
-      }
-    } else {
-      [System.IO.File]::Move($tmpPath, $StatePath)
+    if ($Apply) {
+      if ($diff.Count -eq 0) { throw "refusing to journal a recovery command that changes nothing" }
+      Save-CatchupCampaignStateFile -StatePath $StatePath -State $after -JournalEvent $JournalEvent -JournalDetails $JournalDetails
+      $result.stateSha256 = Get-CatchupFileSha256 -Path $StatePath
     }
-    if (Test-Path -LiteralPath $tmpPath) {
-      Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
-    }
-  } catch {
-    if (Test-Path -LiteralPath $tmpPath) {
-      Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
-    }
-    throw
+    return [pscustomobject]$result
+  } finally {
+    Release-CatchupLock -LockPath $LockPath -OwnerId $ownerId
   }
 }

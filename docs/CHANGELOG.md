@@ -1,5 +1,24 @@
 ﻿# Changelog
 
+## 2026-12-02 — Final source closeout (PR #298)
+
+- **Local DB chain:** `20260611190000_production_table_bootstrap_for_supabase_chain.sql` — disposable Postgres init for `daily_briefs` / `screener_results` before RLS migrations; **not** a required production migration (existing prod schema/RLS protected).
+- **Historical store:** `Initialize-CatchupCampaignStore.ps1` clears read-only attribute after verified backup copy; regression in `catchup-reliability-v2.tests.ps1` (`90e3470d`).
+- **Campaign (Option B Conservative):** run **#19** retired; **19/20**, **18** reconciled; **9071**/**10014**; **`DTCX`**; `pendingRun` cleared; halt **`incomplete_terminal_evidence`**; run **#20** unauthorized.
+- **Activation inventory:** Layer C and **`rvol_5m`** migration **already applied** in production — **do not reapply**; remaining Scanner/Radar / publication / UI gates are final inspection only.
+- **Development status:** launch-critical **source complete** on `main` + #298.
+
+## 2026-12-02 — Historical Operational Reliability V2 (merged #297)
+
+- **Merged:** PR **#297** → `main` **`53871c5100ddd52cf7bf49e9438588967c456a1b`**. **Not deployed.**
+- **Store:** campaign state, lock, run log, journal and backups live in `%LOCALAPPDATA%\Stocksist\historical-campaign\<campaignId>\`; scripts refuse worktree paths; `-StatePath` required; in-repo `campaign-state.nov26.json` removed from git and ignored.
+- **Checkpoint safety:** retained backups on every replace; SHA-256 journal; stale or out-of-band-modified checkpoints rejected (no auto-reset).
+- **Worker failure:** `catch_up_failed` event from `runHistoricalCatchUpRollout`; bridge errors carry action + DB code; `radar-worker-bridge` table errors return `code`/`detail`; orchestrator halts `worker_failed`, records `pendingExecutionFailure`, and stops waiting once worker exit is confirmed.
+- **Recovery:** `Resolve-CatchupFailedExecution.ps1` (Evidence / Conservative), `Clear-CatchupCampaignHalt.ps1`, `Restore-CatchupCampaignCheckpoint.ps1`, `Initialize-CatchupCampaignStore.ps1` — dry run by default, shared lock, journaled.
+- **Tests:** `catchup-reliability-v2.tests.ps1` (wired into Vitest `catchup-ops`), `historical-catchup-failure-reporting.test.ts`.
+- **Run #19:** retired by owner decision with **Option B Conservative** on the local external store (journal seq 2): pending cleared, **2500** reservation kept uncertain; **19/20**, **18** reconciled, **9071**/**10014**, **DTCX**; halt kept. Run **#20** not started. Nothing deployed.
+- **Fix:** store seeding clears the read-only attribute copied from verified backups (first save previously failed closed).
+
 ## 2026-12-02 — Final Closeout Batch C (behavior-profile bridge transport)
 
 - **Program:** Hard completion deadline **2026-12-05**; **feature freeze**. Behavior-profile activation via **radar-worker-bridge** when `RADAR_BRIDGE_URL` + `RADAR_WORKER_SECRET` set (PR **#296**, head **`855e88ae`**); direct Postgres path retained when bridge unset.
