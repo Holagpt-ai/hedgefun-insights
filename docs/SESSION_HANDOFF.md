@@ -1,20 +1,38 @@
-﻿# Session handoff — December 1, 2026 (Conservative reservation recovery + gate-only acceptance)
+﻿# Session handoff — December 2, 2026 (Final Closeout Batch C)
 
-**GitHub `main`:** **`ba8669d449a2fccb4f7aa5e8b78f7c3533098a5e`** (PR **#291** merged).
+**GitHub `main`:** **`a61dbf338572507e6d8ce3cd6c13c9c40b04e494`** (PR **#294** merged). **Deadline 2026-12-05.** **Feature freeze.**
 
-**Campaign (local JSON):** **18/20**; halt **`provider_entitlement_failure`** (**not** cleared); **`providerUsed` 9068**; **`providerReservedUncertain` 7514** (permanently retains unrecoverable **14**); **`entitlementProbeReservationPending` 0**; cursor **`DTCX`**.
+**Campaign:** unchanged from Batch **2D** — **19/20**, halt **`incomplete_terminal_evidence`**, **9071**/**10014**, **`DTCX`**, run **#20** blocked.
 
-**Conservative pending retire:** Owner-authorized; **no** refund of **14** into available budget (`7514` uncertain unchanged).
+**This batch:** PR **#293** merge-base refresh + behavior-profile activation runner (git only). **No** prod writes / campaign commits.
 
-**Integrated gate-only:** **PASS** (exit **0**); `executionId` **`c1e008e7606842189b011302888ca6c8`**; machine **`0803429ad94458`**; **`probesUsed` 3**; floor **`2021-12-02`**.
+**Report:** `final-closeout-batch-c-report-v1.md`. **Pilot:** `behavior-profile-activation-v1.md`.
 
-**Fly:** **0** machines; preflight **on**; image **`deployment-01M8S6EMW7KBFCZNTERZ8DSTCA`**. `Invoke-FlyNative` stderr fix on release PR (post-`ba8669d`).
+---
 
-**Writes #19–#20:** **BLOCKED** until owner clears `campaignHalted` and authorizes write runs (entitlement path unblocked).
+# Session handoff — December 1, 2026 (Final Closeout Batch 2D — campaign completion attempt)
 
-**Evidence (local):** `_campaign-conservative-recovery.jsonl`, `_campaign-entitlement-gate-only.jsonl`; backup `conservative-recovery-20261201-140139` (agent store).
+**GitHub `main`:** **`8858e0901fe1d09573a593dcc87951bf9b16fccd`** (PR **#292** merged).
 
-**Report:** `final-closeout-batch2c-report-v1.md` (addendum).
+**Campaign (local JSON):** **19** slots consumed / **18** reconciled; halt **`incomplete_terminal_evidence`**; **`providerUsed` 9071**; **`providerReservedUncertain` 10014** (+**2500** pending write reserve); cursor **`DTCX`**; **`pendingRun` true** on run **#19**.
+
+**Halt clearance (entitlement):** **PASS** — cleared `provider_entitlement_failure` only.
+
+**Run #19:** Worker **`827400b7394d58`** exit **1**; SQL **statement timeout** after `catch_up_start`; **no** `catch_up_partial_stop`; orchestrator exit **2**; **not** reconciled.
+
+**Run #20:** **NOT STARTED** (policy).
+
+**Fly:** **0** machines; preflight **on**; scheduler **off**; image unchanged.
+
+**Classification:** **BLOCKED** — owner recovery for pending run **#19** before run **#20** or slot correction.
+
+**Report:** `final-closeout-batch2d-report-v1.md`. Evidence local: `_campaign-batch2d-halt-clear.jsonl`, `_campaign-batch2d-writes.jsonl`.
+
+---
+
+# Session handoff — December 1, 2026 (Conservative reservation recovery + gate-only acceptance)
+
+**GitHub `main`:** **`8858e090`** supersedes **`ba8669d`** for orchestration. Gate-only acceptance **complete** before Batch **2D**.
 
 ---
 

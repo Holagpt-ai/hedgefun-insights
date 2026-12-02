@@ -2,7 +2,9 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Historical orchestration release (Dec 1):** PR **#291** merged **`ba8669d`**. Production entitlement recovery **complete** (gate-only **PASS**, budget **33418**). Pending git PR: `Invoke-FlyNative` stderr regression + continuity. Writes **#19–#20** **BLOCKED** until halt clear. Report: `final-closeout-batch2c-report-v1.md`. Supabase counts **BLOCKED** (no `SUPABASE_DB_URL`).
+**Final Closeout Batch C (Dec 2):** **`main` `a61dbf33`** (PR **#294** merged). **Feature freeze** until **2026-12-05**. **Behavior-profile activation** source ready; **pilot not executed**. Historical run **#19** **`incomplete_terminal_evidence`** — **Claude Code / owner** recovery; run **#20** **deferred**. Campaign **9071**/**10014**/**DTCX** preserved. Local **`daily_briefs`** disposable CI migration chain failure — **OPEN**, isolated from profile validation. Report: `final-closeout-batch-c-report-v1.md`.
+
+**Historical Batch 2D (Dec 1):** Run **#19** worker **statement timeout** (exit **1**); **`pendingRun`** unreconciled. Report: `final-closeout-batch2d-report-v1.md`.
 
 **BLS economic schedule ingest (Nov 29):** PR **#288** deployed; parser fix landed via later calendar work — **BLS `sched_list` linked-`<td>` parser** on `main` per **#289**+ track; redeploy **`sync-economic-calendar`** when owner authorizes if fingerprint stale. Gov-ingest dedupe runtime acceptance may remain **OPEN**.
 
@@ -14,7 +16,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **AI Trader navigation (Nov 27, deferred):** Shelved until **2027**. Nav removed in PR **#280**. Infra preserved OFF. See **ISS-009**.
 
-**Historical catch-up queue (superseded Dec 1 for campaign counters):** **v93** active; cursor **DTCX**; **18/20** after run **#18** reconciliation; writes **#19–#20** **OPEN**. Prior BKH/**16/20** checkpoint superseded — see Batch 1 report. Procedure: `historical-catchup-activation-procedure-v1.md`.
+**Historical catch-up queue (superseded Dec 2):** cursor **DTCX**; **19/20** consumed (**18** reconciled); halt **`incomplete_terminal_evidence`**; run **#20** **not** authorized. Procedure: `historical-catchup-activation-procedure-v1.md`; recovery: Claude Code / owner.
 
 **Repeat Movers episodes (Nov 25–27):** Stale since **Oct 20** — **activation** after historical catch-up writes; Edge apikey + client distinctions already shipped. No redundant client rebuild.
 
