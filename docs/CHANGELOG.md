@@ -1,8 +1,14 @@
 ﻿# Changelog
 
-## 2026-12-02 — Historical Operational Reliability V2 (PR open, not deployed)
+## 2026-12-02 — Launch closeout: supabase migration-chain bootstrap (Batch E/F)
 
-- **PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/297 (head code commit `f66fcefa`; docs follow-up on the same branch), branch `claude/historical-operational-reliability-v2` from `main` `db235c9c`.
+- **`20260611190000_production_table_bootstrap_for_supabase_chain.sql`:** `CREATE TABLE IF NOT EXISTS` for `daily_briefs` and `screener_results` so fresh `supabase db start` and Journal CI apply cleanly before RLS hardening migrations; production no-op where tables already exist.
+- **Continuity:** `main` **`53871c5100ddd52cf7bf49e9438588967c456a1b`**; PRs **#295–#297** merged; behavior-profile activation complete (**1,147** profiles).
+- **Development status:** launch-critical **source complete**; final inspection covers Scanner/Radar acceptance, Layer C, Edge/Vercel deploy, repeat-mover stabilization.
+
+## 2026-12-02 — Historical Operational Reliability V2 (merged #297)
+
+- **Merged:** PR **#297** → `main` **`53871c5100ddd52cf7bf49e9438588967c456a1b`**. **Not deployed.**
 - **Store:** campaign state, lock, run log, journal and backups live in `%LOCALAPPDATA%\Stocksist\historical-campaign\<campaignId>\`; scripts refuse worktree paths; `-StatePath` required; in-repo `campaign-state.nov26.json` removed from git and ignored.
 - **Checkpoint safety:** retained backups on every replace; SHA-256 journal; stale or out-of-band-modified checkpoints rejected (no auto-reset).
 - **Worker failure:** `catch_up_failed` event from `runHistoricalCatchUpRollout`; bridge errors carry action + DB code; `radar-worker-bridge` table errors return `code`/`detail`; orchestrator halts `worker_failed`, records `pendingExecutionFailure`, and stops waiting once worker exit is confirmed.

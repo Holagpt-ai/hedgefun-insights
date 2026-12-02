@@ -55,7 +55,7 @@ Runtime candidate selection: **`behavior_profile_list_candidates_v1`** only.
 | Scanner / Radar | **Partial** acceptance (`batch2a` attestation) |
 | Behavior profiles | **Activation source ready**; pilot pending |
 | Historical catch-up writes | **Blocked** on run **#19** recovery |
-| Local `daily_briefs` CI migration chain | **OPEN** — does not block profile unit tests |
+| Local `daily_briefs` CI migration chain | **Fixed in git** — `20260611190000_production_table_bootstrap_for_supabase_chain.sql`; verify Journal CI post-merge |
 
 ## Deferred (explicit)
 

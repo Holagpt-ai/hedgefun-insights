@@ -2,7 +2,7 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Final Closeout Batch C (Dec 2):** **`main` `a61dbf33`** (PR **#294** merged). **Feature freeze** until **2026-12-05**. **Behavior-profile activation** source ready; **pilot not executed**. Historical run **#19** **`incomplete_terminal_evidence`** — **Claude Code / owner** recovery; run **#20** **deferred**. Campaign **9071**/**10014**/**DTCX** preserved. Local **`daily_briefs`** disposable CI migration chain failure — **OPEN**, isolated from profile validation. Report: `final-closeout-batch-c-report-v1.md`.
+**Launch closeout (Dec 2):** **`main` `53871c51`** (PRs **#295–#297** merged). **Feature freeze** until **2026-12-05**. **Behavior-profile activation complete** (**1,147** profiles; zero failures). Historical run **#19** halted; run **#20** **not** authorized. Campaign **9071**/**10014**/**DTCX** preserved. Local **`daily_briefs`** migration-chain bootstrap — **fix in PR** (`20260611190000_*`); verify via Journal CI after merge. Remaining launch items are **production acceptance/deploy**, not unimplemented source per `ISSUE_REGISTER` triage.
 
 **Historical Batch 2D (Dec 1):** Run **#19** worker **statement timeout** (exit **1**); **`pendingRun`** unreconciled. Report: `final-closeout-batch2d-report-v1.md`.
 

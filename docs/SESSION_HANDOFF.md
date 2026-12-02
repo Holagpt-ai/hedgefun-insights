@@ -1,6 +1,20 @@
-﻿# Session handoff — December 2, 2026 (Historical Operational Reliability V2)
+﻿# Session handoff — December 2, 2026 (Launch closeout — source complete)
 
-**Branch / PR:** `claude/historical-operational-reliability-v2` → https://github.com/Holagpt-ai/hedgefun-insights/pull/297 (head code commit `f66fcefa`; docs follow-up on the same branch). **Not merged. Not deployed.** Base `main` **`db235c9c`** (#296).
+**GitHub `main`:** **`53871c5100ddd52cf7bf49e9438588967c456a1b`** (PRs **#295–#297** merged). **Deadline 2026-12-05.** **Feature freeze.**
+
+**Behavior profiles (production):** **1,147** profiles; **zero** missing; **zero** processing failures (Batch C activation complete).
+
+**Historical campaign (preserved):** **19/20**, halt **`incomplete_terminal_evidence`**, **9071**/**10014**, **`DTCX`**, run **#19** halted; run **#20** **not** authorized. Reliability V2 (#297) on `main`; **not** deployed.
+
+**Deferred (final inspection only):** DBI/DT date discrepancies; four repeat-mover recomputations; Scanner/Radar acceptance matrix; Layer C SQL; authenticated UI gates; **`rvol_5m`** publication acceptance.
+
+**Open source fix (this PR):** migration bootstrap `20260611190000_*` for local `daily_briefs` / `screener_results` chain. **All other launch tracks:** implementation complete in git — production activation/acceptance only.
+
+---
+
+# Session handoff — December 2, 2026 (Historical Operational Reliability V2)
+
+**GitHub `main`:** **`53871c5100ddd52cf7bf49e9438588967c456a1b`** (PR **#297** merged). External campaign store, journal, worker failure reporting, recovery commands. Runbook: `historical-operational-reliability-v2.md`. **Not deployed.** Campaign unchanged.
 
 **Landed in the PR:** external campaign-state store (outside every worktree; worktree paths refused, exit 64); one shared lock beside the state; atomic saves with retained backups (`.bak` no longer deleted); append-only SHA-256 journal with `stale_or_modified_checkpoint` rejection; worker `catch_up_failed` event (stage, write flag, bridge action, DB code, provider counters) and new persistent halt `worker_failed`; wait ends on confirmed worker exit; run log isolated (`-LogOut` passed through, tests never touch the repo); owner commands `Initialize-CatchupCampaignStore`, `Resolve-CatchupFailedExecution` (Evidence / Conservative), `Clear-CatchupCampaignHalt`, `Restore-CatchupCampaignCheckpoint`. In-repo `campaign-state.nov26.json` untracked and ignored. Runbook: `historical-intelligence/historical-operational-reliability-v2.md`.
 
