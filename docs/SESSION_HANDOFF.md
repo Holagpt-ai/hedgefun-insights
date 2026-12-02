@@ -9,7 +9,9 @@ ov26-historical-2026-11-25campaign-state.nov26.json`, byte-identical to the back
 
 **Deployment state checked:** none deployed. Fly worker image, `radar-worker-bridge` Edge and production DB **not touched**.
 
-**Open:** owner choice for run **#19** retirement (Option A Evidence 9073/7514/19 needs Lovable-confirmed measured count; Option B Conservative 9071/10014/18); halt clearance; worker redeploy (Fly) and `radar-worker-bridge` deploy (Lovable) only if owner wants `catch_up_failed` / table error codes live. Batch218 worktree checkpoint was reverted to 16/BKH on Dec 2 09:16; do not use it.
+**Run #19 retired (owner decision, Option B Conservative, local store only):** journal seq **2** `execution_retired`; `pendingRun` false, reservation **2500** kept in uncertain; **19/20**, **18** reconciled, **9071**/**10014**, **DTCX**; halt **`incomplete_terminal_evidence`** unchanged. Checkpoint SHA-256 `e9fe9324…cf85`; prior checkpoint retained in `campaign-state.nov26.backups`. First attempt failed closed (seeded file inherited the backup read-only flag) — fixed in `Initialize-CatchupCampaignStore.ps1` + regression test.
+
+**Open:** halt clearance (separate owner decision; `Clear-CatchupCampaignHalt.ps1 -ExpectedHaltReason incomplete_terminal_evidence`); worker redeploy (Fly) and `radar-worker-bridge` deploy (Lovable) only if owner wants `catch_up_failed` / table error codes live. Batch218 worktree checkpoint was reverted to 16/BKH on Dec 2 09:16; do not use it.
 
 **Next approved:** review + merge this PR (owner). No further development batch.
 

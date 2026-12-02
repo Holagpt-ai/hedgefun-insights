@@ -306,6 +306,8 @@ $dir = New-TestDir
 $source = Join-Path $dir "source.json"
 Write-StateFile $source -Overrides @{ executionsCompleted = 19; providerUsed = 9071 }
 $sourceSha = Get-CatchupFileSha256 -Path $source
+# Verified backups are read-only; the seeded store must still accept saves.
+(Get-Item $source).Attributes = (Get-Item $source).Attributes -bor [System.IO.FileAttributes]::ReadOnly
 $target = Join-Path $dir "store\nov26\campaign-state.nov26.json"
 $r = Invoke-Ps -Script $initStore -ScriptArgs @("-SourcePath", $source, "-ExpectedSha256", ("0" * 64), "-StatePath", $target, "-Apply") -TestDir $dir
 Assert-True ($r.ExitCode -ne 0 -and -not (Test-Path $target)) "init refuses a hash mismatch"
@@ -319,6 +321,11 @@ $r = Invoke-Ps -Script $initStore -ScriptArgs @("-SourcePath", $source, "-Expect
 Assert-True ($r.ExitCode -ne 0) "init refuses an existing store"
 $loaded = Import-CatchupCampaignStateWithDefaults -StatePath $target
 Assert-True ($loaded.executionsCompleted -eq 19) "imported checkpoint loads through the journal check"
+Assert-True (-not ((Get-Item $target).Attributes -band [System.IO.FileAttributes]::ReadOnly)) "seeded checkpoint is writable even from a read-only backup"
+$saveError = $null
+try { Save-CatchupCampaignStateFile -StatePath $target -State $loaded } catch { $saveError = $_.Exception.Message }
+Assert-True ($null -eq $saveError) "first save after seeding from a read-only backup succeeds ($saveError)"
+Assert-True ((Get-Item $source).Attributes -band [System.IO.FileAttributes]::ReadOnly) "source backup stays read-only"
 $r = Invoke-Ps -Script $initStore -ScriptArgs @("-SourcePath", $source, "-ExpectedSha256", $sourceSha, "-StatePath", (Join-Path $fakeRepo "s.json"), "-Apply") -TestDir $dir
 Assert-True ($r.ExitCode -ne 0) "init refuses a worktree target"
 

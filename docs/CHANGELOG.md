@@ -8,7 +8,8 @@
 - **Worker failure:** `catch_up_failed` event from `runHistoricalCatchUpRollout`; bridge errors carry action + DB code; `radar-worker-bridge` table errors return `code`/`detail`; orchestrator halts `worker_failed`, records `pendingExecutionFailure`, and stops waiting once worker exit is confirmed.
 - **Recovery:** `Resolve-CatchupFailedExecution.ps1` (Evidence / Conservative), `Clear-CatchupCampaignHalt.ps1`, `Restore-CatchupCampaignCheckpoint.ps1`, `Initialize-CatchupCampaignStore.ps1` — dry run by default, shared lock, journaled.
 - **Tests:** `catchup-reliability-v2.tests.ps1` (wired into Vitest `catchup-ops`), `historical-catchup-failure-reporting.test.ts`.
-- **Campaign:** unchanged — **19/20**, **9071**/**10014**, **DTCX**, run **#19** pending, halted. Run **#20** not started. Nothing deployed.
+- **Run #19:** retired by owner decision with **Option B Conservative** on the local external store (journal seq 2): pending cleared, **2500** reservation kept uncertain; **19/20**, **18** reconciled, **9071**/**10014**, **DTCX**; halt kept. Run **#20** not started. Nothing deployed.
+- **Fix:** store seeding clears the read-only attribute copied from verified backups (first save previously failed closed).
 
 ## 2026-12-02 — Final Closeout Batch C (behavior-profile bridge transport)
 
