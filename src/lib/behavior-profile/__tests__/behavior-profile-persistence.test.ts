@@ -197,8 +197,63 @@ describe("behavior profile persistence", () => {
     expect(batch.skipped).toBe(1);
     expect(batch.done).toBe(false);
     expect(batch.nextAfterSecurityId).toBe(OTHER_ID);
+    expect(batch.stoppedOnFailure).toBe(false);
     expect(await profiles.getSecurityBehaviorProfile(SECURITY_ID)).not.toBeNull();
     expect(await profiles.getSecurityBehaviorProfile(OTHER_ID)).toBeNull();
+  });
+
+  it("stops on first failure without advancing past the failed security", async () => {
+    const profiles = new MemoryBehaviorProfileRepository();
+    profiles.candidates.push(
+      {
+        securityId: SECURITY_ID,
+        maxHistoryDate: "2024-03-01",
+        maxEpisodeDate: "2024-03-01",
+        dailyRowCount: 2,
+        episodeRowCount: 1,
+        profileComputedAt: null,
+        profileLatestHistoryDate: null,
+        profileLatestEpisodeDate: null,
+        profileVersion: null,
+        forwardOutcomeD1Count: 0,
+        forwardOutcomeD5Count: 0,
+        profileForwardOutcomeD1Count: null,
+        profileForwardOutcomeD5Count: null,
+      },
+      {
+        securityId: OTHER_ID,
+        maxHistoryDate: "2024-03-02",
+        maxEpisodeDate: null,
+        dailyRowCount: 1,
+        episodeRowCount: 0,
+        profileComputedAt: null,
+        profileLatestHistoryDate: null,
+        profileLatestEpisodeDate: null,
+        profileVersion: null,
+        forwardOutcomeD1Count: 0,
+        forwardOutcomeD5Count: 0,
+        profileForwardOutcomeD1Count: null,
+        profileForwardOutcomeD5Count: null,
+      },
+    );
+    const source = {
+      listDailyHistory: vi.fn(async (securityId: string) => {
+        if (securityId === SECURITY_ID) throw new Error("boom");
+        return [daily("2024-03-02", 2)];
+      }),
+      listEpisodes: vi.fn(async () => []),
+    };
+    const batch = await recomputeSecurityBehaviorProfiles({
+      profiles,
+      source,
+      batchSize: 2,
+    });
+    expect(batch.failed).toBe(1);
+    expect(batch.processed).toBe(1);
+    expect(batch.stoppedOnFailure).toBe(true);
+    expect(batch.resumeSecurityId).toBe(SECURITY_ID);
+    expect(batch.nextAfterSecurityId).toBe(SECURITY_ID);
+    expect(batch.done).toBe(false);
   });
 
   it("returns comparable episodes for same security with similarity evidence", () => {

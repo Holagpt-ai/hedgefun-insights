@@ -7,13 +7,13 @@ Activates `security_behavior_profiles` from existing `security_daily_history` an
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `HISTORICAL_PRODUCTION_DATABASE_URL` | Preferred | Direct Postgres to Lovable project **`zcjptaolpumhtlwhlemq`** |
-| `SUPABASE_DB_URL` | Alternate | Same database; must include project ref in host |
+| `SUPABASE_DB_URL` | Alternate | Must use `db.zcjptaolpumhtlwhlemq.supabase.co` or Supavisor `postgres.zcjptaolpumhtlwhlemq` pooler user |
 | `LOVABLE_DB_MIGRATION_URL` | Alternate | Lovable migration connection string |
 | `PROFILE_BATCH_SIZE` | Optional (default **50**) | Securities per batch (max **500**) |
 | `PROFILE_MAX_BATCHES` | Optional (default **10000**) | Batch loop cap |
-| `PROFILE_MAX_SECURITIES` | Optional (default **0** = unlimited) | Total recompute cap across run |
+| `PROFILE_MAX_SECURITIES` | Optional (unset = unlimited) | **Total candidate cap** — processed count includes skipped, failed, and recomputed |
 | `PROFILE_AFTER_SECURITY_ID` | Optional | Resume UUID cursor (from prior `summary.resumeCursor`) |
-| `PROFILE_FORCE` | Optional | `1` or `true` to ignore freshness skips |
+| `PROFILE_FORCE` | Optional | **Disallowed for pilot** (`PROFILE_MAX_SECURITIES` ≤ **25**). Otherwise `1`/`true` forces recompute (not for normal pilot/idempotency rerun). |
 
 ## Pilot (owner-authorized, ≤ 25 securities)
 
@@ -21,14 +21,16 @@ Activates `security_behavior_profiles` from existing `security_daily_history` an
 cd C:\Projects\Hedgefun-batch218
 $env:HISTORICAL_PRODUCTION_DATABASE_URL = "<owner-supplied>"
 $env:PROFILE_MAX_SECURITIES = "25"
+# PROFILE_BATCH_SIZE may be ≤25; max_securities is the hard processed-candidate cap
 $env:PROFILE_BATCH_SIZE = "25"
+# Do not set PROFILE_FORCE for pilot or idempotency rerun
 npx vite-node --config vitest.config.ts scripts/historical/behavior-profile-recompute-prod.ts
 ```
 
 ### Pilot acceptance
 
-1. First JSON line includes `project_guard` with `projectRef` **`zcjptaolpumhtlwhlemq`**.
-2. Terminal `summary` shows `created` + `updated` ≥ 1; `failed` = **0** (or owner-reviewed samples only).
+1. First JSON line is `project_guard` with `verified: true`, `projectRef` **`zcjptaolpumhtlwhlemq`**, and both RPC flags true.
+2. Terminal `summary` shows `processed` ≤ **25**, explicit `done` / `stopReason`, `created` + `updated` as applicable; `failed` = **0** for PASS (exit **0**).
 3. Idempotent rerun with same `PROFILE_AFTER_SECURITY_ID` unset: `recomputed` → **0**, `skipped` rises (fresh profiles).
 4. Spot-check one **created** and one **updated** row: `latest_source_history_date`, `latest_episode_date_used`, `profile_version`, episode counts match source tables.
 5. Campaign JSON / provider counters **unchanged** (local diff only).
@@ -37,7 +39,7 @@ npx vite-node --config vitest.config.ts scripts/historical/behavior-profile-reco
 ## Full rollout (after pilot PASS)
 
 ```powershell
-$env:PROFILE_MAX_SECURITIES = "0"
+Remove-Item Env:PROFILE_MAX_SECURITIES -ErrorAction SilentlyContinue
 $env:PROFILE_BATCH_SIZE = "50"
 # Resume if interrupted:
 # $env:PROFILE_AFTER_SECURITY_ID = "<uuid from summary.resumeCursor>"

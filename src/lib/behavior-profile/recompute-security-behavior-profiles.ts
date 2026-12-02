@@ -31,6 +31,8 @@ export interface RecomputeSecurityBehaviorProfilesResult {
   nextAfterSecurityId: SecurityId | null;
   lastSecurityId: SecurityId | null;
   failures: Array<{ securityId: SecurityId; error: string }>;
+  stoppedOnFailure: boolean;
+  resumeSecurityId: SecurityId | null;
 }
 
 function shouldRecompute(candidate: BehaviorProfileCandidate, force: boolean): boolean {
@@ -66,6 +68,8 @@ export async function recomputeSecurityBehaviorProfiles(
       nextAfterSecurityId: null,
       lastSecurityId: afterSecurityId,
       failures: [],
+      stoppedOnFailure: false,
+      resumeSecurityId: null,
     };
   }
 
@@ -76,8 +80,12 @@ export async function recomputeSecurityBehaviorProfiles(
   let failed = 0;
   const failures: Array<{ securityId: SecurityId; error: string }> = [];
   let lastSecurityId: SecurityId | null = null;
+  let examined = 0;
+  let stoppedOnFailure = false;
+  let resumeSecurityId: SecurityId | null = null;
   for (const candidate of candidates) {
     lastSecurityId = candidate.securityId;
+    examined += 1;
     if (!shouldRecompute(candidate, input.force === true)) {
       skipped += 1;
       continue;
@@ -97,20 +105,31 @@ export async function recomputeSecurityBehaviorProfiles(
       failed += 1;
       const message = error instanceof Error ? error.message : String(error);
       failures.push({ securityId: candidate.securityId, error: message });
+      stoppedOnFailure = true;
+      resumeSecurityId = candidate.securityId;
+      break;
     }
   }
 
-  const done = candidates.length < batchSize;
+  const exhausted = candidates.length < batchSize;
+  const done = exhausted && !stoppedOnFailure;
+  const nextAfterSecurityId = done
+    ? null
+    : stoppedOnFailure
+      ? resumeSecurityId
+      : lastSecurityId;
   return {
-    processed: candidates.length,
+    processed: examined,
     recomputed,
     created,
     updated,
     skipped,
     failed,
     done,
-    nextAfterSecurityId: done ? null : lastSecurityId,
+    nextAfterSecurityId,
     lastSecurityId,
     failures,
+    stoppedOnFailure,
+    resumeSecurityId,
   };
 }
