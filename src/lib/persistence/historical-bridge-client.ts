@@ -147,6 +147,32 @@ export class HistoricalBridgeClient {
     }, this.sleep);
   }
 
+  async fetchAllRpcRows(
+    action: string,
+    baseBody: Record<string, unknown>,
+  ): Promise<Record<string, unknown>[]> {
+    const rows: Record<string, unknown>[] = [];
+    let offset = 0;
+    for (;;) {
+      const page = await this.call(action, {
+        ...baseBody,
+        page_offset: offset,
+        page_limit: HISTORICAL_BRIDGE_PAGE_LIMIT,
+      });
+      const chunk = Array.isArray(page.result) ? page.result as Record<string, unknown>[] : null;
+      if (chunk === null) {
+        throw new HistoricalBridgeError("bridge rpc missing result array", 502);
+      }
+      rows.push(...chunk);
+      if (chunk.length < HISTORICAL_BRIDGE_PAGE_LIMIT) break;
+      offset += chunk.length;
+      if (offset > 50_000) {
+        throw new HistoricalBridgeError("bridge rpc pagination limit exceeded", 502);
+      }
+    }
+    return rows;
+  }
+
   async fetchAllRows(
     action: string,
     baseBody: Record<string, unknown>,

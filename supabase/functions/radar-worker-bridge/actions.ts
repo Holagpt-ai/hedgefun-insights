@@ -23,6 +23,7 @@ export const RADAR_BRIDGE_ACTIONS = [
   "historical_find_interrupted_job",
   "historical_rollout_backfilled_symbols",
   "historical_rollout_symbols_current_through",
+  "historical_rollout_symbols_completed_at_target",
   "historical_get_job",
   "historical_create_job",
   "historical_update_job",

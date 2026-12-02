@@ -1,5 +1,6 @@
 import { compareEligibleSymbols } from "@/lib/historical-backfill/catch-up-queue";
 import type { SymbolSessionCoverage } from "@/lib/historical-backfill/catch-up-eligibility";
+import { completedSymbolsFromTargetSessionRows } from "@/lib/historical-backfill/target-session-eligibility";
 import type { Sql } from "postgres";
 import type { HistoricalIdentityPort, HistoricalIntelligencePort } from "@/lib/historical-backfill/engine";
 import {
@@ -39,6 +40,8 @@ export interface HistoricalRolloutQueries {
   /** @deprecated Full-span min session count — insufficient for incremental catch-up. */
   loadBackfilledSymbols(dateFrom: string, dateTo: string, minSessions: number): Promise<Set<string>>;
   loadSymbolSessionCoverage(dateFrom: string, dateTo: string): Promise<readonly SymbolSessionCoverage[]>;
+  /** Target-session index lookup (eligibility V2). */
+  loadSymbolsCompletedAtTarget(targetSession: string): Promise<Set<string>>;
   loadEligibleSymbols(backfilled: Set<string>, canarySymbols: ReadonlySet<string>): Promise<string[]>;
 }
 
@@ -114,6 +117,35 @@ function postgresRolloutQueries(sql: Sql): HistoricalRolloutQueries {
         sessionCount: row.session_count,
       }));
     },
+    async loadSymbolsCompletedAtTarget(targetSession) {
+      const rows: Record<string, unknown>[] = [];
+      let offset = 0;
+      const pageSize = 5000;
+      for (;;) {
+        const chunk = await sql<{ symbol: string; latest_session: string; session_count: number }[]>`
+          select symbol, latest_session::text, session_count
+          from public.historical_rollout_symbols_completed_at_target(
+            ${targetSession}::date,
+            ${pageSize},
+            ${offset}
+          )
+        `;
+        if (chunk.length === 0) break;
+        for (const row of chunk) {
+          rows.push({
+            symbol: row.symbol,
+            latest_session: row.latest_session,
+            session_count: row.session_count,
+          });
+        }
+        if (chunk.length < pageSize) break;
+        offset += chunk.length;
+        if (offset > 50_000) {
+          throw new Error("postgres target-session completion pagination limit exceeded");
+        }
+      }
+      return completedSymbolsFromTargetSessionRows(rows, targetSession);
+    },
     async loadEligibleSymbols(backfilled, canarySymbols) {
       const rows = await sql<{ symbol: string }[]>`
         select symbol from public.ticker_search
@@ -159,6 +191,12 @@ function bridgeRolloutQueries(bridge: HistoricalBridgeClient): HistoricalRollout
         latestSession: row.latest_session ? String(row.latest_session).slice(0, 10) : null,
         sessionCount: typeof row.session_count === "number" ? row.session_count : Number(row.session_count ?? 0),
       }));
+    },
+    async loadSymbolsCompletedAtTarget(targetSession) {
+      const rows = await bridge.fetchAllRpcRows("historical_rollout_symbols_completed_at_target", {
+        p_target_session: targetSession,
+      });
+      return completedSymbolsFromTargetSessionRows(rows, targetSession);
     },
     async loadEligibleSymbols(backfilled, canarySymbols) {
       const rows = await bridge.fetchAllRows("historical_list_eligible_symbols", {});
