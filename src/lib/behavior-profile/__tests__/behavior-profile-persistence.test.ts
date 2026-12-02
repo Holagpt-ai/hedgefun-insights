@@ -191,11 +191,138 @@ describe("behavior profile persistence", () => {
     });
     expect(batch.processed).toBe(2);
     expect(batch.recomputed).toBe(1);
+    expect(batch.created).toBe(1);
+    expect(batch.updated).toBe(0);
+    expect(batch.failed).toBe(0);
     expect(batch.skipped).toBe(1);
     expect(batch.done).toBe(false);
     expect(batch.nextAfterSecurityId).toBe(OTHER_ID);
+    expect(batch.stoppedOnFailure).toBe(false);
     expect(await profiles.getSecurityBehaviorProfile(SECURITY_ID)).not.toBeNull();
     expect(await profiles.getSecurityBehaviorProfile(OTHER_ID)).toBeNull();
+  });
+
+  it("stops on first failure without advancing past the failed security", async () => {
+    const profiles = new MemoryBehaviorProfileRepository();
+    profiles.candidates.push(
+      {
+        securityId: SECURITY_ID,
+        maxHistoryDate: "2024-03-01",
+        maxEpisodeDate: "2024-03-01",
+        dailyRowCount: 2,
+        episodeRowCount: 1,
+        profileComputedAt: null,
+        profileLatestHistoryDate: null,
+        profileLatestEpisodeDate: null,
+        profileVersion: null,
+        forwardOutcomeD1Count: 0,
+        forwardOutcomeD5Count: 0,
+        profileForwardOutcomeD1Count: null,
+        profileForwardOutcomeD5Count: null,
+      },
+      {
+        securityId: OTHER_ID,
+        maxHistoryDate: "2024-03-02",
+        maxEpisodeDate: null,
+        dailyRowCount: 1,
+        episodeRowCount: 0,
+        profileComputedAt: null,
+        profileLatestHistoryDate: null,
+        profileLatestEpisodeDate: null,
+        profileVersion: null,
+        forwardOutcomeD1Count: 0,
+        forwardOutcomeD5Count: 0,
+        profileForwardOutcomeD1Count: null,
+        profileForwardOutcomeD5Count: null,
+      },
+    );
+    const source = {
+      listDailyHistory: vi.fn(async (securityId: string) => {
+        if (securityId === SECURITY_ID) throw new Error("boom");
+        return [daily("2024-03-02", 2)];
+      }),
+      listEpisodes: vi.fn(async () => []),
+    };
+    const batch = await recomputeSecurityBehaviorProfiles({
+      profiles,
+      source,
+      batchSize: 2,
+    });
+    expect(batch.failed).toBe(1);
+    expect(batch.processed).toBe(1);
+    expect(batch.stoppedOnFailure).toBe(true);
+    expect(batch.resumeSecurityId).toBe(SECURITY_ID);
+    expect(batch.nextAfterSecurityId).toBeNull();
+    expect(batch.done).toBe(false);
+  });
+
+  it("retries a failed security on the next batch because resume cursor stays before it", async () => {
+    const profiles = new MemoryBehaviorProfileRepository();
+    const SKIP_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const FAIL_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    profiles.candidates.push(
+      {
+        securityId: SKIP_ID,
+        maxHistoryDate: "2024-03-01",
+        maxEpisodeDate: null,
+        dailyRowCount: 1,
+        episodeRowCount: 0,
+        profileComputedAt: RECORDED,
+        profileLatestHistoryDate: "2024-03-01",
+        profileLatestEpisodeDate: null,
+        profileVersion: BEHAVIOR_PROFILE_VERSION,
+        forwardOutcomeD1Count: 0,
+        forwardOutcomeD5Count: 0,
+        profileForwardOutcomeD1Count: 0,
+        profileForwardOutcomeD5Count: 0,
+      },
+      {
+        securityId: FAIL_ID,
+        maxHistoryDate: "2024-03-02",
+        maxEpisodeDate: "2024-03-02",
+        dailyRowCount: 1,
+        episodeRowCount: 1,
+        profileComputedAt: null,
+        profileLatestHistoryDate: null,
+        profileLatestEpisodeDate: null,
+        profileVersion: null,
+        forwardOutcomeD1Count: 0,
+        forwardOutcomeD5Count: 0,
+        profileForwardOutcomeD1Count: null,
+        profileForwardOutcomeD5Count: null,
+      },
+    );
+  const failOnce = vi.fn(async (securityId: string) => {
+      if (securityId === FAIL_ID) throw new Error("transient");
+      return [daily("2024-03-02", 2)];
+    });
+    const source = {
+      listDailyHistory: failOnce,
+      listEpisodes: vi.fn(async (securityId: string) =>
+        securityId === FAIL_ID ? [episode("2024-03-02")] : [],
+      ),
+    };
+    const first = await recomputeSecurityBehaviorProfiles({
+      profiles,
+      source,
+      batchSize: 2,
+    });
+    expect(first.failed).toBe(1);
+    expect(first.resumeSecurityId).toBe(FAIL_ID);
+    expect(first.nextAfterSecurityId).toBe(SKIP_ID);
+
+    failOnce.mockImplementation(async (securityId: string) => {
+      if (securityId === FAIL_ID) throw new Error("still failing");
+      return [daily("2024-03-02", 2)];
+    });
+    const retry = await recomputeSecurityBehaviorProfiles({
+      profiles,
+      source,
+      afterSecurityId: first.nextAfterSecurityId,
+      batchSize: 2,
+    });
+    expect(retry.processed).toBeGreaterThan(0);
+    expect(retry.failures[0]?.securityId).toBe(FAIL_ID);
   });
 
   it("returns comparable episodes for same security with similarity evidence", () => {
