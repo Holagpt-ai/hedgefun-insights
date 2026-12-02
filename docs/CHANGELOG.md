@@ -1,9 +1,21 @@
 ﻿# Changelog
 
-## 2026-12-01 — Historical eligibility performance V2 (target-session RPC)
+## 2026-12-02 — Final Closeout Batch C (continuity + behavior-profile activation source)
+
+- **Program:** Hard completion deadline **2026-12-05**; **feature freeze** (no new product scope). Immediate launch priority: **behavior-profile activation** (git); historical run **#19** reconciliation remains **Claude Code / owner** lane.
+- **GitHub `main`:** **`a61dbf338572507e6d8ce3cd6c13c9c40b04e494`** — PR **#294** merged (historical eligibility V2). PR **#293** continuity rebased (not auto-merged).
+- **Campaign (preserved):** **19/20** slots consumed (**18** reconciled); halt **`incomplete_terminal_evidence`**; **9071** measured / **10014** uncertain (**2500** pending write reserve); cursor **`DTCX`**; run **#20** **not** authorized.
+- **Runner:** `behavior-profile-recompute-prod.ts` — production project guard, canonical RPC path, bounded batch/cursor, created/updated/failed counts; runbook `behavior-profile-activation-v1.md`.
+
+## 2026-12-01 — Historical eligibility performance V2 (target-session RPC) — PR #294 merged
 
 - RPC `historical_rollout_symbols_completed_at_target` (paginated); legacy `historical_rollout_symbols_current_through` unchanged.
 - Catch-up completed symbols via target-session index lookup; bridge list ordering fix; runbook `historical-eligibility-v2-deploy-v1.md`.
+
+## 2026-12-01 — Final Closeout Batch 2D (campaign write attempt — BLOCKED)
+
+- Entitlement halt cleared; run **#19** launched (`827400b7394d58`); worker **exit 1** (statement timeout); **no** terminal catch-up JSON; orchestrator **`incomplete_terminal_evidence`**.
+- Run **#20** **not** executed. Checkpoint **9071**/**10014**; **`pendingRun`** on **#19**. Continuity: `final-closeout-batch2d-report-v1.md`.
 
 ## 2026-12-01 — Final historical orchestration release (Fly stderr + continuity)
 
