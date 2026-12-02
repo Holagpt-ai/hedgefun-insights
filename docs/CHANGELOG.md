@@ -2,7 +2,7 @@
 
 ## 2026-12-02 — Historical Operational Reliability V2 (PR open, not deployed)
 
-- **PR:** __PR_URL__ (head __HEAD_SHA__), branch `claude/historical-operational-reliability-v2` from `main` `db235c9c`.
+- **PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/297 (head code commit `f66fcefa`; docs follow-up on the same branch), branch `claude/historical-operational-reliability-v2` from `main` `db235c9c`.
 - **Store:** campaign state, lock, run log, journal and backups live in `%LOCALAPPDATA%\Stocksist\historical-campaign\<campaignId>\`; scripts refuse worktree paths; `-StatePath` required; in-repo `campaign-state.nov26.json` removed from git and ignored.
 - **Checkpoint safety:** retained backups on every replace; SHA-256 journal; stale or out-of-band-modified checkpoints rejected (no auto-reset).
 - **Worker failure:** `catch_up_failed` event from `runHistoricalCatchUpRollout`; bridge errors carry action + DB code; `radar-worker-bridge` table errors return `code`/`detail`; orchestrator halts `worker_failed`, records `pendingExecutionFailure`, and stops waiting once worker exit is confirmed.
