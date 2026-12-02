@@ -1,10 +1,14 @@
 ﻿# Session handoff — December 2, 2026 (Final Closeout Batch C)
 
-**GitHub `main`:** **`a61dbf338572507e6d8ce3cd6c13c9c40b04e494`** (PR **#294** merged). **Deadline 2026-12-05.** **Feature freeze.**
+**GitHub `main`:** **`48e1560832524883f244ef0a188b32147bc656e8`** (PR **#295** merged). **Deadline 2026-12-05.** **Feature freeze.**
 
 **Campaign:** unchanged from Batch **2D** — **19/20**, halt **`incomplete_terminal_evidence`**, **9071**/**10014**, **`DTCX`**, run **#20** blocked.
 
-**This batch:** PR **#293** merge-base refresh + behavior-profile activation runner (git only). **No** prod writes / campaign commits.
+**This batch:** PR **#295** behavior-profile activation runner (Postgres path); PR **#296** (open) bridge transport for Lovable restricted DB role. **No** prod writes / campaign commits from Cursor.
+
+**Blocker:** Lovable `SUPABASE_DB_URL` role cannot `EXECUTE` `behavior_profile_*_v1`; pilot requires **bridge** env + owner authorization.
+
+**Next approved:** Merge **#296** → owner-authorized bridge pilot (`PROFILE_MAX_SECURITIES=25`).
 
 **Report:** `final-closeout-batch-c-report-v1.md`. **Pilot:** `behavior-profile-activation-v1.md`.
 

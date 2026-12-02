@@ -1,11 +1,15 @@
 ﻿# Changelog
 
+## 2026-12-02 — Final Closeout Batch C (behavior-profile bridge transport)
+
+- **Program:** Hard completion deadline **2026-12-05**; **feature freeze**. Behavior-profile activation via **radar-worker-bridge** when `RADAR_BRIDGE_URL` + `RADAR_WORKER_SECRET` set (PR **#296**, head **`855e88ae`**); direct Postgres path retained when bridge unset.
+- **GitHub `main`:** **`48e1560832524883f244ef0a188b32147bc656e8`** — PR **#295** merged (behavior-profile activation). PR **#293** continuity merged earlier.
+- **Campaign (preserved):** **19/20** slots; halt **`incomplete_terminal_evidence`**; run **#20** **not** authorized.
+- **Runner:** `behavior-profile-recompute-prod.ts` + `behavior-profile-bridge-guard.ts`; runbook `behavior-profile-activation-v1.md`. **Production pilot not run** from Cursor (credentials required).
+
 ## 2026-12-02 — Final Closeout Batch C (continuity + behavior-profile activation source)
 
-- **Program:** Hard completion deadline **2026-12-05**; **feature freeze** (no new product scope). Immediate launch priority: **behavior-profile activation** (git); historical run **#19** reconciliation remains **Claude Code / owner** lane.
-- **GitHub `main`:** **`a61dbf338572507e6d8ce3cd6c13c9c40b04e494`** — PR **#294** merged (historical eligibility V2). PR **#293** continuity rebased (not auto-merged).
-- **Campaign (preserved):** **19/20** slots consumed (**18** reconciled); halt **`incomplete_terminal_evidence`**; **9071** measured / **10014** uncertain (**2500** pending write reserve); cursor **`DTCX`**; run **#20** **not** authorized.
-- **Runner:** `behavior-profile-recompute-prod.ts` — production project guard, canonical RPC path, bounded batch/cursor, created/updated/failed counts; runbook `behavior-profile-activation-v1.md`.
+- **Runner (PR #295):** production project guard, canonical RPC path, bounded batch/cursor, created/updated/failed counts.
 
 ## 2026-12-01 — Historical eligibility performance V2 (target-session RPC) — PR #294 merged
 
