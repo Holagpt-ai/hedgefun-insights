@@ -1,7 +1,7 @@
--- Tables that exist in production from Lovable/Drizzle history but were absent from the
--- committed supabase/migrations chain. Fresh local `supabase db start` and Journal CI
--- need them before RLS hardening migrations (20260611205626, 20260622211448).
--- IF NOT EXISTS: no-op on production.
+-- LOCAL / CI ONLY: Repairs the committed supabase/migrations chain on disposable Postgres.
+-- Production already has these tables (Lovable/Drizzle); IF NOT EXISTS is a safe no-op if ever
+-- applied, but this file is NOT part of required production rollout and must not alter live RLS.
+-- Enables `supabase db start` without the ephemeral Journal disposable stub (20260611180000_*).
 
 CREATE TABLE IF NOT EXISTS public.daily_briefs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -1,10 +1,12 @@
 ﻿# Changelog
 
-## 2026-12-02 — Launch closeout: supabase migration-chain bootstrap (Batch E/F)
+## 2026-12-02 — Final source closeout (PR #298)
 
-- **`20260611190000_production_table_bootstrap_for_supabase_chain.sql`:** `CREATE TABLE IF NOT EXISTS` for `daily_briefs` and `screener_results` so fresh `supabase db start` and Journal CI apply cleanly before RLS hardening migrations; production no-op where tables already exist.
-- **Continuity:** `main` **`53871c5100ddd52cf7bf49e9438588967c456a1b`**; PRs **#295–#297** merged; behavior-profile activation complete (**1,147** profiles).
-- **Development status:** launch-critical **source complete**; final inspection covers Scanner/Radar acceptance, Layer C, Edge/Vercel deploy, repeat-mover stabilization.
+- **Local DB chain:** `20260611190000_production_table_bootstrap_for_supabase_chain.sql` — disposable Postgres init for `daily_briefs` / `screener_results` before RLS migrations; **not** a required production migration (existing prod schema/RLS protected).
+- **Historical store:** `Initialize-CatchupCampaignStore.ps1` clears read-only attribute after verified backup copy; regression in `catchup-reliability-v2.tests.ps1` (`90e3470d`).
+- **Campaign (Option B Conservative):** run **#19** retired; **19/20**, **18** reconciled; **9071**/**10014**; **`DTCX`**; `pendingRun` cleared; halt **`incomplete_terminal_evidence`**; run **#20** unauthorized.
+- **Activation inventory:** Layer C and **`rvol_5m`** migration **already applied** in production — **do not reapply**; remaining Scanner/Radar / publication / UI gates are final inspection only.
+- **Development status:** launch-critical **source complete** on `main` + #298.
 
 ## 2026-12-02 — Historical Operational Reliability V2 (merged #297)
 

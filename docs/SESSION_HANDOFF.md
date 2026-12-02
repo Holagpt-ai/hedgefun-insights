@@ -1,14 +1,16 @@
-﻿# Session handoff — December 2, 2026 (Launch closeout — source complete)
+﻿# Session handoff — December 2, 2026 (Final source closeout — PR #298)
 
-**GitHub `main`:** **`53871c5100ddd52cf7bf49e9438588967c456a1b`** (PRs **#295–#297** merged). **Deadline 2026-12-05.** **Feature freeze.**
+**GitHub `main`:** **`53871c5100ddd52cf7bf49e9438588967c456a1b`** (PRs **#295–#297** merged). **PR #298** (open): local migration-chain bootstrap + campaign-store read-only seed fix. **Deadline 2026-12-05.** **Feature freeze.**
 
-**Behavior profiles (production):** **1,147** profiles; **zero** missing; **zero** processing failures (Batch C activation complete).
+**Behavior profiles (production):** **1,147** profiles; **zero** missing; **zero** processing failures.
 
-**Historical campaign (preserved):** **19/20**, halt **`incomplete_terminal_evidence`**, **9071**/**10014**, **`DTCX`**, run **#19** halted; run **#20** **not** authorized. Reliability V2 (#297) on `main`; **not** deployed.
+**Historical campaign (owner Option B Conservative, local store):** run **#19** **retired**; **`pendingRun` false**; **19/20** consumed, **18** reconciled; **`providerUsed` 9071**; **`providerReservedUncertain` 10014**; cursor **`DTCX`**; halt **`incomplete_terminal_evidence`** **unchanged**; run **#20** **not** authorized. External store seeded (`%LOCALAPPDATA%\Stocksist\historical-campaign\`); journal seq 2 `execution_retired`. Reliability V2 (#297) on `main`; **not** deployed to Fly/Edge.
 
-**Deferred (final inspection only):** DBI/DT date discrepancies; four repeat-mover recomputations; Scanner/Radar acceptance matrix; Layer C SQL; authenticated UI gates; **`rvol_5m`** publication acceptance.
+**Production already applied (do not reapply):** Layer C tab-evidence SQL; standard-tab **`screener_results.rvol_5m`** migration (**0073** / `20261129103000`). Remaining Scanner/Radar, **`rvol_5m` publication**, and authenticated UI work is **final inspection only**.
 
-**Open source fix (this PR):** migration bootstrap `20260611190000_*` for local `daily_briefs` / `screener_results` chain. **All other launch tracks:** implementation complete in git — production activation/acceptance only.
+**PR #298 source:** `20260611190000_*` repairs **local** `supabase db start` / Journal CI init only — **not** a required production migration; production RLS/schema unchanged. `Initialize-CatchupCampaignStore.ps1` clears read-only attribute after hash-verified copy (+ regression test).
+
+**Deferred (final stabilization):** DBI/DT date discrepancies; four repeat-mover recomputations.
 
 ---
 

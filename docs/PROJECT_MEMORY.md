@@ -13,10 +13,10 @@
 - **Behavior profiles (production):** **1,147** active; **zero** missing; **zero** processing failures (Batch C activation complete).
 - **Launch-critical source:** implementation **complete** in git across Scanner/Radar, Repeat Movers consumers, AI Analyst/Catalyst/Briefs, Watchlist/Inbox/Journal/Action Center, and public/account surfaces — remaining work is **runtime acceptance and production activation**, not net-new features.
 - **Historical Fly:** **`deployment-01M8S6EMW7KBFCZNTERZ8DSTCA`**; **0** machines; preflight **on**; scheduler **off**; cursor **`DTCX`**.
-- **Campaign (halted):** **19/20** slots consumed (**18** reconciled); **`9071`** measured / **`10014`** uncertain (**2500** pending write reserve); run **#19** **unreconciled**; halt **`incomplete_terminal_evidence`**; run **#20** **not** authorized. External backup **`batch-c-backup-20261202-091648`**.
+- **Campaign (halted):** **19/20** consumed (**18** reconciled); **`9071`** / **`10014`** uncertain; run **#19** **retired** (Option B Conservative, local store); **`pendingRun` false**; halt **`incomplete_terminal_evidence`**; run **#20** **not** authorized.
 - **Inventory (reported 2026-12-01):** **1147** securities / **1.28M** daily rows / **109k** episodes / **187** profiles — estimates; RPC candidate list is authoritative.
 - **Launch tracks complete (preserved):** Calendar V4, TRUNCATE remediation, entitlement gate recovery.
-- **Outstanding (inspection/deploy):** standard-tab **`rvol_5m`** publication acceptance; Scanner/Radar **partial** acceptance; DBI/DT date discrepancies and repeat-mover recomputations **deferred to final stabilization**. Local **`daily_briefs`** migration chain fix pending merge (`20260611190000_*` bootstrap).
+- **Production already applied (never reapply from git batches):** Layer C tab-evidence SQL; **`screener_results.rvol_5m`** (Lovable **0073**). Outstanding: **`rvol_5m` publication** and Scanner/Radar **runtime acceptance** (final inspection); DBI/DT + repeat-mover recompute deferred. Local migration chain: **`20260611190000_*`** is **CI/local init only**, not production DDL.
 - **Coordination:** Claude Code — historical ops V2 + campaign recovery; Cursor — profiles + continuity; Lovable — authorized production SQL/Edge.
 - **Reports:** `final-closeout-batch2d-report-v1.md`, `final-closeout-batch-c-report-v1.md`.
 
