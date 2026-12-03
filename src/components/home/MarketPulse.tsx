@@ -158,6 +158,7 @@ function PulseRow({
 }
 
 export function MarketPulse() {
+  const { user } = useAuth();
   const moversQuery = useHomepagePublicMovers();
   const marketClosed = resolveMarketSession() === "closed";
   const [sessionClockNow, setSessionClockNow] = useState(() => new Date());
@@ -179,7 +180,7 @@ export function MarketPulse() {
 
   const pulseSymbols = useMemo(() => baseItems.map((i) => i.symbol), [baseItems]);
 
-  const catalystQuery = useMarketPulseCatalystEnrichment(pulseSymbols);
+  const catalystQuery = useMarketPulseCatalystEnrichment(pulseSymbols, Boolean(user));
 
   const enrichedItems = useMemo(() => {
     if (baseItems.length === 0) return [];

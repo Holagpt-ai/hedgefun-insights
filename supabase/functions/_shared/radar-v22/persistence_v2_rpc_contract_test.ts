@@ -12,7 +12,8 @@ const SCHEMA_MIGRATION_REL =
 const LOVABLE_FULL_MIGRATION_NAME =
   "20260902223843_d8af27c1-7f12-477f-9860-b301d6395d62.sql";
 const LATEST_RPC_MIGRATION_NAME =
-  "20261110193000_radar_v22_cross_date_candidate_delete_v1.sql";
+  "20261203153000_radar_ah_safe_delete_predicates_v1.sql";
+const AH_RPC_NAME = "replace_after_hours_generation_v1";
 const LATEST_RPC_MIGRATION_REL =
   `../../../migrations/${LATEST_RPC_MIGRATION_NAME}`;
 const RPC_NAME = "replace_radar_v22_candidates_v1";
@@ -210,4 +211,36 @@ Deno.test("static: latest forward migration is the authoritative replace RPC def
   assertEquals(defs[defs.length - 1], LATEST_RPC_MIGRATION_NAME);
   assert(defs.includes("20260901150000_radar_v22_persistence_v2.sql"));
   assert(defs.includes(LOVABLE_FULL_MIGRATION_NAME));
+  assert(defs.includes("20261110193000_radar_v22_cross_date_candidate_delete_v1.sql"));
+});
+
+Deno.test("static: closed-session snapshot delete uses explicit trading_date predicate", async () => {
+  const body = functionBody(await loadRpc());
+  assert(
+    body.includes(
+      "DELETE FROM public.radar_v22_closed_snapshot WHERE trading_date = p_trading_date",
+    ),
+  );
+  assertFalse(body.includes("DELETE FROM public.radar_v22_closed_snapshot;\n"));
+});
+
+Deno.test("static: after-hours replace uses WHERE true for intentional full generation wipe", async () => {
+  const sql = await loadRpc();
+  const start = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${AH_RPC_NAME}`);
+  assert(start >= 0);
+  const begin = sql.indexOf("AS $fn$", start);
+  const end = sql.indexOf("$fn$;", begin + 1);
+  const body = sql.slice(begin, end);
+  assert(body.includes("DELETE FROM public.after_hours_mover_results WHERE true"));
+  assert(body.includes("DELETE FROM public.after_hours_feed_state WHERE state_key = 'current'"));
+  assert(
+    sql.includes(
+      "REVOKE ALL ON FUNCTION public.replace_after_hours_generation_v1(uuid, jsonb, date, timestamptz, text) FROM PUBLIC",
+    ),
+  );
+  assert(
+    sql.includes(
+      "GRANT EXECUTE ON FUNCTION public.replace_after_hours_generation_v1(uuid, jsonb, date, timestamptz, text) TO service_role",
+    ),
+  );
 });

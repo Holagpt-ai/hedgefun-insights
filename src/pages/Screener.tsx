@@ -3,7 +3,7 @@ import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { ChevronDown, ChevronUp, Search, Download, Plus, Star, ArrowUpRight, X, ChevronRight } from "lucide-react";
 import { useReactTable, getCoreRowModel, getSortedRowModel, getPaginationRowModel, type ColumnDef, type SortingState, flexRender } from "@tanstack/react-table";
 import { supabase } from "@/integrations/supabase/client";
-import { resolveCurrentPrice } from "@/lib/price-utils";
+import { PUBLIC_MARKET_DATA_DELAY_DISCLOSURE, resolveCurrentPrice } from "@/lib/price-utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -194,6 +194,7 @@ const Screener = () => {
   const visibleSymbols = table.getRowModel().rows.map((r) => r.original.symbol);
   const visibleKey = visibleSymbols.join(",");
   useEffect(() => {
+    if (!user) return;
     const toFetch = visibleSymbols.filter((s) => !fetchedRef.current.has(s));
     if (toFetch.length === 0) return;
     toFetch.forEach((s) => fetchedRef.current.add(s));
@@ -213,8 +214,7 @@ const Screener = () => {
         }
       }),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleKey]);
+  }, [visibleKey, user]);
 
   const handlePageSizeChange = useCallback(
     (val: string) => {
@@ -282,6 +282,16 @@ const Screener = () => {
           <ChevronRight className="h-3 w-3" />
           <span className="text-foreground">Stock Screener</span>
         </nav>
+
+        {!user ? (
+          <p className="text-xs text-muted-foreground">
+            {PUBLIC_MARKET_DATA_DELAY_DISCLOSURE} Live quote overlays require a free account —{" "}
+            <Link to="/auth" className="font-semibold text-accent-blue hover:underline">
+              sign in
+            </Link>
+            .
+          </p>
+        ) : null}
 
         {/* Page Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">

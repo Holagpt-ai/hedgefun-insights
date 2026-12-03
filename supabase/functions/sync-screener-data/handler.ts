@@ -73,7 +73,10 @@ import {
   mapTabRows,
   type ScreenerResultRow,
 } from "../_shared/screeners/rows.ts";
-import { loadVolumeBaselines } from "../_shared/screeners/load-volume-baselines.ts";
+import {
+  loadVolumeBaselines,
+  loadVolumeBaselinesForSymbols,
+} from "../_shared/screeners/load-volume-baselines.ts";
 import { loadRadarPreviousCloseOverlay } from "../_shared/screeners/load-radar-previous-close-overlay.ts";
 import {
   loadRadarIntradayMetricOverlay,
@@ -782,15 +785,20 @@ async function finalizeStagedScreenerGeneration(
   await markBoundary("claim_finalize_lease");
 
   const snap = job.nhlBaselineSnapshot;
-  const nhlBaseline = snap
-    ? {
-      status: snap.status,
-      quotes: quotesFromSnapshot(snap),
-      policyExclusions: snap.policyExclusions,
-      baselineGenerationId: snap.baselineGenerationId,
-      declaredSymbolCount: snap.declaredSymbolCount,
-    }
-    : await loadNhlBaseline(sb);
+  if (!snap) {
+    await store.failJob(job.id, "nhl_baseline_snapshot_missing", wallNowMs);
+    return json({
+      error: "nhl_baseline_snapshot_missing",
+      generation_id: job.id,
+    }, 409);
+  }
+  const nhlBaseline = {
+    status: snap.status,
+    quotes: quotesFromSnapshot(snap),
+    policyExclusions: snap.policyExclusions,
+    baselineGenerationId: snap.baselineGenerationId,
+    declaredSymbolCount: snap.declaredSymbolCount,
+  };
 
   const { observation } = job;
   const nowMs = observation.nowMs;
@@ -864,17 +872,6 @@ async function finalizeStagedScreenerGeneration(
     gainersLosersPick,
   } = mergeSelections;
 
-  finalizeTimer.advance("load_volume_baselines");
-  stage = "load_volume_baselines";
-  const volumeBaselines = await finalizeStageEnterExitWithMarkerAfterWork({
-    generationId,
-    syncRunId,
-    stage: "load_volume_baselines",
-    wallNowMs,
-    store,
-    work: () => loadVolumeBaselines(sb),
-    exitDetail: "loaded",
-  });
   const volumeCtx = volumeContextFromOpts(extendedTabOpts);
   const nhlSelected = nhlBaseline.status === "available"
     ? finalizeNhlSelections(
@@ -905,6 +902,18 @@ async function finalizeStagedScreenerGeneration(
     unusualSelected,
     nhlTickers,
   );
+
+  finalizeTimer.advance("load_volume_baselines");
+  stage = "load_volume_baselines";
+  const volumeBaselines = await finalizeStageEnterExitWithMarkerAfterWork({
+    generationId,
+    syncRunId,
+    stage: "load_volume_baselines",
+    wallNowMs,
+    store,
+    work: () => loadVolumeBaselinesForSymbols(sb, selectedSymbols),
+    exitDetail: (map) => `symbols=${selectedSymbols.length} loaded=${map.size}`,
+  });
   finalizeTimer.advance("load_names");
   stage = "load_names";
   const nameMap = await loadNameMapFromStocks(sb, selectedSymbols);

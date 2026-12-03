@@ -37,6 +37,8 @@ const RADAR_V22_MIGRATION_CHAIN = [
   "20261015143000_radar_v22_replace_rpc_set_based_events_v1.sql",
   "20261020143000_radar_v22_replace_rpc_statement_timeout_v1.sql",
   "20261110193000_radar_v22_cross_date_candidate_delete_v1.sql",
+  "20260813200000_after_hours_movers.sql",
+  "20261203153000_radar_ah_safe_delete_predicates_v1.sql",
 ];
 
 function runSql(label, filePath) {

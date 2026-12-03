@@ -12,11 +12,15 @@ export function recentCatalystQueryKey(scope: RecentCatalystScope, symbols: read
 }
 
 /** Batch 23 recent-only catalyst lookup (shared by Market Pulse and Watchlist). */
-export function useRecentCatalystEnrichment(symbols: string[], scope: RecentCatalystScope) {
+export function useRecentCatalystEnrichment(
+  symbols: string[],
+  scope: RecentCatalystScope,
+  queryEnabled = true,
+) {
   const key = normalizeEnrichmentSymbols(symbols);
   return useQuery<Map<string, CatalystEnrichmentEntry>>({
     queryKey: recentCatalystQueryKey(scope, key),
-    enabled: key.length > 0,
+    enabled: queryEnabled && key.length > 0,
     staleTime: 60_000,
     queryFn: async () => {
       const nowMs = Date.now();
