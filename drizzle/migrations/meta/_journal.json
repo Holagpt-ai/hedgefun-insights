@@ -526,6 +526,13 @@
       "when": 1796319297556,
       "tag": "0074_radar_ah_safe_delete_predicates_v1",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796319392441,
+      "tag": "0075_radar_ah_safe_delete_predicates_v1_after_hours_exact",
+      "breakpoints": true
     }
   ]
 }
