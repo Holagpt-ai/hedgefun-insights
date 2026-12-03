@@ -540,6 +540,13 @@
       "when": 1796324477794,
       "tag": "0076_revoke_anon_authenticated_truncate_private_tables_v2",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796333521948,
+      "tag": "0077_resume_sec_edgar_reset_failures_v1",
+      "breakpoints": true
     }
   ]
 }

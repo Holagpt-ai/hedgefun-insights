@@ -1,4 +1,14 @@
-﻿# Session handoff — December 3, 2026 (Batch H.2 — AI & Catalyst Intelligence)
+﻿# Session handoff — December 3, 2026 (Batch H.2 production activation — PARTIAL)
+
+**Status:** Lovable Cloud activation executed 21:30–21:36 UTC. **A (`chat` v739) PASS; C (economic calendar v12 + job 53) PASS; B (SEC) BLOCKED** by `CHECKPOINT_GAP` — ingestion remains paused, migration `20261204130000` applied as **ledger 79**.  
+**Editor SHA at execution:** `1d3628b4` (integration `27a103f6` + platform `previewAuthStorage.ts` commit).  
+**Preserved:** Watchlist v362; scanner v541; ledger 76–78; Option B; 1,147 profiles; campaign halted; run #20 unauthorized; ISS-051 OPEN.  
+**Open:** SEC checkpoint re-anchor / bounded backfill decision (owner); first 09:05 ET economic run unobserved; H.3 acceptance deferred.  
+**Report:** `docs/release/batch-h2-production-activation-report.md`.
+
+---
+
+# Session handoff — December 3, 2026 (Batch H.2 — AI & Catalyst Intelligence)
 
 **Status:** **H.2 final corrections** on `cursor/batch-h2-ai-catalyst-intelligence` — evidence verification + integration regressions; SEC migration **`20261204130000`** (renamed from `03210000`); economic/SEC runbooks. **Production ingest/cron/SQL NOT activated.**  
 **PR #302 head:** `1cbe7a9d3db273415dd8c092933a200ca9f88ca8`  
