@@ -103,12 +103,24 @@ export function isStillValid(
   sessionDate: string,
   sessionType: SessionType,
 ): boolean {
-  if (!isUsablePrior(prior)) return false;
   if (prior.session_date !== sessionDate) return false;
   if (prior.session_type !== sessionType) return false;
   const until = Date.parse(prior.valid_through);
   if (!Number.isFinite(until)) return false;
-  return now.getTime() < until;
+  if (now.getTime() >= until) return false;
+  if (prior.direction === "data_unavailable") return true;
+  return isUsablePrior(prior);
+}
+
+function priorSkipsAutomatedFetch(
+  prior: PriorAnalysis,
+  now: Date,
+  sessionDate: string,
+  sessionType: SessionType,
+): boolean {
+  if (!isStillValid(prior, now, sessionDate, sessionType)) return false;
+  if (prior.direction === "data_unavailable") return true;
+  return isUsablePrior(prior);
 }
 
 export function decideBeforeFetch(input: {
@@ -119,7 +131,7 @@ export function decideBeforeFetch(input: {
   sessionType: SessionType;
 }): "skipped_still_valid" | "fetch" {
   if (input.forceRefresh) return "fetch";
-  if (input.prior && isStillValid(input.prior, input.now, input.sessionDate, input.sessionType)) {
+  if (input.prior && priorSkipsAutomatedFetch(input.prior, input.now, input.sessionDate, input.sessionType)) {
     return "skipped_still_valid";
   }
   return "fetch";

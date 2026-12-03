@@ -1,6 +1,11 @@
 # Project memory
 
-## Verified continuity checkpoint — December 3, 2026 (final development closeout — **END OF CURRENT DEVELOPMENT CYCLE**)
+## Verified continuity checkpoint — December 3, 2026 (Batch H.1 — owner-reopened corrective track)
+
+- **Owner-approved roadmap:** **H.1** Security & Application Reliability (active PR) · **H.2** AI & Catalyst · **H.3** Market & Historical.
+- **Production baseline unchanged:** `b7cd3f3c`; ledger **76–78**; Option B; delayed-data; campaign halted; run **#20** unauthorized; **1,147** profiles.
+
+## Verified continuity checkpoint — December 3, 2026 (final development closeout — conditional GO)
 
 - **Development status:** **COMPLETE** for owner-approved scope. **Production acceptance:** **CONDITIONAL GO** (Lovable consolidated inspection; no confirmed launch-critical functional defects on available evidence).
 - **GitHub `main`:** **`b7cd3f3cc5741399aeecd93cfd5fcc654a0a3b05`** — PR **#299** and **#300** merged and **activated** (Vercel production attested on merge).

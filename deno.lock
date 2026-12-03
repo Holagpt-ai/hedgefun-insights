@@ -399,7 +399,7 @@
         "npm:@eslint/js@^9.32.0",
         "npm:@hookform/resolvers@^3.10.0",
         "npm:@lovable.dev/cloud-auth-js@1",
-        "npm:@lovable.dev/mcp-js@0.20.0",
+        "npm:@lovable.dev/mcp-js@3.6.2",
         "npm:@lovable.dev/vite-plugin-dev-server-bridge@^1.0.2",
         "npm:@lovable.dev/vite-plugin-hmr-gate@^1.8.3",
         "npm:@playwright/test@^1.57.0",
@@ -441,7 +441,7 @@
         "npm:@types/node@^22.16.5",
         "npm:@types/react-dom@^18.3.7",
         "npm:@types/react@^18.3.23",
-        "npm:@vercel/functions@3.10.3",
+        "npm:@vercel/functions@3.12.1",
         "npm:@vitejs/plugin-react-swc@^3.11.0",
         "npm:ajv-formats@^3.0.1",
         "npm:ajv@^8.17.1",
@@ -487,7 +487,13 @@
         "npm:zod@^3.25.76"
       ],
       "overrides": {
-        "tinypool": "2.2.0"
+        "tinypool": "2.2.0",
+        "@modelcontextprotocol/sdk": "1.26.0",
+        "postcss-selector-parser": "7.1.1",
+        "esbuild": "^0.25.12",
+        "@vercel/cli-config": {
+          "zod": "3.25.76"
+        }
       }
     }
   }

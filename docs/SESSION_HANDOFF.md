@@ -1,4 +1,12 @@
-﻿# Session handoff — December 3, 2026 (**FINAL DEVELOPMENT CLOSEOUT — END OF CURRENT DEVELOPMENT CYCLE**)
+﻿# Session handoff — December 3, 2026 (Batch H.1 — Security & Application Reliability)
+
+**Status:** **H.1 implementation complete** — PR **#301** `cursor/batch-h1-security-application-reliability` (final market-data gate correction + **ISS-051** dependency disposition). Merge-ready pending owner review; **no** production deploy from this closeout.  
+**Owner roadmap:** **H.1** closed in git → **H.2** AI & Catalyst Intelligence · **H.3** Market & Historical Intelligence.  
+**Report:** `docs/release/batch-h1-security-application-reliability-report.md`.
+
+---
+
+# Session handoff — December 3, 2026 (**FINAL DEVELOPMENT CLOSEOUT — superseded by H.1 reopen**)
 
 **Status:** Development **COMPLETE** for approved scope. Production acceptance **CONDITIONAL GO**.  
 **GitHub `main`:** **`b7cd3f3cc5741399aeecd93cfd5fcc654a0a3b05`** (PR **#299** + **#300** merged and activated).  

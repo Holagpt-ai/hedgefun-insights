@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { slugToTicker } from "@/lib/ticker-utils";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import { generateMetaTitle, generateMetaDescription } from "@/lib/agentic-seo";
+import { MarketDataRequestError } from "@/lib/market-data/market-data-request-error";
 import { getTickerSnapshot, getTickerDetails, getTickerNews, getAggregates, getDividends, getSplits } from "@/lib/polygon";
 import { fetchChartAggregateBars } from "@/lib/stock-chart/fetch-aggregates";
 import { normalizeAggregateBars, toOhlcvSeries, chartSeriesMeta } from "@/lib/stock-chart/normalize-bars";
@@ -38,18 +39,22 @@ const StockDetail = () => {
   const companyName = undefined as string | undefined; // populated after details fetch below
 
 
-  const { data: snapshot, isLoading: snapLoading } = useQuery({
+  const { data: snapshot, isLoading: snapLoading, isFetched: snapshotFetched } = useQuery({
     queryKey: ["snapshot", ticker],
     queryFn: () => getTickerSnapshot(ticker),
     enabled: !!ticker,
-    retry: 1,
+    retry: (count, error) =>
+      count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
+    staleTime: 30_000,
   });
 
   const { data: details, isLoading: detailsLoading } = useQuery({
     queryKey: ["details", ticker],
     queryFn: () => getTickerDetails(ticker),
-    enabled: !!ticker,
-    retry: 1,
+    enabled: !!ticker && snapshotFetched,
+    retry: (count, error) =>
+      count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
+    staleTime: 60_000,
   });
 
   usePageSeo({
@@ -73,22 +78,28 @@ const StockDetail = () => {
   const { data: news } = useQuery({
     queryKey: ["ticker-news", ticker],
     queryFn: () => getTickerNews(ticker, 10),
-    enabled: !!ticker,
-    retry: 1,
+    enabled: !!ticker && snapshotFetched,
+    retry: (count, error) =>
+      count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
+    staleTime: 60_000,
   });
 
   const { data: dividends, isLoading: dividendsLoading } = useQuery({
     queryKey: ["dividends", ticker],
     queryFn: () => getDividends(ticker, 20),
-    enabled: !!ticker,
-    retry: 1,
+    enabled: !!ticker && snapshotFetched,
+    retry: (count, error) =>
+      count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
+    staleTime: 300_000,
   });
 
   const { data: splits, isLoading: splitsLoading } = useQuery({
     queryKey: ["splits", ticker],
     queryFn: () => getSplits(ticker, 20),
-    enabled: !!ticker,
-    retry: 1,
+    enabled: !!ticker && snapshotFetched,
+    retry: (count, error) =>
+      count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
+    staleTime: 300_000,
   });
 
   const yearRange = resolveChartAggregateRequest("1Y");
@@ -100,15 +111,19 @@ const StockDetail = () => {
         Array.isArray(payload) ? payload : (payload as { results?: unknown[] })?.results ?? payload,
       );
     },
-    enabled: !!ticker,
-    retry: 1,
+    enabled: !!ticker && snapshotFetched,
+    retry: (count, error) =>
+      count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
+    staleTime: 60_000,
   });
 
   const { data: chartBundle, isLoading: chartLoading } = useQuery({
     queryKey: ["chart-aggregates", ticker, timeRange],
     queryFn: () => fetchChartAggregateBars(ticker, timeRange),
-    enabled: !!ticker,
-    retry: 1,
+    enabled: !!ticker && snapshotFetched,
+    retry: (count, error) =>
+      count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
+    staleTime: 60_000,
   });
 
   const yearAggs = yearAggsRaw ?? [];

@@ -6,6 +6,7 @@ import {
   writeMarketDataClientCache,
   type MarketDataClientMeta,
 } from "@/lib/market-data/client-session-cache";
+import { withMarketDataClientGate } from "@/lib/market-data/market-data-client-gate";
 import { MarketDataRequestError } from "@/lib/market-data/market-data-request-error";
 
 const MARKET_DATA_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/market-data`;
@@ -23,12 +24,13 @@ const BARS_FALLBACK_MAX_AGE_SECONDS = 60;
 
 export type MarketDataFetchMeta = MarketDataClientMeta;
 
-async function fetchMarketDataOnce(url: string, fallbackMaxAgeSeconds: number) {
-  const cached = readMarketDataClientCache<unknown>(marketDataClientCacheKey(url));
-  if (cached) {
-    return { body: cached.body, meta: cached.meta, fromClientCache: true as const };
-  }
+function readCachedMarketData<T>(url: string): MarketDataFetchResult | null {
+  const cached = readMarketDataClientCache<T>(marketDataClientCacheKey(url));
+  if (!cached) return null;
+  return { body: cached.body, meta: cached.meta, fromClientCache: true };
+}
 
+async function fetchMarketDataNetwork(url: string, fallbackMaxAgeSeconds: number): Promise<MarketDataFetchResult> {
   const res = await fetch(url, {
     headers: {
       Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
@@ -47,7 +49,7 @@ async function fetchMarketDataOnce(url: string, fallbackMaxAgeSeconds: number) {
 
   const body = await res.json();
   writeMarketDataClientCache(marketDataClientCacheKey(url), body, meta);
-  return { body, meta, fromClientCache: false as const };
+  return { body, meta, fromClientCache: false };
 }
 
 async function fetchMarketData(
@@ -57,11 +59,21 @@ async function fetchMarketData(
   const url = new URL(MARKET_DATA_URL);
   Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
   const key = url.toString();
+
+  const cached = readCachedMarketData(key);
+  if (cached) return cached;
+
   const existing = marketDataInflight.get(key);
   if (existing) return existing;
-  const pending = fetchMarketDataOnce(key, fallbackMaxAgeSeconds).finally(() => {
+
+  const pending = (async () => {
+    const again = readCachedMarketData(key);
+    if (again) return again;
+    return withMarketDataClientGate(() => fetchMarketDataNetwork(key, fallbackMaxAgeSeconds));
+  })().finally(() => {
     marketDataInflight.delete(key);
   });
+
   marketDataInflight.set(key, pending);
   return pending;
 }
