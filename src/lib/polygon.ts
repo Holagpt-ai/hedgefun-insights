@@ -6,6 +6,7 @@ import {
   writeMarketDataClientCache,
   type MarketDataClientMeta,
 } from "@/lib/market-data/client-session-cache";
+import { MarketDataRequestError } from "@/lib/market-data/market-data-request-error";
 
 const MARKET_DATA_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/market-data`;
 type MarketDataFetchResult = {
@@ -40,7 +41,8 @@ async function fetchMarketDataOnce(url: string, fallbackMaxAgeSeconds: number) {
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ error: "Request failed" }));
-    throw new Error(error.error || "Market data unavailable");
+    const message = error.error || "Market data unavailable";
+    throw new MarketDataRequestError(res.status, message, res.headers.get("Retry-After"));
   }
 
   const body = await res.json();
@@ -72,6 +74,18 @@ export async function getTopGainers() {
 export async function getTopLosers() {
   const result = await fetchMarketData({ type: "losers" }, 30);
   return result.body;
+}
+
+function snapshotRequestUrl(ticker: string): string {
+  const url = new URL(MARKET_DATA_URL);
+  url.searchParams.set("type", "snapshot");
+  url.searchParams.set("ticker", ticker);
+  return url.toString();
+}
+
+export function peekCachedTickerSnapshot(ticker: string): unknown | null {
+  const cached = readMarketDataClientCache<unknown>(marketDataClientCacheKey(snapshotRequestUrl(ticker)));
+  return cached?.body ?? null;
 }
 
 export async function getTickerSnapshot(ticker: string) {

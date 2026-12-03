@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, Search, Download, Plus, Star, ArrowUpRight, X, 
 import { useReactTable, getCoreRowModel, getSortedRowModel, getPaginationRowModel, type ColumnDef, type SortingState, flexRender } from "@tanstack/react-table";
 import { supabase } from "@/integrations/supabase/client";
 import { PUBLIC_MARKET_DATA_DELAY_DISCLOSURE, resolveCurrentPrice } from "@/lib/price-utils";
-import { getTickerSnapshot } from "@/lib/polygon";
+import { loadAnonScreenerSnapshots } from "@/lib/market-data/screener-anon-snapshot-overlay";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -224,22 +224,26 @@ const Screener = () => {
   useEffect(() => {
     const toFetch = visibleSymbols.filter((s) => !fetchedRef.current.has(s));
     if (toFetch.length === 0) return;
-    toFetch.forEach((s) => fetchedRef.current.add(s));
-    Promise.allSettled(
-      toFetch.map(async (symbol) => {
-        try {
-          if (user) {
+
+    if (user) {
+      void Promise.allSettled(
+        toFetch.map(async (symbol) => {
+          try {
             const { data } = await supabase.functions.invoke("get-watchlist-data", { body: { ticker: symbol } });
             applySnapshotOverlay(symbol, data);
-            return;
+            fetchedRef.current.add(symbol);
+          } catch {
+            /* ignore — row keeps static screener snapshot or em dash */
           }
-          const data = await getTickerSnapshot(symbol);
-          applySnapshotOverlay(symbol, data);
-        } catch {
-          /* ignore — row keeps static screener snapshot or em dash */
-        }
-      }),
-    );
+        }),
+      );
+      return;
+    }
+
+    void loadAnonScreenerSnapshots(toFetch, (symbol, body) => {
+      applySnapshotOverlay(symbol, body);
+      fetchedRef.current.add(symbol);
+    });
   }, [visibleKey, user, applySnapshotOverlay]);
 
   const handlePageSizeChange = useCallback(

@@ -1,7 +1,7 @@
 -- Batch G.1: revoke excessive TRUNCATE on private/account tables (Lovable 2026-12-03 interim acceptance).
 -- Does NOT repeat 20261128180000 (28 shared/market tables). Forward-only.
 -- Pre-apply (expected): anon/authenticated effective TRUNCATE on listed tables per Lovable inventory.
--- Post-apply (expected): 0 effective TRUNCATE for anon/authenticated on all 43 tables.
+-- Post-apply (expected): 0 effective TRUNCATE for anon/authenticated on all 43 tables (PUBLIC revoke closes inherited grants).
 -- service_role TRUNCATE unchanged where already granted for operational jobs.
 -- Rollback (owner-only, not automated): re-GRANT TRUNCATE only on tables where a documented operational job requires it;
 --   default is leave revocations in place.
@@ -14,7 +14,7 @@ BEGIN
   LOOP
     IF to_regclass(format('public.%I', t)) IS NOT NULL THEN
       EXECUTE format(
-        'REVOKE TRUNCATE ON TABLE public.%I FROM anon, authenticated',
+        'REVOKE TRUNCATE ON TABLE public.%I FROM PUBLIC, anon, authenticated',
         t
       );
     END IF;
