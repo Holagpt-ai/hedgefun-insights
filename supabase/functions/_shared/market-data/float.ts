@@ -58,7 +58,8 @@ export function resolveFloatProviderResult(
   if (!res.ok) {
     return { data: emptyFloatRecord(ticker, "unavailable"), cache: false };
   }
-  return { data: mapMassiveFloat(ticker, payload), cache: true };
+  const data = mapMassiveFloat(ticker, payload);
+  return { data, cache: data.float != null && data.status === "ok" };
 }
 
 export function rememberFloatIfCacheable(

@@ -83,6 +83,8 @@ import {
   type RadarIntradayOverlayDbClient,
 } from "../_shared/screeners/load-radar-intraday-metric-overlay.ts";
 import { attachPersistedRvol5mToRows } from "../_shared/screeners/attach-rvol-5m-to-published-rows.ts";
+import { loadSymbolFreeFloatBySymbols } from "../_shared/market-data/symbol-free-float-store.ts";
+import { overlayVerifiedFloatOnScreenerRows } from "../_shared/screeners/overlay-verified-float.ts";
 import { overlayVerifiedPreviousCloseOnUniverse } from "../_shared/screeners/normalized-market-snapshot.ts";
 import type { VolumeBaselineQuote } from "../_shared/screeners/volume-baseline.ts";
 import {
@@ -1734,8 +1736,17 @@ export async function handleSyncScreenerData(
     tabEvaluationEvidence,
     allowDegradedGappersPublishLegacy,
   );
+  const floatBySymbol = await loadSymbolFreeFloatBySymbols(
+    sb as QualificationDb,
+    publishRowsLegacy.map((r) => r.symbol),
+  );
+  const publishRowsWithFloat = overlayVerifiedFloatOnScreenerRows(
+    publishRowsLegacy,
+    floatBySymbol,
+    nowMs,
+  );
   const rpcBase = {
-    p_rows: publishRowsLegacy,
+    p_rows: publishRowsWithFloat,
     p_sync_run_id: syncRunId,
     p_synced_at: syncedAt,
     p_nhl_baseline_status: nhlBaseline.status,

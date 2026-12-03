@@ -20,6 +20,7 @@ import { handleForwardOutcomeAction } from "./forward-outcome-handlers.ts";
 import { handleCorporateEventAction } from "./corporate-event-handlers.ts";
 import { handleIntradayReconstructionAction } from "./intraday-reconstruction-handlers.ts";
 import { buildLateSessionHandoffUpsertsFromV22Candidates } from "../_shared/am-inbox/capture-late-session-handoffs.ts";
+import { loadSymbolFreeFloatBySymbols } from "../_shared/market-data/symbol-free-float-store.ts";
 import { parseScannerAlertFirings } from "../_shared/scanner-alerts/parse-firings.ts";
 import { persistScannerIntelligenceAlerts } from "../_shared/scanner-alerts/enrich-and-persist.ts";
 import type { RadarV22CandidateRow } from "../_shared/radar-v22/persistence-v2.ts";
@@ -410,11 +411,19 @@ async function handleAction(
           const candidates = Array.isArray(body.p_candidates)
             ? body.p_candidates as RadarV22CandidateRow[]
             : [];
+          const floatRows = await loadSymbolFreeFloatBySymbols(
+            db,
+            candidates.map((c) => c.symbol),
+          );
+          const floatSharesBySymbol = new Map(
+            [...floatRows.entries()].map(([sym, row]) => [sym, row.float_shares]),
+          );
           const upserts = buildLateSessionHandoffUpsertsFromV22Candidates({
             tradingDate,
             sessionKind: sessionKind as RadarV22CandidateRow["session_kind"],
             syncedAt,
             candidates,
+            floatSharesBySymbol,
           });
           if (upserts.length > 0) {
             await persistLateSessionHandoffRows(

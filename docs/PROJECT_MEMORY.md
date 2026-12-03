@@ -1,12 +1,16 @@
 # Project memory
 
-## Verified continuity checkpoint — December 3, 2026 (Batch H.2 — source in PR)
+## Verified continuity checkpoint — December 3, 2026 (Batch H.3 — in PR)
 
-- **Owner-approved roadmap:** **H.1** activated · **H.2** AI & Catalyst (PR pending) · **H.3** next.
-- **GitHub `main`:** **`e252d096`**; app **`dd5ee761`**.
-- **Lovable editor:** **`7923412e`** (do not unrelated lockfile/sync).
-- **H.1 Watchlist Edge:** **`analyze-watchlist-tickers-v2` v362** (owner-reported).
-- **ISS-051 OPEN**; **ISS-015** (`chat` deploy) remains after H.2 git fixes.
+- **Owner-approved roadmap:** **H.1–H.2** activated (partial acceptance) · **H.3** Market & Historical (PR pending).
+- **GitHub `main`:** **`330d81b5`**; app **`9c15c25d`**.
+- **Lovable:** integration **`27a103f6`**; editor **`5233d1e0`** (Drizzle syntax drift recorded).
+- **Production edges (owner):** Watchlist **v362**, Scanner **v541**, Chat **v739**, Economic **v12**; SEC **paused**, ledger **79**.
+- **ISS-051 OPEN** (8 high npm advisories). Campaign **halted**; run **#20** unauthorized; **1,147** profiles.
+
+## Verified continuity checkpoint — December 3, 2026 (Batch H.2 — merged & partially activated) — superseded by H.3 header
+
+- **H.2:** PR **#302** → **`9c15c25d`**; Chat/Economic/SEC SQL per owner Lovable activation record.
 
 ## Verified continuity checkpoint — December 3, 2026 (Batch H.1 — activated)
 
