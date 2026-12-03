@@ -1,8 +1,10 @@
 ﻿# Session handoff — December 3, 2026 (Batch H.1 — activated)
 
-**Status:** **H.1 activated** — `main` **`dd5ee761`**; Vercel Production **success** @ same SHA; live **`index-DfItirpV.js`**; Lovable integration **`e9ed800d`** (alignment **`12b047ab`**). **Owner pending:** Edge **`analyze-watchlist-tickers-v2` only**. **ISS-051 OPEN.**  
+**Status:** **H.1 activated** — `main` **`dd5ee761`**; Vercel Production **success** @ same SHA; live **`index-DfItirpV.js`**; Lovable integration **`e9ed800d`** (alignment **`12b047ab`**). **Lovable Edge activated:** `analyze-watchlist-tickers-v2` only, 2026-12-03 **20:10:56–20:11:12 UTC**; submitted-source SHA-256 **`c3f67f1e280b80ef73f35e5cd140076dc3ee042fee22f386c3af14d4f53ef4b5`**. Deployment editor SHA **`656fe6ae7d6b65bb3344a662315081fa304acbee`**, with approved entrypoint and all 45 transitive local source files byte-identical to main and integration. OPTIONS **204** at **20:11:20 UTC**; no analysis invoked. **ISS-051 OPEN.**  
 **Next:** **H.2** AI & Catalyst Intelligence. **Consolidated acceptance deferred** until H.1–H.3 deployed.  
 **Report:** `docs/release/batch-h1-production-activation-report.md`.
+
+**Edge evidence limitations:** pre-deployment runtime version **360** observed at **20:10:09 UTC**; live source retrieval unavailable through exposed Cloud tools. Latest previously attested rollback source is **`d2d84dd3`** / editor **`88086f31`**, submitted hash **`d090607e…2a97`** — not proven to be version 360. Post-deployment runtime version **362** verified by the OPTIONS log at **20:11:20.872 UTC**. Version increments are platform-managed; exactly one explicit deployment was requested. PR **#301** supplies the approved code; this activation creates no PR. Ledger 76–78, Option B, delayed data, profiles, campaign and run #20 restrictions untouched. No further acceptance until H.2/H.3 activation.
 
 ---
 
