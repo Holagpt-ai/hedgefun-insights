@@ -49,3 +49,18 @@ Deno.test("Gate I.3 circuit breaker migration adds threshold, resume RPC, ET cro
   assert(sql.includes("GRANT EXECUTE ON FUNCTION public.apply_sec_edgar_sync_run_outcome_v1"));
   assertFalse(sql.includes("cron.schedule"));
 });
+
+const H2_RESUME_MIGRATION_REL = "../../../migrations/20261204130000_resume_sec_edgar_reset_failures_v1.sql";
+
+Deno.test("H.2 SEC resume migration resets failures and preserves service_role-only execute", async () => {
+  const sql = (await Deno.readTextFile(new URL(H2_RESUME_MIGRATION_REL, import.meta.url)))
+    .replaceAll("\r\n", "\n");
+  assert(sql.includes("consecutive_failures = 0"));
+  assert(sql.includes("issuer_direct_latest_filings"));
+  assert(sql.includes("SECURITY DEFINER"));
+  assert(sql.includes("SET search_path = public"));
+  assert(sql.includes("REVOKE ALL ON FUNCTION public.resume_sec_edgar_ingestion_v1"));
+  assert(sql.includes("GRANT EXECUTE ON FUNCTION public.resume_sec_edgar_ingestion_v1(text) TO service_role"));
+  assertFalse(sql.includes("GRANT EXECUTE ON FUNCTION public.resume_sec_edgar_ingestion_v1(text) TO anon"));
+  assertFalse(sql.includes("GRANT EXECUTE ON FUNCTION public.resume_sec_edgar_ingestion_v1(text) TO authenticated"));
+});

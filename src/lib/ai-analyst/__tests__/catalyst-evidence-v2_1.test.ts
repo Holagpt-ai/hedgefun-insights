@@ -116,18 +116,18 @@ describe("catalyst evidence v2.1 — source recovery and fact extraction", () =>
   });
 
   it("recovers FY2028 total revenue from Reuters-style body when IR page lacks figures", async () => {
-    const irUrl = "https://investor.example.com/investor-day-2026";
-    const reutersUrl = "https://www.reuters.com/technology/chipmaker-investor-day-2026-10-06/";
+    const irUrl = "https://investor.marvell.com/news-events/investor-day-2026";
+    const reutersUrl = "https://www.reuters.com/technology/marvell-investor-day-2026-10-06/";
     const packet = buildAnalystIntelligencePacket({
-      symbol: "AAA",
-      userQuestion: "Why is AAA up on October 6, 2026?",
+      symbol: "MRVL",
+      userQuestion: "Why is MRVL up on October 6, 2026?",
       catalystRows: [],
     });
     const enriched = await enrichPacketWithSearchEvidence({
       packet,
       searchHits: [
-        { title: "AAA Investor Day 2026", url: irUrl, snippet: "Company hosted Investor Day." },
-        { title: "Chipmaker targets $20B revenue by FY2028 at investor day", url: reutersUrl, snippet: "..." },
+        { title: "Marvell Investor Day 2026", url: irUrl, snippet: "MRVL hosted Investor Day." },
+        { title: "Marvell targets $20B revenue by FY2028 at investor day", url: reutersUrl, snippet: "..." },
       ],
       discovery: { attempted: true, succeeded: true, searchQueries: ["q"], source: "brave_web_search", error: null },
       fetchAuthoritativeHtml: async (url) => {

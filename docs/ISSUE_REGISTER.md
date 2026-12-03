@@ -124,7 +124,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ISS-020 | `day.v=0` missing volume | Fixed #169. |
 | ISS-021 | Premarket session labels | Batch **178**. |
 | ISS-016–019 | npm / bundle / browserslist | Partially mitigated; remainder **Batch 202** / **198**. |
-| ISS-015 | Production `chat` not on recovered delivery | **Blocked** — batch **204**. |
+| ISS-015 | Production `chat` not on recovered delivery | **H.2 source fixes in PR** (validation, stream terminal, catalyst `source_url`); **runtime OPEN** until Lovable deploy `chat` + acceptance. |
 | ISS-022 | Catalyst headline issuer mismatch | Batch **181**. |
 | ISS-023 | Mobile navigation freeze | Fixed git Batch **184**; mobile re-check **Batch 193**. |
 | ISS-046 | Catalyst Upcoming Earnings summary **0** | **FIXED + UI VERIFIED (Nov 12).** Production **821** upcoming / **791** last 24h. PR **#248**. |

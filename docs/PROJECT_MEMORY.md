@@ -1,5 +1,13 @@
 # Project memory
 
+## Verified continuity checkpoint — December 3, 2026 (Batch H.2 — source in PR)
+
+- **Owner-approved roadmap:** **H.1** activated · **H.2** AI & Catalyst (PR pending) · **H.3** next.
+- **GitHub `main`:** **`e252d096`**; app **`dd5ee761`**.
+- **Lovable editor:** **`7923412e`** (do not unrelated lockfile/sync).
+- **H.1 Watchlist Edge:** **`analyze-watchlist-tickers-v2` v362** (owner-reported).
+- **ISS-051 OPEN**; **ISS-015** (`chat` deploy) remains after H.2 git fixes.
+
 ## Verified continuity checkpoint — December 3, 2026 (Batch H.1 — activated)
 
 - **Owner-approved roadmap:** **H.1** **activated** (git + Vercel + Lovable source sync) · **H.2** AI & Catalyst (next) · **H.3** Market & Historical.

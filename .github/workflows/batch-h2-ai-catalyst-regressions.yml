@@ -1,0 +1,57 @@
+name: Batch H.2 AI & Catalyst regressions
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "supabase/functions/chat/**"
+      - "supabase/functions/_shared/ai-analyst/**"
+      - "supabase/functions/_shared/economic/**"
+      - "supabase/functions/sync-sec-edgar-filings/**"
+      - "src/lib/ai-analyst/**"
+      - "src/lib/chat-sse.test.ts"
+      - ".github/workflows/batch-h2-ai-catalyst-regressions.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/chat/**"
+      - "supabase/functions/_shared/ai-analyst/**"
+      - "supabase/functions/_shared/economic/**"
+
+permissions:
+  contents: read
+
+jobs:
+  regressions:
+    name: H.2 focused tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.4
+      - name: Deno — chat + catalyst + economic
+        run: |
+          deno test --allow-read --allow-env \
+            supabase/functions/chat/request-validation_test.ts \
+            supabase/functions/chat/stream-terminal_test.ts \
+            supabase/functions/chat/analyst-intelligence-delivery_test.ts \
+            supabase/functions/_shared/ai-analyst/catalyst-fallback-enrich_test.ts \
+            supabase/functions/_shared/ai-analyst/catalyst-discovery-pipeline_integration_test.ts \
+            supabase/functions/_shared/sec-edgar/sync_state_migration_contract_test.ts \
+            supabase/functions/_shared/economic/us-government-economic-ingest_test.ts
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Vitest — AI analyst catalyst
+        run: >-
+          npx vitest run
+          src/lib/ai-analyst/__tests__/current-catalyst-fallback.test.ts
+          src/lib/ai-analyst/__tests__/catalyst-evidence-v2_1.test.ts
+          src/lib/ai-analyst/__tests__/fetch-symbol-intelligence-catalyst-rows.test.ts
+          src/lib/chat-sse.test.ts

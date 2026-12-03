@@ -1,8 +1,9 @@
-﻿# Session handoff — December 3, 2026 (Batch H.1 — activated)
+﻿# Session handoff — December 3, 2026 (Batch H.2 — AI & Catalyst Intelligence)
 
-**Status:** **H.1 activated** — `main` **`dd5ee761`**; Vercel Production **success** @ same SHA; live **`index-DfItirpV.js`**; Lovable integration **`e9ed800d`** (alignment **`12b047ab`**). **Owner pending:** Edge **`analyze-watchlist-tickers-v2` only**. **ISS-051 OPEN.**  
-**Next:** **H.2** AI & Catalyst Intelligence. **Consolidated acceptance deferred** until H.1–H.3 deployed.  
-**Report:** `docs/release/batch-h1-production-activation-report.md`.
+**Status:** **H.2 final corrections** on `cursor/batch-h2-ai-catalyst-intelligence` — evidence verification + integration regressions; SEC migration **`20261204130000`** (renamed from `03210000`); economic/SEC runbooks. **Production ingest/cron/SQL NOT activated.**  
+**PR #302 head:** `1cbe7a9d3db273415dd8c092933a200ca9f88ca8`  
+**H.1:** `dd5ee761` + docs `e252d096`; Watchlist Edge **v362**; Lovable editor **`7923412e`**. **ISS-051 OPEN.**  
+**Report:** `docs/release/batch-h2-ai-catalyst-intelligence-report.md`.
 
 ---
 

@@ -264,7 +264,7 @@ export async function enrichAuthoritativeCatalystFacts(input: {
   const queue: string[] = [primaryUrl];
   const queued = new Set<string>([primaryUrl]);
 
-  while (queue.length > 0 && contentFetchedUrls.length < maxFetches) {
+  while (queue.length > 0 && fetchAttempts.length < maxFetches) {
     const url = queue.shift()!;
     if (contentFetchedUrls.includes(url)) continue;
 
@@ -278,7 +278,7 @@ export async function enrichAuthoritativeCatalystFacts(input: {
       facts,
     });
 
-    if (url === primaryUrl && officialPrimary && fetchedBody?.includes("<") && contentFetchedUrls.length < maxFetches) {
+    if (url === primaryUrl && officialPrimary && fetchedBody?.includes("<") && fetchAttempts.length < maxFetches) {
       for (const link of extractOfficialSameHostLinks(fetchedBody, url, 3)) {
         if (queued.has(link) || link === primaryUrl) continue;
         queued.add(link);
