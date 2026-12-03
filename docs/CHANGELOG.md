@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-03 — Batch H.1 production activation
+
+- **Merged:** PR **#301** → `main` **`dd5ee761`**.
+- **Vercel:** Production deployment attested @ `dd5ee761`; live **`index-DfItirpV.js`**.
+- **Lovable:** overlay alignment **`12b047ab`**; integration **`e9ed800d`**; guarded sync **SYNCED**.
+- **Pending owner:** Lovable Edge **`analyze-watchlist-tickers-v2` only**. **ISS-051 OPEN**.
+
 ## 2026-12-03 — Batch H.1 Security & Application Reliability (PR #301)
 
 - **Dependencies:** safe npm overrides/bumps; audit **18 → 16** (**8** high remain — **ISS-051**); no `--force` or React Router 7.
