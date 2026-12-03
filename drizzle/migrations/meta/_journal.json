@@ -519,6 +519,13 @@
       "when": 1795976161357,
       "tag": "0073_screener_rvol_5m_results_v1",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796319297556,
+      "tag": "0074_radar_ah_safe_delete_predicates_v1",
+      "breakpoints": true
     }
   ]
 }
