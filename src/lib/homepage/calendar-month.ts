@@ -51,6 +51,24 @@ export function eventCountForDay(
   return 0;
 }
 
+export function shiftCalendarMonthEt(
+  year: number,
+  month: number,
+  delta: number,
+): { year: number; month: number } {
+  let y = year;
+  let m = month + delta;
+  while (m < 1) {
+    m += 12;
+    y -= 1;
+  }
+  while (m > 12) {
+    m -= 12;
+    y += 1;
+  }
+  return { year: y, month: m };
+}
+
 export function etTodayParts(): { year: number; month: number; iso: string } {
   const fmt = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
@@ -61,6 +79,7 @@ export function etTodayParts(): { year: number; month: number; iso: string } {
   const parts = fmt.formatToParts(new Date());
   const y = Number(parts.find((p) => p.type === "year")?.value);
   const m = Number(parts.find((p) => p.type === "month")?.value);
-  const d = parts.find((p) => p.type === "day")?.value;
-  return { year: y, month: m, iso: `${y}-${m}-${d}` };
+  const d = parts.find((p) => p.type === "day")?.value ?? "01";
+  const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  return { year: y, month: m, iso };
 }

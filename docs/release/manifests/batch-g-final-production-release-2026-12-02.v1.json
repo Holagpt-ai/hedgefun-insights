@@ -1,0 +1,206 @@
+{
+  "schema_version": "1",
+  "batch_id": "batch_g",
+  "manifest_id": "batch-g.final-production-release.2026-12-02.v1",
+  "kind": "release_intent",
+  "title": "Batch G — final production release preparation (Dec 5, 2026 deadline)",
+  "summary": "Launch-critical application source is complete on GitHub main (PR #298 merged). This intent records guarded GitHub→Lovable integration sync, Vercel production identity gap, outstanding Edge deploy requirements only, deployment order, rollback Git references, and consolidated customer-facing inspection. No SQL migrations, Fly worker deploys, historical catch-up, or bootstrap DDL authorized. Runtime binaries remain independently attested (**ISS-039**).",
+  "recorded_at": "2026-12-03T00:00:00.000Z",
+  "github": {
+    "main": {
+      "approved_sha": "80092c8978ae69470ff18fcbedb93616753cf89a"
+    },
+    "lovable_integration": {
+      "branch": "cursor/lovable-sync-from-main-20261024",
+      "commit_sha": "e73a09ccf8f538f6ab0dde66b321c41a52cb8e5d"
+    }
+  },
+  "rollback": {
+    "primary_git_sha": "80092c8978ae69470ff18fcbedb93616753cf89a",
+    "batch_reference": "batch-g-final-production-release-manifest.md",
+    "constraints": [
+      "Supabase production DDL is forward-only; do not reapply Layer C, rvol_5m, or 20260611190000 bootstrap.",
+      "sync-screener-data has no attested live Edge revision id; Git-only recovery redeploy from e7a3eaeeceec1310e941d263dd5df63fd3b76998 is not an exact prior binary.",
+      "Vercel production deploy SHA is UNKNOWN; rollback requires Vercel deployment history, not git alone.",
+      "Fly stocksist-radar-v22-worker rollback reference is v49 image deployment-01M7JK8SMFV0RP648PH6VBDN4G; historical backfill v57 preserved with zero machines."
+    ]
+  },
+  "components": [
+    {
+      "id": "lovable_source_forward_sync",
+      "class": "integration_branch_only",
+      "name": "GitHub main → Lovable integration forward sync",
+      "applicability": "APPLICABLE",
+      "deployment_target": {
+        "platform": "github",
+        "branch": "cursor/lovable-sync-from-main-20261024",
+        "workflow": ".github/workflows/lovable-source-forward-sync.yml"
+      }
+    },
+    {
+      "id": "vercel_stocksist_spa",
+      "class": "vercel_frontend",
+      "name": "stocksist.com Vercel SPA",
+      "applicability": "NOT_APPLICABLE",
+      "not_applicable_reason": "Manifest v1 cannot attest Vercel binaries; production deploy from main 80092c89 is still a human release step (see batch-g-final-production-release-manifest.md, ISS-039).",
+      "deployment_target": {
+        "canonical_origin": "https://stocksist.com"
+      }
+    },
+    {
+      "id": "sync_screener_data_edge",
+      "class": "supabase_edge",
+      "name": "sync-screener-data",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "sync-screener-data/index.ts",
+          "expected_sha256": "0478b55a0d33ce8d4de5da0cc72458fb11db68b044290dcf960c6fe45dc7245e"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "sync-screener-data"
+      }
+    },
+    {
+      "id": "sync_economic_calendar_edge",
+      "class": "supabase_edge",
+      "name": "sync-economic-calendar",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "sync-economic-calendar/index.ts",
+          "expected_sha256": "daff8a3f41e3b9354fd556759e7cf3cd9e9fdf9768f84e9b04a4555579928e4a"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "sync-economic-calendar"
+      }
+    },
+    {
+      "id": "newsletter_edge_bundle",
+      "class": "supabase_edge",
+      "name": "newsletter-manage + newsletter-welcome",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "newsletter-manage/index.ts",
+          "expected_sha256": "b0d2c43b93d8de63b98ae81d15a44e4837977f658e537d5d597922183b133d51"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "newsletter-manage"
+      }
+    },
+    {
+      "id": "radar_worker_bridge_edge",
+      "class": "supabase_edge",
+      "name": "radar-worker-bridge",
+      "applicability": "NOT_APPLICABLE",
+      "not_applicable_reason": "Historical Operational Reliability V2 (#297) is merged but not required for customer launch; deploy only if owner explicitly wants live catch_up_failed reporting (campaign remains halted; run #20 unauthorized).",
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "radar-worker-bridge"
+      }
+    },
+    {
+      "id": "scanner_stream_worker_fly",
+      "class": "fly_worker",
+      "name": "stocksist-radar-v22-worker",
+      "applicability": "NOT_APPLICABLE",
+      "not_applicable_reason": "Live Radar worker v50 preserved; Batch G forbids Fly deploy. ISS-049/ISS-044 need observation acceptance, not a mandated redeploy.",
+      "deployment_target": {
+        "platform": "fly_io",
+        "app": "stocksist-radar-v22-worker",
+        "release": "v50",
+        "image": "deployment-01M7QXBMQERTR1FCQZVCT4V00M"
+      }
+    },
+    {
+      "id": "historical_backfill_worker_fly",
+      "class": "fly_worker",
+      "name": "stocksist-historical-backfill-job",
+      "applicability": "NOT_APPLICABLE",
+      "not_applicable_reason": "Historical campaign halted; run #19 retired (Option B); run #20 unauthorized; zero machines; do not resume ingestion.",
+      "deployment_target": {
+        "platform": "fly_io",
+        "app": "stocksist-historical-backfill-job",
+        "release": "v57",
+        "image": "deployment-01M8CCYWZQZHBNJ9FDMAP6N2CK"
+      }
+    }
+  ],
+  "compatibility": [
+    "Preserve 1,147 behavior profiles (production complete; no recompute batch authorized).",
+    "Calendar V4 SQL/Edge activation already owner-reported applied (Lovable history 0067–0073); do not reapply Layer C or screener_results.rvol_5m migrations.",
+    "Option B production configuration must be confirmed in Lovable Edge secrets before scanner Edge redeploy (UNKNOWN blocks release).",
+    "Delayed market-data architecture and ISS-038 copy apply after Vercel deploy.",
+    "20260611190000_production_table_bootstrap_for_supabase_chain.sql is local/CI only — never production DDL.",
+    "Lovable integration sync (e73a09c) does not deploy Edge, SQL, Vercel, or Fly."
+  ],
+  "approvals": [
+    {
+      "role": "maintainer",
+      "description": "PR #298 merged; canonical main for Batch G release",
+      "reference": "80092c8978ae69470ff18fcbedb93616753cf89a"
+    },
+    {
+      "role": "owner",
+      "description": "Guarded Lovable forward-sync apply (previewAuthStorage aligned to main)",
+      "reference": "974d72d428180b8e5d4d0b1a2daa29fa86a6304a → e73a09ccf8f538f6ab0dde66b321c41a52cb8e5d"
+    }
+  ],
+  "historical_evidence": {
+    "lovable_sync_apply": {
+      "status": "SYNCED",
+      "main_sha": "80092c8978ae69470ff18fcbedb93616753cf89a",
+      "integration_sha_before": "974d72d428180b8e5d4d0b1a2daa29fa86a6304a",
+      "integration_sha_after": "e73a09ccf8f538f6ab0dde66b321c41a52cb8e5d",
+      "preview_auth_alignment_commit": "974d72d428180b8e5d4d0b1a2daa29fa86a6304a"
+    },
+    "vercel_integrity_remote": {
+      "observed_at": "2026-12-02",
+      "local_main_bundle": "/assets/index-QP9o6iH9.js",
+      "production_bundle": "/assets/index-CCcY1nQ3.js",
+      "deploy_git_sha": "UNKNOWN",
+      "issue": "ISS-039"
+    },
+    "preserved_production_state": {
+      "behavior_profiles": 1147,
+      "historical_campaign": "halted",
+      "historical_run_19": "retired_option_b_conservative",
+      "historical_run_20": "unauthorized",
+      "historical_cursor": "DTCX",
+      "provider_used": 9071,
+      "provider_reserved_uncertain": 10014,
+      "fly_radar_v50_image": "deployment-01M7QXBMQERTR1FCQZVCT4V00M",
+      "fly_radar_v49_rollback": "deployment-01M7JK8SMFV0RP648PH6VBDN4G",
+      "reported_sync_screener_fingerprint": "e16fba307fd842e3df5984432153976286bca7221c77f6ac0f8dae820c0a21fd",
+      "layer_c_and_rvol_5m": "already_applied_do_not_reapply"
+    },
+    "launch_blockers_p0": [
+      "ISS-034 scanner full-session publication acceptance after sync-screener-data deploy from current main",
+      "ISS-039 unattested Vercel production deploy SHA",
+      "ISS-040 Lovable editor parity with integration tip e73a09c independently unverified",
+      "ISS-025 authenticated AM Inbox UI acceptance",
+      "ISS-044 naturally observed 20:00 ET closed-session park (Fly v50 already deployed; no redeploy in Batch G)"
+    ],
+    "launch_blockers_p1_p2_deferred_inspection": [
+      "ISS-049 natural post-v50 Radar persistence/backoff acceptance",
+      "ISS-048 Journal/Action Center handoff securityId in authenticated prod",
+      "ISS-038 public delayed-data copy after Vercel",
+      "Repeat Movers episode freshness (ingestion halted by policy)",
+      "newsletter Edge deploy if marketing signup is in-scope for Dec 5"
+    ]
+  }
+}

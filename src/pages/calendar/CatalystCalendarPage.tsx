@@ -17,7 +17,7 @@ import {
   filterCalendarByTickerSearch,
   countHighImpact,
 } from "@/lib/calendar-v4/filters";
-import { etTodayParts } from "@/lib/homepage/calendar-month";
+import { etTodayParts, shiftCalendarMonthEt } from "@/lib/homepage/calendar-month";
 import { CALENDAR_CATALYST_COVERAGE, CALENDAR_MACRO_COVERAGE } from "@/lib/calendar-v4/customer-copy";
 import { CalendarMonthGrid } from "@/components/calendar-v4/CalendarMonthGrid";
 import { CalendarListView } from "@/components/calendar-v4/CalendarListView";
@@ -110,8 +110,8 @@ export default function CatalystCalendarPage() {
   }, [dayEvents, pinFromDay]);
 
   const shiftMonth = (delta: number) => {
-    const d = new Date(url.viewYear, url.viewMonth - 1 + delta, 1);
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+    const next = shiftCalendarMonthEt(url.viewYear, url.viewMonth, delta);
+    const iso = `${next.year}-${String(next.month).padStart(2, "0")}-01`;
     url.setSelectedDate(iso);
   };
 
@@ -173,7 +173,7 @@ export default function CatalystCalendarPage() {
           {macroStatusLine ? <p className="text-xs text-muted-foreground mt-1">{macroStatusLine}</p> : null}
           {feed.catalystCoverageIncomplete ? (
             <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
-              Catalyst feed truncated — showing {feed.events.length} of {feed.catalystTotalCount} events in range. Narrow
+              Catalyst feed truncated — showing {feed.catalystFetchedCount} of {feed.catalystTotalCount} catalyst events in range. Narrow
               the month or filter to see more.
             </p>
           ) : null}

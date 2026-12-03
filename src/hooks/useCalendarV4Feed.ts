@@ -58,5 +58,6 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
     highImpactCount: events.filter((e) => e.hasImpactEvidence && e.impact === "high").length,
     catalystCoverageIncomplete: catalystQuery.data?.coverageIncomplete ?? false,
     catalystTotalCount: catalystQuery.data?.totalCount ?? 0,
+    catalystFetchedCount: catalystQuery.data?.catalystFetchedCount ?? 0,
   };
 }

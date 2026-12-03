@@ -34,6 +34,7 @@ export type PublicCatalystFeedResult = {
   events: CatalystEvent[];
   totalCount: number;
   coverageIncomplete: boolean;
+  catalystFetchedCount: number;
 };
 
 type RpcPage = {
@@ -126,21 +127,21 @@ export async function fetchPublicCatalystCalendarRange(from: string, to: string)
   const allRows: PublicCatalystCalendarRow[] = [];
   let offset = 0;
   let totalCount = 0;
-  let coverageIncomplete = false;
-
   for (let page = 0; page < PUBLIC_CATALYST_MAX_PAGES; page += 1) {
     const result = await fetchPublicCatalystPage(from, to, PUBLIC_CATALYST_PAGE_SIZE, offset);
     const rows = Array.isArray(result.rows) ? result.rows : [];
     allRows.push(...rows);
     totalCount = Number(result.total_count ?? allRows.length);
-    coverageIncomplete = Boolean(result.coverage_incomplete) || totalCount > allRows.length;
     if (!result.has_more || rows.length < PUBLIC_CATALYST_PAGE_SIZE) break;
     offset += PUBLIC_CATALYST_PAGE_SIZE;
   }
+
+  const coverageIncomplete = totalCount > allRows.length;
 
   return {
     events: hydrateCatalystEvents(allRows.map(rowToCatalystEvent)),
     totalCount,
     coverageIncomplete,
+    catalystFetchedCount: allRows.length,
   };
 }

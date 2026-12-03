@@ -136,6 +136,7 @@ function FeaturedMove({
 }
 
 export function SignificantMarketMovesV21() {
+  const { user } = useAuth();
   const moversQuery = useHomepagePublicMovers();
   const marketClosed = resolveMarketSession() === "closed";
   const isMobile = useMediaQuery("(max-width: 767px)");
@@ -153,7 +154,7 @@ export function SignificantMarketMovesV21() {
   }, [moversQuery.data]);
 
   const pulseSymbols = useMemo(() => baseItems.map((i) => i.symbol), [baseItems]);
-  const catalystQuery = useMarketPulseCatalystEnrichment(pulseSymbols);
+  const catalystQuery = useMarketPulseCatalystEnrichment(pulseSymbols, Boolean(user));
   const enrichedItems = useMemo(() => {
     if (baseItems.length === 0) return [];
     const nowMs = moversQuery.data?.fetchedAtMs ?? Date.now();

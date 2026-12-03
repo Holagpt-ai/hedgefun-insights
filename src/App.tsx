@@ -191,6 +191,7 @@ const App = () => (
                   <Route path="/etfs/:symbol" element={<LazyEtfDetailPage />} />
                   <Route path="/etfs/compare" element={<StubPage title="ETF Comparison" description="Side-by-side comparison of up to 4 ETFs across all key metrics." />} />
                   <Route path="/trending" element={<TrendingPage />} />
+                  <Route path="/markets" element={<Navigate to="/markets/gainers" replace />} />
                   <Route path="/markets/gainers" element={<GainersPage />} />
                   <Route path="/markets/losers" element={<LosersPage />} />
                   <Route path="/markets/active" element={<ActivePage />} />
