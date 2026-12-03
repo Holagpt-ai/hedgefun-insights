@@ -2,9 +2,7 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { TRUNCATE_REMEDIATION_V2_TABLES } from "../../src/lib/security/truncate-remediation-v2-tables.ts";
 
-const revokes = TRUNCATE_REMEDIATION_V2_TABLES.map(
-  (t) => `REVOKE TRUNCATE ON TABLE public.${t} FROM anon, authenticated;`,
-).join("\n");
+const tableArray = TRUNCATE_REMEDIATION_V2_TABLES.map((t) => `'${t}'`).join(", ");
 
 const sql = `-- Batch G.1: revoke excessive TRUNCATE on private/account tables (Lovable 2026-12-03 interim acceptance).
 -- Does NOT repeat 20261128180000 (28 shared/market tables). Forward-only.
@@ -14,7 +12,21 @@ const sql = `-- Batch G.1: revoke excessive TRUNCATE on private/account tables (
 -- Rollback (owner-only, not automated): re-GRANT TRUNCATE only on tables where a documented operational job requires it;
 --   default is leave revocations in place.
 
-${revokes}
+DO $$
+DECLARE
+  t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[${tableArray}]
+  LOOP
+    IF to_regclass(format('public.%I', t)) IS NOT NULL THEN
+      EXECUTE format(
+        'REVOKE TRUNCATE ON TABLE public.%I FROM anon, authenticated',
+        t
+      );
+    END IF;
+  END LOOP;
+END;
+$$;
 `;
 
 writeFileSync(

@@ -14,15 +14,12 @@ describe("TRUNCATE remediation v2 migration", () => {
   it("revokes TRUNCATE on exactly 43 private/account tables for anon and authenticated", () => {
     expect(TRUNCATE_REMEDIATION_V2_TABLES).toHaveLength(43);
     for (const table of TRUNCATE_REMEDIATION_V2_TABLES) {
-      expect(sql).toMatch(
-        new RegExp(`REVOKE TRUNCATE ON TABLE public\\.${table} FROM anon, authenticated`, "i"),
-      );
+      expect(sql).toMatch(new RegExp(`'${table}'`));
     }
-    const revokeLines = sql
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) => /^REVOKE TRUNCATE/i.test(line));
-    expect(revokeLines).toHaveLength(43);
+    expect(sql).toMatch(/REVOKE TRUNCATE ON TABLE public\.%I FROM anon, authenticated/i);
+    expect(sql).toMatch(/to_regclass/i);
+    expect(sql).toMatch(/FOREACH t IN ARRAY ARRAY/i);
+    expect((sql.match(new RegExp(`'${TRUNCATE_REMEDIATION_V2_TABLES[0]}'`, "i")) ?? []).length).toBeGreaterThan(0);
   });
 
   it("does not overlap v1 shared-table inventory", () => {

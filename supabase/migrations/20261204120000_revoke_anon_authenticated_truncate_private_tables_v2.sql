@@ -6,46 +6,18 @@
 -- Rollback (owner-only, not automated): re-GRANT TRUNCATE only on tables where a documented operational job requires it;
 --   default is leave revocations in place.
 
-REVOKE TRUNCATE ON TABLE public.ai_conversation_sessions FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.ai_conversations FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.ai_messages FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.ai_user_memory FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.catalyst_user_state FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.chatbot_sessions FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.daily_brief_generation_state FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.daily_briefs FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.game_portfolios FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.game_positions FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.game_season_invite_codes FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.game_season_results FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.game_trades FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.journal_accounts FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.journal_executions FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.journal_goals FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.journal_import_jobs FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.journal_imports FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.journal_notes FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.journal_notebooks FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.journal_sessions FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.journal_tag_assignments FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.journal_tags FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.journal_trader_profiles FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.journal_trades FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.late_session_continuation_handoffs FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.profiles FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.scanner_intelligence_alert_user_state FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.subscribers FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.subscriptions FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.trade_tag_assignments FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.trade_tags FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.trades FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.user_price_alert_triggers FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.user_price_alerts FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.user_roles FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.watchlist_alerts_v2 FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.watchlist_analysis_history FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.watchlist_analysis_requests FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.watchlist_analysis_runs FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.watchlist_analysis_v2 FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.watchlist_rvol_baseline FROM anon, authenticated;
-REVOKE TRUNCATE ON TABLE public.watchlists FROM anon, authenticated;
+DO $$
+DECLARE
+  t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['ai_conversation_sessions', 'ai_conversations', 'ai_messages', 'ai_user_memory', 'catalyst_user_state', 'chatbot_sessions', 'daily_brief_generation_state', 'daily_briefs', 'game_portfolios', 'game_positions', 'game_season_invite_codes', 'game_season_results', 'game_trades', 'journal_accounts', 'journal_executions', 'journal_goals', 'journal_import_jobs', 'journal_imports', 'journal_notes', 'journal_notebooks', 'journal_sessions', 'journal_tag_assignments', 'journal_tags', 'journal_trader_profiles', 'journal_trades', 'late_session_continuation_handoffs', 'profiles', 'scanner_intelligence_alert_user_state', 'subscribers', 'subscriptions', 'trade_tag_assignments', 'trade_tags', 'trades', 'user_price_alert_triggers', 'user_price_alerts', 'user_roles', 'watchlist_alerts_v2', 'watchlist_analysis_history', 'watchlist_analysis_requests', 'watchlist_analysis_runs', 'watchlist_analysis_v2', 'watchlist_rvol_baseline', 'watchlists']
+  LOOP
+    IF to_regclass(format('public.%I', t)) IS NOT NULL THEN
+      EXECUTE format(
+        'REVOKE TRUNCATE ON TABLE public.%I FROM anon, authenticated',
+        t
+      );
+    END IF;
+  END LOOP;
+END;
+$$;
