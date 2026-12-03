@@ -1,7 +1,7 @@
 ﻿# Session handoff — December 3, 2026 (Batch H.1 — Security & Application Reliability)
 
-**Status:** Implementation in PR **`cursor/batch-h1-security-application-reliability`**.  
-**Owner roadmap:** **H.1** (this batch) · **H.2** AI & Catalyst Intelligence · **H.3** Market & Historical Intelligence.  
+**Status:** **H.1 implementation complete** — PR **#301** `cursor/batch-h1-security-application-reliability` (final market-data gate correction + **ISS-051** dependency disposition). Merge-ready pending owner review; **no** production deploy from this closeout.  
+**Owner roadmap:** **H.1** closed in git → **H.2** AI & Catalyst Intelligence · **H.3** Market & Historical Intelligence.  
 **Report:** `docs/release/batch-h1-security-application-reliability-report.md`.
 
 ---
