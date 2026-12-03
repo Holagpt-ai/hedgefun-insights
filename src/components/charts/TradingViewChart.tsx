@@ -131,7 +131,11 @@ export default function TradingViewChart({
     const accentColor = isPositive ? upColor : downColor;
 
     const rect = chartContainerRef.current.getBoundingClientRect();
-    const containerWidth = rect.width > 0 ? rect.width : (chartContainerRef.current.clientWidth > 0 ? chartContainerRef.current.clientWidth : 600);
+    const measured = rect.width > 0 ? rect.width : chartContainerRef.current.clientWidth;
+  const containerWidth =
+      measured > 0
+        ? Math.min(measured, typeof window !== "undefined" ? window.innerWidth : measured)
+        : 0;
     if (containerWidth <= 0) return;
     const chart = createChart(chartContainerRef.current, {
       width: containerWidth,
@@ -284,7 +288,7 @@ export default function TradingViewChart({
   return (
     <div
       ref={sentinelRef}
-      className={hideToolbar ? "" : "border border-border rounded-[var(--radius)] overflow-hidden"}
+      className={`w-full max-w-full ${hideToolbar ? "overflow-hidden" : "border border-border rounded-[var(--radius)] overflow-hidden"}`}
       aria-label={seoTitle}
       title={seoTitle}
       role="img"
@@ -326,7 +330,7 @@ export default function TradingViewChart({
               ))}
             </div>
           )}
-          <div ref={chartContainerRef} style={{ height, position: "relative" }}>
+          <div ref={chartContainerRef} className="w-full max-w-full" style={{ height, position: "relative" }}>
             <div
               style={{
                 position: "absolute",

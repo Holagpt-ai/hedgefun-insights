@@ -10,6 +10,10 @@ import { buildCalendarJournalHref } from "@/lib/calendar-v4/journal-handoff";
 import { useAddToWatchlist } from "@/hooks/useAddToWatchlist";
 import { Link } from "react-router-dom";
 import { providerDayVolume } from "@/lib/market-session";
+import {
+  formatSnapshotProviderUpdatedEt,
+  snapshotProviderUpdatedIso,
+} from "@/lib/market-data/snapshot-observation-time";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -37,7 +41,10 @@ export function CalendarPinnedIntelligence({ symbol, event, onOpenChart }: Props
   const change = snapshot?.todaysChangePerc ?? snapshot?.change_percent;
   const volume = snapshot ? providerDayVolume(snapshot as never) : null;
   const vwap = (snapshot as { day?: { vw?: number } } | undefined)?.day?.vw ?? null;
-  const obs = (snapshot as { updated?: number } | undefined)?.updated;
+  const quoteObservedAt = snapshot ? snapshotProviderUpdatedIso(snapshot) : null;
+  const observationLabel = snapshot
+    ? formatSnapshotProviderUpdatedEt(snapshot)
+    : null;
 
   if (!upper) {
     return (
@@ -52,11 +59,7 @@ export function CalendarPinnedIntelligence({ symbol, event, onOpenChart }: Props
   }
 
   const handoff = event
-    ? buildCalendarAiHandoffContext(
-        event,
-        obs ? new Date(obs).toISOString() : null,
-        upper,
-      )
+    ? buildCalendarAiHandoffContext(event, quoteObservedAt, upper)
     : null;
 
   return (
@@ -83,7 +86,11 @@ export function CalendarPinnedIntelligence({ symbol, event, onOpenChart }: Props
           )}
         </div>
         <p className="cal-tclosed text-xs text-muted-foreground">
-          {obs ? `As of ${new Date(obs).toLocaleString()}` : isError ? "Quote unavailable" : "Delayed market data"}
+          {observationLabel
+            ? `As of ${observationLabel}`
+            : isError
+              ? "Quote unavailable"
+              : "Delayed market data · observation time unavailable"}
         </p>
         <div className="cal-tchart">
           {sparkline.length > 1 ? <V2IntradayChart bars={sparkline} height={72} vwap={vwap} priorClose={snapshot?.prevDay?.c ?? null} /> : null}

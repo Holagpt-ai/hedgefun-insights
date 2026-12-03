@@ -1,8 +1,21 @@
 # Project memory
 
-## Verified continuity checkpoint — December 3, 2026 (Batch G — PR #299 implementation closeout)
+## Verified continuity checkpoint — December 3, 2026 (Batch G.1 — interim acceptance defects)
 
-- **GitHub `main` baseline:** **`80092c8978ae69470ff18fcbedb93616753cf89a`** (PR **#298** merged). Launch corrections in **PR #299** on `cursor/batch-g-final-launch-corrections-20261202` — **not merged**.
+- **`main`:** **`d2d84dd3`** (PR **#299** activated). Batch **G.1** corrects interim acceptance defects (calendar observation time, newsletter sample honesty, TRUNCATE v2 ×43, public screener quotes, stock mobile overflow).
+- **Production evidence:** integration **`69b963ab`**; editor **`1557b3f9`** (verify); SQL ledger **76–77**; Edge fingerprints reported; **6** scanner publications post-activation.
+- **Float/turnover:** honest unavailable states — expanded coverage remains **deferred**, not mislabeled as live.
+
+## Verified continuity checkpoint — December 3, 2026 (Batch G — production activation prep)
+
+- **GitHub `main`:** **`d2d84dd330fdbb8a548d1a6556072a4186cfcdc7`** (PR **#299** merged — Batch G launch corrections).
+- **Lovable integration:** **`69b963ab7ee2df642ccf1274f379ff8b19815598`** on `cursor/lovable-sync-from-main-20261024`; guarded forward-sync **SYNCED** (Actions **`47153508417`**). Source sync **does not** deploy Edge or SQL.
+- **Vercel:** Production deployment attested for **`d2d84dd3`** via GitHub (**`8260046930`**, `success`); **`stocksist.com`** serving Vercel production bundle.
+- **Pending owner (Lovable only):** SQL **`20261203153000`**; Edge **`sync-screener-data`**, **`analyze-watchlist-tickers-v2`**.
+
+## Superseded — December 3, 2026 (Batch G — PR #299 implementation closeout)
+
+- **GitHub `main` baseline:** **`80092c8978ae69470ff18fcbedb93616753cf89a`** (PR **#298** merged). Launch corrections in **PR #299** — **merged** as **`d2d84dd3`**.
 - **Behavior profiles:** **1,147**; **zero** missing; **zero** processing failures (unchanged).
 - **Campaign:** **halted**; run **#19** retired; run **#20** **unauthorized**; **19/20** / **18** reconciled; **9071**/**10014**; **`DTCX`**.
 - **ISS-049:** Fly **v50** failure backoff shipped — **preserve**. Safe-delete migration **`20261203153000`** addresses Lovable **unqualified DELETE** guard on Radar/AH replace RPCs — **distinct** from historical **statement cancellation** bursts; do not collapse root causes.

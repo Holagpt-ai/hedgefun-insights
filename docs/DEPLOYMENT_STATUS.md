@@ -1,4 +1,8 @@
-> **2026-12-03 Batch G closeout (PR #299, not merged):** Base `main` **`80092c89`**; branch adds Edge/SQL/frontend fixes — **Vercel** + Lovable **`sync-screener-data`**, **`analyze-watchlist-tickers-v2`**, forward SQL **`20261203153000` only** after owner merge. Lovable integration **`e73a09c`** (guarded sync **SYNCED**); manifest `batch-g-final-production-release-manifest.md`. Vercel prod bundle **≠** local build (**ISS-039**). **No** Fly deploy, bootstrap SQL, or historical resume.
+> **2026-12-03 Batch G.1 (PR pending):** Frontend fixes for calendar/newsletter/screener/stock layout; SQL **`20261204120000`** TRUNCATE v2 (43 tables) — owner apply after merge. Vercel deploy from merged G.1 SHA; **no** mandatory Edge redeploy.
+>
+> **2026-12-03 Batch G production activation (PR #299 merged):** GitHub `main` **`d2d84dd3`**. Lovable integration **`69b963ab`** (**SYNCED**, run **`47153508417`**). Vercel Production **`success`** @ **`2026-12-03T15:10:34Z`** (deployment **`8260046930`**); **`stocksist.com`** live manifest **`index-BY-4D7ff.js`**. **Owner still required:** Lovable SQL **`20261203153000`** + Edge **`sync-screener-data`** / **`analyze-watchlist-tickers-v2`** only. **No** Fly / historical run **#20** / Layer C / `rvol_5m` / bootstrap reapply.
+>
+> **2026-12-03 Batch G closeout (PR #299, not merged) — superseded:** see above.
 >
 > **2026-12-02 Batch G:** `main` **`80092c89`**; Lovable integration **`e73a09c`** (guarded sync **SYNCED**); manifest `batch-g-final-production-release-manifest.md`. Vercel prod bundle **≠** local build (**ISS-039**). Deploy pendings: Vercel + `sync-screener-data` only (no Fly/SQL/bootstrap).
 >
