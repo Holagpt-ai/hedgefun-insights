@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { resolveMarketSession } from "@/lib/price-utils";
+import { PUBLIC_MARKET_DATA_DELAY_DISCLOSURE, resolveMarketSession } from "@/lib/price-utils";
 import { currentMoversEmptyMessage } from "@/lib/markets/movers-integrity";
 import {
   moversFetchErrorMessage,
@@ -508,6 +508,9 @@ export function MarketMoversPage({
           defaultSort={defaultSort}
           colorMode={colorMode}
         />
+        <p className="mt-3 px-1 text-xs text-muted-foreground">
+          {provenance?.delayDisclosure ?? PUBLIC_MARKET_DATA_DELAY_DISCLOSURE}
+        </p>
 
         <div className="w-full flex flex-col items-center border-t border-border bg-surface py-1 mt-8">
           <AdBanner slot="bottom" />

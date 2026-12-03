@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-03 — Batch G launch corrections (PR open)
+
+- **ISS-034:** Finalize uses frozen NHL snapshot only; load RVOL baselines for selected symbols (not full generation table).
+- **ISS-049 / AH:** Migration `20261203153000` — explicit `DELETE` predicates for `replace_radar_v22_candidates_v1` and `replace_after_hours_generation_v1`.
+- **Public:** Screener quote gate, `/markets` redirect, movers delay disclosure, anon catalyst off, calendar month/truncation fixes.
+- **Watchlist:** 30-minute AI failure cooldown for batch/trigger invocations.
+- **Not deployed** — owner Vercel + Lovable Edge + SQL only.
+
 ## 2026-12-02 — Final source closeout (PR #298)
 
 - **Local DB chain:** `20260611190000_production_table_bootstrap_for_supabase_chain.sql` — disposable Postgres init for `daily_briefs` / `screener_results` before RLS migrations; **not** a required production migration (existing prod schema/RLS protected).

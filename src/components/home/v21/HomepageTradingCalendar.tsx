@@ -11,7 +11,7 @@ import {
   calendarV4ToHomepageEvent,
   filterCatalystEventsForDay,
 } from "@/lib/homepage/calendar-events";
-import { buildMonthGrid, etTodayParts, eventCountForDay } from "@/lib/homepage/calendar-month";
+import { buildMonthGrid, etTodayParts, eventCountForDay, shiftCalendarMonthEt } from "@/lib/homepage/calendar-month";
 import { useHomepageCalendarMonth } from "@/hooks/useHomepageCalendarMonth";
 import { useEconomicCalendarMonth } from "@/hooks/useEconomicCalendarMonth";
 import { economicToCalendarV4Event } from "@/lib/calendar-v4/normalize";
@@ -70,9 +70,9 @@ export function HomepageTradingCalendar() {
     tab === "earnings" ? copy.calendarViewEarnings : copy.calendarViewFullCatalyst;
 
   const shiftMonth = (delta: number) => {
-    const d = new Date(viewYear, viewMonth - 1 + delta, 1);
-    setViewYear(d.getFullYear());
-    setViewMonth(d.getMonth() + 1);
+    const next = shiftCalendarMonthEt(viewYear, viewMonth, delta);
+    setViewYear(next.year);
+    setViewMonth(next.month);
   };
 
   return (
@@ -188,6 +188,7 @@ export function HomepageTradingCalendar() {
           weekday: "short",
           month: "short",
           day: "numeric",
+          timeZone: "America/New_York",
         })}
       </div>
 

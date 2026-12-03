@@ -14,7 +14,7 @@ import {
   MOST_ACTIVE_TRACKED_UNIVERSE_DETAIL,
   MOST_ACTIVE_TRACKED_UNIVERSE_TITLE,
 } from "@/lib/markets/movers-provenance";
-import { resolveMarketSession } from "@/lib/price-utils";
+import { PUBLIC_MARKET_DATA_DELAY_DISCLOSURE, resolveMarketSession } from "@/lib/price-utils";
 import { publicStockDetailPath } from "@/lib/public/public-workflow-links";
 import { trackPublicDiscoveryNav } from "@/lib/analytics/public-events";
 import {
@@ -146,6 +146,7 @@ const MoversPage = () => {
       {type === "active" && (
         <p className="mt-3 text-xs text-muted-foreground">{MOST_ACTIVE_TRACKED_UNIVERSE_DETAIL}</p>
       )}
+      <p className="mt-3 text-xs text-muted-foreground">{PUBLIC_MARKET_DATA_DELAY_DISCLOSURE}</p>
     </div>
   );
 };

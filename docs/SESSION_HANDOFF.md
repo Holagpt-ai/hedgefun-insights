@@ -1,6 +1,31 @@
-﻿# Session handoff — December 2, 2026 (Final source closeout — PR #298)
+﻿# Session handoff — December 3, 2026 (Batch G — launch corrections PR)
 
-**GitHub `main`:** **`53871c5100ddd52cf7bf49e9438588967c456a1b`** (PRs **#295–#297** merged). **PR #298** (open): local migration-chain bootstrap + campaign-store read-only seed fix. **Deadline 2026-12-05.** **Feature freeze.**
+**Branch:** `cursor/batch-g-final-launch-corrections-20261202` (open PR — **not merged**).  
+**Report:** `docs/release/batch-g-launch-corrections-implementation-report.md`.  
+**Fixes:** ISS-034 finalize scoped volume baselines + frozen NHL; safe-delete SQL migration; public/market/calendar/watchlist cooldown.  
+**Deploy pendings (owner):** Vercel + Lovable Edge (`sync-screener-data`, `analyze-watchlist-tickers-v2`) + SQL `20261203153000` only.
+
+---
+
+# Session handoff — December 2, 2026 (Batch G — final production release manifest)
+
+**GitHub `main`:** **`80092c8978ae69470ff18fcbedb93616753cf89a`** (PR **#298** merged). **Deadline 2026-12-05.** **Feature freeze.**
+
+**Lovable integration:** guarded forward-sync **SYNCED** — tip **`e73a09ccf8f538f6ab0dde66b321c41a52cb8e5d`** contains `main`; previewAuthStorage aligned in **`974d72d4`**. Editor parity **UNKNOWN** (**ISS-040**).
+
+**Vercel production identity:** `npm run integrity -- --remote` — local `/assets/index-QP9o6iH9.js` vs live `/assets/index-CCcY1nQ3.js`; deploy Git SHA **UNKNOWN** (**ISS-039**).
+
+**Deliverable:** `docs/release/batch-g-final-production-release-manifest.md` + `docs/release/manifests/batch-g-final-production-release-2026-12-02.v1.json`. **No** production Edge/Fly/SQL from this batch.
+
+**Preserve:** **1,147** behavior profiles; campaign **halted**; run **#19** retired; run **#20** unauthorized; Layer C + **`rvol_5m`** applied — **do not reapply**; bootstrap `20260611190000_*` **local CI only**.
+
+**Outstanding deploy (owner):** Vercel from `80092c89`; Lovable **`sync-screener-data`**; editor sync to `e73a09c`. Optional: `sync-economic-calendar`, newsletter Edge. **Not authorized:** Fly deploy/scale, historical resume, production bootstrap SQL.
+
+---
+
+# Session handoff — December 2, 2026 (Final source closeout — PR #298)
+
+**GitHub `main`:** **`53871c5100ddd52cf7bf49e9438588967c456a1b`** (PRs **#295–#297** merged). **PR #298** (merged as **`80092c89`**): local migration-chain bootstrap + campaign-store read-only seed fix. **Deadline 2026-12-05.** **Feature freeze.**
 
 **Behavior profiles (production):** **1,147** profiles; **zero** missing; **zero** processing failures.
 

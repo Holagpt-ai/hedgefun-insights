@@ -62,6 +62,11 @@ import {
   type PriorAnalysis,
 } from "../_shared/watchlist-v2/cost-control.ts";
 import {
+  isWithinAiFailureCooldown,
+  WATCHLIST_AI_FAILURE_COOLDOWN_MS,
+  type RecentAiFailureRow,
+} from "../_shared/watchlist-v2/ai-failure-cooldown.ts";
+import {
   TICKER_LEASE_SECONDS,
   createRpcTickerLeaseStore,
   runExclusiveClaudeCall,
@@ -852,6 +857,62 @@ export async function handleRequest(req: Request): Promise<Response> {
           replayed: false,
           claude_decision: "skipped_unchanged",
         }));
+      }
+
+      if (!forceRefresh && mode !== "manual") {
+        const { data: recentFail } = await supabase
+          .from("watchlist_analysis_requests")
+          .select("error_code, completed_at")
+          .eq("ticker", ticker)
+          .eq("status", "failed")
+          .order("completed_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (isWithinAiFailureCooldown(recentFail as RecentAiFailureRow, analyzedAtMs)) {
+          outcomeLog.claude_decision = prior ? "skipped_unchanged" : "skipped_still_valid";
+          outcomeLog.outcome = "succeeded";
+          const extendValidThrough = prior
+            ? computeValidThrough(analyzedAtMs, sessionType)
+            : new Date(analyzedAtMs + WATCHLIST_AI_FAILURE_COOLDOWN_MS).toISOString();
+          const skipped = await completeSkip(supabase, {
+            requestId,
+            owner,
+            ticker,
+            runId,
+            decision: prior ? "skipped_unchanged" : "skipped_still_valid",
+            extendValidThrough,
+          });
+          if (!skipped.ok) {
+            outcomeLog.outcome = "failed";
+            outcomeLog.failure_reason = "UPSTREAM_ERROR";
+            outcomeLog.claude_decision = "error";
+            return finish(await failAndRespond(supabase, requestId, owner, runId, "UPSTREAM_ERROR"));
+          }
+          if (prior) {
+            return finish(jsonResponse(200, {
+              status: "succeeded",
+              request_id: requestId,
+              ticker,
+              direction: prior.direction,
+              session_type: sessionType,
+              session_date: sessionDate,
+              alerts_created: 0,
+              replayed: false,
+              claude_decision: "skipped_unchanged",
+            }));
+          }
+          return finish(jsonResponse(200, {
+            status: "succeeded",
+            request_id: requestId,
+            ticker,
+            direction: "data_unavailable",
+            session_type: sessionType,
+            session_date: sessionDate,
+            alerts_created: 0,
+            replayed: false,
+            claude_decision: "skipped_still_valid",
+          }));
+        }
       }
 
       const wlTriggerType: WatchlistTriggerType =
