@@ -1,10 +1,10 @@
-﻿# Session handoff — December 3, 2026 (Batch H.1 — activated)
+﻿# Session handoff — December 3, 2026 (Batch H.2 — production activation prep)
 
-**Status:** **H.1 activated** — `main` **`dd5ee761`**; Vercel Production **success** @ same SHA; live **`index-DfItirpV.js`**; Lovable integration **`e9ed800d`** (alignment **`12b047ab`**). **Lovable Edge activated:** `analyze-watchlist-tickers-v2` only, 2026-12-03 **20:10:56–20:11:12 UTC**; submitted-source SHA-256 **`c3f67f1e280b80ef73f35e5cd140076dc3ee042fee22f386c3af14d4f53ef4b5`**. Deployment editor SHA **`656fe6ae7d6b65bb3344a662315081fa304acbee`**, with approved entrypoint and all 45 transitive local source files byte-identical to main and integration. OPTIONS **204** at **20:11:20 UTC**; no analysis invoked. **ISS-051 OPEN.**  
-**Next:** **H.2** AI & Catalyst Intelligence. **Consolidated acceptance deferred** until H.1–H.3 deployed.  
-**Report:** `docs/release/batch-h1-production-activation-report.md`.
+**Status:** **H.2 merged** — GitHub `main` **`9c15c25df7638b7e521e675a20319d120dafc317`** (PR **#302**). **H.1 activated:** Watchlist Edge **v362** (owner-reported); prior Vercel **`index-DfItirpV.js`** @ `dd5ee761`. **H.2 Vercel:** live manifest **`index-Bg3ft1nE.js`** (integrity remote check). **Lovable integration:** forward-sync merge alignment on this file (integration tip moves post-push). **Production Edge/SQL/cron/ingest NOT executed from Cursor.** **ISS-051 OPEN.** **ISS-015** (`chat` deploy) — owner Lovable activation.  
+**Consolidated acceptance:** deferred until **H.3** deployed.  
+**Reports:** `docs/release/batch-h2-production-activation-handoff-v1.md`, `docs/release/batch-h2-ai-catalyst-intelligence-report.md`, `docs/release/batch-h1-production-activation-report.md`.
 
-**Edge evidence limitations:** pre-deployment runtime version **360** observed at **20:10:09 UTC**; live source retrieval unavailable through exposed Cloud tools. Latest previously attested rollback source is **`d2d84dd3`** / editor **`88086f31`**, submitted hash **`d090607e…2a97`** — not proven to be version 360. Post-deployment runtime version **362** verified by the OPTIONS log at **20:11:20.872 UTC**. Version increments are platform-managed; exactly one explicit deployment was requested. PR **#301** supplies the approved code; this activation creates no PR. Ledger 76–78, Option B, delayed data, profiles, campaign and run #20 restrictions untouched. No further acceptance until H.2/H.3 activation.
+**H.1 Edge (preserved rollback):** `analyze-watchlist-tickers-v2` **v362**; editor **`656fe6ae`** / **`7923412e`** era; submitted SHA-256 **`c3f67f1e280b80ef73f35e5cd140076dc3ee042fee22f386c3af14d4f53ef4b5`**; prior **`d090607e…2a97`** @ `d2d84dd3` if redeploy required. **Do not** redeploy Watchlist in H.2 activation unless regression demands it.
 
 ---
 

@@ -1,3 +1,7 @@
+> **2026-12-03 Batch H.2 (PR pending):** Git `main` **`e252d096`** / app **`dd5ee761`**. Lovable editor **`7923412e`**; Watchlist Edge **v362**. H.2: `chat` + SEC resume SQL file + economic runbooks — **no production cron/ingest from Cursor**. **ISS-051 OPEN.**
+
+> **2026-12-03 Batch H.1 activated:** `dd5ee761`; Vercel prod; integration `e9ed800d`; live **`index-DfItirpV.js`**.
+
 > **2026-12-03 FINAL CLOSEOUT (development COMPLETE; acceptance CONDITIONAL GO):** GitHub `main` **`b7cd3f3cc5741399aeecd93cfd5fcc654a0a3b05`**. PR **#299** + **#300** merged and activated. Vercel production **`success`** on `b7cd3f3c`; **`stocksist.com`** **`/assets/index-DsU7J0iH.js`**. Lovable integration **`5ee78f57`** (Drizzle `drizzle.config.ts` syntax deviation only). SQL ledger **76**, **77**, **78** applied; TRUNCATE v2 **43** tables → **86/86** unauthorized TRUNCATE denials. Edge **`sync-screener-data`** `05fd9acc…c0d0`; **`analyze-watchlist-tickers-v2`** `d090607e…2a97`. **Option B ON**; delayed-data config preserved; **1,147** profiles; campaign halted; run **#20** unauthorized. Maintenance backlog: natural-session + authenticated acceptance (`ISSUE_REGISTER.md`); **no** further dev without owner reopen.
 >
 > **2026-12-03 Batch G.1 (PR pending):** — **superseded** by closeout above.

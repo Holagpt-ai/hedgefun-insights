@@ -16,9 +16,11 @@ import {
   type AuthoritativeHtmlFetch,
 } from "@/lib/ai-analyst/catalyst-authoritative-enrich";
 import { catalystSessionDateFromQuestion } from "@/lib/ai-analyst/catalyst-session-date";
-
-const OFFICIAL_SOURCE_HOST =
-  /(?:^|\.)((?:investor|ir)\.[a-z0-9.-]+|sec\.gov|(?:www\.)?[a-z0-9-]+\.com\/(?:investor|ir|news\/press))/i;
+import {
+  classifyIssuerOfficialSource,
+  isOfficialCompanySourceUrl as issuerOfficialUrl,
+  resolveCompanyNameForSymbol,
+} from "@/lib/ai-analyst/catalyst-issuer-source-trust";
 
 const COMPANY_NAME_BY_SYMBOL: Record<string, string> = {
   MRVL: "Marvell",
@@ -31,21 +33,12 @@ const COMPANY_NAME_BY_SYMBOL: Record<string, string> = {
 export function resolveCompanyName(symbol: string, override?: string | null): string | null {
   const fromOverride = override?.trim();
   if (fromOverride) return fromOverride;
-  return COMPANY_NAME_BY_SYMBOL[symbol.toUpperCase()] ?? null;
+  return resolveCompanyNameForSymbol(symbol) ?? COMPANY_NAME_BY_SYMBOL[symbol.toUpperCase()] ?? null;
 }
 
-export function isOfficialCompanySourceUrl(url: string): boolean {
-  try {
-    const host = new URL(url).hostname.toLowerCase();
-    if (host.includes("sec.gov")) return true;
-    if (host.startsWith("investor.") || host.startsWith("ir.")) return true;
-    if (/\.(marvell|nvidia|apple|tesla|amd)\.com$/i.test(host) && /investor|ir|newsroom|press/i.test(url)) {
-      return true;
-    }
-    return OFFICIAL_SOURCE_HOST.test(url);
-  } catch {
-    return false;
-  }
+export function isOfficialCompanySourceUrl(url: string, symbol?: string, title?: string | null): boolean {
+  if (!symbol) return issuerOfficialUrl(url, symbol, title);
+  return classifyIssuerOfficialSource(symbol, url, { title }).officialSource;
 }
 
 export function shouldRunFreshCatalystSearch(
@@ -115,7 +108,8 @@ export function normalizeWebSearchHit(
     snippet: hit.snippet,
     url: hit.url,
   });
-  const official = matched && isOfficialCompanySourceUrl(hit.url);
+  const trust = classifyIssuerOfficialSource(symbol, hit.url, { title, snippet: hit.snippet });
+  const official = matched && trust.officialSource;
   return {
     eventType,
     eventDate: hit.publishedAt?.slice(0, 10) ?? null,
@@ -125,7 +119,7 @@ export function normalizeWebSearchHit(
     sourceName: official ? "official_company_source" : "web_search",
     sourceUrl: hit.url,
     officialSource: official,
-    attributionClass: official ? "direct" : matched ? "provider_associated" : "unverified",
+    attributionClass: official ? trust.attributionClass : matched ? "provider_associated" : "unverified",
     tickerSpecific: matched,
     evidenceOrigin: "fresh_web_search",
   };

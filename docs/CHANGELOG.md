@@ -8,6 +8,19 @@
 - **Rollback evidence:** pre-deployment observed runtime version 360; exact live source unavailable. Latest previously attested source `d2d84dd3` / editor `88086f31` is a redeploy reference, not a verified version-360 rollback. Post-deployment version **362** observed in OPTIONS log at **20:11:20.872 UTC**; exactly one explicit deployment call.
 - **Preserved:** ledger 76–78, Option B, delayed-data architecture, 1,147 profiles, halted campaign, unauthorized run #20; no SQL, other functions, frontend, Fly, cron, secrets or ingestion changes. Full acceptance deferred until H.2/H.3; ISS-051 remains open.
 
+## 2026-12-03 — Batch H.2 final corrections (PR #302)
+
+- **AI Analyst:** issuer-trusted official URLs; discovery not skipped on weak verified primary; attribution from evidence; authoritative fetch budget counts failures; deterministic pipeline integration test.
+- **SEC:** migration reordered **`20261204130000`** + explicit service_role REVOKE/GRANT; contract test; runbook pre-resume + cron race guard.
+- **Economic:** runbook ET/DST scheduling (not `5 9 * * *` UTC as 09:05 ET).
+- **Not activated:** production cron, SEC write/SQL apply, economic recurring, `chat` Edge deploy.
+
+## 2026-12-03 — Batch H.2 AI & Catalyst Intelligence (PR #302 initial)
+
+- **AI Analyst:** chat request validation (400), incomplete-stream SSE error, catalyst `source_url` on client packet.
+- **SEC:** `resume_sec_edgar_ingestion_v1` resets `consecutive_failures` (migration file only); activation runbook.
+- **Economic:** recurring refresh activation runbook; BLS/Fed tests in CI workflow.
+
 ## 2026-12-03 — Batch H.1 production activation
 
 - **Merged:** PR **#301** → `main` **`dd5ee761`**.

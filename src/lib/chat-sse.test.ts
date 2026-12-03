@@ -19,6 +19,10 @@ describe("interpretChatSseData", () => {
       kind: "error",
       error: "AI service error",
     });
+    expect(interpretChatSseData(JSON.stringify({ error: "incomplete_response" }))).toEqual({
+      kind: "error",
+      error: "incomplete_response",
+    });
   });
 
   it("does not treat a broken frame as answer text", () => {
