@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-03 — Batch H.1 Security & Application Reliability (PR pending)
+
+- **Dependencies:** safe npm overrides/bumps; audit **18 → 16** advisories without `--force` or React Router 7.
+- **Market data:** shared client concurrency/cooldown gate; stock detail staged market-data queries.
+- **Watchlist:** batch failure cooldown includes market-data codes; `data_unavailable` still-valid gate; pre-insert cooldown skip.
+- **Calendar:** ET default month on fresh `/calendar` visits without `calDate`.
+
 ## 2026-12-03 — Final development closeout (Batches G + G.1 activated)
 
 - **Merged + activated:** PR **#299** → `d2d84dd3`; PR **#300** → `main` **`b7cd3f3cc5741399aeecd93cfd5fcc654a0a3b05`**.

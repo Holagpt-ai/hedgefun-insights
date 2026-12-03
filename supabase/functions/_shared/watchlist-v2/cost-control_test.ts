@@ -67,10 +67,25 @@ Deno.test("manual force refresh bypasses still_valid", () => {
   }), "fetch");
 });
 
-Deno.test("data_unavailable prior is not usable and cannot be still_valid", () => {
-  const prior = usablePrior({ direction: "data_unavailable", failure_reason: "SNAPSHOT_STALE" });
+Deno.test("data_unavailable prior with valid_through skips automated batch refetch", () => {
+  const prior = usablePrior({
+    direction: "data_unavailable",
+    failure_reason: "SNAPSHOT_STALE",
+    valid_through: VALID,
+  });
   assertEquals(isUsablePrior(prior), false);
-  assertEquals(isStillValid(prior, NOW, "2026-09-03", "rth"), false);
+  assertEquals(isStillValid(prior, NOW, "2026-09-03", "rth"), true);
+  assertEquals(decideBeforeFetch({
+    forceRefresh: false, prior, now: NOW, sessionDate: "2026-09-03", sessionType: "rth",
+  }), "skipped_still_valid");
+});
+
+Deno.test("data_unavailable prior with expired valid_through still fetches", () => {
+  const prior = usablePrior({
+    direction: "data_unavailable",
+    failure_reason: "SNAPSHOT_STALE",
+    valid_through: EXPIRED,
+  });
   assertEquals(decideBeforeFetch({
     forceRefresh: false, prior, now: NOW, sessionDate: "2026-09-03", sessionType: "rth",
   }), "fetch");

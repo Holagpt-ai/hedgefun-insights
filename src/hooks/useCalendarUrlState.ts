@@ -8,6 +8,10 @@ import {
   type CalendarV4PrimaryFilter,
   type CalendarV4View,
 } from "@/config/calendar-v4";
+import {
+  initialCalendarViewMonthEt,
+  resolveCalendarSelectedDateEt,
+} from "@/lib/calendar-v4/calendar-default-month";
 import { etTodayParts } from "@/lib/homepage/calendar-month";
 
 function parseIsoDate(raw: string | null): string | null {
@@ -35,15 +39,19 @@ export function useCalendarUrlState() {
   const [params, setParams] = useSearchParams();
   const today = etTodayParts();
 
-  const selectedDate = parseIsoDate(params.get(HOMEPAGE_CALENDAR_QUERY.date)) ?? today.iso;
+  const rawDate = params.get(HOMEPAGE_CALENDAR_QUERY.date);
+  const explicitDate = params.has(HOMEPAGE_CALENDAR_QUERY.date);
+  const resolved = resolveCalendarSelectedDateEt(rawDate, today);
+  const viewMonthEt = initialCalendarViewMonthEt(resolved.selectedDate, today, resolved.explicit);
+  const selectedDate = viewMonthEt.selectedDate;
   const tab = parseTab(params.get(HOMEPAGE_CALENDAR_QUERY.tab));
   const view = parseView(params.get(CALENDAR_V4_QUERY.view));
   const primaryFilter = parseFilter(params.get(CALENDAR_V4_QUERY.filter), tab);
   const tickerSearch = params.get(CALENDAR_V4_QUERY.q) ?? "";
   const highlightedEventId = params.get(CALENDAR_V4_QUERY.event);
 
-  const viewYear = Number(selectedDate.slice(0, 4));
-  const viewMonth = Number(selectedDate.slice(5, 7));
+  const viewYear = viewMonthEt.year;
+  const viewMonth = viewMonthEt.month;
 
   const patch = useCallback(
     (patchParams: Record<string, string | null | undefined>) => {

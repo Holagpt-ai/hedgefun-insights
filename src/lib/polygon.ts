@@ -6,6 +6,7 @@ import {
   writeMarketDataClientCache,
   type MarketDataClientMeta,
 } from "@/lib/market-data/client-session-cache";
+import { withMarketDataClientGate } from "@/lib/market-data/market-data-client-gate";
 import { MarketDataRequestError } from "@/lib/market-data/market-data-request-error";
 
 const MARKET_DATA_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/market-data`;
@@ -59,7 +60,7 @@ async function fetchMarketData(
   const key = url.toString();
   const existing = marketDataInflight.get(key);
   if (existing) return existing;
-  const pending = fetchMarketDataOnce(key, fallbackMaxAgeSeconds).finally(() => {
+  const pending = withMarketDataClientGate(() => fetchMarketDataOnce(key, fallbackMaxAgeSeconds)).finally(() => {
     marketDataInflight.delete(key);
   });
   marketDataInflight.set(key, pending);
