@@ -100,7 +100,7 @@ describe("current catalyst fresh-search fallback", () => {
       url: "https://news.example.com/mrvl-jumps-7-percent",
       snippet: "Shares rallied in morning trade.",
     }, "MRVL");
-    expect(isOfficialCompanySourceUrl(official.sourceUrl!)).toBe(true);
+    expect(isOfficialCompanySourceUrl(official.sourceUrl!, "MRVL", official.title)).toBe(true);
     expect(secondary.officialSource).toBe(false);
 
     const packet = buildAnalystIntelligencePacket({

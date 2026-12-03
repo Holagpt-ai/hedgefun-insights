@@ -43,6 +43,8 @@ jobs:
             supabase/functions/chat/stream-terminal_test.ts \
             supabase/functions/chat/analyst-intelligence-delivery_test.ts \
             supabase/functions/_shared/ai-analyst/catalyst-fallback-enrich_test.ts \
+            supabase/functions/_shared/ai-analyst/catalyst-discovery-pipeline_integration_test.ts \
+            supabase/functions/_shared/sec-edgar/sync_state_migration_contract_test.ts \
             supabase/functions/_shared/economic/us-government-economic-ingest_test.ts
       - name: Typecheck
         run: npm run typecheck

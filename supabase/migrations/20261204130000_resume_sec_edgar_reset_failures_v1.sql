@@ -22,3 +22,6 @@ BEGIN
   RETURN FOUND;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.resume_sec_edgar_ingestion_v1(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.resume_sec_edgar_ingestion_v1(text) TO service_role;

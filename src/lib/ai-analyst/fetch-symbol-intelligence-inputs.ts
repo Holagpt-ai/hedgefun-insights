@@ -12,7 +12,7 @@ import type {
 } from "@/lib/ai-analyst/intelligence-packet-types";
 import { AI_ANALYST_INTELLIGENCE_BOUNDS } from "@/config/ai-analyst-intelligence.config";
 import { normalizeHandoffSymbol } from "@/lib/watchlist-v2/handoff";
-import { isOfficialCompanySourceUrl } from "@/lib/ai-analyst/current-catalyst-fallback";
+import { classifyCatalystRowAttribution } from "@/lib/ai-analyst/catalyst-issuer-source-trust";
 
 export async function fetchSymbolIntelligenceInputs(
   supabase: SupabaseClient,
@@ -63,7 +63,13 @@ export async function fetchSymbolIntelligenceInputs(
 
   const catalystRows: AnalystCatalystRow[] = (catalystRes.data ?? []).map((r) => {
     const sourceUrl = r.source_url ?? null;
-    const officialSource = sourceUrl ? isOfficialCompanySourceUrl(sourceUrl) : false;
+    const attribution = classifyCatalystRowAttribution(symbol, {
+      title: r.title,
+      sourceUrl,
+      sourceName: r.source_name,
+      eventDate: r.event_date,
+      publishedAt: r.published_at,
+    });
     return {
       eventType: r.event_type,
       eventDate: r.event_date,
@@ -72,9 +78,9 @@ export async function fetchSymbolIntelligenceInputs(
       verificationState: r.verification_state,
       sourceName: r.source_name ?? null,
       sourceUrl,
-      officialSource,
-      attributionClass: "direct",
-      tickerSpecific: true,
+      officialSource: attribution.officialSource,
+      attributionClass: attribution.attributionClass,
+      tickerSpecific: attribution.tickerSpecific,
     };
   });
 

@@ -11,57 +11,76 @@ import {
   selectPrimaryFromScored,
   type CatalystRow,
 } from "./catalyst-selection.ts";
-import { inferEventTypeFromSearchEvidence } from "./catalyst-evidence-verification.ts";
+import { inferEventTypeFromSearchEvidence, rowQualifiesAsVerifiedPrimary } from "./catalyst-evidence-verification.ts";
 import {
   attachEvidenceFactsToAnalysis,
   enrichAuthoritativeCatalystFacts,
 } from "./catalyst-authoritative-enrich.ts";
 import { fetchAuthoritativeContent } from "./catalyst-authoritative-html-fetch.ts";
 import { CATALYST_VERIFIED_VS_INFERRED_GUIDANCE } from "./catalyst-evidence-facts.ts";
+import {
+  classifyIssuerOfficialSource,
+  resolveCompanyNameForSymbol,
+} from "./catalyst-issuer-source-trust.ts";
 
 type AnalystPacket = Record<string, unknown>;
 
-const COMPANY_NAME: Record<string, string> = {
-  MRVL: "Marvell",
-  NVDA: "NVIDIA",
-  AAPL: "Apple",
-  TSLA: "Tesla",
-  AMD: "AMD",
+export type FreshCatalystSearchFn = (query: string, count: number) => Promise<BraveWebHit[]>;
+
+export type FreshCatalystEnrichOptions = {
+  userQuestion?: string | null;
+  now?: Date;
+  searchFn?: FreshCatalystSearchFn;
+  fetchContent?: typeof fetchAuthoritativeContent;
 };
 
-function catalystModeSkip(packet: AnalystPacket): "none" | "not_current_catalyst_question" | "search_only" {
+function catalystModeSkip(
+  packet: AnalystPacket,
+  symbol: string,
+  sessionDate: string | null,
+): "none" | "not_current_catalyst_question" | "search_only" {
   const model = packet.MODEL_INTERPRETATION as Record<string, unknown> | undefined;
-  const analysis = packet.CURRENT_CATALYST_ANALYSIS as Record<string, unknown> | undefined;
   if (model?.catalystAnswerMode !== "CURRENT_CATALYST_FIRST") return "not_current_catalyst_question";
-  if (analysis?.verifiedPrimary === true) return "search_only";
+  if (existingInternalPrimarySufficient(symbol, packet, sessionDate)) return "search_only";
   return "none";
 }
 
-function primaryRowFromAnalysis(
+function existingInternalPrimarySufficient(
   symbol: string,
-  analysis: Record<string, unknown> | undefined,
+  packet: AnalystPacket,
+  sessionDate: string | null,
+): boolean {
+  const analysis = packet.CURRENT_CATALYST_ANALYSIS as Record<string, unknown> | undefined;
+  if (analysis?.verifiedPrimary !== true) return false;
+  const verified = packet.VERIFIED_FACTS as { catalystRows?: CatalystRow[] } | undefined;
+  const internal = (verified?.catalystRows ?? []).map((r) => ({
+    ...r,
+    evidenceOrigin: "stocksist_catalyst" as const,
+  }));
+  if (internal.length === 0) return false;
+  const pick = selectPrimaryFromScored(symbol, internal.map(scoreCatalystRow), { asOfDate: sessionDate });
+  if (!pick) return false;
+  if (!rowQualifiesAsVerifiedPrimary(pick.row, pick.precedence)) return false;
+  if (pick.row.officialSource !== true) return false;
+  const eventAnchor = pick.row.eventDate ?? pick.row.publishedAt;
+  if (sessionDate && isHistoricalCatalystDate(eventAnchor, sessionDate)) return false;
+  const sourceUrl = pick.row.sourceUrl?.trim();
+  if (!sourceUrl) return false;
+  return classifyIssuerOfficialSource(symbol, sourceUrl, { title: pick.row.title }).officialSource;
+}
+
+function primaryRowFromSelection(
+  symbol: string,
   merged: CatalystRow[],
   asOfDate: string | null,
 ): CatalystRow | null {
   const pick = selectPrimaryFromScored(symbol, merged.map(scoreCatalystRow), { asOfDate });
-  if (pick?.row) return pick.row;
-  const primary = analysis?.primaryCatalyst as Record<string, unknown> | undefined;
-  if (!primary?.title) return null;
-  return {
-    eventType: "company_news",
-    eventDate: typeof primary.eventDate === "string" ? primary.eventDate : null,
-    title: String(primary.title),
-    publishedAt: typeof primary.publishedAt === "string" ? primary.publishedAt : null,
-    verificationState: "provider_reported",
-    sourceName: typeof primary.source === "string" ? primary.source : null,
-    sourceUrl: typeof primary.sourceUrl === "string" ? primary.sourceUrl : null,
-    officialSource: primary.officialSource === true,
-    evidenceOrigin: "stocksist_catalyst",
-  };
+  if (!pick || !rowQualifiesAsVerifiedPrimary(pick.row, pick.precedence)) return null;
+  return pick.row;
 }
 
 function companyName(symbol: string): string | null {
-  return COMPANY_NAME[symbol.toUpperCase()] ?? null;
+  return resolveCompanyNameForSymbol(symbol);
 }
 
 function buildQueries(symbol: string, sessionDate: string): string[] {
@@ -71,23 +90,6 @@ function buildQueries(symbol: string, sessionDate: string): string[] {
     `${symbol} catalyst today ${sessionDate}`,
     co ? `${co} investor relations ${sessionDate}` : `${symbol} SEC filing ${sessionDate}`,
   ];
-}
-
-const OFFICIAL_SOURCE_HOST =
-  /(?:^|\.)((?:investor|ir)\.[a-z0-9.-]+|sec\.gov|(?:www\.)?[a-z0-9-]+\.com\/(?:investor|ir|news\/press))/i;
-
-function isOfficialUrl(url: string): boolean {
-  try {
-    const host = new URL(url).hostname.toLowerCase();
-    if (host.includes("sec.gov")) return true;
-    if (host.startsWith("investor.") || host.startsWith("ir.")) return true;
-    if (/\.(marvell|nvidia|apple|tesla|amd)\.com$/i.test(host) && /investor|ir|newsroom|press/i.test(url)) {
-      return true;
-    }
-    return OFFICIAL_SOURCE_HOST.test(url);
-  } catch {
-    return false;
-  }
 }
 
 function hitMatchesAskedSymbol(symbol: string, title: string, snippet: string | null | undefined, url: string): boolean {
@@ -114,7 +116,8 @@ function hitMatchesAskedSymbol(symbol: string, title: string, snippet: string | 
 function normalizeHit(hit: BraveWebHit, symbol: string): CatalystRow {
   const title = hit.title?.trim() || "Search result";
   const matched = hitMatchesAskedSymbol(symbol, title, hit.snippet, hit.url);
-  const official = matched && isOfficialUrl(hit.url);
+  const trust = classifyIssuerOfficialSource(symbol, hit.url, { title, snippet: hit.snippet });
+  const official = matched && trust.officialSource;
   return {
     eventType: inferEventTypeFromSearchEvidence(title, hit.snippet),
     eventDate: null,
@@ -125,7 +128,7 @@ function normalizeHit(hit: BraveWebHit, symbol: string): CatalystRow {
     sourceUrl: hit.url,
     officialSource: official,
     evidenceOrigin: "fresh_web_search",
-    attributionClass: official ? "direct" : matched ? "provider_associated" : "unverified",
+    attributionClass: official ? trust.attributionClass : matched ? "provider_associated" : "unverified",
     tickerSpecific: matched,
   };
 }
@@ -133,14 +136,14 @@ function normalizeHit(hit: BraveWebHit, symbol: string): CatalystRow {
 function rebuildAnalysis(symbol: string, rows: CatalystRow[], asOfDate: string | null) {
   const scored = rows.map(scoreCatalystRow);
   const primary = selectPrimaryFromScored(symbol, scored, { asOfDate });
-  const verifiedPrimary = primary != null;
+  const verifiedPrimary = primary != null && rowQualifiesAsVerifiedPrimary(primary.row, primary.precedence);
   const historicalContextOnly = !verifiedPrimary && rows.some((row) =>
     isHistoricalCatalystDate(row.eventDate ?? row.publishedAt, asOfDate)
   );
   return {
     movementQuestion: true,
     verifiedPrimary,
-    primaryCatalyst: primary
+    primaryCatalyst: primary && verifiedPrimary
       ? {
         title: primary.row.title,
         eventType: primary.row.eventType,
@@ -161,12 +164,12 @@ function rebuildAnalysis(symbol: string, rows: CatalystRow[], asOfDate: string |
 
 export async function enrichAnalystIntelligenceWithFreshCatalystSearch(
   packet: AnalystPacket,
-  options?: { userQuestion?: string | null; now?: Date },
+  options?: FreshCatalystEnrichOptions,
 ): Promise<AnalystPacket> {
   const now = options?.now ?? new Date();
   const sessionDate = catalystSessionDateFromQuestion(options?.userQuestion, now);
   const symbol = String(packet.symbol ?? "").trim().toUpperCase();
-  const skipMode = catalystModeSkip(packet);
+  const skipMode = catalystModeSkip(packet, symbol, sessionDate);
   if (skipMode === "not_current_catalyst_question" || !symbol) {
     console.log("[catalyst-pipeline]", JSON.stringify({
       skipped: true,
@@ -183,11 +186,12 @@ export async function enrichAnalystIntelligenceWithFreshCatalystSearch(
     evidenceOrigin: "stocksist_catalyst" as const,
   }));
 
+  const search = options?.searchFn ?? ((q, n) => runBraveWebSearch(q, n));
   const queries = skipMode === "search_only" ? [] : buildQueries(symbol, sessionDate);
   const hits: BraveWebHit[] = [];
   if (skipMode !== "search_only") {
     for (const q of queries) {
-      const batch = await runBraveWebSearch(q, 4);
+      const batch = await search(q, 4);
       hits.push(...batch);
       if (hits.length >= 10) break;
     }
@@ -203,27 +207,24 @@ export async function enrichAnalystIntelligenceWithFreshCatalystSearch(
       ...rebuildAnalysis(symbol, merged, sessionDate),
     };
 
-  const primaryRow = analysis.verifiedPrimary === true
-    ? primaryRowFromAnalysis(symbol, analysis, merged, sessionDate)
-    : null;
-
+  const primaryRow = primaryRowFromSelection(symbol, merged, sessionDate);
   const authoritative = await enrichAuthoritativeCatalystFacts({
     primaryRow,
     supportingRows: merged,
-    fetchContent: fetchAuthoritativeContent,
+    fetchContent: options?.fetchContent ?? fetchAuthoritativeContent,
   });
 
-  if (analysis.verifiedPrimary === true) {
+  if (primaryRow) {
     analysis = attachEvidenceFactsToAnalysis(analysis, authoritative);
   } else {
     analysis.catalystEvidenceFacts = [];
     analysis.verifiedVsInferredGuidance = CATALYST_VERIFIED_VS_INFERRED_GUIDANCE;
     analysis.authoritativeContentFetch = {
-      attempted: false,
-      urls: [],
-      errors: [],
-      attempts: [],
-      deliveryStatus: "not_attempted",
+      attempted: authoritative.fetchAttempts.length > 0,
+      urls: authoritative.contentFetchedUrls,
+      errors: authoritative.fetchErrors,
+      attempts: authoritative.fetchAttempts,
+      deliveryStatus: authoritative.deliveryStatus,
     };
   }
   const succeeded = analysis.verifiedPrimary === true;
