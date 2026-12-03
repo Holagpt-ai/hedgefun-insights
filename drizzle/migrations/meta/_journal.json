@@ -533,6 +533,13 @@
       "when": 1796319392441,
       "tag": "0075_radar_ah_safe_delete_predicates_v1_after_hours_exact",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796324477794,
+      "tag": "0076_revoke_anon_authenticated_truncate_private_tables_v2",
+      "breakpoints": true
     }
   ]
 }
