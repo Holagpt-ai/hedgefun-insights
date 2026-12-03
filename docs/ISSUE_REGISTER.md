@@ -2,6 +2,8 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**Batch G.1 interim acceptance (Dec 3):** Production activated from **`d2d84dd3`**; Lovable defects — calendar crash, newsletter sample fiction, TRUNCATE ×43 (v2 migration prepared), public screener quote dashes, mobile stock overflow. Float/turnover **disclosed limitation** (no fake values). Natural acceptance **OPEN**.
+
 **Final source closeout (Dec 2):** **`main` `53871c51`**; **PR #298** — local migration bootstrap + campaign read-only seed fix. **Behavior-profile activation complete** (**1,147** profiles). **Campaign:** run **#19** retired **Option B Conservative**; **19/20**, **18** reconciled; **9071**/**10014**; **`DTCX`**; **`pendingRun` cleared**; halt **`incomplete_terminal_evidence`**; run **#20** unauthorized. **Layer C** and **`rvol_5m`** migration **applied in production** — do not reapply; acceptance only. Launch **source complete**; final inspection for Scanner/Radar, UI, publication.
 
 **Historical Batch 2D (Dec 1):** Run **#19** worker **statement timeout** (exit **1**); **`pendingRun`** unreconciled. Report: `final-closeout-batch2d-report-v1.md`.

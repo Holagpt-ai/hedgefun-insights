@@ -1,13 +1,32 @@
-﻿# Session handoff — December 3, 2026 (Batch G — implementation closeout, PR #299)
+﻿# Session handoff — December 3, 2026 (Batch G.1 — interim acceptance defect corrections)
+
+**GitHub `main`:** **`d2d84dd330fdbb8a548d1a6556072a4186cfcdc7`** (PR **#299** merged + activated).  
+**Open PR:** Batch G.1 launch-defect corrections (calendar crash, newsletter mock, TRUNCATE v2, public screener quotes, mobile stock overflow).  
+**Report:** `docs/release/batch-g1-launch-defect-corrections-report.md`.
+
+**Production baseline (preserved):** integration **`69b963ab`**; editor **`1557b3f9`** (verify); SQL ledger **76/77**; Edge `sync-screener-data` **`05fd9acc…c0d0`**, `analyze-watchlist-tickers-v2` **`d090607e…2a97`**; **6** post-activation scanner pubs (reported); **1,147** profiles; campaign halted; run **#20** unauthorized.  
+**Natural-session acceptance still open:** ISS-034 / ISS-044 / ISS-049 / authenticated UI.
+
+---
+
+# Session handoff — December 3, 2026 (Batch G — production activation prep, post–PR #299 merge)
+
+**GitHub `main`:** **`d2d84dd330fdbb8a548d1a6556072a4186cfcdc7`** (PR **#299** merged). **Deadline 2026-12-05.**
+
+**Lovable Git integration:** **`cursor/lovable-sync-from-main-20261024`** @ **`69b963ab7ee2df642ccf1274f379ff8b19815598`** — **`SYNCED`** (contains `d2d84dd3`). Apply run **`47153508417`**; alignment commit **`b22c469ae0d527cf53eadd2cd7c478b27113e8e7`** (`previewAuthStorage` → `main`). **Lovable editor / project SHA:** verify in Cloud (**ISS-040**).
+
+**Vercel production:** GitHub deployment **`8260046930`** → **`success`** @ **`2026-12-03T15:10:34Z`**, commit **`d2d84dd3`**; live **`https://stocksist.com`** asset manifest **`/assets/index-BY-4D7ff.js`**.
+
+**Owner activation still required (Lovable Cloud only):** forward SQL **`20261203153000_radar_ah_safe_delete_predicates_v1.sql`**; Edge **`sync-screener-data`** + **`analyze-watchlist-tickers-v2`** from integration tip. **No** Layer C / `rvol_5m` / Calendar V4 / bootstrap SQL. **No** Fly changes; historical run **#20** unauthorized.
+
+**Next:** consolidated production acceptance after Lovable SQL + Edge (ISS-034 / ISS-049 / ISS-044 natural session).
+
+---
+
+# Session handoff — December 3, 2026 (Batch G — implementation closeout, PR #299) — **superseded by merge**
 
 **GitHub `main` baseline:** **`80092c8978ae69470ff18fcbedb93616753cf89a`**.  
-**Branch:** `cursor/batch-g-final-launch-corrections-20261202` → [PR **#299**](https://github.com/Holagpt-ai/hedgefun-insights/pull/299) — **not merged**.  
-**Report:** `docs/release/batch-g-launch-corrections-implementation-report.md`.  
-**This closeout:** Deno `persistence_v2_rpc_contract_test` authoritative migration `20261203153000`; `etTodayParts()` zero-padded **YYYY-MM-DD** + vitest ET regression; `batch-g-ah-safe-delete-postgres_test.ts` + pg chain setup; partial `npm audit fix` (18 residual, no `--force`).  
-**Prior on branch:** ISS-034 scoped volume baselines + frozen NHL; safe-delete SQL migration; public/market/calendar/watchlist cooldown.  
-**Deploy pendings (owner):** Vercel + Lovable Edge (`sync-screener-data`, `analyze-watchlist-tickers-v2`) + SQL **`20261203153000` only**.  
-**Acceptance still open:** **ISS-034** opening bell, **ISS-044** 20:00 ET park, **ISS-049** natural persistence (statement cancellations **≠** safe-delete predicate errors; Fly **v50** backoff preserved).  
-**Not authorized:** merge from Cursor, production SQL, Fly changes, historical run **#20**.
+**Branch:** `cursor/batch-g-final-launch-corrections-20261202` → [PR **#299**](https://github.com/Holagpt-ai/hedgefun-insights/pull/299) — merged as **`d2d84dd3`**.
 
 ---
 

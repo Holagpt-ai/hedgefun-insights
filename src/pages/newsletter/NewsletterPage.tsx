@@ -7,70 +7,33 @@ import { AdBanner } from "@/components/layout/AdBanner";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { BRAND } from "@/config/brand";
 
-function IPhoneMockup() {
+function NewsletterFormatPreview() {
   return (
-    <div className="hidden md:flex items-center justify-center">
-      {/* Phone frame */}
+    <div className="hidden md:flex items-center justify-center" aria-hidden="true">
       <div
         className="relative w-[272px] rounded-[40px] border-[6px] border-gray-800 bg-background rotate-2 shadow-[0_20px_60px_-10px_rgba(0,0,0,0.3)] overflow-hidden"
         style={{ height: "560px" }}
       >
-        {/* Notch */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[120px] h-[28px] bg-gray-800 rounded-b-2xl z-10" />
-
-        {/* Screen content */}
-        <div className="relative h-full pt-[36px] px-3 pb-0 overflow-hidden">
-          {/* Date */}
-          <p className="text-[9px] text-muted-foreground text-center mb-2">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
-
-          {/* Logo */}
+        <div className="relative h-full pt-[36px] px-3 pb-6 overflow-hidden flex flex-col">
           <div className="flex items-center justify-center gap-1.5 mb-3">
             <BrandMark size={24} decorative className="h-6 w-6 rounded-md" />
             <span className="font-bold text-[11px] text-foreground">{BRAND.name}</span>
           </div>
-
-          {/* Market Overview */}
-          <div className="border border-border rounded-md p-2 mb-3">
-            <p className="text-[9px] font-bold text-foreground mb-1.5">Market Overview</p>
-            <div className="grid grid-cols-3 gap-1.5">
-              {[
-                { name: "S&P 500", val: "+1.45%" },
-                { name: "Nasdaq", val: "+1.07%" },
-                { name: "Dow", val: "+2.12%" },
-              ].map((idx) => (
-                <div key={idx.name} className="text-center">
-                  <p className="text-[8px] text-muted-foreground">{idx.name}</p>
-                  <p className="text-[10px] font-bold text-green-600">{idx.val}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* News */}
-          <div className="border border-border rounded-md p-2">
-            <p className="text-[9px] font-bold text-foreground mb-1.5">Stock & Market News</p>
-            <ul className="space-y-2 text-[8px] leading-[1.4] text-foreground">
-              <li>
-                <span className="font-bold text-primary">NVDA:</span> Nvidia reports record data center revenue, beating analyst expectations.{" "}
-                <span className="text-muted-foreground">Source: Reuters</span>
-              </li>
-              <li>
-                <span className="font-bold text-primary">AAPL:</span> Apple announces new AI features for iPhone at developer conference.{" "}
-                <span className="text-muted-foreground">Source: WSJ</span>
-              </li>
-              <li>
-                <span className="font-bold text-primary">Fed:</span> Federal Reserve holds rates steady at current levels, signals caution.{" "}
-                <span className="text-muted-foreground">Source: Bloomberg</span>
-              </li>
-              <li>
-                <span className="font-bold text-primary">TSLA:</span> Tesla deliveries rise 15% in Q1, exceeding Wall Street forecasts.{" "}
-                <span className="text-muted-foreground">Source: CNBC</span>
-              </li>
+          <p className="text-[9px] font-semibold text-center text-foreground mb-2">Format preview only</p>
+          <p className="text-[8px] text-muted-foreground text-center leading-snug mb-3">
+            Subscribers receive weekday bullet points from verified sources. This mock shows layout only — no live
+            prices, headlines, or publisher attributions.
+          </p>
+          <div className="border border-dashed border-border rounded-md p-2 mb-2 space-y-1.5 flex-1">
+            <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-wide">What you will see</p>
+            <ul className="text-[8px] text-muted-foreground space-y-1 list-disc pl-3">
+              <li>Index session context when data is available</li>
+              <li>Scannable market-moving bullets with source links</li>
+              <li>Earnings and IPO callouts when scheduled</li>
             </ul>
           </div>
-
-          {/* Fade overlay at bottom */}
-          <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-background to-transparent pointer-events-none" />
+          <p className="text-[7px] text-center text-muted-foreground">Join free to receive the next issue.</p>
         </div>
       </div>
     </div>
@@ -215,7 +178,7 @@ export default function NewsletterPage() {
           </div>
 
           {/* Right column — iPhone mockup */}
-          <IPhoneMockup />
+          <NewsletterFormatPreview />
         </div>
       </main>
 
