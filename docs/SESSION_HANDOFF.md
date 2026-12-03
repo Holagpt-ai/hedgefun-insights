@@ -1,8 +1,8 @@
-﻿# Session handoff — December 3, 2026 (Batch H.1 — Security & Application Reliability)
+﻿# Session handoff — December 3, 2026 (Batch H.1 — activated)
 
-**Status:** **H.1 implementation complete** — PR **#301** `cursor/batch-h1-security-application-reliability` (final market-data gate correction + **ISS-051** dependency disposition). Merge-ready pending owner review; **no** production deploy from this closeout.  
-**Owner roadmap:** **H.1** closed in git → **H.2** AI & Catalyst Intelligence · **H.3** Market & Historical Intelligence.  
-**Report:** `docs/release/batch-h1-security-application-reliability-report.md`.
+**Status:** **H.1 activated** — `main` **`dd5ee761`**; Vercel Production **success** @ same SHA; live **`index-DfItirpV.js`**; Lovable integration **`e9ed800d`** (alignment **`12b047ab`**). **Owner pending:** Edge **`analyze-watchlist-tickers-v2` only**. **ISS-051 OPEN.**  
+**Next:** **H.2** AI & Catalyst Intelligence. **Consolidated acceptance deferred** until H.1–H.3 deployed.  
+**Report:** `docs/release/batch-h1-production-activation-report.md`.
 
 ---
 

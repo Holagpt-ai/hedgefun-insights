@@ -1,9 +1,14 @@
 # Project memory
 
-## Verified continuity checkpoint — December 3, 2026 (Batch H.1 — owner-reopened corrective track)
+## Verified continuity checkpoint — December 3, 2026 (Batch H.1 — activated)
 
-- **Owner-approved roadmap:** **H.1** Security & Application Reliability (active PR) · **H.2** AI & Catalyst · **H.3** Market & Historical.
-- **Production baseline unchanged:** `b7cd3f3c`; ledger **76–78**; Option B; delayed-data; campaign halted; run **#20** unauthorized; **1,147** profiles.
+- **Owner-approved roadmap:** **H.1** **activated** (git + Vercel + Lovable source sync) · **H.2** AI & Catalyst (next) · **H.3** Market & Historical.
+- **GitHub `main`:** **`dd5ee7616cbe0070da68060555d1f92a3bd5f9c7`** (PR **#301**).
+- **Vercel production:** attested **`dd5ee761`**; live **`index-DfItirpV.js`**.
+- **Lovable integration:** **`e9ed800dc52d7f52e90bb390533aa6a569814b6f`**; alignment **`12b047ab`**.
+- **Lovable Edge (owner):** deploy **`analyze-watchlist-tickers-v2` only** — pending.
+- **ISS-051:** **OPEN** — npm **16** advisories (**8** high).
+- **Preserved:** ledger **76–78**; Option B; delayed-data; campaign halted; run **#20** unauthorized; **1,147** profiles.
 
 ## Verified continuity checkpoint — December 3, 2026 (final development closeout — conditional GO)
 
