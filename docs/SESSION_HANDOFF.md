@@ -1,11 +1,32 @@
-﻿# Session handoff — December 3, 2026 (Batch G.1 — interim acceptance defect corrections)
+﻿# Session handoff — December 3, 2026 (**FINAL DEVELOPMENT CLOSEOUT — END OF CURRENT DEVELOPMENT CYCLE**)
+
+**Status:** Development **COMPLETE** for approved scope. Production acceptance **CONDITIONAL GO**.  
+**GitHub `main`:** **`b7cd3f3cc5741399aeecd93cfd5fcc654a0a3b05`** (PR **#299** + **#300** merged and activated).  
+**Vercel:** Production **success** on `b7cd3f3c`; live **`stocksist.com`** bundle **`/assets/index-DsU7J0iH.js`**.  
+**Lovable Git:** integration **`5ee78f57`** (contains `b7cd3f3`); Drizzle **`drizzle.config.ts`** env-lookup syntax deviation only — platform-generated, not business logic.
+
+## Consolidated production acceptance (Lovable inspection — Dec 3)
+
+| Bucket | Summary |
+| --- | --- |
+| **Acceptance findings** | No confirmed **launch-critical** functional defects on available evidence; Batch **G** + **G.1** activation artifacts applied (ledger **76–78**, Edge fingerprints above, TRUNCATE **86/86** denials). |
+| **Confirmed defects (closed in git + activated)** | Calendar observation timestamp guard; newsletter fabricated sample removed; TRUNCATE v2 ×43; public screener bounded delayed overlay; mobile stock overflow; radar/AH safe-delete predicates (**76/77**). |
+| **Unobserved / not verified on available evidence** | Full multi-session Scanner matrix (**ISS-034**), **20:00 ET** Radar closed park (**ISS-044**), natural **ISS-049** post-mitigation window, authenticated Watchlist/Journal/AM Inbox/UI gates (**ISS-025**, **047**, **048**), Vercel visual delayed-copy sign-off (**ISS-038**). |
+| **Deferred improvements (maintenance backlog)** | Float/turnover expanded coverage; BLS gov-ingest persistence; AI Trader shelved **2027**; billing go-live; real-time feed; dependency major bumps; historical run **#20** / campaign halt clearance — **no** new development batches without owner reopen. |
+
+**Preserved:** **1,147** profiles; campaign **halted**; run **#20** **unauthorized**; **Option B ON**; delayed-data policy; Layer C + `rvol_5m` — **never reapply**.  
+**Report (historical):** `docs/release/batch-g1-launch-defect-corrections-report.md`.  
+**No further Cursor development, audits, screenshots, login tests, or production infrastructure changes** unless owner explicitly reopens.
+
+---
+
+# Session handoff — December 3, 2026 (Batch G.1 — interim acceptance defect corrections) — **superseded**
 
 **GitHub `main`:** **`d2d84dd330fdbb8a548d1a6556072a4186cfcdc7`** (PR **#299** merged + activated).  
-**Open PR:** Batch G.1 launch-defect corrections (calendar crash, newsletter mock, TRUNCATE v2, public screener quotes, mobile stock overflow).  
-**Report:** `docs/release/batch-g1-launch-defect-corrections-report.md`.
+**Open PR:** Batch G.1 — **merged** as PR **#300** → **`b7cd3f3c`**.  
+**Production baseline (preserved):** see final closeout above.
 
-**Production baseline (preserved):** integration **`69b963ab`**; editor **`1557b3f9`** (verify); SQL ledger **76/77**; Edge `sync-screener-data` **`05fd9acc…c0d0`**, `analyze-watchlist-tickers-v2` **`d090607e…2a97`**; **6** post-activation scanner pubs (reported); **1,147** profiles; campaign halted; run **#20** unauthorized.  
-**Natural-session acceptance still open:** ISS-034 / ISS-044 / ISS-049 / authenticated UI.
+**Natural-session acceptance still open:** ISS-034 / ISS-044 / ISS-049 / authenticated UI (maintenance backlog only).
 
 ---
 

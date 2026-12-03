@@ -2,7 +2,11 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Batch G.1 interim acceptance (Dec 3):** Production activated from **`d2d84dd3`**; Lovable defects — calendar crash, newsletter sample fiction, TRUNCATE ×43 (v2 migration prepared), public screener quote dashes, mobile stock overflow. Float/turnover **disclosed limitation** (no fake values). Natural acceptance **OPEN**.
+**Final closeout (Dec 3, 2026 — END OF DEVELOPMENT CYCLE):** `main` **`b7cd3f3c`**; PR **#299** + **#300** activated. Production acceptance **CONDITIONAL GO** (Lovable consolidated inspection). Ledger **76/77/78**; TRUNCATE v2 **86/86** denials; Option B **ON**; delayed-data preserved. **Maintenance backlog only** below — no new development batches.
+
+## Maintenance backlog (post–conditional GO)
+
+Natural-session and authenticated verification **not closed** on available evidence: **ISS-034**, **ISS-044**, **ISS-049** (acceptance windows), **ISS-025**, **ISS-047**, **ISS-048** (authenticated UI), **ISS-038** (Vercel delayed-copy visual sign-off), **ISS-039** (runtime provenance), **ISS-040** (editor parity vs **`5ee78f57`**). Dependency advisories (**18** npm; **8** high) — owner disposition required; **not** waived here. Historical campaign halt and run **#20** policy unchanged.
 
 **Final source closeout (Dec 2):** **`main` `53871c51`**; **PR #298** — local migration bootstrap + campaign read-only seed fix. **Behavior-profile activation complete** (**1,147** profiles). **Campaign:** run **#19** retired **Option B Conservative**; **19/20**, **18** reconciled; **9071**/**10014**; **`DTCX`**; **`pendingRun` cleared**; halt **`incomplete_terminal_evidence`**; run **#20** unauthorized. **Layer C** and **`rvol_5m`** migration **applied in production** — do not reapply; acceptance only. Launch **source complete**; final inspection for Scanner/Radar, UI, publication.
 
@@ -155,7 +159,8 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | --- | --- | --- |
 | ISS-004 | Gate I.3 SEC activation | Historical PR #163. |
 | — | Catalyst Calendar V4 production SQL bundle (**0068–0072**) | Applied **2026-11-29**; activation blocker **closed** (dedupe acceptance optional). |
-| — | TRUNCATE grant remediation (**0067** / `20261128180000`) | Applied **2026-11-29**; not a pending deploy authorization. |
+| — | TRUNCATE grant remediation (**0067** / `20261128180000`) | Applied **2026-11-29**; v1 ×28 shared tables. |
+| — | TRUNCATE grant remediation v2 (**78** / `20261204120000`) | Applied **2026-12-03**; **43** private tables; **86/86** unauthorized TRUNCATE combinations denied. |
 | — | Anthropic provider credit exhaustion | **Recovered Nov 27**; 2,507 Watchlist successes owner-reported; residual errors = acceptance observation only. |
 
 ## Not a defect
