@@ -1,0 +1,985 @@
+import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import {
+  type DbClient,
+  type DbQuery,
+  type DbSelectResult,
+  handleSyncScreenerData,
+  REPLACE_GENERATION_RPC,
+  type SyncDeps,
+} from "./handler.ts";
+import type { ScreenerResultRow } from "../_shared/screeners/rows.ts";
+
+const SYNC_SECRET = "test-sync-secret";
+const SERVICE_ROLE = "test-service-role-key";
+const POLY_KEY = "poly-test-key";
+const FIXED_ISO = "2026-07-27T20:00:00.000Z";
+const FIXED_MS = Date.parse(FIXED_ISO);
+const FIXED_NS = FIXED_MS * 1_000_000;
+const RUN_ID = "11111111-2222-3333-4444-555555555555";
+
+type Mutation =
+  | { kind: "select"; symbols: string[] }
+  | { kind: "baseline_state" }
+  | { kind: "baseline_quotes" }
+  | {
+    kind: "rpc";
+    fn: string;
+    args: {
+      p_rows: ScreenerResultRow[];
+      p_sync_run_id: string;
+      p_synced_at: string;
+      p_nhl_baseline_status: string;
+    };
+  };
+
+type FetchCall = { url: string; auth: string | null };
+
+function thenableQuery(
+  execute: () => Promise<DbSelectResult>,
+): DbQuery {
+  const builder: DbQuery = {
+    eq: (_col: string, _value: string) => builder,
+    in: (_col: string, _values: string[]) => builder,
+    limit: (_n: number) => builder,
+    range: (_from: number, _to: number) => builder,
+    then: (
+      onFulfilled?: ((value: DbSelectResult) => unknown) | null,
+      onRejected?: ((reason: unknown) => unknown) | null,
+    ) => execute().then(onFulfilled ?? undefined, onRejected ?? undefined),
+  };
+  return builder;
+}
+
+function mockDb(
+  mutations: Mutation[],
+  opts: {
+    nameRows?: Array<{ symbol: string; name: string }>;
+    rpcError?: { message: string } | null;
+    rpcData?: number;
+    baselineState?: Array<Record<string, unknown>>;
+    baselineQuotes?: Array<Record<string, unknown>>;
+    baselineStateError?: { message: string };
+    baselineQuotesError?: { message: string };
+  } = {},
+): DbClient {
+  return {
+    from: (table: string) => ({
+      select: (cols: string) => {
+        let inValues: string[] | null = null;
+        let usedRange = false;
+        const execute = async () => {
+          if (table === "stocks") {
+            mutations.push({ kind: "select", symbols: [...(inValues ?? [])] });
+            const wanted = new Set(inValues ?? []);
+            return {
+              data: (opts.nameRows ?? []).filter((r) => wanted.has(r.symbol)),
+              error: null,
+            };
+          }
+          if (table === "screener_52w_baseline_state") {
+            mutations.push({ kind: "baseline_state" });
+            if (opts.baselineStateError) {
+              return { data: null, error: opts.baselineStateError };
+            }
+            return { data: opts.baselineState ?? [], error: null };
+          }
+          if (table === "screener_52w_baselines") {
+            mutations.push({ kind: "baseline_quotes" });
+            if (opts.baselineQuotesError) {
+              return { data: null, error: opts.baselineQuotesError };
+            }
+            return { data: opts.baselineQuotes ?? [], error: null };
+          }
+          void cols;
+          void usedRange;
+          return { data: [], error: null };
+        };
+        const builder = thenableQuery(execute);
+        const originalIn = builder.in;
+        const originalRange = builder.range;
+        builder.in = (col: string, values: string[]) => {
+          inValues = [...values];
+          return originalIn(col, values);
+        };
+        builder.range = (from: number, to: number) => {
+          usedRange = true;
+          return originalRange(from, to);
+        };
+        return builder;
+      },
+    }),
+    rpc: async (fn, args) => {
+      mutations.push({ kind: "rpc", fn, args });
+      if (opts.rpcError) return { data: null, error: opts.rpcError };
+      return {
+        data: opts.rpcData ?? args.p_rows.length,
+        error: null,
+      };
+    },
+  };
+}
+
+function baseEnv(extra: Record<string, string> = {}): SyncDeps["env"] {
+  const map: Record<string, string> = {
+    SYNC_SECRET,
+    SUPABASE_SERVICE_ROLE_KEY: SERVICE_ROLE,
+    SUPABASE_URL: "https://example.supabase.co",
+    POLYGON_API_KEY: POLY_KEY,
+    ...extra,
+  };
+  return (k) => map[k];
+}
+
+function okTickersResponse(tickers: unknown[]) {
+  return new Response(JSON.stringify({ tickers }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function mk(
+  sym: string,
+  vol: number,
+  prevVol: number,
+  opts: {
+    change?: number;
+    price?: number;
+    open?: number;
+    prevClose?: number;
+    high?: number;
+    low?: number;
+    updated?: number | string | null;
+  } = {},
+) {
+  const price = opts.price ?? 5;
+  const updated = opts.updated === undefined ? FIXED_NS : opts.updated;
+  const row: Record<string, unknown> = {
+    ticker: sym,
+    todaysChangePerc: opts.change ?? 15,
+    day: {
+      c: price,
+      o: opts.open ?? 5.5,
+      v: vol,
+      h: opts.high ?? price + 1,
+      l: opts.low ?? price - 1,
+    },
+    // Regular-session move (day.c vs prevDay.c) drives qualification — not todaysChangePerc.
+    prevDay: { c: opts.prevClose ?? 4, v: prevVol },
+    lastTrade: { p: price },
+  };
+  if (updated !== null) row.updated = updated;
+  return row;
+}
+
+function trackFetch(
+  calls: FetchCall[],
+  impl: (url: string) => Promise<Response>,
+): SyncDeps["fetch"] {
+  return async (input, init) => {
+    const url = String(input);
+    const headers = new Headers(init?.headers);
+    calls.push({ url, auth: headers.get("Authorization") });
+    return impl(url);
+  };
+}
+
+function depsWith(
+  mutations: Mutation[],
+  fetchImpl: SyncDeps["fetch"],
+  dbOpts: Parameters<typeof mockDb>[1] = {},
+): SyncDeps {
+  return {
+    env: baseEnv(),
+    fetch: fetchImpl,
+    createClient: () => mockDb(mutations, dbOpts),
+    nowIso: () => FIXED_ISO,
+    nowMs: () => FIXED_MS,
+    newSyncRunId: () => RUN_ID,
+  };
+}
+
+function marketFetch(
+  snap: unknown[],
+  gainers: unknown[] = [],
+  losers: unknown[] = [],
+) {
+  return async (input: string | URL | Request) => {
+    const url = String(input);
+    if (url.includes("/gainers")) return okTickersResponse(gainers);
+    if (url.includes("/losers")) return okTickersResponse(losers);
+    return okTickersResponse(snap);
+  };
+}
+
+Deno.test("handler: OPTIONS allowed without auth", async () => {
+  let fetchCount = 0;
+  const mutations: Mutation[] = [];
+  const deps: SyncDeps = {
+    env: () => undefined,
+    fetch: async () => {
+      fetchCount++;
+      return okTickersResponse([]);
+    },
+    createClient: () => mockDb(mutations),
+    nowIso: () => FIXED_ISO,
+    nowMs: () => FIXED_MS,
+    newSyncRunId: () => RUN_ID,
+  };
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", { method: "OPTIONS" }),
+    deps,
+  );
+  assertEquals(res.status, 200);
+  assertEquals(fetchCount, 0);
+  assertEquals(mutations.length, 0);
+});
+
+Deno.test("handler: non-POST methods return 405", async () => {
+  const mutations: Mutation[] = [];
+  let fetchCount = 0;
+  const deps = depsWith(mutations, async () => {
+    fetchCount++;
+    return okTickersResponse([]);
+  });
+  for (const method of ["GET", "PUT", "DELETE", "PATCH"]) {
+    const res = await handleSyncScreenerData(
+      new Request("https://example.test/sync", { method }),
+      deps,
+    );
+    assertEquals(res.status, 405);
+  }
+  assertEquals(fetchCount, 0);
+  assertEquals(mutations.length, 0);
+});
+
+Deno.test("handler: unauthorized makes no provider call and no DB mutation", async () => {
+  const mutations: Mutation[] = [];
+  let fetchCount = 0;
+  const deps = depsWith(mutations, async () => {
+    fetchCount++;
+    return okTickersResponse([]);
+  });
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: "Bearer wrong" },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 403);
+  assertEquals(fetchCount, 0);
+  assertEquals(mutations.length, 0);
+});
+
+Deno.test(
+  "handler: service-role Bearer rejected as invocation token",
+  async () => {
+    const mutations: Mutation[] = [];
+    let fetchCount = 0;
+    const deps = depsWith(mutations, async () => {
+      fetchCount++;
+      return okTickersResponse([]);
+    });
+    const res = await handleSyncScreenerData(
+      new Request("https://example.test/sync", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${SERVICE_ROLE}` },
+      }),
+      deps,
+    );
+    assertEquals(res.status, 403);
+    assertEquals(fetchCount, 0);
+    assertEquals(mutations.length, 0);
+  },
+);
+
+Deno.test("handler: missing SYNC_SECRET fails closed with zero I/O", async () => {
+  const mutations: Mutation[] = [];
+  let fetchCount = 0;
+  const deps: SyncDeps = {
+    env: (k) =>
+      k === "SUPABASE_SERVICE_ROLE_KEY"
+        ? SERVICE_ROLE
+        : k === "SUPABASE_URL"
+        ? "https://example.supabase.co"
+        : k === "POLYGON_API_KEY"
+        ? POLY_KEY
+        : undefined,
+    fetch: async () => {
+      fetchCount++;
+      return okTickersResponse([]);
+    },
+    createClient: () => mockDb(mutations),
+    nowIso: () => FIXED_ISO,
+    nowMs: () => FIXED_MS,
+    newSyncRunId: () => RUN_ID,
+  };
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SERVICE_ROLE}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 403);
+  assertEquals(fetchCount, 0);
+  assertEquals(mutations.length, 0);
+});
+
+Deno.test("handler: provider HTTP failure causes zero DB mutations", async () => {
+  const mutations: Mutation[] = [];
+  const deps = depsWith(
+    mutations,
+    async () => new Response("err", { status: 502 }),
+  );
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 503);
+  assertEquals((await res.json()).error, "provider_unavailable");
+  assertEquals(mutations.length, 0);
+});
+
+Deno.test("handler: provider timeout causes zero DB mutations", async () => {
+  const mutations: Mutation[] = [];
+  const deps = depsWith(
+    mutations,
+    () => Promise.reject(new DOMException("Aborted", "AbortError")),
+  );
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 503);
+  assertEquals(mutations.length, 0);
+});
+
+Deno.test("handler: invalid provider JSON/shape causes zero DB mutations", async () => {
+  const mutations: Mutation[] = [];
+  const deps = depsWith(
+    mutations,
+    async () => new Response(JSON.stringify({ status: "OK" }), { status: 200 }),
+  );
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 503);
+  assertEquals(mutations.length, 0);
+});
+
+Deno.test("handler: happy path volume-first + single replacement RPC", async () => {
+  const mutations: Mutation[] = [];
+  const snap = [mk("A", 1_000_000, 50_000), mk("B", 8_000_000, 1_500_000)];
+  const deps = depsWith(
+    mutations,
+    marketFetch(snap, [mk("G1", 500_000, 100_000)], [
+      mk("L1", 2_000_000, 100_000),
+    ]),
+  );
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.ok, true);
+  assertEquals(body.sync_run_id, RUN_ID);
+  assertEquals(body.synced_at, FIXED_ISO);
+
+  const rpcs = mutations.filter((m) => m.kind === "rpc") as Array<{
+    kind: "rpc";
+    fn: string;
+    args: {
+      p_rows: ScreenerResultRow[];
+      p_sync_run_id: string;
+      p_synced_at: string;
+    };
+  }>;
+  assertEquals(rpcs.length, 1);
+  assertEquals(rpcs[0].fn, REPLACE_GENERATION_RPC);
+  assertEquals(
+    mutations.some((m) => (m as { kind: string }).kind === "upsert"),
+    false,
+  );
+  assertEquals(
+    mutations.some((m) => (m as { kind: string }).kind === "delete"),
+    false,
+  );
+
+  const rows = rpcs[0].args.p_rows;
+  const dayTrade = rows.filter((r) => r.tab_id === "day_trade_radar");
+  assertEquals(dayTrade.map((r) => r.symbol), ["B", "A"]);
+  const gl = rows.filter((r) => r.tab_id === "gainers_losers");
+  assertEquals(gl.map((r) => r.symbol), ["L1", "G1"]);
+
+  for (const r of rows) {
+    assertEquals(r.sync_run_id, RUN_ID);
+    assertEquals(r.updated_at, FIXED_ISO);
+    assertEquals(r.provider_as_of, FIXED_ISO);
+    assertEquals(r.rvol, null);
+    assertEquals(r.avg_volume, null);
+    assertEquals(r.float_shares, null);
+    assertEquals(r.market_cap, null);
+    assertEquals(typeof r.price === "number", true);
+    assertEquals(typeof r.change_percent === "number", true);
+    assertEquals(typeof r.day_high === "number", true);
+    assertEquals(typeof r.day_low === "number", true);
+    assertEquals(r.day_low! <= r.day_high!, true);
+  }
+
+  const spikes = rows.filter((r) => r.tab_id === "volume_spikes");
+  const unusual = rows.filter((r) => r.tab_id === "unusual_volume");
+  for (const r of [...spikes, ...unusual]) {
+    assertEquals(typeof r.price === "number", true);
+    assertEquals(typeof r.change_percent === "number", true);
+    assertEquals(typeof r.prior_session_volume === "number", true);
+    assertEquals(typeof r.volume_ratio_prior_session === "number", true);
+  }
+});
+
+Deno.test(
+  "handler: selected row without valid timestamp fails before DB",
+  async () => {
+    const mutations: Mutation[] = [];
+    let clientCreated = 0;
+    const deps: SyncDeps = {
+      env: baseEnv(),
+      fetch: marketFetch([
+        mk("B", 8_000_000, 1_500_000, { updated: null }),
+      ]),
+      createClient: () => {
+        clientCreated++;
+        return mockDb(mutations);
+      },
+      nowIso: () => FIXED_ISO,
+      nowMs: () => FIXED_MS,
+      newSyncRunId: () => RUN_ID,
+    };
+    const res = await handleSyncScreenerData(
+      new Request("https://example.test/sync", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+      }),
+      deps,
+    );
+    assertEquals(res.status, 503);
+    assertEquals((await res.json()).error, "provider_freshness_unavailable");
+    assertEquals(clientCreated, 0);
+    assertEquals(mutations.length, 0);
+  },
+);
+
+Deno.test("handler: per-row provider_as_of comes from that ticker", async () => {
+  const mutations: Mutation[] = [];
+  const olderMs = FIXED_MS - 60_000;
+  const deps = depsWith(
+    mutations,
+    marketFetch([
+      mk("B", 8_000_000, 1_500_000, { updated: FIXED_NS }),
+      mk("A", 1_000_000, 50_000, { updated: olderMs * 1_000_000 }),
+    ]),
+  );
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 200);
+  const rpc = mutations.find((m) => m.kind === "rpc") as {
+    kind: "rpc";
+    args: { p_rows: ScreenerResultRow[] };
+  };
+  const dayTrade = rpc.args.p_rows.filter((r) =>
+    r.tab_id === "day_trade_radar"
+  );
+  assertEquals(
+    dayTrade.find((r) => r.symbol === "B")!.provider_as_of,
+    FIXED_ISO,
+  );
+  assertEquals(
+    dayTrade.find((r) => r.symbol === "A")!.provider_as_of,
+    new Date(olderMs).toISOString(),
+  );
+  const body = await res.json();
+  assertEquals(body.provider_as_of_min, new Date(olderMs).toISOString());
+  assertEquals(body.provider_as_of_max, FIXED_ISO);
+});
+
+Deno.test("handler: empty qualifying results still invoke empty replacement", async () => {
+  const mutations: Mutation[] = [];
+  const deps = depsWith(mutations, marketFetch([], [], []));
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.ok, true);
+  assertEquals(body.rows_inserted, 0);
+  assertEquals(body.provider_as_of_min, null);
+  assertEquals(body.provider_as_of_max, null);
+  const rpcs = mutations.filter((m) => m.kind === "rpc") as Array<{
+    kind: "rpc";
+    args: { p_rows: ScreenerResultRow[] };
+  }>;
+  assertEquals(rpcs.length, 1);
+  assertEquals(rpcs[0].args.p_rows.length, 0);
+  assertEquals(mutations.filter((m) => m.kind === "select").length, 0);
+});
+
+Deno.test("handler: RPC failure returns database_error", async () => {
+  const mutations: Mutation[] = [];
+  const deps = depsWith(
+    mutations,
+    marketFetch([mk("B", 8_000_000, 1_500_000)]),
+    { rpcError: { message: "boom" } },
+  );
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 500);
+  assertEquals((await res.json()).error, "database_error");
+});
+
+Deno.test("handler: null RPC count returns database_error", async () => {
+  const mutations: Mutation[] = [];
+  const deps = depsWith(
+    mutations,
+    marketFetch([mk("B", 8_000_000, 1_500_000)]),
+    { rpcData: null as unknown as number },
+  );
+  // Force mock to return data: null without error.
+  const forced: SyncDeps = {
+    ...deps,
+    createClient: () => ({
+      from: mockDb(mutations).from,
+      rpc: async (fn, args) => {
+        mutations.push({ kind: "rpc", fn, args });
+        return { data: null, error: null };
+      },
+    }),
+  };
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    forced,
+  );
+  assertEquals(res.status, 500);
+  assertEquals((await res.json()).error, "database_error");
+});
+
+Deno.test("handler: mismatched RPC count returns database_error", async () => {
+  const mutations: Mutation[] = [];
+  const deps = depsWith(
+    mutations,
+    marketFetch([mk("B", 8_000_000, 1_500_000)]),
+    { rpcData: 99 },
+  );
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 500);
+  assertEquals((await res.json()).error, "database_error");
+});
+
+Deno.test(
+  "handler: large market response queries names only for selected symbols",
+  async () => {
+    const mutations: Mutation[] = [];
+    const snap: ReturnType<typeof mk>[] = [];
+    for (let i = 0; i < 80; i++) {
+      snap.push(
+        mk(`N${String(i).padStart(2, "0")}`, 100_000 + i, 100_000, {
+          change: 1,
+          price: 50,
+          open: 50,
+          prevClose: 50,
+        }),
+      );
+    }
+    snap.push(mk("SEL1", 9_000_000, 100_000));
+    snap.push(mk("SEL2", 8_000_000, 100_000));
+    const deps = depsWith(
+      mutations,
+      marketFetch(snap, [mk("GSEL", 700_000, 100_000)], [
+        mk("LSEL", 600_000, 100_000),
+      ]),
+      {
+        nameRows: [
+          { symbol: "SEL1", name: "Selected One" },
+          { symbol: "SEL2", name: "Selected Two" },
+          { symbol: "GSEL", name: "Gainer Sel" },
+          { symbol: "LSEL", name: "Loser Sel" },
+        ],
+      },
+    );
+    const res = await handleSyncScreenerData(
+      new Request("https://example.test/sync", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+      }),
+      deps,
+    );
+    assertEquals(res.status, 200);
+    const selects = mutations.filter((m) => m.kind === "select") as Array<{
+      kind: "select";
+      symbols: string[];
+    }>;
+    assertEquals(selects.length, 1);
+    assertEquals([...new Set(selects[0].symbols)].sort(), [
+      "GSEL",
+      "LSEL",
+      "SEL1",
+      "SEL2",
+    ]);
+  },
+);
+
+Deno.test("handler: no reference-ticker provider request occurs", async () => {
+  const mutations: Mutation[] = [];
+  const calls: FetchCall[] = [];
+  const deps = depsWith(
+    mutations,
+    trackFetch(
+      calls,
+      marketFetch(
+        [mk("A", 1_000_000, 50_000), mk("B", 8_000_000, 1_500_000)],
+        [mk("G1", 500_000, 100_000)],
+        [mk("L1", 2_000_000, 100_000)],
+      ),
+    ),
+  );
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 200);
+  assertEquals(calls.length, 3);
+  assertEquals(calls.every((c) => !c.url.includes("/reference/")), true);
+});
+
+Deno.test("handler: no provider URL contains apiKey or credential", async () => {
+  const mutations: Mutation[] = [];
+  const calls: FetchCall[] = [];
+  const deps = depsWith(
+    mutations,
+    trackFetch(calls, marketFetch([mk("B", 8_000_000, 1_500_000)])),
+  );
+  await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  for (const c of calls) {
+    assertEquals(/apiKey=/i.test(c.url), false);
+    assertEquals(c.url.includes(POLY_KEY), false);
+    assertEquals(c.url.includes(SYNC_SECRET), false);
+    assertEquals(c.url.includes(SERVICE_ROLE), false);
+  }
+});
+
+Deno.test(
+  "handler: all three required requests carry Polygon Authorization",
+  async () => {
+    const mutations: Mutation[] = [];
+    const calls: FetchCall[] = [];
+    const deps = depsWith(
+      mutations,
+      trackFetch(calls, marketFetch([], [], [])),
+    );
+    const res = await handleSyncScreenerData(
+      new Request("https://example.test/sync", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+      }),
+      deps,
+    );
+    assertEquals(res.status, 200);
+    assertEquals(calls.length, 3);
+    assertEquals(calls.every((c) => c.auth === `Bearer ${POLY_KEY}`), true);
+  },
+);
+
+Deno.test("handler: missing company names fall back to normalized symbol", async () => {
+  const mutations: Mutation[] = [];
+  const deps = depsWith(
+    mutations,
+    marketFetch([
+      mk("zzz", 9_000_000, 100_000),
+      mk("aaa", 8_000_000, 100_000),
+    ]),
+  );
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 200);
+  const rpc = mutations.find((m) => m.kind === "rpc") as {
+    kind: "rpc";
+    args: { p_rows: ScreenerResultRow[] };
+  };
+  const dayTrade = rpc.args.p_rows.filter((r) =>
+    r.tab_id === "day_trade_radar"
+  );
+  assertEquals(dayTrade.map((r) => r.symbol), ["ZZZ", "AAA"]);
+  for (const row of dayTrade) {
+    assertEquals(row.company_name, row.symbol);
+  }
+});
+
+Deno.test("handler: contradictory day range becomes null/null", async () => {
+  const mutations: Mutation[] = [];
+  const deps = depsWith(
+    mutations,
+    marketFetch([
+      mk("B", 8_000_000, 1_500_000, { high: 4, low: 9, price: 5 }),
+    ]),
+  );
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 200);
+  const rpc = mutations.find((m) => m.kind === "rpc") as {
+    kind: "rpc";
+    args: { p_rows: ScreenerResultRow[] };
+  };
+  const row = rpc.args.p_rows.find((r) => r.symbol === "B")!;
+  assertEquals(row.day_high, null);
+  assertEquals(row.day_low, null);
+  assertEquals(row.rvol, null);
+  assertEquals(row.avg_volume, null);
+});
+
+Deno.test(
+  "handler: tiny positive optional ratios omit null/null and keep atomic replace",
+  async () => {
+    const mutations: Mutation[] = [];
+    // Tiny quotient 40_000 / 1_000_000 = 0.04 → one-decimal 0.0.
+    const tinyGapper = mk("TINYGAP", 40_000, 1_000_000, {
+      open: 5.5,
+      prevClose: 4,
+      price: 5,
+    });
+    const tinyLoser = mk("TINYGL", 40_000, 1_000_000, {
+      price: 5,
+      prevClose: 4,
+      change: -12,
+    });
+    // Ratio-qualified normals (≥5× day-trade / ≥3× spikes / ≥4× unusual).
+    const normalDtr = mk("DTRHI", 8_000_000, 1_500_000, {
+      price: 5,
+      prevClose: 4,
+    });
+    const normalSpike = mk("SPIKE", 4_500_000, 1_000_000, {
+      price: 5,
+      prevClose: 4,
+    });
+    const deps = depsWith(
+      mutations,
+      marketFetch(
+        [tinyGapper, normalDtr, normalSpike],
+        [],
+        [tinyLoser],
+      ),
+    );
+    const res = await handleSyncScreenerData(
+      new Request("https://example.test/sync", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+      }),
+      deps,
+    );
+    assertEquals(res.status, 200);
+
+    const rpcs = mutations.filter((m) => m.kind === "rpc") as Array<{
+      kind: "rpc";
+      fn: string;
+      args: { p_rows: ScreenerResultRow[] };
+    }>;
+    assertEquals(rpcs.length, 1);
+    assertEquals(rpcs[0].fn, REPLACE_GENERATION_RPC);
+    assertEquals(
+      mutations.some((m) => (m as { kind: string }).kind === "upsert"),
+      false,
+    );
+    assertEquals(
+      mutations.some((m) => (m as { kind: string }).kind === "delete"),
+      false,
+    );
+
+    const rows = rpcs[0].args.p_rows;
+    assertEquals(
+      rows.some((r) => r.tab_id === "new_highs_lows"),
+      false,
+    );
+
+    for (const r of rows) {
+      const prior = r.prior_session_volume;
+      const ratio = r.volume_ratio_prior_session;
+      assertEquals(prior === null, ratio === null);
+      if (ratio !== null) {
+        assertEquals(Number.isFinite(ratio) && ratio > 0, true);
+      }
+    }
+
+    const gapper = rows.find(
+      (r) => r.tab_id === "gappers" && r.symbol === "TINYGAP",
+    )!;
+    assertEquals(gapper.prior_session_volume, null);
+    assertEquals(gapper.volume_ratio_prior_session, null);
+
+    const gl = rows.find(
+      (r) => r.tab_id === "gainers_losers" && r.symbol === "TINYGL",
+    )!;
+    assertEquals(gl.prior_session_volume, null);
+    assertEquals(gl.volume_ratio_prior_session, null);
+
+    const dayTrade = rows.filter((r) => r.tab_id === "day_trade_radar");
+    assertEquals(dayTrade.map((r) => r.symbol), ["DTRHI"]);
+    for (const r of dayTrade) {
+      assertEquals(typeof r.prior_session_volume === "number", true);
+      assertEquals(r.prior_session_volume! > 0, true);
+      assertEquals(typeof r.volume_ratio_prior_session === "number", true);
+      assertEquals(r.volume_ratio_prior_session! > 0, true);
+    }
+
+    const spikes = rows.filter((r) => r.tab_id === "volume_spikes");
+    assertEquals(spikes.map((r) => r.symbol), ["DTRHI", "SPIKE"]);
+    for (const r of spikes) {
+      assertEquals(r.volume_ratio_prior_session! > 0, true);
+      assertEquals(r.prior_session_volume! > 0, true);
+    }
+
+    const unusual = rows.filter((r) => r.tab_id === "unusual_volume");
+    assertEquals(unusual.map((r) => r.symbol), ["DTRHI", "SPIKE"]);
+    for (const r of unusual) {
+      assertEquals(r.volume_ratio_prior_session! > 0, true);
+      assertEquals(r.prior_session_volume! > 0, true);
+    }
+  },
+);
+
+Deno.test("handler: verified new highs/lows rows use the prior 52w baseline", async () => {
+  const mutations: Mutation[] = [];
+  const highHit = mk("NEWHI", 4_000_000, 500_000, {
+    price: 12,
+    high: 20,
+    low: 10,
+  });
+  const lowHit = mk("NEWLO", 3_000_000, 500_000, { price: 6, high: 8, low: 5 });
+  const bothHit = mk("BOTH", 5_000_000, 500_000, {
+    price: 10,
+    high: 20,
+    low: 5,
+  });
+  const miss = mk("MISS", 9_000_000, 500_000, { price: 10, high: 12, low: 8 });
+  const deps = depsWith(
+    mutations,
+    marketFetch([highHit, lowHit, bothHit, miss]),
+    {
+      baselineState: [{
+        current_generation_id: RUN_ID,
+        status: "available",
+      }],
+      baselineQuotes: [
+        { symbol: "NEWHI", high_52w: 20, low_52w: 4, sessions_observed: 200 },
+        { symbol: "NEWLO", high_52w: 20, low_52w: 5, sessions_observed: 200 },
+        { symbol: "BOTH", high_52w: 20, low_52w: 5, sessions_observed: 200 },
+        { symbol: "MISS", high_52w: 20, low_52w: 5, sessions_observed: 200 },
+      ],
+    },
+  );
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.nhl_baseline_status, "available");
+  const rpc = mutations.find((m) => m.kind === "rpc") as {
+    kind: "rpc";
+    args: { p_rows: ScreenerResultRow[]; p_nhl_baseline_status: string };
+  };
+  assertEquals(rpc.args.p_nhl_baseline_status, "available");
+  const nhl = rpc.args.p_rows.filter((r) => r.tab_id === "new_highs_lows");
+  assertEquals(nhl.map((r) => r.symbol), ["BOTH", "NEWHI", "NEWLO"]);
+  assertEquals(nhl[0].range_event, "both");
+  assertEquals(nhl[0].high_52w, 20);
+  assertEquals(nhl[0].low_52w, 5);
+  assertEquals(nhl[1].range_event, "new_high");
+  assertEquals(nhl[2].range_event, "new_low");
+  assertEquals(nhl.some((r) => r.symbol === "MISS"), false);
+});
+
+Deno.test("handler: initializing baseline omits NHL rows and records status", async () => {
+  const mutations: Mutation[] = [];
+  const deps = depsWith(
+    mutations,
+    marketFetch([
+      mk("NEWHI", 4_000_000, 500_000, { price: 12, high: 20, low: 10 }),
+    ]),
+  );
+  const res = await handleSyncScreenerData(
+    new Request("https://example.test/sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SYNC_SECRET}` },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.nhl_baseline_status, "initializing");
+  const rpc = mutations.find((m) => m.kind === "rpc") as {
+    kind: "rpc";
+    args: { p_rows: ScreenerResultRow[]; p_nhl_baseline_status: string };
+  };
+  assertEquals(rpc.args.p_nhl_baseline_status, "initializing");
+  assertEquals(
+    rpc.args.p_rows.some((r) => r.tab_id === "new_highs_lows"),
+    false,
+  );
+});

@@ -1,10 +1,9 @@
-﻿# Session handoff — December 3, 2026 (Batch H.2 — production activation prep)
+﻿# Session handoff — December 3, 2026 (Batch H.2 — AI & Catalyst Intelligence)
 
-**Status:** **H.2 merged** — GitHub `main` **`9c15c25df7638b7e521e675a20319d120dafc317`** (PR **#302**). **H.1 activated:** Watchlist Edge **v362** (owner-reported); prior Vercel **`index-DfItirpV.js`** @ `dd5ee761`. **H.2 Vercel:** live manifest **`index-Bg3ft1nE.js`** (integrity remote check). **Lovable integration:** forward-sync merge alignment on this file (integration tip moves post-push). **Production Edge/SQL/cron/ingest NOT executed from Cursor.** **ISS-051 OPEN.** **ISS-015** (`chat` deploy) — owner Lovable activation.  
-**Consolidated acceptance:** deferred until **H.3** deployed.  
-**Reports:** `docs/release/batch-h2-production-activation-handoff-v1.md`, `docs/release/batch-h2-ai-catalyst-intelligence-report.md`, `docs/release/batch-h1-production-activation-report.md`.
-
-**H.1 Edge (preserved rollback):** `analyze-watchlist-tickers-v2` **v362**; editor **`656fe6ae`** / **`7923412e`** era; submitted SHA-256 **`c3f67f1e280b80ef73f35e5cd140076dc3ee042fee22f386c3af14d4f53ef4b5`**; prior **`d090607e…2a97`** @ `d2d84dd3` if redeploy required. **Do not** redeploy Watchlist in H.2 activation unless regression demands it.
+**Status:** **H.2 final corrections** on `cursor/batch-h2-ai-catalyst-intelligence` — evidence verification + integration regressions; SEC migration **`20261204130000`** (renamed from `03210000`); economic/SEC runbooks. **Production ingest/cron/SQL NOT activated.**  
+**PR #302 head:** `1cbe7a9d3db273415dd8c092933a200ca9f88ca8`  
+**H.1:** `dd5ee761` + docs `e252d096`; Watchlist Edge **v362**; Lovable editor **`7923412e`**. **ISS-051 OPEN.**  
+**Report:** `docs/release/batch-h2-ai-catalyst-intelligence-report.md`.
 
 ---
 

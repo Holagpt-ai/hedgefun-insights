@@ -1,13 +1,5 @@
 ﻿# Changelog
 
-## 2026-12-03 — Batch H.1 Lovable Edge activation
-
-- **Approved code:** PR [#301](https://github.com/Holagpt-ai/hedgefun-insights/pull/301), main `dd5ee7616cbe0070da68060555d1f92a3bd5f9c7`, integration `e9ed800dc52d7f52e90bb390533aa6a569814b6f`; no new PR.
-- **Deployment editor SHA:** `656fe6ae7d6b65bb3344a662315081fa304acbee`; already synchronized, all 45 local transitive Watchlist sources byte-identical to both approved references. No source overwrite or synchronization command required.
-- **Deployed only:** `analyze-watchlist-tickers-v2`, 20:10:56–20:11:12 UTC. Submitted-source SHA-256 `c3f67f1e280b80ef73f35e5cd140076dc3ee042fee22f386c3af14d4f53ef4b5`; OPTIONS returned 204 at 20:11:20 UTC without analysis.
-- **Rollback evidence:** pre-deployment observed runtime version 360; exact live source unavailable. Latest previously attested source `d2d84dd3` / editor `88086f31` is a redeploy reference, not a verified version-360 rollback. Post-deployment version **362** observed in OPTIONS log at **20:11:20.872 UTC**; exactly one explicit deployment call.
-- **Preserved:** ledger 76–78, Option B, delayed-data architecture, 1,147 profiles, halted campaign, unauthorized run #20; no SQL, other functions, frontend, Fly, cron, secrets or ingestion changes. Full acceptance deferred until H.2/H.3; ISS-051 remains open.
-
 ## 2026-12-03 — Batch H.2 final corrections (PR #302)
 
 - **AI Analyst:** issuer-trusted official URLs; discovery not skipped on weak verified primary; attribution from evidence; authoritative fetch budget counts failures; deterministic pipeline integration test.

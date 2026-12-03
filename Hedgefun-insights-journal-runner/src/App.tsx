@@ -1,0 +1,304 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { LanguageProvider } from "@/contexts/LanguageContext";
+import { ThemeProvider } from "@/contexts/ThemeContext";
+import { AuthProvider } from "@/contexts/AuthContext";
+import PublicLayout from "@/layouts/PublicLayout";
+import AdminLayout from "@/layouts/AdminLayout";
+import DashboardLayout from "@/layouts/DashboardLayout";
+import SmartLayout from "@/layouts/SmartLayout";
+import DashboardHome from "@/pages/dashboard/DashboardHome";
+import AMInbox from "@/pages/dashboard/AMInbox";
+import PMInbox from "@/pages/dashboard/PMInbox";
+import Screeners from "@/pages/dashboard/Screeners";
+import AIAnalyst from "@/pages/dashboard/AIAnalyst";
+import DashboardWatchlistPage from "@/pages/dashboard/DashboardWatchlistPage";
+import {
+  JournalShell,
+  OverviewPage,
+  CalendarPage,
+  DailyReviewPage,
+  TradesPage,
+  NewTradePage,
+  TradeDetailPage,
+  NotebookPage,
+  NotebookEntryPage,
+  PlaybooksPage,
+  PlaybookDetailPage,
+  ReportsPage,
+  ReportBuilderPage,
+  SavedReportPage,
+  ReportSchedulePage,
+  AnalyticsPage,
+  CoachPage,
+  OnboardingPage,
+  SettingsPage,
+  JournalLegacyRedirect,
+} from "@/journal";
+import HedgeFunGame from "@/pages/dashboard/HedgeFunGame";
+import ActionCenter from "@/pages/dashboard/ActionCenter";
+import Catalyst from "@/pages/dashboard/Catalyst";
+import PriceAlertsPage from "@/pages/dashboard/PriceAlertsPage";
+import DashboardNewsPage from "@/pages/dashboard/DashboardNewsPage";
+import CommunityWaitlistPage from "@/pages/dashboard/CommunityWaitlistPage";
+import Index from "./pages/Index";
+import NotFound from "./pages/NotFound";
+import StockDetail from "./pages/stocks/StockDetail";
+import AllStocksPage from "./pages/stocks/AllStocksPage";
+import Screener from "./pages/Screener";
+import MoversPage from "./pages/movers/MoversPage";
+import { RecentIposPage, UpcomingIposPage } from "./pages/ipos/IpoPages";
+import IpoStatisticsPage from "./pages/ipos/IpoStatisticsPage";
+import IpoNewsPage from "./pages/ipos/IpoNewsPage";
+import IpoScreenerPage from "./pages/ipos/IpoScreenerPage";
+import EarningsPage from "./pages/earnings/EarningsPage";
+import WatchlistPage from "./pages/watchlist/WatchlistV2Page";
+import ProPage from "./pages/pro/ProPage";
+import AccountPage from "./pages/account/AccountPage";
+import BillingPage from "./pages/account/BillingPage";
+import NewsPage from "./pages/news/NewsPage";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminUsersPage from "./pages/admin/AdminUsersPage";
+import AdminSubscriptionsPage from "./pages/admin/AdminSubscriptionsPage";
+import AdminAnalyticsPage from "./pages/admin/AdminAnalyticsPage";
+import AdminNewsPage from "./pages/admin/AdminNewsPage";
+import AdminMarketPage from "./pages/admin/AdminMarketPage";
+import AdminSeoPage from "./pages/admin/AdminSeoPage";
+import AdminAlertsPage from "./pages/admin/AdminAlertsPage";
+import AdminSettingsPage from "./pages/admin/AdminSettingsPage";
+import StubPage from "./pages/stubs/StubPage";
+import StockExchangesPage from "./pages/stocks/StockExchangesPage";
+import StockComparePage from "./pages/stocks/StockComparePage";
+import IndustryPage from "./pages/stocks/IndustryPage";
+import StockListsPage from "./pages/stocks/StockListsPage";
+import TopAnalystsPage from "./pages/stocks/TopAnalystsPage";
+import AnalystProfilePage from "./pages/stocks/AnalystProfilePage";
+import TopStocksPage from "./pages/stocks/TopStocksPage";
+import CorporateActionsPage from "./pages/stocks/CorporateActionsPage";
+import StockListDetailPage from "./pages/stocks/StockListDetailPage";
+import EtfScreenerPage from "./pages/etf/EtfScreenerPage";
+import EtfComparePage from "./pages/etf/EtfComparePage";
+import EtfNewLaunchesPage from "./pages/etf/EtfNewLaunchesPage";
+import EtfProvidersPage from "./pages/etf/EtfProvidersPage";
+import EtfMainPage from "./pages/etf/EtfMainPage";
+import EtfDetailPage from "./pages/etf/EtfDetailPage";
+import TrendingPage from "./pages/trending/TrendingPage";
+import ChartPage from "./pages/chart/ChartPage";
+import ChartLandingPage from "./pages/chart/ChartLandingPage";
+import GainersPage from "./pages/markets/GainersPage";
+import LosersPage from "./pages/markets/LosersPage";
+import ActivePage from "./pages/markets/ActivePage";
+import PremarketPage from "./pages/markets/PremarketPage";
+import AfterHoursPage from "./pages/markets/AfterHoursPage";
+import HeatmapPage from "./pages/markets/HeatmapPage";
+import NewsletterPage from "./pages/newsletter/NewsletterPage";
+import UnsubscribePage from "@/pages/newsletter/UnsubscribePage";
+import ToolsPage from "./pages/tools/ToolsPage";
+import AboutPage from "./pages/static/AboutPage";
+import ContactPage from "./pages/static/ContactPage";
+import FaqPage from "./pages/static/FaqPage";
+import AdvertisePage from "./pages/static/AdvertisePage";
+import TermsPage from "./pages/static/TermsPage";
+import PrivacyPage from "./pages/static/PrivacyPage";
+import DisclaimerPage from "./pages/static/DisclaimerPage";
+import AffiliatesPage from "./pages/static/AffiliatesPage";
+import SupportPage from "./pages/static/SupportPage";
+import SitemapPage from "./pages/static/SitemapPage";
+import DownloadPage from "./pages/static/DownloadPage";
+import CagrCalculatorPage from "./pages/tools/CagrCalculatorPage";
+import DividendCalculatorPage from "./pages/tools/DividendCalculatorPage";
+import SymbolLookupPage from "./pages/tools/SymbolLookupPage";
+import ArticlesPage from "./pages/articles/ArticlesPage";
+import ArticleDetailPage from "./pages/articles/ArticleDetailPage";
+import ScrollToTop from "./components/utils/ScrollToTop";
+import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
+import AuthRoutePage from "./pages/auth/AuthRoutePage";
+import OAuthConsent from "./pages/auth/OAuthConsent";
+
+import { RouteChangeTracker } from "@/components/analytics/RouteChangeTracker";
+import MethodologyPage from "./pages/static/MethodologyPage";
+import DividendsPage from "./pages/stocks/DividendsPage";
+import StockSplitsPage from "./pages/stocks/StockSplitsPage";
+import EtfTopPage from "./pages/etf/EtfTopPage";
+import SpacPage from "./pages/ipos/SpacPage";
+
+const queryClient = new QueryClient();
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <ThemeProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <BrowserRouter>
+              <RouteChangeTracker />
+              <ScrollToTop />
+              <Routes>
+                {/* OAuth consent route — outside PublicLayout so it renders standalone */}
+                <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
+                {/* Public routes */}
+
+                <Route element={<PublicLayout />}>
+                  <Route path="/" element={<Index />} />
+                  <Route path="/stocks" element={<AllStocksPage />} />
+                  <Route path="/stocks/:ticker" element={<StockDetail />} />
+                  <Route path="/screener" element={<Screener />} />
+                  <Route path="/movers/:type" element={<MoversPage />} />
+                  <Route path="/movers" element={<MoversPage />} />
+                  <Route path="/ipos/recent" element={<RecentIposPage />} />
+                  <Route path="/ipos/calendar" element={<UpcomingIposPage />} />
+                  <Route path="/ipos/statistics" element={<IpoStatisticsPage />} />
+                  <Route path="/ipos/news" element={<IpoNewsPage />} />
+                  <Route path="/ipos/screener" element={<IpoScreenerPage />} />
+                  <Route path="/ipos/upcoming" element={<UpcomingIposPage />} />
+                  <Route path="/ipos" element={<RecentIposPage />} />
+                  <Route path="/earnings" element={<EarningsPage />} />
+                  <Route path="/pro" element={<ProPage />} />
+                  <Route path="/news" element={<NewsPage />} />
+                  <Route path="/stocks/exchanges" element={<StockExchangesPage />} />
+                  <Route path="/stocks/compare" element={<StockComparePage />} />
+                  <Route path="/stocks/industry" element={<IndustryPage />} />
+                  <Route path="/stocks/lists" element={<StockListsPage />} />
+                  <Route path="/stocks/lists/:slug" element={<StockListDetailPage />} />
+                  <Route path="/stocks/analysts/:slug" element={<AnalystProfilePage />} />
+                  <Route path="/stocks/analysts" element={<TopAnalystsPage />} />
+                  <Route path="/stocks/top-stocks" element={<TopStocksPage />} />
+                  <Route path="/stocks/corporate-actions" element={<CorporateActionsPage />} />
+
+                  {/* Stub pages */}
+                  <Route path="/dividends" element={<DividendsPage />} />
+                  <Route path="/splits" element={<StockSplitsPage />} />
+                  <Route path="/etfs" element={<EtfMainPage />} />
+                  <Route path="/etf/screener" element={<Navigate to="/etfs/screener" replace />} />
+                  <Route path="/etfs/screener" element={<EtfScreenerPage />} />
+                  <Route path="/etf/compare" element={<EtfComparePage />} />
+                  <Route path="/etf/list/new" element={<EtfNewLaunchesPage />} />
+                  <Route path="/etf/provider" element={<EtfProvidersPage />} />
+                  <Route path="/etf/:symbol" element={<EtfDetailPage />} />
+                  <Route path="/etfs/top" element={<EtfTopPage />} />
+                  <Route path="/etfs/:symbol" element={<EtfDetailPage />} />
+                  <Route path="/etfs/compare" element={<StubPage title="ETF Comparison" description="Side-by-side comparison of up to 4 ETFs across all key metrics." />} />
+                  <Route path="/trending" element={<TrendingPage />} />
+                  <Route path="/markets/gainers" element={<GainersPage />} />
+                  <Route path="/markets/losers" element={<LosersPage />} />
+                  <Route path="/markets/active" element={<ActivePage />} />
+                  <Route path="/markets/premarket" element={<PremarketPage />} />
+                  <Route path="/markets/after-hours" element={<AfterHoursPage />} />
+                  <Route path="/markets/heatmap" element={<HeatmapPage />} />
+                  <Route path="/articles" element={<ArticlesPage />} />
+                  <Route path="/articles/:slug" element={<ArticleDetailPage />} />
+                  <Route path="/chart" element={<ChartLandingPage />} />
+                  
+                  <Route path="/tools" element={<ToolsPage />} />
+                  <Route path="/tools/cagr-calculator" element={<CagrCalculatorPage />} />
+                  <Route path="/tools/dividend-calculator" element={<DividendCalculatorPage />} />
+                  <Route path="/tools/symbol-lookup" element={<SymbolLookupPage />} />
+                  <Route path="/ipos/spac" element={<SpacPage />} />
+                  <Route path="/download" element={<DownloadPage />} />
+                  <Route path="/about" element={<AboutPage />} />
+                  <Route path="/contact" element={<ContactPage />} />
+                  <Route path="/faq" element={<FaqPage />} />
+                  <Route path="/methodology" element={<MethodologyPage />} />
+                  <Route path="/advertise" element={<AdvertisePage />} />
+                  <Route path="/terms" element={<TermsPage />} />
+                  <Route path="/privacy" element={<PrivacyPage />} />
+                  <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
+                  <Route path="/terms-of-service" element={<Navigate to="/terms" replace />} />
+                  <Route path="/terms-and-conditions" element={<Navigate to="/terms" replace />} />
+                  <Route path="/disclaimer" element={<DisclaimerPage />} />
+                  <Route path="/affiliates" element={<AffiliatesPage />} />
+                  
+                  <Route path="/sitemap" element={<SitemapPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route path="/signup" element={<AuthRoutePage defaultMode="signup" />} />
+                  <Route path="/login" element={<AuthRoutePage defaultMode="login" />} />
+                  <Route path="/register" element={<Navigate to="/signup" replace />} />
+                  <Route path="/sign-up" element={<Navigate to="/signup" replace />} />
+                  {/* Public Watchlist shell — never dashboard sidebar */}
+                  <Route path="/watchlist" element={<WatchlistPage />} />
+                </Route>
+
+                {/* Dashboard routes */}
+                <Route element={<DashboardLayout />}>
+                  <Route path="/dashboard" element={<DashboardHome />} />
+                  <Route path="/dashboard/pre-market" element={<AMInbox />} />
+                  <Route path="/dashboard/after-hours" element={<PMInbox />} />
+                  <Route path="/dashboard/am" element={<Navigate to="/dashboard/pre-market" replace />} />
+                  <Route path="/dashboard/pm" element={<Navigate to="/dashboard/after-hours" replace />} />
+                  <Route path="/dashboard/screeners" element={<Screeners />} />
+                  <Route path="/dashboard/ai" element={<AIAnalyst />} />
+                  <Route path="/dashboard/watchlist" element={<DashboardWatchlistPage />} />
+                  <Route path="/dashboard/journal" element={<JournalShell />}>
+                    <Route index element={<OverviewPage />} />
+                    <Route path="onboarding" element={<OnboardingPage />} />
+                    <Route path="calendar" element={<CalendarPage />} />
+                    <Route path="daily-review" element={<DailyReviewPage />} />
+                    <Route path="daily-review/:date" element={<DailyReviewPage />} />
+                    <Route path="trades" element={<TradesPage />} />
+                    <Route path="trades/new" element={<NewTradePage />} />
+                    <Route path="trades/:tradeId" element={<TradeDetailPage />} />
+                    <Route path="notebook" element={<NotebookPage />} />
+                    <Route path="notebook/:entryId" element={<NotebookEntryPage />} />
+                    <Route path="playbooks" element={<PlaybooksPage />} />
+                    <Route path="playbooks/:playbookId" element={<PlaybookDetailPage />} />
+                    <Route path="reports" element={<ReportsPage />} />
+                    <Route path="reports/new" element={<ReportBuilderPage />} />
+                    <Route path="reports/:reportId" element={<SavedReportPage />} />
+                    <Route path="reports/:reportId/schedule" element={<ReportSchedulePage />} />
+                    <Route path="analytics" element={<AnalyticsPage />} />
+                    <Route path="analytics/:analysisId" element={<AnalyticsPage />} />
+                    <Route path="coach" element={<CoachPage />} />
+                    <Route path="settings" element={<SettingsPage />} />
+                  </Route>
+                  <Route path="/dashboard/game" element={<HedgeFunGame />} />
+                  <Route path="/dashboard/action-center" element={<ActionCenter />} />
+                  <Route path="/dashboard/catalyst" element={<Catalyst />} />
+                  <Route path="/dashboard/alerts" element={<PriceAlertsPage />} />
+                  <Route path="/dashboard/news" element={<DashboardNewsPage />} />
+                  <Route path="/dashboard/community" element={<CommunityWaitlistPage />} />
+                </Route>
+
+                {/* Smart routes — dashboard chrome if authed, public chrome if not */}
+                <Route element={<SmartLayout />}>
+                  <Route path="/journal" element={<JournalLegacyRedirect />} />
+                  <Route path="/account" element={<AccountPage />} />
+                  <Route path="/account/billing" element={<BillingPage />} />
+                  <Route path="/support" element={<SupportPage />} />
+                </Route>
+
+                {/* Chart routes — standalone layout */}
+                <Route path="/chart/:ticker" element={<ChartPage />} />
+
+                {/* Newsletter — standalone layout */}
+                <Route path="/newsletter" element={<NewsletterPage />} />
+                <Route path="/unsubscribe" element={<UnsubscribePage />} />
+
+                {/* Admin routes */}
+                <Route element={<AdminLayout />}>
+                  <Route path="/admin" element={<AdminDashboard />} />
+                  <Route path="/admin/users" element={<AdminUsersPage />} />
+                  <Route path="/admin/subscriptions" element={<AdminSubscriptionsPage />} />
+                  <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
+                  <Route path="/admin/news" element={<AdminNewsPage />} />
+                  <Route path="/admin/market" element={<AdminMarketPage />} />
+                  <Route path="/admin/seo" element={<AdminSeoPage />} />
+                  <Route path="/admin/alerts" element={<AdminAlertsPage />} />
+                  <Route path="/admin/settings" element={<AdminSettingsPage />} />
+                </Route>
+
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </BrowserRouter>
+          </TooltipProvider>
+        </AuthProvider>
+      </LanguageProvider>
+    </ThemeProvider>
+  </QueryClientProvider>
+);
+
+export default App;
