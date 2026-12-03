@@ -1,7 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /admin/
-Disallow: /account/
-Disallow: /auth/
-
-Sitemap: https://stocksist.com/sitemap.xml
