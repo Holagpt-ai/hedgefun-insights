@@ -1,26 +1,20 @@
+import { resetMarketDataClientGateForTests } from "@/lib/market-data/market-data-client-gate";
 import { getTickerSnapshot, peekCachedTickerSnapshot } from "@/lib/polygon";
+import { MarketDataRequestError } from "@/lib/market-data/market-data-request-error";
 import {
-  MarketDataRequestError,
-  parseHttpRetryAfterMs,
-} from "@/lib/market-data/market-data-request-error";
+  marketDataClientCooldownRemainingMs,
+  registerMarketDataClientCooldown,
+} from "@/lib/market-data/market-data-client-gate";
 
 /** Match Batch 37 snapshot window budget — avoid parallel quote stampedes from public screener pages. */
 export const SCREENER_ANON_SNAPSHOT_MAX_CONCURRENT = 3;
 export const SCREENER_ANON_SNAPSHOT_MAX_AUTO_REQUESTS = 12;
 
-let marketDataCooldownUntilMs = 0;
-
-export function marketDataCooldownRemainingMs(nowMs = Date.now()): number {
-  return Math.max(0, marketDataCooldownUntilMs - nowMs);
-}
-
-export function registerMarketDataCooldown(retryAfterHeader: string | null, nowMs = Date.now()): void {
-  const delay = parseHttpRetryAfterMs(retryAfterHeader, nowMs);
-  marketDataCooldownUntilMs = Math.max(marketDataCooldownUntilMs, nowMs + delay);
-}
+export const marketDataCooldownRemainingMs = marketDataClientCooldownRemainingMs;
+export const registerMarketDataCooldown = registerMarketDataClientCooldown;
 
 export function resetMarketDataCooldownForTests(): void {
-  marketDataCooldownUntilMs = 0;
+  resetMarketDataClientGateForTests();
 }
 
 export async function runWithConcurrencyPool<T>(

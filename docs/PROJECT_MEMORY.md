@@ -1,10 +1,25 @@
 # Project memory
 
-## Verified continuity checkpoint — December 3, 2026 (Batch G.1 — interim acceptance defects)
+## Verified continuity checkpoint — December 3, 2026 (Batch H.1 — owner-reopened corrective track)
 
-- **`main`:** **`d2d84dd3`** (PR **#299** activated). Batch **G.1** corrects interim acceptance defects (calendar observation time, newsletter sample honesty, TRUNCATE v2 ×43, public screener quotes, stock mobile overflow).
-- **Production evidence:** integration **`69b963ab`**; editor **`1557b3f9`** (verify); SQL ledger **76–77**; Edge fingerprints reported; **6** scanner publications post-activation.
-- **Float/turnover:** honest unavailable states — expanded coverage remains **deferred**, not mislabeled as live.
+- **Owner-approved roadmap:** **H.1** Security & Application Reliability (active PR) · **H.2** AI & Catalyst · **H.3** Market & Historical.
+- **Production baseline unchanged:** `b7cd3f3c`; ledger **76–78**; Option B; delayed-data; campaign halted; run **#20** unauthorized; **1,147** profiles.
+
+## Verified continuity checkpoint — December 3, 2026 (final development closeout — conditional GO)
+
+- **Development status:** **COMPLETE** for owner-approved scope. **Production acceptance:** **CONDITIONAL GO** (Lovable consolidated inspection; no confirmed launch-critical functional defects on available evidence).
+- **GitHub `main`:** **`b7cd3f3cc5741399aeecd93cfd5fcc654a0a3b05`** — PR **#299** and **#300** merged and **activated** (Vercel production attested on merge).
+- **Lovable:** integration/editor tip **`5ee78f57`** on `cursor/lovable-sync-from-main-20261024` (contains `b7cd3f3`); **Drizzle deviation** — platform-generated `drizzle.config.ts` env bracket syntax only (recorded in commit message; not application logic).
+- **SQL ledger:** **76**, **77** (`20261203153000` radar/AH safe-delete), **78** (`20261204120000` TRUNCATE v2 ×43 private tables).
+- **TRUNCATE v2:** **43** manifest tables; **86/86** unauthorized `anon`/`authenticated` TRUNCATE combinations denied post-apply (includes **PUBLIC** / inherited grants); **v1** ×28 preserved in ledger **0067** — do not replay.
+- **Edge fingerprints (owner-reported):** `sync-screener-data` **`05fd9acc…c0d0`**; `analyze-watchlist-tickers-v2` **`d090607e…2a97`**.
+- **Runtime preserves:** **Option B enabled**; existing **delayed-data** configuration; **1,147** behavior profiles; historical campaign **halted**; run **#20** **unauthorized**.
+- **Dependency security (unchanged disposition):** **`npm audit`** **18** advisories (**8** high, **10** moderate) on toolchain/SPA transitives — **no `--force`**, **no** React Router 7.x without explicit owner approval; Lovable **0** reflects production scan scope, not contradiction. **Cursor does not accept risk on the owner's behalf.**
+- **Public launch:** requires owner approval and explicit disposition of outstanding release and security items (see `ISSUE_REGISTER.md` maintenance backlog).
+
+## Superseded — December 3, 2026 (Batch G.1 — interim acceptance defects)
+
+- Pre-merge G.1 scope on **`d2d84dd3`** — superseded by **`b7cd3f3c`** activation closeout above.
 
 ## Verified continuity checkpoint — December 3, 2026 (Batch G — production activation prep)
 

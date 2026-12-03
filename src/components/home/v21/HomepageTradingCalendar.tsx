@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,6 +42,16 @@ export function HomepageTradingCalendar() {
   const [viewYear, setViewYear] = useState(today.year);
   const [viewMonth, setViewMonth] = useState(today.month);
   const [selectedDate, setSelectedDate] = useState(today.iso);
+
+  useEffect(() => {
+    setViewYear(today.year);
+    setViewMonth(today.month);
+    setSelectedDate((prev) => {
+      const prevMonth = prev.slice(0, 7);
+      const todayMonth = today.iso.slice(0, 7);
+      return prevMonth === todayMonth ? prev : today.iso;
+    });
+  }, [today.year, today.month, today.iso]);
 
   const eventsQuery = useHomepageCalendarMonth(viewYear, viewMonth);
   const economicQuery = useEconomicCalendarMonth(viewYear, viewMonth);

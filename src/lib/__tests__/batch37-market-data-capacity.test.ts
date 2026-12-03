@@ -23,6 +23,7 @@ describe("batch37 market data and scanner capacity guards", () => {
     const polygon = readFileSync("src/lib/polygon.ts", "utf8");
     expect(polygon).toMatch(/marketDataInflight/);
     expect(polygon).toMatch(/readMarketDataClientCache/);
+    expect(polygon).toMatch(/withMarketDataClientGate/);
   });
 
   it("chunks radar historical enrichment above 20 symbols", () => {

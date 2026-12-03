@@ -516,6 +516,28 @@ export async function handleRequest(req: Request): Promise<Response> {
   } = sessionRes.session;
   outcomeLog.session = sessionType;
 
+  if (!forceRefresh && mode !== "manual") {
+    const { data: recentFail } = await supabase
+      .from("watchlist_analysis_requests")
+      .select("error_code, completed_at")
+      .eq("ticker", ticker)
+      .eq("status", "failed")
+      .order("completed_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (isWithinAiFailureCooldown(recentFail as RecentAiFailureRow, analyzedAtMs)) {
+      outcomeLog.claude_decision = "skipped_still_valid";
+      outcomeLog.outcome = "succeeded";
+      return finish(jsonResponse(200, {
+        status: "succeeded",
+        ticker,
+        skipped: true,
+        reason: "failure_cooldown",
+        claude_decision: "skipped_still_valid",
+      }));
+    }
+  }
+
   // Step 6: create request row (FIRST database write)
   const insertRes = await supabase
     .from("watchlist_analysis_requests")

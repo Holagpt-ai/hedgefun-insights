@@ -1,17 +1,35 @@
 ﻿# Changelog
 
-## 2026-12-03 — Batch G.1 launch defect corrections (PR pending)
+## 2026-12-03 — Batch H.1 Security & Application Reliability (PR #301)
+
+- **Dependencies:** safe npm overrides/bumps; audit **18 → 16** (**8** high remain — **ISS-051**); no `--force` or React Router 7.
+- **Market data:** per-tab client gate + **localStorage** cross-tab **429** cooldown; cache/inflight before network; Retry-After at response time; regression tests.
+- **Watchlist:** batch failure cooldown includes market-data codes; `data_unavailable` still-valid gate; pre-insert cooldown skip.
+- **Calendar:** ET default month on fresh `/calendar` visits without `calDate`.
+
+## 2026-12-03 — Final development closeout (Batches G + G.1 activated)
+
+- **Merged + activated:** PR **#299** → `d2d84dd3`; PR **#300** → `main` **`b7cd3f3cc5741399aeecd93cfd5fcc654a0a3b05`**.
+- **Vercel:** Production **`success`** on **`b7cd3f3c`**; live **`/assets/index-DsU7J0iH.js`**.
+- **Lovable SQL ledger:** **76**, **77** (`20261203153000` safe-delete predicates); **78** (`20261204120000` TRUNCATE v2).
+- **TRUNCATE v2 production:** **43** tables; **86/86** unauthorized `anon`/`authenticated` TRUNCATE combinations denied (PUBLIC/inherited included).
+- **Lovable Git:** tip **`5ee78f57`**; Drizzle `drizzle.config.ts` platform syntax deviation recorded (env bracket lookup only).
+- **Edge (reported):** `sync-screener-data` **`05fd9acc…c0d0`**; `analyze-watchlist-tickers-v2` **`d090607e…2a97`**.
+- **G.1 fixes activated:** calendar observation guard; honest newsletter preview; bounded anon screener snapshots (429/cooldown); mobile stock layout.
+- **Acceptance:** **CONDITIONAL GO** — no launch-critical defects on Lovable consolidated evidence; natural-session and authenticated UI items remain in maintenance backlog (`ISSUE_REGISTER.md`).
+- **Preserved:** **1,147** profiles; campaign halted; run **#20** unauthorized; **Option B ON**; delayed-data configuration.
+
+## 2026-12-03 — Batch G.1 launch defect corrections (PR #300 merged) — **detail**
 
 - **P0:** Calendar pinned intelligence invalid `updated` timestamp guard; newsletter removes fabricated market-news sample.
-- **P0:** TRUNCATE remediation v2 migration (43 private/account tables; disjoint from Nov v1 ×28).
-- **P1:** Public screener anonymous delayed quotes via `market-data`; mobile stock detail overflow containment.
+- **P0:** TRUNCATE remediation v2 migration (43 private/account tables; disjoint from Nov v1 ×28); pgTAP fail-closed ×43; PUBLIC revoke.
+- **P1:** Public screener anonymous delayed quotes via bounded `market-data` overlay; mobile stock detail overflow containment.
 
-## 2026-12-03 — Batch G production activation prep (PR #299 merged)
+## 2026-12-03 — Batch G production activation (PR #299 merged) — **detail**
 
 - **Merged:** PR **#299** → `main` **`d2d84dd330fdbb8a548d1a6556072a4186cfcdc7`**.
-- **Lovable Git:** integration **`69b963ab`** after alignment **`b22c469a`** + guarded apply run **`47153508417`** (**SYNCED**).
-- **Vercel:** Production deploy **`success`** for **`d2d84dd3`**; **`stocksist.com`** on Vercel.
-- **Pending (owner/Lovable):** SQL **`20261203153000`**; Edge **`sync-screener-data`**, **`analyze-watchlist-tickers-v2`**. No Cursor production writes.
+- **Lovable Git:** guarded forward-sync; integration paths through **`44772231`** alignment → post-activation **`5ee78f57`**.
+- **Vercel:** Production deploy **`success`** for **`d2d84dd3`** then **`b7cd3f3c`** after G.1.
 
 ## 2026-12-03 — Batch G implementation closeout (PR #299 open)
 

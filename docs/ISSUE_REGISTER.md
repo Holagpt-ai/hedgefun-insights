@@ -2,7 +2,11 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Batch G.1 interim acceptance (Dec 3):** Production activated from **`d2d84dd3`**; Lovable defects — calendar crash, newsletter sample fiction, TRUNCATE ×43 (v2 migration prepared), public screener quote dashes, mobile stock overflow. Float/turnover **disclosed limitation** (no fake values). Natural acceptance **OPEN**.
+**Final closeout (Dec 3, 2026 — END OF DEVELOPMENT CYCLE):** `main` **`b7cd3f3c`**; PR **#299** + **#300** activated. Production acceptance **CONDITIONAL GO** (Lovable consolidated inspection). Ledger **76/77/78**; TRUNCATE v2 **86/86** denials; Option B **ON**; delayed-data preserved. **Maintenance backlog only** below — no new development batches.
+
+## Maintenance backlog (post–conditional GO)
+
+Natural-session and authenticated verification **not closed** on available evidence: **ISS-034**, **ISS-044**, **ISS-049** (acceptance windows), **ISS-025**, **ISS-047**, **ISS-048** (authenticated UI), **ISS-038** (Vercel delayed-copy visual sign-off), **ISS-039** (runtime provenance), **ISS-040** (editor parity vs **`5ee78f57`**). **Dependency advisories — ISS-051 OPEN:** npm audit **16** (**8** high, **5** moderate, **3** low) after Batch **H.1** safe bumps (PR **#301**); **not** fully remediated and **not** blanket-accepted. Historical campaign halt and run **#20** policy unchanged.
 
 **Final source closeout (Dec 2):** **`main` `53871c51`**; **PR #298** — local migration bootstrap + campaign read-only seed fix. **Behavior-profile activation complete** (**1,147** profiles). **Campaign:** run **#19** retired **Option B Conservative**; **19/20**, **18** reconciled; **9071**/**10014**; **`DTCX`**; **`pendingRun` cleared**; halt **`incomplete_terminal_evidence`**; run **#20** unauthorized. **Layer C** and **`rvol_5m`** migration **applied in production** — do not reapply; acceptance only. Launch **source complete**; final inspection for Scanner/Radar, UI, publication.
 
@@ -107,6 +111,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | **ISS-045** | P1 | NHL UI shows baseline unavailable while feed reports baseline available | **CONFIRMED (code, Nov 11).** **219.3B** on `main`. Feed reports NHL **`available`** @ Nov **12 ~11:00 AM** (Layer B). **Vercel production deployment identity NOT VERIFIED** — do not infer from PR preview. **OPEN** until verified prod deploy + owner authenticated NHL tab acceptance. |
 | **ISS-041** | P2 | Client `resolveMarketSessionAt(ms)` without a schedule treats weekends as open | **FIXED in git** (PR **#255** merged `90ddda12`): `scheduleOrFallback` → `resolveSessionSchedule(date, null)`. **User-visible impact NOT VERIFIED.** |
 | **ISS-037** | P2 | Screener free-float missing or unreliable | **Source complete** (PR **#215** → **`3bd3ee68`**): `useRadarFloatForSymbols`, `verifiedFloatRecordForDisplay` / stale `effective_date` rejection, screener **Free Float** column with measurement **as of** label (not publication `float_shares`). Group 3: **preserved** — no new float implementation. **Production verification NOT VERIFIED**. |
+| **ISS-051** | P1 | npm dependency advisories (production + toolchain) | **PARTIALLY REMEDIATED — OPEN.** PR **#301** Batch **H.1:** safe upgrades (`@vercel/functions` **3.12.1**, nested MCP SDK override, esbuild/postcss pins); **no** `npm audit fix --force`. Remaining **8 high:** `react-router`/`react-router-dom` **6.30.6** (no patched **6.x** on npm → planned **React Router 7** migration batch), `vite` ≤**6.4.3** (dev server only → **Vite 8** major when build verified), `@modelcontextprotocol/sdk` via `@lovable.dev/mcp-js` **0.20.0** (nested override only; **mcp-js 3.x** blocked by emitter/`McpJsVersionDriftError`), `zod` &lt;**4.6.6** in `@vercel/cli-config` chain (monitor `@vercel/functions` / **zod 4** when ecosystem allows without breaking app **zod 3**). **5 moderate:** `@vitest/mocker`/**vitest** (dev → **vitest 5** batch), `postcss-selector-parser`/**tailwind** (patch when **3.4.20+** available), `@hono/node-server` (transitive; patch via parent bump). **3 low:** documented in `batch-h1-security-application-reliability-report.md`. **Market-data client gate** (same PR): per-tab concurrency + **localStorage** cross-tab **429** cooldown — **not** global quota control. |
 
 **Verification (not new implementation):** Batch **174** **CONDITIONAL**; Batch **175** persistence **PASS**, UI **NOT VERIFIED**; PR **#174** **CLOSED** unmerged.
 
@@ -155,7 +160,8 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | --- | --- | --- |
 | ISS-004 | Gate I.3 SEC activation | Historical PR #163. |
 | — | Catalyst Calendar V4 production SQL bundle (**0068–0072**) | Applied **2026-11-29**; activation blocker **closed** (dedupe acceptance optional). |
-| — | TRUNCATE grant remediation (**0067** / `20261128180000`) | Applied **2026-11-29**; not a pending deploy authorization. |
+| — | TRUNCATE grant remediation (**0067** / `20261128180000`) | Applied **2026-11-29**; v1 ×28 shared tables. |
+| — | TRUNCATE grant remediation v2 (**78** / `20261204120000`) | Applied **2026-12-03**; **43** private tables; **86/86** unauthorized TRUNCATE combinations denied. |
 | — | Anthropic provider credit exhaustion | **Recovered Nov 27**; 2,507 Watchlist successes owner-reported; residual errors = acceptance observation only. |
 
 ## Not a defect
