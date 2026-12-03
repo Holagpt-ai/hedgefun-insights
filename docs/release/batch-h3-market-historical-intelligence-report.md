@@ -1,7 +1,9 @@
 # Batch H.3 — Market & Historical Intelligence (implementation report)
 
 **Base:** `main` `330d81b5` (app `9c15c25d`)  
-**Branch:** `cursor/batch-h3-market-historical-intelligence`
+**Branch:** `cursor/batch-h3-market-historical-intelligence`  
+**PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/303  
+**Head SHA:** `ac0c1c55`
 
 ## Summary
 

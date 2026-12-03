@@ -1,7 +1,8 @@
 ﻿# Session handoff — December 3, 2026 (Batch H.3 — Market & Historical Intelligence)
 
-**Status:** **H.3 implementation** on `cursor/batch-h3-market-historical-intelligence` — float cache + publish overlay, handoff turnover, SEC gap recovery source, historical derived runbooks, accidental-commit security disposition. **No production SQL/Edge/ingest from Cursor.**  
+**Status:** **H.3 PR #303** @ **`ac0c1c55`** — float cache + publish overlay, handoff turnover, SEC gap recovery source, historical derived runbooks, accidental-commit security disposition. **No production SQL/Edge/ingest from Cursor.**  
 **GitHub `main`:** **`330d81b5`** (app **`9c15c25d`**); Lovable editor **`5233d1e0`**; integration **`27a103f6`**.  
+**PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/303  
 **H.2 activated (partial):** Chat **v739**, Economic **v12**, SEC ledger **79** paused; see `docs/release/batch-h2-production-activation-handoff-v1.md`.  
 **ISS-051 OPEN.**  
 **Report:** `docs/release/batch-h3-market-historical-intelligence-report.md`.
