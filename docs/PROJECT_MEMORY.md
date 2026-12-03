@@ -1,12 +1,26 @@
 # Project memory
 
+## Verified continuity checkpoint — December 3, 2026 (Batch G — PR #299 implementation closeout)
+
+- **GitHub `main` baseline:** **`80092c8978ae69470ff18fcbedb93616753cf89a`** (PR **#298** merged). Launch corrections in **PR #299** on `cursor/batch-g-final-launch-corrections-20261202` — **not merged**.
+- **Behavior profiles:** **1,147**; **zero** missing; **zero** processing failures (unchanged).
+- **Campaign:** **halted**; run **#19** retired; run **#20** **unauthorized**; **19/20** / **18** reconciled; **9071**/**10014**; **`DTCX`**.
+- **ISS-049:** Fly **v50** failure backoff shipped — **preserve**. Safe-delete migration **`20261203153000`** addresses Lovable **unqualified DELETE** guard on Radar/AH replace RPCs — **distinct** from historical **statement cancellation** bursts; do not collapse root causes.
+- **Layer C + `rvol_5m`:** already applied in production — **never reapply**. Bootstrap **`20260611190000_*`** = local CI only.
+- **Lovable integration tip (prior):** **`e73a09ccf8f538f6ab0dde66b321c41a52cb8e5d`** SYNCED to `main` — editor parity **ISS-040** still open.
+- **Owner deploy after merge:** Vercel frontend; Edge `sync-screener-data` + `analyze-watchlist-tickers-v2`; forward SQL **`20261203153000` only**.
+
+## Superseded — December 2, 2026 (Launch closeout — source complete)
+
+- Prior checkpoint cited **`main` `53871c51`** as latest; superseded by **`80092c89`** + Batch G PR **#299** corrections branch.
+
 ## Decision — December 2, 2026 (Historical Operational Reliability V2)
 
 - **Campaign state is never stored in a Git worktree.** Canonical store: `%LOCALAPPDATA%\Stocksist\historical-campaign\<campaignId>\` (state, journal, backups, runs log, shared lock). Do not recreate `scripts/historical/campaign-state.nov26.json`.
 - **Checkpoints change only through** `Save-CatchupCampaignStateFile` or the owner commands; hand edits and git restores are rejected by the journal (`stale_or_modified_checkpoint`). Recovery is explicit (`Restore-CatchupCampaignCheckpoint.ps1`), never automatic.
 - **Failed executions** are retired only with `Resolve-CatchupFailedExecution.ps1` (Evidence needs a measured count; Conservative keeps the reservation uncertain). Retirement never clears the halt.
 
-## Verified continuity checkpoint — December 2, 2026 (Launch closeout — source complete)
+## Verified continuity checkpoint — December 2, 2026 (Launch closeout — source complete) — **superseded**
 
 - **Hard deadline:** **2026-12-05** project completion. **Feature freeze** — final inspection and owner-authorized deploys only.
 - **GitHub `main`:** **`53871c5100ddd52cf7bf49e9438588967c456a1b`** (PRs **#295–#297** merged).

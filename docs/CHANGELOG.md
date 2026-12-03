@@ -1,6 +1,15 @@
 ﻿# Changelog
 
-## 2026-12-03 — Batch G launch corrections (PR open)
+## 2026-12-03 — Batch G implementation closeout (PR #299 open)
+
+- **CI:** `persistence_v2_rpc_contract_test.ts` — authoritative migration **`20261203153000_radar_ah_safe_delete_predicates_v1.sql`**; after-hours GRANT/REVOKE assertions match full signatures; **16/16** Deno contract tests.
+- **Calendar:** `etTodayParts()` zero-padded **YYYY-MM-DD**; vitest `calendar-et-today-parts.test.ts` (12 months, ET midnight, today highlight).
+- **Radar/AH tests:** `batch-g-ah-safe-delete-postgres_test.ts`; pg setup chain includes AH migration + `20261203153000`.
+- **Dependencies:** `npm audit fix` (no `--force`) — **18** residual (8 high, 10 moderate); owner acceptance for MCP/vitest/vite/react-router majors.
+- **Unchanged on branch (preserved):** ISS-034 finalize, safe-delete SQL, public/market/screener, Watchlist AI cooldown.
+- **Not deployed** — owner Vercel + Lovable Edge + SQL only.
+
+## 2026-12-03 — Batch G launch corrections (PR open) — **superseded by closeout entry above**
 
 - **ISS-034:** Finalize uses frozen NHL snapshot only; load RVOL baselines for selected symbols (not full generation table).
 - **ISS-049 / AH:** Migration `20261203153000` — explicit `DELETE` predicates for `replace_radar_v22_candidates_v1` and `replace_after_hours_generation_v1`.

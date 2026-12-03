@@ -1,9 +1,13 @@
-﻿# Session handoff — December 3, 2026 (Batch G — launch corrections PR)
+﻿# Session handoff — December 3, 2026 (Batch G — implementation closeout, PR #299)
 
-**Branch:** `cursor/batch-g-final-launch-corrections-20261202` (open PR — **not merged**).  
+**GitHub `main` baseline:** **`80092c8978ae69470ff18fcbedb93616753cf89a`**.  
+**Branch:** `cursor/batch-g-final-launch-corrections-20261202` → [PR **#299**](https://github.com/Holagpt-ai/hedgefun-insights/pull/299) — **not merged**.  
 **Report:** `docs/release/batch-g-launch-corrections-implementation-report.md`.  
-**Fixes:** ISS-034 finalize scoped volume baselines + frozen NHL; safe-delete SQL migration; public/market/calendar/watchlist cooldown.  
-**Deploy pendings (owner):** Vercel + Lovable Edge (`sync-screener-data`, `analyze-watchlist-tickers-v2`) + SQL `20261203153000` only.
+**This closeout:** Deno `persistence_v2_rpc_contract_test` authoritative migration `20261203153000`; `etTodayParts()` zero-padded **YYYY-MM-DD** + vitest ET regression; `batch-g-ah-safe-delete-postgres_test.ts` + pg chain setup; partial `npm audit fix` (18 residual, no `--force`).  
+**Prior on branch:** ISS-034 scoped volume baselines + frozen NHL; safe-delete SQL migration; public/market/calendar/watchlist cooldown.  
+**Deploy pendings (owner):** Vercel + Lovable Edge (`sync-screener-data`, `analyze-watchlist-tickers-v2`) + SQL **`20261203153000` only**.  
+**Acceptance still open:** **ISS-034** opening bell, **ISS-044** 20:00 ET park, **ISS-049** natural persistence (statement cancellations **≠** safe-delete predicate errors; Fly **v50** backoff preserved).  
+**Not authorized:** merge from Cursor, production SQL, Fly changes, historical run **#20**.
 
 ---
 
