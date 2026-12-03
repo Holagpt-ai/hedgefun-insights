@@ -19,6 +19,8 @@ describe("current catalyst fresh-search fallback", () => {
         title: "Marvell Investor Day raises long-term revenue targets",
         publishedAt: "2026-10-06T13:00:00.000Z",
         verificationState: "provider_reported",
+        sourceUrl: "https://investor.marvell.com/news-events/press-releases/investor-day-2026",
+        officialSource: true,
       }],
     });
     expect(shouldRunFreshCatalystSearch(packet)).toBe(false);

@@ -20,6 +20,8 @@ import {
 } from "./chat-policy.ts";
 import { logFailedChatRequest, runStreamingChatTurn, shouldPersistChatAnswer } from "./stream-orchestrator.ts";
 import { buildAnalystIntelligencePromptBlock } from "./analyst-intelligence-delivery.ts";
+import { validateChatMessages } from "./request-validation.ts";
+import { streamTerminalSseLines } from "./stream-terminal.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -115,6 +117,15 @@ serve(async (req) => {
       attachment,
       conversationId: incomingConversationId,
     } = await req.json();
+
+    const messageValidation = validateChatMessages(messages);
+    if (!messageValidation.ok) {
+      return new Response(JSON.stringify({ error: messageValidation.error }), {
+        status: messageValidation.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const validatedMessages = messageValidation.messages;
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -250,7 +261,7 @@ serve(async (req) => {
     if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY not configured");
 
     // Build messages with optional attachment on the last user message
-    const builtMessages = messages.map((m: { role: string; content: unknown }) => ({ ...m }));
+    const builtMessages = validatedMessages.map((m) => ({ ...m }));
     if (attachment && builtMessages.length > 0) {
       const lastIdx = builtMessages.length - 1;
       const last = builtMessages[lastIdx];
@@ -453,10 +464,8 @@ serve(async (req) => {
         if (name !== "StreamClientClosed") console.error("[chat] stream_failed", name);
       } finally {
         try {
-          if (continuationFailed) {
-            await writer.write(encoder.encode(`data: ${JSON.stringify({ error: "AI service error" })}\n\n`));
-          } else if (turnOk) {
-            await writer.write(encoder.encode("data: [DONE]\n\n"));
+          for (const line of streamTerminalSseLines(turnOk, continuationFailed)) {
+            await writer.write(encoder.encode(line));
           }
         } catch { /* client disconnected */ }
         try {
@@ -523,7 +532,7 @@ serve(async (req) => {
 
             if (activeConversationId) {
               // Insert user message + assistant message
-              const lastUserMessage = messages[messages.length - 1]?.content ?? "";
+              const lastUserMessage = validatedMessages[validatedMessages.length - 1]?.content ?? "";
               const toolNames = toolUseBlocks?.map((b: { name: string }) => b.name) ?? [];
 
               await adminSupabase.from("ai_messages").insert([
@@ -613,7 +622,7 @@ serve(async (req) => {
                 .then(() => {}, () => {});
 
               // 3b. Log raw event
-              const lastUserMessage = messages[messages.length - 1]?.content ?? "";
+              const lastUserMessage = validatedMessages[validatedMessages.length - 1]?.content ?? "";
               await adminSupabase.from("ai_daily_logs").insert({
                 user_id: user.id,
                 entry_type: "chat_message",
