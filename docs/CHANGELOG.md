@@ -1,5 +1,18 @@
 ﻿# Changelog
 
+## 2026-12-03 — Batch G.1 launch defect corrections (PR pending)
+
+- **P0:** Calendar pinned intelligence invalid `updated` timestamp guard; newsletter removes fabricated market-news sample.
+- **P0:** TRUNCATE remediation v2 migration (43 private/account tables; disjoint from Nov v1 ×28).
+- **P1:** Public screener anonymous delayed quotes via `market-data`; mobile stock detail overflow containment.
+
+## 2026-12-03 — Batch G production activation prep (PR #299 merged)
+
+- **Merged:** PR **#299** → `main` **`d2d84dd330fdbb8a548d1a6556072a4186cfcdc7`**.
+- **Lovable Git:** integration **`69b963ab`** after alignment **`b22c469a`** + guarded apply run **`47153508417`** (**SYNCED**).
+- **Vercel:** Production deploy **`success`** for **`d2d84dd3`**; **`stocksist.com`** on Vercel.
+- **Pending (owner/Lovable):** SQL **`20261203153000`**; Edge **`sync-screener-data`**, **`analyze-watchlist-tickers-v2`**. No Cursor production writes.
+
 ## 2026-12-03 — Batch G implementation closeout (PR #299 open)
 
 - **CI:** `persistence_v2_rpc_contract_test.ts` — authoritative migration **`20261203153000_radar_ah_safe_delete_predicates_v1.sql`**; after-hours GRANT/REVOKE assertions match full signatures; **16/16** Deno contract tests.

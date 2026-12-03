@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Search, Download, Plus, Star, ArrowUpRight, X, 
 import { useReactTable, getCoreRowModel, getSortedRowModel, getPaginationRowModel, type ColumnDef, type SortingState, flexRender } from "@tanstack/react-table";
 import { supabase } from "@/integrations/supabase/client";
 import { PUBLIC_MARKET_DATA_DELAY_DISCLOSURE, resolveCurrentPrice } from "@/lib/price-utils";
+import { getTickerSnapshot } from "@/lib/polygon";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -54,7 +55,7 @@ type StockRow = {
   dividend_yield: number | null;
 };
 
-type LivePrice = { price: number; change: number; volume: number; marketCap: number | null };
+type LivePrice = { price: number | null; change: number; volume: number; marketCap: number | null };
 
 const Screener = () => {
   const navigate = useNavigate();
@@ -193,28 +194,53 @@ const Screener = () => {
 
   const visibleSymbols = table.getRowModel().rows.map((r) => r.original.symbol);
   const visibleKey = visibleSymbols.join(",");
+  const applySnapshotOverlay = useCallback((symbol: string, data: unknown) => {
+    if (!data || typeof data !== "object") return;
+    const row = data as {
+      day?: { v?: number; c?: number };
+      min?: { av?: number; c?: number };
+      prevDay?: { c?: number };
+      market_cap?: number;
+      details?: { market_cap?: number };
+      todaysChangePerc?: number;
+    };
+    const price = resolveCurrentPrice(row);
+    const prevClose = row.prevDay?.c ?? 0;
+    const change =
+      row.todaysChangePerc != null && Number.isFinite(row.todaysChangePerc)
+        ? row.todaysChangePerc
+        : prevClose > 0
+          ? ((price - prevClose) / prevClose) * 100
+          : 0;
+    const vol = row.day?.v != null && row.day.v > 0 ? row.day.v : (row.min?.av ?? 0);
+    const mc = row.market_cap ?? row.details?.market_cap ?? null;
+    if (price <= 0 && change === 0 && !vol && mc == null) return;
+    setLivePrices((prev) => ({
+      ...prev,
+      [symbol]: { price: price > 0 ? price : null, change, volume: vol, marketCap: mc },
+    }));
+  }, []);
+
   useEffect(() => {
-    if (!user) return;
     const toFetch = visibleSymbols.filter((s) => !fetchedRef.current.has(s));
     if (toFetch.length === 0) return;
     toFetch.forEach((s) => fetchedRef.current.add(s));
     Promise.allSettled(
       toFetch.map(async (symbol) => {
         try {
-          const { data } = await supabase.functions.invoke("get-watchlist-data", { body: { ticker: symbol } });
-          if (!data) return;
-          const price = resolveCurrentPrice(data);
-          const prevClose = data?.prevDay?.c ?? 0;
-          const change = prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0;
-          const vol = data?.day?.v > 0 ? data.day.v : (data?.min?.av ?? 0);
-          const mc = data?.market_cap ?? data?.details?.market_cap ?? null;
-          setLivePrices((prev) => ({ ...prev, [symbol]: { price, change, volume: vol, marketCap: mc } }));
+          if (user) {
+            const { data } = await supabase.functions.invoke("get-watchlist-data", { body: { ticker: symbol } });
+            applySnapshotOverlay(symbol, data);
+            return;
+          }
+          const data = await getTickerSnapshot(symbol);
+          applySnapshotOverlay(symbol, data);
         } catch {
-          /* ignore */
+          /* ignore — row keeps static screener snapshot or em dash */
         }
       }),
     );
-  }, [visibleKey, user]);
+  }, [visibleKey, user, applySnapshotOverlay]);
 
   const handlePageSizeChange = useCallback(
     (val: string) => {

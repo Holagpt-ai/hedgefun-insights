@@ -102,7 +102,7 @@ export default function StockHeader({ snapshot, details, loading, ticker, isPreI
       )}
         </div>
         {!loading && (
-          <div className="flex gap-2 shrink-0 pt-1">
+          <div className="flex w-full sm:w-auto min-w-0 max-w-full pt-1">
             <StockCtaButtons ticker={ticker} />
           </div>
         )}

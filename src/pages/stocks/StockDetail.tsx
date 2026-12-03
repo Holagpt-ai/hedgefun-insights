@@ -133,7 +133,7 @@ const StockDetail = () => {
   );
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col min-w-0 max-w-full">
       <StockHeader snapshot={snapshot} details={details} loading={snapLoading || detailsLoading} ticker={ticker} isPreIPO={isPreIPO} />
 
       <div className="border-b-2 border-border sticky top-header z-10 bg-surface-card px-4 overflow-x-auto">
@@ -163,13 +163,13 @@ const StockDetail = () => {
           />
           <StockHistoricalRadarLink ticker={ticker} />
           {/* Two-column layout: stats left, chart right */}
-          <div className="grid grid-cols-1 lg:grid-cols-[45%_55%] gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[45%_55%] gap-6 items-start min-w-0 max-w-full">
             {/* Left: Stats Table */}
-            <div>
+            <div className="min-w-0 max-w-full">
               <StockStatsTable snapshot={snapshot} details={details} dividends={dividends} yearAggs={yearAggs} loading={snapLoading || detailsLoading} />
             </div>
             {/* Right: Time range + Chart + CTA buttons */}
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 min-w-0 max-w-full overflow-hidden">
               {/* Time range selector */}
               <div className="flex items-center gap-1 flex-wrap">
                 {["1D","5D","1M","3M","6M","YTD","1Y","5Y","MAX"].map((r) => (
