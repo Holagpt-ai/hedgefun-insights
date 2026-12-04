@@ -582,6 +582,13 @@
       "when": 1796348088882,
       "tag": "0082_sec_edgar_gap_recovery_safety_v1",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796394123849,
+      "tag": "0083_screener_float_shares_insert_fix_v1",
+      "breakpoints": true
     }
   ]
 }
