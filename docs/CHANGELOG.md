@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 2026-12-04 — Batch H.3.2 SEC recovery activation (Lovable Cloud) — PARTIAL
+
+- **Landed:** Edge `recover-sec-edgar-gap` v5 (source SHA-256 `2426c869…1faf`). Status reads checkpoint revision **15** / 82 anchors. October 26 partition written: **224** inserted, **127** deduplicated. SEC recovery **1/39**.
+- **Source:** editor `93720476` (integration `31219a61` + platform commit), main `13b985f7` (PR #305). No pull request from this session.
+- **Checked:** Edge versions from logs, stored rows, recovery state, jobs 52/53, ledger 85. No frontend publish.
+- **Open:** **ISS-052** — `findExistingDedupeKeys` 500-key lookup returns `DATABASE_ERROR` on Oct 27 and Oct 28 (zero writes). Reconciliation and ordinary dry run not attempted. Resume RPC uncalled.
+- **Next:** source correction for ISS-052, redeploy `recover-sec-edgar-gap` only, continue from 2026-10-27.
+- **Report:** `docs/release/batch-h32-sec-recovery-activation-report.md`.
+
 ## 2026-12-04 — Batch H.3.1 production activation (Lovable Cloud) — PARTIAL
 
 - **Record:** `4912d866` (handoff `c516c1d4`; platform `8997125a`). Ledger **85** applied. `recover-sec-edgar-gap` v3. Float cache **42**. 73/100 published rows with verified float.
