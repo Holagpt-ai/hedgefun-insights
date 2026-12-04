@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 2026-12-04 — FINAL-01 consolidated launch completion
+
+- **Roadmap:** FINAL-01 engineering → FINAL-02 activation → SEC recovery post-launch.
+- **SEC:** Development frozen; honest Catalyst SEC pause disclosure; PR **#306** preserved, deploy deferred.
+- **ISS-034:** Session-kind publish guard (`screener-publish-session-guard.ts`) on staged + monolithic finalize; abort detail `session_kind_drift`.
+- **Historical:** `final-01-bounded-launch-freshness.ps1`, stale profile inventory script; campaign halt unchanged.
+- **ISS-051:** MCP SDK override **1.32.2**; disposition doc (**14** advisories remain, **6** high).
+- **FINAL-02 manifest:** `docs/release/final-02-launch-activation-manifest.md`.
+
 ## 2026-12-04 — Batch H.3.3 SEC dedupe lookup correction (ISS-052)
 
 - **Store:** `findExistingDedupeKeys` batches at **100** keys with encoded-size ceiling; dedupes input keys; aggregates all batches; returns `null` on any batch failure (no partial success). Shared `gap-recovery-lookup-batching.ts`.

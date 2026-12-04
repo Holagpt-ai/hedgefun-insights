@@ -1,6 +1,13 @@
 # Project memory
 
-## Verified continuity checkpoint — December 4, 2026 (Batch H.3.3 — SEC dedupe lookup, ISS-052)
+## Verified continuity checkpoint — December 4, 2026 (FINAL-01 — launch completion)
+
+- **GitHub `main`:** **`a019ffdc7c0bfad68dd040a96e82e10484c97fd1`** (PR **#306** merged). **FINAL-01** branch: scanner session publish guard, historical bounded scripts, Catalyst SEC disclosure, ISS-051 partial remediation.
+- **Roadmap:** FINAL-01 → FINAL-02 activation → SEC recovery (ISS-052) **post-launch**. **No SEC development** in FINAL-01.
+- **SEC preserve:** **1/39**, Oct 26 **224** inserts, revision **15**, ingestion paused, resume RPC uncalled.
+- **ISS-034:** Safeguard shipped; CPU root cause **not closed**. **ISS-051:** **14** advisories; see `iss051-dependency-disposition-final-01.md`.
+
+## Verified continuity checkpoint — December 4, 2026 (Batch H.3.3 — SEC dedupe lookup, ISS-052) — superseded by FINAL-01 header
 
 - **GitHub `main`:** **`13b985f77970d027ee9c05cea00423d04f1712ce`** (H.3.2 merged). **H.3.3** branch **`cursor/batch-h3-3-sec-dedupe-lookup`**: bounded dedupe/accession lookups in **`recover-sec-edgar-gap`** (`gap-recovery-lookup-batching.ts`); fail closed; sanitized lookup diagnostics.
 - **Lovable activation:** **`dfc91e24`**; production **`recover-sec-edgar-gap` v5** (pre-fix). Oct 26 partition **completed** — **1/39**, **224** new filings; checkpoint revision **15**, **82** anchors. Oct 27–28 dry runs failed on oversized dedupe `.in(...)` lookups — **ISS-052** (fix in H.3.3 source, not yet deployed).

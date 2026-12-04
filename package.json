@@ -117,7 +117,7 @@
   "overrides": {
     "tinypool": "2.2.0",
     "@lovable.dev/mcp-js": {
-      "@modelcontextprotocol/sdk": "1.26.0"
+      "@modelcontextprotocol/sdk": "1.32.2"
     },
     "postcss-selector-parser": "7.1.1",
     "esbuild": "^0.25.12",

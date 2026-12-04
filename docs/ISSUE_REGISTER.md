@@ -2,9 +2,11 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**ISS-052 (Dec 4, 2026 — SEC recovery dedupe lookup):** **Confirmed** on production **`recover-sec-edgar-gap` v5** (Lovable **`dfc91e24`**) after successful **Oct 26** partition write (**1/39**, **224** inserts). **Oct 27** and **Oct 28** `dry_run` return **HTTP 500 `DATABASE_ERROR`** during **`findExistingDedupeKeys`** (production evidence correlates with **500-key** `.in("dedupe_key", …)` batches). Corrective source on **`cursor/batch-h3-3-sec-dedupe-lookup`** (max **100** keys, encoded-size guard, fail-closed reconciliation lookups). **OPEN** until Edge redeploy + Oct 27+ dry_run PASS without replaying Oct 26. Do not reset recovery state or re-run completed Oct 26 partition.
+**FINAL-01 roadmap (Dec 4, 2026):** **FINAL-01** consolidated engineering → **FINAL-02** production activation → **SEC recovery post-launch**. SEC development **frozen** in FINAL-01 (preserve PR **#306**, **1/39**, checkpoint **15**).
 
-**ISS-034 (Dec 4, 2026 recurrence):** 14:25 UTC scanner execution exceeded the platform CPU limit before publishing. A pre-market snapshot published at 14:40 UTC. Relationship to 14:22 UTC Edge version changes is **unverified**. H.3.2 did **not** change scanner ranking or the float overlay. **Unresolved evidence:** durable `finalize_stage` (or equivalent) marker and provider/CPU span for that job. Six-tab publication, Option B, NHL baseline, 5-minute RVOL, and verified float persistence stay in force.
+**ISS-052 (Dec 4, 2026 — SEC recovery dedupe lookup):** **Deferred post-launch.** Source merged PR **#306** (`main` **`a019ffdc`**); production Edge v5 still on pre-fix lookups. **OPEN** until post-FINAL-02 `recover-sec-edgar-gap` redeploy + Oct 27+ dry_run PASS. Do not reset **1/39** or replay Oct 26.
+
+**ISS-034 (Dec 4, 2026 recurrence):** 14:25 UTC scanner execution exceeded the platform CPU limit before publishing. A pre-market snapshot published at 14:40 UTC. **FINAL-01 safeguard:** `session_kind_drift` publish refusal when observation session ≠ wall-clock session (Dec 4 PM→RTH class). **CPU stage root cause still unverified.** ISS-034 remains **OPEN** until natural-session acceptance after `sync-screener-data` deploy.
 
 **Float persistence (closed in production, Dec 4):** ledger **85** applied. 42 verified cache observations; 73/100 published scanner rows carry positive verified float matching stored observations.
 

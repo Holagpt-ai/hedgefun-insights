@@ -1,3 +1,5 @@
+> **2026-12-04 FINAL-01 (PR pending):** Git `main` **`a019ffdc`** (PR **#306** merged). FINAL-01: `sync-screener-data` session publish guard, Catalyst SEC notice, historical bounded script, ISS-051 partial. **FINAL-02** deploy: Edge screener + Vercel only per `final-02-launch-activation-manifest.md`. SEC recovery **frozen** post-launch.
+
 > **2026-12-03 Batch H.2 (PR pending):** Git `main` **`e252d096`** / app **`dd5ee761`**. Lovable editor **`7923412e`**; Watchlist Edge **v362**. H.2: `chat` + SEC resume SQL file + economic runbooks — **no production cron/ingest from Cursor**. **ISS-051 OPEN.**
 
 > **2026-12-03 Batch H.1 activated:** `dd5ee761`; Vercel prod; integration `e9ed800d`; live **`index-DfItirpV.js`**.
