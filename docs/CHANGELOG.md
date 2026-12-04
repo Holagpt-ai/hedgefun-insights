@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-04 — Final bounded historical recomputation (bridge)
+
+- **Landed:** one capped sequence, 19:25–19:29 UTC, all exit 0. Profiles: 50 processed, 0 updated, 50 skipped current. Forward outcomes: 100 securities, 35,516 records applied, 1,004 skipped existing. Episode linkage: 8 securities processed (of 25 considered), 11 links written.
+- **PR / head:** none (no source change); editor `b0f3067d`; main `91277a4b`.
+- **Deployment state checked:** none — no deployment, SQL, SEC, cron, secret or frontend action. Counts are runner-reported only.
+- **Open problems:** stale-profile inventory omitted (needs direct PostgreSQL); forward outcomes and linkage cover only the capped first candidates.
+- **Next approved batch:** none.
+
 ## 2026-12-04 — Final production activation: scanner redeploy (Lovable Cloud)
 
 - **Landed:** Edge `sync-screener-data` v549 → v551 (source SHA-256 `d0a9b76164c5f1e16ce37bf33b999c25d37456c3a02845950022ab22037fc9cd`, unchanged from FINAL-02). Nothing else.

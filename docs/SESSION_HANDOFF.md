@@ -1,4 +1,18 @@
-﻿# Session handoff — December 4, 2026 (Final production activation — scanner redeploy, Lovable Cloud)
+﻿# Session handoff — December 4, 2026 (Final bounded historical recomputation — bridge, Lovable environment)
+
+**Status:** Executed 19:25–19:29 UTC under owner authorization, one sequence, editor `b0f3067d`. Equivalent TypeScript runners via `npx vite-node --config vitest.config.ts` (PowerShell not used). Caps: `FINAL_01_WRAPPER=1`, `PROFILE_BATCH_SIZE=50`, `PROFILE_MAX_BATCHES=5`, `PROFILE_MAX_SECURITIES=50`, `FORWARD_OUTCOME_BATCH_SIZE=25`, `FORWARD_OUTCOME_MAX_BATCHES=4`, `EPISODE_LINK_MAX_SECURITIES=25`. Transport: bridge. All four commands exit 0.  
+**1. Preflight:** `final_01_preflight_ok`, caps matched.  
+**2. Behavior profiles:** 50 processed, **0 recomputed / 0 created / 0 updated, 50 skipped (already current), 0 failed**; stop reason `max_securities`; resume cursor `0b8a9595-e5cc-4a71-82e6-c1973e7f5f57`.  
+**3. Forward outcomes (first run on this path):** 4 batches, 100 securities, **35,516 outcome records generated and applied**, 1,004 skipped as existing; stopped at the batch cap; last security `1893a1aa-e37a-462b-be94-b9e02f17735b` (runner has no resume-cursor input; a rerun restarts from the first candidate and skips existing).  
+**4. Episode linkage (first run on this path):** first 25 candidates considered, 8 had corporate events and were processed (17 had none); 571 episodes and 23 events examined; **11 links written**; 1,759 outside-window rejects, 0 wrong-security, 0 timestamp, 0 other.  
+**Limitation:** standalone stale-profile inventory (`list-stale-behavior-profiles-prod.ts`) omitted — needs direct PostgreSQL; runner reported `inventorySkipped: bridge_transport`. `print-derived-freshness-sequence.ts` not in the authorized list, not run.  
+**Not done (by directive):** no external ingestion, campaign restart, run #20, SEC, SQL migrations, deployments, audits, development. Counts above are runner-reported; no independent database verification was performed.  
+**Blocker:** none. Logs: `/mnt/documents/final-historical-recompute-logs/`.  
+**Next approved batch:** none.
+
+---
+
+# Session handoff — December 4, 2026 (Final production activation — scanner redeploy, Lovable Cloud)
 
 **Status:** Executed 19:04–19:11 UTC under owner directive (broad audits and acceptance reviews canceled; owner inspects the website). Editor `c1a864ae` = integration `7053fd86` + platform commit `31f35844` + FINAL-02 record commit; main `91277a4b` is an ancestor; `supabase/` byte-identical to the integration.  
 **Edge:** `sync-screener-data` only, **v549 → v551** (v550 served one request during rollout), source SHA-256 `d0a9b761…fc9cd` — identical to FINAL-02 (same source redeployed). Rollout landed inside the 19:05 UTC scheduled run; all requests HTTP 200; the 19:10 UTC scheduled run was served by v551 with HTTP 200. No run was forced.  
