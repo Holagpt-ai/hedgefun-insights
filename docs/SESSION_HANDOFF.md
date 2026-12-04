@@ -1,4 +1,13 @@
-﻿# Session handoff — December 4, 2026 (Batch H.3.1 — production activation defect corrections)
+﻿# Session handoff — December 4, 2026 (Batch H.3.2 — SEC recovery completion)
+
+**Status:** **H.3.2** PR on `cursor/batch-h3-2-sec-recovery-scanner-reliability`. Float persistence **production-verified** (ledger **85**). SEC recovery still **0/39** until this source is deployed. **No production deploy from Cursor.**  
+**GitHub `main`:** **`d9f75d2d`**. Lovable records **`4912d866`**, **`c516c1d4`**; platform **`8997125a`**.  
+**SEC remaining:** checkpoint read + daily-index `YYYYMMDD` normalization + calendar-first non-publication (this batch). Revision **15** / **82** anchors preserved until reconcile. Ingestion paused. Resume uncalled.  
+**ISS-034:** Dec 4 **14:25 UTC** scanner CPU limit before publish; pre-market snapshot **14:40 UTC**. Cause **not established** (no durable stage marker in this batch). **ISS-051 OPEN.**
+
+---
+
+# Session handoff — December 4, 2026 (Batch H.3.1 — production activation defect corrections)
 
 **Status:** **H.3.1 corrective PR** on **`cursor/batch-h3-1-activation-defects`** — fixes three defects after partial H.3 Lovable activation record **`54e507e3`**. **No production SQL/Edge/deploy from Cursor.**  
 **GitHub `main` (base):** **`a4f4d513`** (H.3 PR **#303** merged).  

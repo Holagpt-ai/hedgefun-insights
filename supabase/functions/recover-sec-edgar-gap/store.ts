@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
+  SEC_CHECKPOINT_SELECT_COLUMNS,
   SEC_EDGAR_STREAM_KEY,
+  interpretCheckpointQuery,
   normalizeAnchorAccessions,
-  parseLoadedCheckpoint,
 } from "../_shared/sec-edgar/checkpoint.ts";
 import { SEC_GAP_RECOVERY_ID, type GapRecoveryState } from "../_shared/sec-edgar/gap-recovery.ts";
 import {
@@ -100,16 +101,10 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
     async loadCheckpointAnchors() {
       const { data, error } = await supabase
         .from("sec_edgar_sync_state")
-        .select("anchor_accessions, revision, last_success_at, head_updated_at, anchor_observed_at")
+        .select(SEC_CHECKPOINT_SELECT_COLUMNS)
         .eq("stream_key", SEC_EDGAR_STREAM_KEY)
         .maybeSingle();
-      if (error || !data) return null;
-      const parsed = parseLoadedCheckpoint(data);
-      if (!parsed.ok) return null;
-      const cp = parsed.checkpoint;
-      if (!cp) return { revision: null, anchors: [] };
-      const anchors = normalizeAnchorAccessions(cp.anchor_accessions) ?? [];
-      return { revision: cp.revision, anchors };
+      return interpretCheckpointQuery({ error, data });
     },
     async saveCheckpointCas(expectedRevision, nextAnchors, anchorObservedAt, headUpdatedAt) {
       const anchors = normalizeAnchorAccessions(nextAnchors);

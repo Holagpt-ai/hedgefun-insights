@@ -1,6 +1,14 @@
 ﻿# Changelog
 
-## 2026-12-04 — Batch H.3.1 production activation defect corrections (PR pending)
+## 2026-12-04 — Batch H.3.2 SEC recovery completion
+
+- **Checkpoint:** `recover-sec-edgar-gap` loads the same checkpoint columns as recurring SEC sync (`stream_key`, `pages_fetched` included). Missing, invalid, and database failures are distinct. Revision 15 / 82-anchor fixture.
+- **Daily index:** official compact `YYYYMMDD` filing dates normalize to ISO dates without fabricating `accepted_at`. Empty normalization after relevant forms fails closed. Integration fixture produces catalyst rows and dedupes existing vs new.
+- **Non-publication:** weekends, Veterans Day, and Thanksgiving complete from the SEC calendar before an HTTP request. Weekday 403/429 stay provider failures.
+- **ISS-034:** Dec 4 opening CPU recurrence recorded. No scanner change — cause not demonstrated.
+- **Float persistence:** production-verified (ledger 85). Not reopened.
+
+## 2026-12-04 — Batch H.3.1 production activation defect corrections (PR #304)
 
 - **SEC:** `recover-sec-edgar-gap` reads **`SEC_USER_AGENT`** (production secret contract); shared `sec-user-agent.ts`; config tests (no secret disclosure).
 - **SEC recovery:** federal holiday + weekend non-publication calendar (`sec-non-publication-calendar.ts`); partition outcomes record reason/evidence; **403**/**429** never treated as empty coverage; regression fixtures through full **39**-partition window.
