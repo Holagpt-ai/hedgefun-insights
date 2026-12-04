@@ -142,8 +142,8 @@ export type GapRecoveryStore = {
     anchorObservedAt: string,
     headUpdatedAt: string | null,
   ): Promise<"ok" | "conflict" | "error">;
-  accessionKeysPresent(accessions: string[]): Promise<Set<string>>;
-  accessionKeysInFilingDateRange(start: string, end: string): Promise<Set<string>>;
+  accessionKeysPresent(accessions: string[]): Promise<Set<string> | null>;
+  accessionKeysInFilingDateRange(start: string, end: string): Promise<Set<string> | null>;
   insertRecoveryBootstrapRow(state: GapRecoveryState): Promise<boolean>;
 };
 

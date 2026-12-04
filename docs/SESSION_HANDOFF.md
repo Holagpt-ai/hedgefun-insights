@@ -1,9 +1,18 @@
-﻿# Session handoff — December 4, 2026 (Batch H.3.2 — SEC recovery completion)
+﻿# Session handoff — December 4, 2026 (Batch H.3.3 — SEC dedupe lookup correction, ISS-052)
 
-**Status:** **H.3.2** PR on `cursor/batch-h3-2-sec-recovery-scanner-reliability`. Float persistence **production-verified** (ledger **85**). SEC recovery still **0/39** until this source is deployed. **No production deploy from Cursor.**  
-**GitHub `main`:** **`d9f75d2d`**. Lovable records **`4912d866`**, **`c516c1d4`**; platform **`8997125a`**.  
-**SEC remaining:** checkpoint read + daily-index `YYYYMMDD` normalization + calendar-first non-publication (this batch). Revision **15** / **82** anchors preserved until reconcile. Ingestion paused. Resume uncalled.  
-**ISS-034:** Dec 4 **14:25 UTC** scanner CPU limit before publish; pre-market snapshot **14:40 UTC**. Cause **not established** (no durable stage marker in this batch). **ISS-051 OPEN.**
+**Status:** **H.3.3** corrective PR on **`cursor/batch-h3-3-sec-dedupe-lookup`**. **No production deploy from Cursor.**  
+**GitHub `main` (base):** **`13b985f77970d027ee9c05cea00423d04f1712ce`**. Lovable activation record **`dfc91e24`**; **`recover-sec-edgar-gap` Edge v5** in production.  
+**Production SEC recovery (preserve):** ledger **76–85**; **Oct 26** partition **completed** (**1/39**); **224** inserts; checkpoint revision **15** / **82** anchors; ingestion paused; resume RPC uncalled; jobs **52**/**53** unchanged. **Do not re-run Oct 26.**  
+**Confirmed:** Oct 26 `write` PASS (3,545 index entries; 1,110 relevant forms; 351 validated rows; repeat preview zero new filings). **ISS-052:** Oct 27–28 **`dry_run`** fail **HTTP 500 `DATABASE_ERROR`** during existing-filing **dedupe** lookups (500-key batches on v5). This batch caps **100** keys + encoded-size guards; reconciliation accession lookups fail closed + paginate.  
+**Deploy when approved:** redeploy **`recover-sec-edgar-gap` only**. Then resume bounded dry_run from **2026-10-27** (not Oct 26).  
+**ISS-034**, **ISS-051**, **ISS-052** open until respective close criteria met.
+
+---
+
+# Session handoff — December 4, 2026 (Batch H.3.2 — SEC recovery completion) — **merged**
+
+**Status:** **H.3.2** merged to **`main`** **`13b985f7`**. Float persistence **production-verified** (ledger **85**).  
+**ISS-034:** Dec 4 **14:25 UTC** scanner CPU limit before publish; pre-market snapshot **14:40 UTC**. Cause **not established**. **ISS-051 OPEN.**
 
 ---
 

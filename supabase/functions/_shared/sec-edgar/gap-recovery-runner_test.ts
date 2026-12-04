@@ -47,7 +47,7 @@ class MemoryGapStore implements GapRecoveryStore {
       this.leaseHolder = null;
     }
   }
-  async findExistingDedupeKeys() {
+  async findExistingDedupeKeys(): Promise<Map<string, string> | null> {
     return new Map<string, string>();
   }
   async insertNewRows(rows: Record<string, unknown>[]) {
@@ -140,4 +140,78 @@ Deno.test("status mode does not upsert", async () => {
   );
   if (!result.ok) throw new Error("status should succeed");
   if (store.upsertCalls !== 0) throw new Error("status must not upsert");
+});
+
+Deno.test("dry_run returns DATABASE_ERROR when dedupe lookup fails closed", async () => {
+  const store = new MemoryGapStore();
+  store.findExistingDedupeKeys = async () => null;
+  const result = await runSecGapRecoveryPartition(
+    {
+      store,
+      secUserAgent: "Stocksist test",
+      secFetch: async (url) => {
+        if (url.includes("company_tickers_exchange")) {
+          return { ok: true, status: 200, text: "{}", json: { data: [[320193, "", "AAPL", "Nasdaq"]] } };
+        }
+        return { ok: true, status: 200, text: FIXTURE, json: null };
+      },
+      nowIso: () => "2026-12-04T00:00:00.000Z",
+      nowMs: () => Date.parse("2026-12-04T00:00:00.000Z"),
+      runId: "run-lookup-fail",
+      writeEnabled: true,
+    },
+    "dry_run",
+    "2026-10-27",
+    false,
+  );
+  if (result.ok || result.error !== "DATABASE_ERROR") {
+    throw new Error(JSON.stringify(result));
+  }
+  if (store.upsertCalls !== 0) throw new Error("lookup failure must not persist state");
+});
+
+Deno.test("write mode dedupe lookup failure leaves recovery state unchanged", async () => {
+  const store = new MemoryGapStore();
+  store.state = {
+    ...store.state,
+    status: "running",
+    partitions_completed: ["2026-10-26"],
+  };
+  store.outcomes = {
+    "2026-10-26": {
+      status: "completed",
+      entries_parsed: 3545,
+      rows_inserted: 224,
+      anchors_seen: [],
+      validated_at: "2026-10-26T12:00:00.000Z",
+    },
+  };
+  store.findExistingDedupeKeys = async () => null;
+  const result = await runSecGapRecoveryPartition(
+    {
+      store,
+      secUserAgent: "Stocksist test",
+      secFetch: async (url) => {
+        if (url.includes("company_tickers_exchange")) {
+          return { ok: true, status: 200, text: "{}", json: { data: [[320193, "", "AAPL", "Nasdaq"]] } };
+        }
+        return { ok: true, status: 200, text: FIXTURE, json: null };
+      },
+      nowIso: () => "2026-12-04T00:00:00.000Z",
+      nowMs: () => Date.parse("2026-12-04T00:00:00.000Z"),
+      runId: "run-oct27-write",
+      writeEnabled: true,
+    },
+    "write",
+    "2026-10-27",
+    false,
+  );
+  if (result.ok || result.error !== "DATABASE_ERROR") {
+    throw new Error(JSON.stringify(result));
+  }
+  if (store.upsertCalls !== 0) throw new Error("lookup failure must not upsert");
+  if (store.inserted.length !== 0) throw new Error("lookup failure must not insert");
+  if (store.state.partitions_completed.length !== 1 || store.state.partitions_completed[0] !== "2026-10-26") {
+    throw new Error("completed Oct 26 partition must be preserved");
+  }
 });
