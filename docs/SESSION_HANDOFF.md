@@ -1,18 +1,25 @@
-﻿# Session handoff — December 4, 2026 (Batch H.3.3 — SEC dedupe lookup correction, ISS-052)
+﻿# Session handoff — December 4, 2026 (FINAL-01 — consolidated launch completion)
 
-**Status:** **H.3.3** corrective PR on **`cursor/batch-h3-3-sec-dedupe-lookup`**. **No production deploy from Cursor.**  
-**GitHub `main` (base):** **`13b985f77970d027ee9c05cea00423d04f1712ce`**. Lovable activation record **`dfc91e24`**; **`recover-sec-edgar-gap` Edge v5** in production.  
-**Production SEC recovery (preserve):** ledger **76–85**; **Oct 26** partition **completed** (**1/39**); **224** inserts; checkpoint revision **15** / **82** anchors; ingestion paused; resume RPC uncalled; jobs **52**/**53** unchanged. **Do not re-run Oct 26.**  
-**Confirmed:** Oct 26 `write` PASS (3,545 index entries; 1,110 relevant forms; 351 validated rows; repeat preview zero new filings). **ISS-052:** Oct 27–28 **`dry_run`** fail **HTTP 500 `DATABASE_ERROR`** during existing-filing **dedupe** lookups (500-key batches on v5). This batch caps **100** keys + encoded-size guards; reconciliation accession lookups fail closed + paginate.  
-**Deploy when approved:** redeploy **`recover-sec-edgar-gap` only**. Then resume bounded dry_run from **2026-10-27** (not Oct 26).  
-**ISS-034**, **ISS-051**, **ISS-052** open until respective close criteria met.
+**Status:** FINAL-01 **complete** on **`cursor/final-01-launch-completion`** (PR **#307**); pending merge + FINAL-02 activation. **GitHub `main` baseline:** **`a019ffdc7c0bfad68dd040a96e82e10484c97fd1`**.  
+**Roadmap:** **FINAL-01** (this PR) → **FINAL-02** production activation + launch acceptance → **SEC recovery** post-launch (ISS-052 deferred).  
+**SEC frozen:** No further SEC source/deploy from this batch. Preserve PR **#306**, **1/39** recovery, Oct 26 **224** inserts, checkpoint rev **15** / **82** anchors, ingestion paused, resume RPC uncalled.  
+**P0 scanner (ISS-034):** Session-kind publish guard (`session_kind_drift`) — prevents PM observation publishing as RTH freshness after delayed finalize; CPU root cause still **unverified**.  
+**Historical:** `final-01-bounded-launch-freshness.ps1` uses **`PROFILE_*`** runner contract, preflight, exit-code checks, resume via **`PROFILE_AFTER_SECURITY_ID`**; wrapper contract test. Campaign halt; run **#20** unauthorized.  
+**ISS-051:** React Router **7.18.7**, Vite **6.4.6**, Vitest **4.1.12**, MCP SDK override; **4** high (**zod** chain only) — see `docs/release/iss051-dependency-disposition-final-01.md`.  
+**FINAL-02 manifest:** `docs/release/final-02-launch-activation-manifest.md`. **No production deploy from Cursor.**
+
+---
+
+# Session handoff — December 4, 2026 (Batch H.3.3 — SEC dedupe lookup correction, ISS-052) — **merged; deploy deferred**
+
+**Status:** **H.3.3** merged **`main` `a019ffdc`** (PR **#306**). Lovable integration **`e9bf03e7`**. **SEC recovery deploy post-launch.**  
+**Production (preserve):** activation **`dfc91e24`**; **1/39**; Oct 26 complete; **ISS-052** open until post-launch Edge redeploy.
 
 ---
 
 # Session handoff — December 4, 2026 (Batch H.3.2 — SEC recovery completion) — **merged**
 
-**Status:** **H.3.2** merged to **`main`** **`13b985f7`**. Float persistence **production-verified** (ledger **85**).  
-**ISS-034:** Dec 4 **14:25 UTC** scanner CPU limit before publish; pre-market snapshot **14:40 UTC**. Cause **not established**. **ISS-051 OPEN.**
+**Status:** **H.3.2** merged to **`main`** **`13b985f7`**. Float persistence **production-verified** (ledger **85**).
 
 ---
 

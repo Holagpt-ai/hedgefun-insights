@@ -34,7 +34,7 @@ describe("authenticated newsletter — session identity binding", () => {
 
   beforeEach(() => {
     fetchMock = vi.fn();
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = fetchMock as typeof fetch;
     sessionHarness.getSession.mockResolvedValue(sessionForUser("user-a"));
     vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
     vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "anon-key");

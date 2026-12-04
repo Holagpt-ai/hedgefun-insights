@@ -1,3 +1,5 @@
+> **2026-12-04 FINAL-01 (PR #307 pending merge):** Git `main` **`a019ffdc`**. FINAL-01: scanner session guard, historical **`PROFILE_*`** wrapper + preflight, Catalyst SEC notice, React Router **7** / Vite **6** / ISS-051 (**4** zod highs remain). **FINAL-02:** activation per `final-02-launch-activation-manifest.md`. SEC **frozen** post-launch.
+
 > **2026-12-03 Batch H.2 (PR pending):** Git `main` **`e252d096`** / app **`dd5ee761`**. Lovable editor **`7923412e`**; Watchlist Edge **v362**. H.2: `chat` + SEC resume SQL file + economic runbooks — **no production cron/ingest from Cursor**. **ISS-051 OPEN.**
 
 > **2026-12-03 Batch H.1 activated:** `dd5ee761`; Vercel prod; integration `e9ed800d`; live **`index-DfItirpV.js`**.
