@@ -9,7 +9,8 @@ import type { GappersEvidenceAccum } from "./evaluation-evidence-chunk.ts";
 
 export type ScreenerSyncAbortReason =
   | "prior_generation_retained"
-  | "newer_generation_live";
+  | "newer_generation_live"
+  | "session_kind_drift";
 
 export type PreservationTabId = "gappers" | "gainers_losers" | "new_highs_lows";
 
@@ -152,6 +153,28 @@ export function buildNewerGenerationLiveAbortDetail(input: {
     evidence: {
       candidate_generation_id: input.candidateGenerationId,
       candidate_sync_run_id: input.candidateSyncRunId,
+    },
+  };
+}
+
+export function buildSessionKindDriftAbortDetail(input: {
+  candidateGenerationId: string;
+  candidateSyncRunId: string;
+  observationSessionKind: string;
+  publishSessionKind: string;
+  publishNowMs: number;
+  observationNowMs: number;
+}): ScreenerSyncAbortDetail {
+  return {
+    reason: "session_kind_drift",
+    evidence: {
+      candidate_generation_id: input.candidateGenerationId,
+      candidate_sync_run_id: input.candidateSyncRunId,
+      observation_session_kind: input.observationSessionKind,
+      publish_session_kind: input.publishSessionKind,
+      observation_now_ms: input.observationNowMs,
+      publish_now_ms: input.publishNowMs,
+      wall_drift_ms: input.publishNowMs - input.observationNowMs,
     },
   };
 }

@@ -179,6 +179,7 @@ jobs:
           supabase/functions/_shared/screeners/iss034-option-b-policy-contract_test.ts
           supabase/functions/_shared/screeners/iss034-option-b-implementation_test.ts
           supabase/functions/_shared/screeners/iss034-option-b-release-gate_test.ts
+          supabase/functions/_shared/screeners/iss034-publish-session-guard_test.ts
           supabase/functions/sync-screener-data/handler_evidence_persistence_test.ts
           supabase/functions/_shared/market-data/float_test.ts
           supabase/functions/_shared/screeners/batch-h3-1-float-shares-insert-postgres_test.ts

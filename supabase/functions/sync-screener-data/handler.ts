@@ -13,7 +13,9 @@ import {
 import {
   buildNewerGenerationLiveAbortDetail,
   buildPriorGenerationRetentionAbortDetail,
+  buildSessionKindDriftAbortDetail,
 } from "../_shared/screeners/generation-abort-diagnostics.ts";
+import { assessScreenerPublishSessionKind } from "../_shared/screeners/screener-publish-session-guard.ts";
 import {
   classifyFinalizeError,
   logFinalizeFailure,
@@ -1063,6 +1065,42 @@ async function finalizeStagedScreenerGeneration(
     detail: "publish_candidate",
   });
 
+  const sessionDrift = assessScreenerPublishSessionKind({
+    observationSessionKind: observation.sessionKind,
+    publishNowMs: wallNowMs,
+  });
+  if (sessionDrift.refuse) {
+    await store.abortJob(
+      job.id,
+      wallNowMs,
+      buildSessionKindDriftAbortDetail({
+        candidateGenerationId: job.id,
+        candidateSyncRunId: syncRunId,
+        observationSessionKind: sessionDrift.observation_session_kind,
+        publishSessionKind: sessionDrift.publish_session_kind,
+        publishNowMs: wallNowMs,
+        observationNowMs: nowMs,
+      }),
+    );
+    logFinalizeStageExit({
+      generationId: job.id,
+      syncRunId,
+      stage: "preserve_check",
+      detail: "session_kind_drift",
+    });
+    return json({
+      ok: true,
+      preserved: true,
+      reason: "session_kind_drift",
+      sync_run_id: syncRunId,
+      tickers_scanned: job.allTickers.length,
+      staged: true,
+      generation_id: job.id,
+      observation_session_kind: sessionDrift.observation_session_kind,
+      publish_session_kind: sessionDrift.publish_session_kind,
+    });
+  }
+
   const publishRows = omitGappersRowsForDegradedPublication(
     allRows,
     tabEvaluationEvidence,
@@ -1739,6 +1777,25 @@ export async function handleSyncScreenerData(
       sync_run_id: syncRunId,
       tickers_scanned: allTickers.length,
       session_kind: sessionKind,
+      synced_at: syncedAt,
+    });
+  }
+
+  const publishWallMs = Date.now();
+  const sessionDriftLegacy = assessScreenerPublishSessionKind({
+    observationSessionKind: sessionKind,
+    publishNowMs: publishWallMs,
+  });
+  if (sessionDriftLegacy.refuse) {
+    return json({
+      ok: true,
+      preserved: true,
+      reason: "session_kind_drift",
+      sync_run_id: syncRunId,
+      tickers_scanned: allTickers.length,
+      session_kind: sessionKind,
+      observation_session_kind: sessionDriftLegacy.observation_session_kind,
+      publish_session_kind: sessionDriftLegacy.publish_session_kind,
       synced_at: syncedAt,
     });
   }
