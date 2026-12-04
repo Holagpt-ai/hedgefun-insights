@@ -3,7 +3,7 @@
 **Base:** `main` `330d81b5` (app `9c15c25d`)  
 **Branch:** `cursor/batch-h3-market-historical-intelligence`  
 **PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/303  
-**Head SHA:** *(updated on push)*
+**Head SHA:** `41b8620f`
 
 ## Summary
 
