@@ -1,3 +1,11 @@
+# Session handoff — December 4, 2026 (Batch H.3.1 — production activation, Lovable Cloud) — **PARTIAL (record `4912d866`)**
+
+**Status:** SQL ledger **85** applied (float INSERT fix, verified live); `recover-sec-edgar-gap` v3 deployed; float cache **42**; scanner rows now persist float (73/100 at first publication). **SEC recovery BLOCKED 0/39**: checkpoint load returns null, dry runs validate 0 rows, non-publication dates return 403. Ingestion paused, revision **15**, resume uncalled, jobs **52**/**53** unchanged.  
+**Report:** `docs/release/batch-h31-production-activation-report.md`.  
+**Next:** Cursor source correction for the three SEC recovery defects; owner decision on 403 non-publication evidence.
+
+---
+
 # Session handoff — December 4, 2026 (Batch H.3.1 — merged; Lovable forward-sync)
 
 **Status:** **H.3.1** PR **#304** merged → GitHub `main` **`d9f75d2d`**. Guarded forward-sync merges H.3.1 application source into Lovable integration branch that retains activation commit **`54e507e3`** (ledger **80–84**). **No production SQL/Edge/deploy from Cursor.**  
