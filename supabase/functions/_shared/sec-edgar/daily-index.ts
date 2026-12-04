@@ -39,6 +39,18 @@ export function edgarArchivesFilingUrl(fileName: string): string | null {
   return `https://www.sec.gov/Archives/${path}`;
 }
 
+/** Official master.idx uses compact YYYYMMDD; some fixtures use ISO dates. */
+export function normalizeDailyIndexFiledDate(raw: string): string | null {
+  const t = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+  const compact = t.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (!compact) return null;
+  const iso = `${compact[1]}-${compact[2]}-${compact[3]}`;
+  const ms = Date.parse(`${iso}T00:00:00.000Z`);
+  if (!Number.isFinite(ms)) return null;
+  return iso;
+}
+
 function accessionFromEdgarPath(fileName: string): string | null {
   const m = fileName.match(/(\d{10}-\d{2}-\d{6})/);
   return m ? normalizeAccession(m[1]) : null;
@@ -52,7 +64,7 @@ function parseDataLine(line: string): SecFeedEntry | null {
   const cik = normalizeCik(parts[0]);
   const companyName = parts[1]?.trim() || null;
   const formType = normalizeFormType(parts[2]);
-  const filingDate = /^\d{4}-\d{2}-\d{2}$/.test(parts[3]?.trim() ?? "") ? parts[3]!.trim() : null;
+  const filingDate = normalizeDailyIndexFiledDate(parts[3] ?? "");
   const fileName = parts.slice(4).join("|").trim();
   if (!cik || !formType || !fileName) return null;
   const accession = accessionFromEdgarPath(fileName);

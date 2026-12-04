@@ -55,7 +55,7 @@ class MemoryGapStore implements GapRecoveryStore {
     return rows.length;
   }
   async loadCheckpointAnchors() {
-    return { revision: 3, anchors: ["0000320193-24-000123"] };
+    return { ok: true as const, status: "valid" as const, revision: 3, anchors: ["0000320193-24-000123"] };
   }
   async saveCheckpointCas() {
     return "ok" as const;

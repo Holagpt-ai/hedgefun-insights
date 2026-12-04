@@ -2,6 +2,10 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**ISS-034 (Dec 4, 2026 recurrence):** 14:25 UTC scanner execution exceeded the platform CPU limit before publishing. A pre-market snapshot published at 14:40 UTC. Relationship to 14:22 UTC Edge version changes is **unverified**. H.3.2 did **not** change scanner ranking or the float overlay. **Unresolved evidence:** durable `finalize_stage` (or equivalent) marker and provider/CPU span for that job. Six-tab publication, Option B, NHL baseline, 5-minute RVOL, and verified float persistence stay in force.
+
+**Float persistence (closed in production, Dec 4):** ledger **85** applied. 42 verified cache observations; 73/100 published scanner rows carry positive verified float matching stored observations.
+
 **Batch H.3.1 (Dec 4, 2026):** Three **confirmed** defects after Lovable activation **`54e507e3`** (ledger **80–84**): (1) `recover-sec-edgar-gap` env **`SEC_EDGAR_USER_AGENT`** vs production **`SEC_USER_AGENT`**; (2) gap recovery weekend-only no-index — missing **Veterans Day** / **Thanksgiving 2026**; (3) `replace_screener_results_generation_v1` validated `float_shares` but INSERT wrote NULL. Corrective PR **`cursor/batch-h3-1-activation-defects`** (migration **`20261204210000`**). Production checkpoint revision **15** and float observations **preserved**.
 
 **Final closeout (Dec 3, 2026 — END OF DEVELOPMENT CYCLE):** `main` **`b7cd3f3c`**; PR **#299** + **#300** activated. Production acceptance **CONDITIONAL GO** (Lovable consolidated inspection). Ledger **76/77/78**; TRUNCATE v2 **86/86** denials; Option B **ON**; delayed-data preserved. **Maintenance backlog only** below — no new development batches.

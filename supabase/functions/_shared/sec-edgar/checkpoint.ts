@@ -10,6 +10,28 @@ import {
 } from "./ingest.ts";
 
 export const SEC_EDGAR_STREAM_KEY = "issuer_direct_latest_filings";
+
+/** Columns required by parseLoadedCheckpoint. Shared by recurring sync and gap recovery. */
+export const SEC_CHECKPOINT_SELECT_COLUMNS =
+  "stream_key,anchor_accessions,revision,anchor_observed_at,last_success_at,head_updated_at,pages_fetched";
+
+export type CheckpointAnchorLoad =
+  | { ok: true; status: "valid"; revision: number; anchors: string[] }
+  | { ok: true; status: "missing" }
+  | { ok: false; status: "invalid" | "database_error" };
+
+export function interpretCheckpointQuery(input: { error: unknown; data: unknown }): CheckpointAnchorLoad {
+  if (input.error) return { ok: false, status: "database_error" };
+  if (input.data == null) return { ok: true, status: "missing" };
+  const parsed = parseLoadedCheckpoint(input.data);
+  if (!parsed.ok) return { ok: false, status: "invalid" };
+  return {
+    ok: true,
+    status: "valid",
+    revision: parsed.checkpoint.revision,
+    anchors: parsed.checkpoint.anchor_accessions,
+  };
+}
 export const SEC_LATEST_FILINGS_MAX_PAGES = 20;
 
 export type CheckpointStatus =
