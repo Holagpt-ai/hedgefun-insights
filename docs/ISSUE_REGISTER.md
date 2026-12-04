@@ -4,6 +4,12 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **FINAL-01 roadmap (Dec 4, 2026):** **FINAL-01** consolidated engineering → **FINAL-02** production activation → **SEC recovery post-launch**. SEC development **frozen** in FINAL-01 (preserve PR **#306**, **1/39**, checkpoint **15**).
 
+**ISS-053 (Dec 4, 2026 — FINAL-02):** **CONFIRMED, open.** Catalyst Calendar month label shows the previous month for browsers ahead of New York time (`monthTitle` in `CatalystCalendarPage.tsx`: local-midnight date formatted in `America/New_York`). Grid and events correct.
+
+**ISS-054 (Dec 4, 2026 — FINAL-02):** **OBSERVED twice, open.** `/stocks/AAPL` rendered "$0.00 · IPO Filed — Not Yet Trading" when `market-data` returned 429; clean reload correct. Should fail closed to "unavailable".
+
+**ISS-055 (Dec 4, 2026 — FINAL-02):** **CONFIRMED, open (admin-only).** Admin overview shows fixed "vs last month" percentages and plan distribution that are not data.
+
 **ISS-052 (Dec 4, 2026 — SEC recovery dedupe lookup):** **Deferred post-launch.** Source merged PR **#306** (`main` **`a019ffdc`**); production Edge v5 still on pre-fix lookups. **OPEN** until post-FINAL-02 `recover-sec-edgar-gap` redeploy + Oct 27+ dry_run PASS. Do not reset **1/39** or replay Oct 26.
 
 **ISS-034 (Dec 4, 2026 recurrence):** 14:25 UTC scanner execution exceeded the platform CPU limit before publishing. A pre-market snapshot published at 14:40 UTC. **FINAL-01 safeguard:** `session_kind_drift` publish refusal when observation session ≠ wall-clock session (Dec 4 PM→RTH class). **CPU stage root cause still unverified.** ISS-034 remains **OPEN** until natural-session acceptance after `sync-screener-data` deploy.

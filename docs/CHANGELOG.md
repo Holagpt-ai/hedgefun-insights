@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-04 — FINAL-02 production activation (Lovable Cloud) — CONDITIONAL GO
+
+- **Landed:** Edge `sync-screener-data` v549 (source SHA-256 `d0a9b76164c5f1e16ce37bf33b999c25d37456c3a02845950022ab22037fc9cd`); no SQL, secrets, cron, Fly, SEC or frontend action.
+- **PR / head:** PR #307, main `91277a4b`; integration `7053fd86`; editor `31f35844`.
+- **Deployment state checked:** first v549 run published 18:20 UTC; Vercel bundle `index-B8A5VoOT.js` contains FINAL-01 content; Vercel SHA not verified.
+- **Open problems:** ISS-034 guard unexercised; ISS-051; ISS-052 (SEC frozen 1/39); new ISS-053, ISS-054, ISS-055.
+- **Next approved batch:** none.
+
 ## 2026-12-04 — FINAL-01 consolidated launch completion
 
 - **Roadmap:** FINAL-01 engineering → FINAL-02 activation → SEC recovery post-launch.

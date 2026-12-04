@@ -1,4 +1,15 @@
-﻿# Session handoff — December 4, 2026 (FINAL-01 — consolidated launch completion)
+﻿# Session handoff — December 4, 2026 (FINAL-02 — production activation, Lovable Cloud) — **CONDITIONAL GO**
+
+**Status:** FINAL-02 executed 18:18–18:35 UTC. Editor `31f35844` (= integration `7053fd86` + platform commit). Edge `sync-screener-data` **v547 → v549**, source SHA-256 `d0a9b761…fc9cd` (ISS-034 `session_kind_drift` guard live; **not yet exercised** at a session transition).  
+**Vercel:** deployment SHA **not verified** (no access); live bundle contains react-router 7.18.7 + SEC pause notice (FINAL-01 content). Owner to confirm commit `91277a4` in Vercel.  
+**New confirmed defects:** ISS-053 calendar month label (non-US time zones), ISS-054 stock page shows "$0.00 · IPO Filed" on market-data 429, ISS-055 admin overview static figures.  
+**Historical:** bounded procedure runnable from Lovable via bridge (preflight OK, read-only); writes await owner authorization. Run **#20** unauthorized.  
+**Preserved:** ledger 85, 1,147 profiles, 42 float observations, SEC paused (1/39), 35 cron jobs, 18 secrets.  
+**Report:** `docs/release/final-02-production-completion-report.md`. **Next approved batch:** none — owner conditions in report section 8.
+
+---
+
+# Session handoff — December 4, 2026 (FINAL-01 — consolidated launch completion)
 
 **Status:** FINAL-01 **complete** on **`cursor/final-01-launch-completion`** (PR **#307**); pending merge + FINAL-02 activation. **GitHub `main` baseline:** **`a019ffdc7c0bfad68dd040a96e82e10484c97fd1`**.  
 **Roadmap:** **FINAL-01** (this PR) → **FINAL-02** production activation + launch acceptance → **SEC recovery** post-launch (ISS-052 deferred).  
