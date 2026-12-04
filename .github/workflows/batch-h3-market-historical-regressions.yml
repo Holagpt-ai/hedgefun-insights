@@ -1,0 +1,52 @@
+name: Batch H.3 market & historical regressions
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/market-data/**"
+      - "supabase/functions/_shared/screeners/overlay-verified-float*"
+      - "supabase/functions/_shared/sec-edgar/gap-recovery*"
+      - "supabase/functions/sync-screener-data/**"
+      - "supabase/functions/recover-sec-edgar-gap/**"
+      - "supabase/functions/warm-symbol-free-float/**"
+      - "supabase/functions/sync-sec-edgar-filings/**"
+      - "supabase/functions/_shared/sec-edgar/daily-index*"
+      - "supabase/functions/_shared/sec-edgar/gap-recovery-runner*"
+      - "supabase/functions/_shared/sec-edgar/gap-recovery-store*"
+      - "supabase/functions/_shared/market-data/warm-free-float-batch*"
+      - "supabase/functions/_shared/am-inbox/capture-late-session-handoffs*"
+      - "src/lib/screeners/contract.ts"
+      - ".github/workflows/batch-h3-market-historical-regressions.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.4
+      - name: Deno — float, overlay, SEC gap
+        run: |
+          deno test --allow-read --allow-env \
+            supabase/functions/_shared/market-data/float_test.ts \
+            supabase/functions/_shared/market-data/symbol-free-float-store_test.ts \
+            supabase/functions/_shared/screeners/overlay-verified-float_test.ts \
+            supabase/functions/_shared/sec-edgar/gap-recovery_test.ts \
+            supabase/functions/_shared/sec-edgar/daily-index_test.ts \
+            supabase/functions/_shared/sec-edgar/gap-recovery-runner_test.ts \
+            supabase/functions/_shared/sec-edgar/gap-recovery-reconcile_test.ts \
+            supabase/functions/_shared/market-data/warm-free-float-batch_test.ts \
+            supabase/functions/_shared/am-inbox/capture-late-session-handoffs_test.ts
+      - run: npm run typecheck
+      - run: npx vitest run src/lib/screeners/__tests__/contract.test.ts

@@ -213,6 +213,7 @@ async function invoke(
     store?: ReturnType<typeof memoryStore>;
     fetch?: ReturnType<typeof fetchByStart>;
     auth?: string;
+    loadGapRecoveryState?: () => Promise<import("../_shared/sec-edgar/gap-recovery.ts").GapRecoveryState | null>;
   } = {},
 ) {
   resetSecEdgarCikCacheForTests();
@@ -230,6 +231,7 @@ async function invoke(
     env: envMap(opts.env),
     fetchFn: fetch.fetchFn,
     store,
+    loadGapRecoveryState: opts.loadGapRecoveryState,
   });
   const json = await res.json();
   return { res, json, store, fetch };
@@ -577,6 +579,35 @@ Deno.test("ingestion paused blocks write mode before provider calls", async () =
   assertEquals(json.error, "INGESTION_PAUSED");
   assertEquals(fetch.urls.length, 0);
   assertEquals(store.loads, 0);
+});
+
+Deno.test("gap recovery running blocks recurring sync", async () => {
+  const fetch = fetchByStart();
+  const { res, json } = await invoke('{"mode":"dry_run"}', {
+    fetch,
+    loadGapRecoveryState: async () => ({
+      recovery_id: "issuer_direct_oct26_dec03_v1",
+      stream_key: SEC_EDGAR_STREAM_KEY,
+      coverage_start: "2026-10-26",
+      coverage_end: "2026-12-03",
+      next_partition_date: "2026-10-26",
+      status: "running",
+      canonical_checkpoint_revision: 1,
+      historical_anchor_accessions: [],
+      required_anchor_accessions: [],
+      anchors_recovered: [],
+      anchors_missing: [],
+      partitions_completed: [],
+      rows_inserted: 0,
+      last_error: null,
+      reconciliation_status: "unreconciled" as const,
+      fresh_anchor_accessions: [],
+      reconciled_at: null,
+    }),
+  });
+  assertEquals(res.status, 409);
+  assertEquals(json.error, "RECOVERY_IN_PROGRESS");
+  assertEquals(fetch.urls.length, 0);
 });
 
 Deno.test("successful run records telemetry fields", async () => {

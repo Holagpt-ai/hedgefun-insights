@@ -62,16 +62,16 @@ Deno.test("successful Float is cacheable", () => {
   assertEquals(cache.get("AAA")?.float, 2_400_000);
 });
 
-Deno.test("valid successful null Float is cacheable and stays unavailable", () => {
+Deno.test("successful null float is not long-cached", () => {
   const cache = new Map<string, MassiveFloatRecord>();
   const result = resolveFloatProviderResult("AAA", { ok: true, status: 200 }, {
     results: { ticker: "AAA", outstanding_shares: 5_000_000 },
   });
   rememberFloatIfCacheable(cache, "AAA", result);
-  assertEquals(result.cache, true);
+  assertEquals(result.cache, false);
   assertEquals(result.data.status, "ok");
   assertEquals(result.data.float, null);
-  assertEquals(cache.get("AAA")?.float, null);
+  assertEquals(cache.has("AAA"), false);
 });
 
 Deno.test("429 and 500 are not long-cached and a later success can recover", () => {

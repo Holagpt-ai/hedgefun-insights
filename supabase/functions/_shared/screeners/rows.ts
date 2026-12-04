@@ -43,7 +43,7 @@ export type ScreenerResultRow = {
   avg_volume: null;
   /** Legacy — always null in new generations. */
   rvol: null;
-  float_shares: null;
+  float_shares: number | null;
   gap_percent: number | null;
   high_52w: number | null;
   low_52w: number | null;

@@ -1,13 +1,11 @@
-# Changelog
+﻿# Changelog
 
-## 2026-12-03 — Batch H.2 production activation (Lovable Cloud) — PARTIAL
+## 2026-12-03 — Batch H.3 Market & Historical Intelligence (PR #303)
 
-- **What landed:** `chat` Edge deployed (v736 → **v739**, submitted SHA-256 `9e034929…db060`); migration `20261204130000` applied (**ledger 79**, 21:32:01 UTC); `sync-economic-calendar` redeployed (v9 → **v12**), one bounded run (13 → 19 events, no duplicates); recurring job **53** `sync-economic-calendar-0905-et` (`5 * * * *` + weekday 09:05 ET gate).
-- **PR / SHA:** PR #302; main `330d81b5`, application `9c15c25d`, integration `27a103f6`; Lovable editor `1d3628b4` at execution.
-- **Deployment state checked:** function versions from Edge request logs; SQL definition and privileges from live catalog; calendar rows before/after.
-- **Open problems:** **SEC ingestion still paused** — dry run returned `CHECKPOINT_GAP` (20 pages / 2,000 entries, anchors from Oct 26 not found). No resume, no write. Job 52 was already active and was left as found. `consecutive_failures` now 4. `economic_sync_status.last_error_class` non-empty after a successful run. First 09:05 ET run unobserved.
-- **Next approved batch:** H.3. SEC restoration needs an owner-approved checkpoint re-anchor or bounded backfill method.
-- **Report:** `docs/release/batch-h2-production-activation-report.md`.
+- **Float / turnover:** `symbol_free_float_observations` + publish overlay; `warm-symbol-free-float` bounded cache warming; handoff turnover; tests.
+- **Historical:** verified env-driven recompute scripts + `print-derived-freshness-sequence.ts`; campaign halt preserved.
+- **SEC:** daily-index partition recovery (`dry_run`/`write`/`status`/`reconcile_checkpoint`); `sync-sec-edgar-filings` `RECOVERY_IN_PROGRESS` guard; migrations `180000`/`190000`.
+- **Security:** accidental journal-runner tree disposition; `.gitignore` guard; forward-sync staging comment.
 
 ## 2026-12-03 — Batch H.2 final corrections (PR #302)
 

@@ -17,6 +17,7 @@ import {
   encodeRvolCaptureEvidenceLabels,
   resolveV22RvolCapture,
 } from "./rvol-capture-evidence.ts";
+import { computeFloatTurnover } from "../market-data/symbol-free-float-store.ts";
 
 export type LateSessionHandoffUpsertRow = Record<string, unknown>;
 
@@ -58,6 +59,7 @@ function buildUpsertRow(input: {
   candidate: RadarV22CandidateRow;
   continuation: ContinuationResult;
   captureFreshnessClass: string | null;
+  floatShares?: number | null;
 }): LateSessionHandoffUpsertRow {
   const validFrom = firstAmSessionDateAfterSource(input.sourceSessionDate);
   const validThrough = computeValidThroughSessionDate(
@@ -98,7 +100,7 @@ function buildUpsertRow(input: {
     close_distance_from_hod_pct: row.distance_from_hod_pct,
     after_hours_extends: ahExtends === "TRUE" ? true : ahExtends === "FALSE" ? false : null,
     catalyst_present: null,
-    float_turnover: null,
+    float_turnover: computeFloatTurnover(row.session_volume, input.floatShares ?? null),
     historical_context_available: false,
     evidence_labels: [
       ...scannerEvidenceLabels(row, input.continuation),
@@ -123,6 +125,7 @@ export function buildLateSessionHandoffUpsertsFromV22Candidates(input: {
   sessionKind: RadarV22SessionKind;
   syncedAt: string;
   candidates: readonly RadarV22CandidateRow[];
+  floatSharesBySymbol?: ReadonlyMap<string, number>;
 }): LateSessionHandoffUpsertRow[] {
   if (!CAPTURE_SESSION_KINDS.has(input.sessionKind)) return [];
   const out: LateSessionHandoffUpsertRow[] = [];
@@ -142,6 +145,7 @@ export function buildLateSessionHandoffUpsertsFromV22Candidates(input: {
           candidate,
           continuation,
           captureFreshnessClass: candidate.freshness_class ?? null,
+          floatShares: input.floatSharesBySymbol?.get(candidate.symbol.trim().toUpperCase()) ?? null,
         }),
       );
     }
