@@ -1,10 +1,10 @@
 ﻿# Changelog
 
-## 2026-12-03 — Batch H.3 Market & Historical Intelligence (PR pending)
+## 2026-12-03 — Batch H.3 Market & Historical Intelligence (PR #303)
 
-- **Float / turnover:** `symbol_free_float_observations` + publish-time overlay; RPC accepts verified `float_shares`; market-data upsert on verified fetch; handoff `float_turnover` from volume ÷ float; regression tests (Deno + contract).
-- **Historical:** derived freshness runbook; campaign halt and run #20 policy unchanged; no production recompute from Cursor.
-- **SEC:** checkpoint-gap recovery state migration + `gap-recovery.ts` + owner runbook + `recover-sec-edgar-gap` plan/dry entrypoint; ingestion remains paused.
+- **Float / turnover:** `symbol_free_float_observations` + publish overlay; `warm-symbol-free-float` bounded cache warming; handoff turnover; tests.
+- **Historical:** verified env-driven recompute scripts + `print-derived-freshness-sequence.ts`; campaign halt preserved.
+- **SEC:** daily-index partition recovery (`dry_run`/`write`/`status`/`reconcile_checkpoint`); `sync-sec-edgar-filings` `RECOVERY_IN_PROGRESS` guard; migrations `180000`/`190000`.
 - **Security:** accidental journal-runner tree disposition; `.gitignore` guard; forward-sync staging comment.
 
 ## 2026-12-03 — Batch H.2 final corrections (PR #302)

@@ -64,6 +64,40 @@ export function recoveryBlocksRecurringIngestion(state: GapRecoveryState | null)
   return state.status === "running" || state.status === "pending";
 }
 
+export const SEC_GAP_RECOVERY_MODES = [
+  "dry_run",
+  "write",
+  "reconcile_checkpoint",
+  "status",
+] as const;
+
+export type SecGapRecoveryMode = (typeof SEC_GAP_RECOVERY_MODES)[number];
+
+export function parseSecGapRecoveryMode(raw: unknown): SecGapRecoveryMode | null {
+  if (typeof raw !== "string") return null;
+  const mode = raw.trim() as SecGapRecoveryMode;
+  return SEC_GAP_RECOVERY_MODES.includes(mode) ? mode : null;
+}
+
+export function validateRecoveryPartitionDate(
+  partitionDate: string,
+  state: Pick<GapRecoveryState, "coverage_start" | "coverage_end">,
+): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(partitionDate) &&
+    partitionDate >= state.coverage_start &&
+    partitionDate <= state.coverage_end;
+}
+
+export function recoveryLeaseActive(
+  leaseHolder: string | null,
+  leaseExpiresAt: string | null,
+  nowMs: number,
+): boolean {
+  if (!leaseHolder || !leaseExpiresAt) return false;
+  const exp = Date.parse(leaseExpiresAt);
+  return Number.isFinite(exp) && exp > nowMs;
+}
+
 export function recordPartitionComplete(
   state: GapRecoveryState,
   partitionDate: string,

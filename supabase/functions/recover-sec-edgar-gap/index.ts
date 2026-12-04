@@ -1,16 +1,16 @@
 /**
- * Owner-only bounded SEC checkpoint-gap recovery (one partition per invoke).
- * Does not advance canonical checkpoint; ingestion remains paused until reconcile.
+ * Bounded SEC checkpoint-gap recovery — one partition per authorized invoke.
  */
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { parseSecGapRecoveryMode } from "../_shared/sec-edgar/gap-recovery.ts";
 import {
-  edgarDailyIndexUrl,
-  initialGapRecoveryState,
-  recordPartitionComplete,
-  SEC_GAP_COVERAGE_START,
-  SEC_GAP_RECOVERY_ID,
-  type GapRecoveryState,
-} from "../_shared/sec-edgar/gap-recovery.ts";
+  buildGapRecoverySecFetch,
+  runSecGapRecoveryPartition,
+} from "../_shared/sec-edgar/gap-recovery-runner.ts";
+import { isSecEdgarWriteEnabled } from "../_shared/sec-edgar/activation.ts";
+import { emptySecSummary } from "../_shared/sec-edgar/ingest.ts";
+import { bootstrapGapRecoveryRowIfMissing, createGapRecoveryStore } from "./store.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -24,36 +24,67 @@ serve(async (req) => {
   if (!syncSecret || auth !== `Bearer ${syncSecret}`) {
     return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: cors });
   }
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "METHOD_NOT_ALLOWED" }), { status: 405, headers: cors });
+  }
 
-  let body: { mode?: string; partition_date?: string } = {};
+  let body: Record<string, unknown> = {};
   try {
     body = await req.json();
   } catch {
     body = {};
   }
-  const mode = body.mode === "dry_run" ? "dry_run" : "plan";
-  const partition = body.partition_date?.trim() ?? SEC_GAP_COVERAGE_START;
 
-  const state: GapRecoveryState = initialGapRecoveryState({
-    requiredAnchors: [],
-    canonicalRevision: null,
-  });
-  const url = edgarDailyIndexUrl(partition);
-  const preview = {
-    recovery_id: SEC_GAP_RECOVERY_ID,
-    mode,
-    partition_date: partition,
-    daily_index_url: url,
-    status: state.status,
-    message: mode === "plan"
-      ? "Recovery plan only — no SEC fetch or DB write. Owner runs bounded partitions with write authorization."
-      : "Dry run records partition intent only; implement fetch/insert in Lovable deploy.",
-  };
-  if (mode === "dry_run") {
-    const next = recordPartitionComplete(state, partition, 0, []);
-    preview.status = next.status;
+  const mode = parseSecGapRecoveryMode(body.mode);
+  if (!mode) {
+    return new Response(JSON.stringify({ error: "UNSUPPORTED_MODE" }), {
+      status: 400,
+      headers: { ...cors, "Content-Type": "application/json" },
+    });
   }
-  return new Response(JSON.stringify(preview), {
+
+  const partitionDate = typeof body.partition_date === "string" ? body.partition_date.trim() : "";
+  const authorize = body.authorize_checkpoint_advance === true;
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const serviceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const userAgent = Deno.env.get("SEC_EDGAR_USER_AGENT") ?? "";
+  if (!supabaseUrl || !serviceRole || !userAgent.trim()) {
+    return new Response(JSON.stringify({ error: "VALIDATION_ERROR" }), {
+      status: 500,
+      headers: { ...cors, "Content-Type": "application/json" },
+    });
+  }
+
+  const supabase = createClient(supabaseUrl, serviceRole, { auth: { persistSession: false } });
+  await bootstrapGapRecoveryRowIfMissing(supabase);
+  const store = createGapRecoveryStore(supabase);
+  const summary = emptySecSummary();
+  const secFetch = buildGapRecoverySecFetch(userAgent, summary);
+  const runId = crypto.randomUUID();
+
+  const result = await runSecGapRecoveryPartition(
+    {
+      store,
+      secUserAgent: userAgent,
+      secFetch,
+      nowIso: () => new Date().toISOString(),
+      nowMs: () => Date.now(),
+      runId,
+      writeEnabled: isSecEdgarWriteEnabled(Deno.env.get("SEC_EDGAR_WRITE_ENABLED")),
+    },
+    mode,
+    mode === "status" ? "" : partitionDate,
+    authorize,
+  );
+
+  if (!result.ok) {
+    return new Response(JSON.stringify({ error: result.error }), {
+      status: result.status,
+      headers: { ...cors, "Content-Type": "application/json" },
+    });
+  }
+  return new Response(JSON.stringify(result.body), {
     status: 200,
     headers: { ...cors, "Content-Type": "application/json" },
   });

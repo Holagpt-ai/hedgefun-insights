@@ -220,13 +220,28 @@ serve(async (req) => {
       headers: { "Content-Type": "application/json" },
     });
   }
-  const store = createSupabaseStore(createClient(supabaseUrl, serviceRole, {
+  const supabase = createClient(supabaseUrl, serviceRole, {
     auth: { persistSession: false },
-  }));
+  });
+  const store = createSupabaseStore(supabase);
+
+  async function loadGapRecoveryState() {
+    const { data, error } = await supabase
+      .from("sec_edgar_gap_recovery_state")
+      .select(
+        "recovery_id, stream_key, coverage_start, coverage_end, next_partition_date, status, canonical_checkpoint_revision, required_anchor_accessions, anchors_recovered, anchors_missing, partitions_completed, rows_inserted, last_error",
+      )
+      .eq("recovery_id", "issuer_direct_oct26_dec03_v1")
+      .maybeSingle();
+    if (error || !data) return null;
+    const { gapRecoveryStateFromRow } = await import("../_shared/sec-edgar/gap-recovery-store.ts");
+    return gapRecoveryStateFromRow(data as never);
+  }
 
   return await handleSyncSecEdgarFilings(req, {
     env,
     fetchFn: fetch,
     store,
+    loadGapRecoveryState,
   });
 });

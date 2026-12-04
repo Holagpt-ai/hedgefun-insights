@@ -3,15 +3,16 @@
 **Base:** `main` `330d81b5` (app `9c15c25d`)  
 **Branch:** `cursor/batch-h3-market-historical-intelligence`  
 **PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/303  
-**Head SHA:** `4c14585d`
+**Head SHA:** *(updated on push)*
 
 ## Summary
 
 | Track | Correction |
 | --- | --- |
 | **Float / turnover** | Durable `symbol_free_float_observations`; market-data persist on verified fetch; publish overlay + RPC allow positive `float_shares`; handoff `float_turnover` from session volume ÷ float |
-| **Historical** | Derived recomputation runbooks; campaign halt preserved; no run #20 |
-| **SEC gap** | Recovery state table + `gap-recovery.ts` + `recover-sec-edgar-gap` plan/dry entrypoint; owner runbook |
+| **Historical** | Verified env-driven scripts + `print-derived-freshness-sequence.ts`; campaign halt preserved |
+| **SEC gap** | Daily-index partition runner (dry_run/write/status/reconcile_checkpoint); recurring sync gated with `RECOVERY_IN_PROGRESS` |
+| **Float warm** | `warm-symbol-free-float` Edge — screener-feed cache misses, bounded batch, provider throttle |
 | **Accidental commit** | `615b616d` contained `Hedgefun-insights-journal-runner/.env` with **publishable** Supabase keys (separate dev project URL); **no** `service_role` in tree; removed in `fea66517` |
 
 ## H.2 activation record (preserved)
@@ -22,15 +23,15 @@ Chat **v739** (rollback **v736**, fingerprint `9e034929…db060`, source `e4c17f
 
 | Surface | Action |
 | --- | --- |
-| SQL | `20261204160000`, `20261204170000`, `20261204180000` only |
-| Edge | `market-data`, `sync-screener-data`, `radar-worker-bridge`, deploy `recover-sec-edgar-gap` |
+| SQL | `20261204160000`–`20261204190000` (float + SEC recovery + partition_outcomes) |
+| Edge | `market-data`, `sync-screener-data`, `radar-worker-bridge`, `recover-sec-edgar-gap`, `warm-symbol-free-float`, `sync-sec-edgar-filings` |
 | SEC | Recovery runbook before resume RPC / job 52 race |
 
 ## Blockers
 
 - **ISS-051** OPEN (8 high npm advisories).
-- Float population requires gradual `market-data` float traffic or owner backfill — publish overlay honest when cache empty.
-- SEC recovery fetch/insert completion in Lovable (plan handler in git only).
+- Float cache still empty until owner runs `warm-symbol-free-float` or organic `market-data?type=float` traffic.
+- SEC recovery **execution** on production (POST partitions) requires owner `SEC_EDGAR_WRITE_ENABLED` + paused ingestion policy.
 - Full catalyst acceptance still pending (H.2).
 
 ## Changed files (grouped)
@@ -52,11 +53,16 @@ Chat **v739** (rollback **v736**, fingerprint `9e034929…db060`, source `e4c17f
 
 ## SEC bounded recovery (owner execution)
 
-1. Apply migration **`20261204180000`** only (ledger after **79**; do **not** reapply **`20261204130000`**).
-2. Deploy **`recover-sec-edgar-gap`** + gate job **52** with `recoveryBlocksRecurringIngestion` when recovery state is `running`/`pending` (wire in `sync-sec-edgar-filings` handler when loading `sec_edgar_gap_recovery_state`).
-3. Keep ingestion **paused**; invoke recovery with `SYNC_SECRET`, `mode: plan` then authorized partitions (`partition_date` Oct 26–Dec 3) using **daily index** URLs from `edgarDailyIndexUrl`.
-4. Persist partition progress to `sec_edgar_gap_recovery_state`; require anchor evidence per partition before checkpoint rebase.
-5. After reconcile, owner calls **`resume_sec_edgar_ingestion_v1`** separately; reset failure counter only with verified coverage.
+1. Apply SQL **`20261204180000`** + **`20261204190000`** (after ledger **79**).
+2. Deploy **`recover-sec-edgar-gap`** and updated **`sync-sec-edgar-filings`** (recovery race guard active).
+3. Keep **`ingestion_paused=true`**; for each date Oct 26–Dec 3: `dry_run` then `write` with `SEC_EDGAR_WRITE_ENABLED=true`.
+4. `{"mode":"status"}` to inspect anchors loaded from checkpoint vs `anchors_recovered`.
+5. When `status=completed` and anchors persisted: `{"mode":"reconcile_checkpoint","authorize_checkpoint_advance":true}` (CAS revision +1).
+6. **`resume_sec_edgar_ingestion_v1`** only after owner verifies coverage — separate authorization.
+
+### Float cache warming (owner)
+
+`POST warm-symbol-free-float` Bearer `SYNC_SECRET` — `{"source":"screener_feed","limit":20}` (max 40). Cron optional; not on scanner publish path.
 
 ## Historical derived freshness (owner execution)
 
@@ -70,7 +76,7 @@ Chat **v739** (rollback **v736**, fingerprint `9e034929…db060`, source `e4c17f
 
 ## Merge-ready verdict
 
-**CONDITIONAL MERGE-READY:** source correction for float publish path, historical/SEC runbooks, and recovery scaffolding are coherent and tested. **Not** production-complete until owner applies SQL **160000–180000**, deploys listed Edge functions, runs float cache warm-up, and executes SEC partition recovery (fetch/insert layer owner-authorized in Lovable). **ISS-051** remains open.
+**MERGE-READY (source):** functional SEC partition runner, recurring-ingestion guard, historical script verifier, and float warming Edge are implemented and regression-tested. Production coverage still requires owner SQL/Edge deploy and authorized POST runs. **ISS-051** remains open.
 
 ## Next
 
