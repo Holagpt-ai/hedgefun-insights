@@ -48,6 +48,7 @@ import {
   type CatalystRecencyFilter,
 } from "@/lib/catalyst/catalyst-filters";
 import { buildCatalystHistoricalSummary } from "@/lib/catalyst/catalyst-historical-facts";
+import { secEdgarCoverageDeferredShort } from "@/lib/catalyst/sec-edgar-coverage-disclosure";
 import {
   filterCatalystEventsToSymbolContext,
   isCatalystFeedInitialLoading,
@@ -328,6 +329,12 @@ export default function Catalyst() {
 
   return (
     <div className="space-y-4 p-4 sm:p-6" data-testid="catalyst-page">
+      <p
+        className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-950 dark:text-amber-100"
+        data-testid="catalyst-sec-coverage-notice"
+      >
+        {secEdgarCoverageDeferredShort()}
+      </p>
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
