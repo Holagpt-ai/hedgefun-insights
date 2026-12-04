@@ -8900,6 +8900,79 @@ export type Database = {
         }
         Relationships: []
       }
+      sec_edgar_gap_recovery_state: {
+        Row: {
+          anchors_missing: NonNullable<Json>
+          anchors_recovered: NonNullable<Json>
+          canonical_checkpoint_revision: number | null
+          coverage_end: string
+          coverage_start: string
+          fresh_anchor_accessions: NonNullable<Json>
+          historical_anchor_accessions: NonNullable<Json>
+          last_error: string | null
+          lease_expires_at: string | null
+          lease_holder: string | null
+          next_partition_date: string
+          partition_outcomes: NonNullable<Json>
+          partitions_completed: NonNullable<Json>
+          reconciled_at: string | null
+          reconciliation_status: string
+          recovery_id: string
+          required_anchor_accessions: NonNullable<Json>
+          rows_inserted: number
+          status: string
+          stream_key: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          anchors_missing?: NonNullable<Json>
+          anchors_recovered?: NonNullable<Json>
+          canonical_checkpoint_revision?: number | null
+          coverage_end: string
+          coverage_start: string
+          fresh_anchor_accessions?: NonNullable<Json>
+          historical_anchor_accessions?: NonNullable<Json>
+          last_error?: string | null
+          lease_expires_at?: string | null
+          lease_holder?: string | null
+          next_partition_date: string
+          partition_outcomes?: NonNullable<Json>
+          partitions_completed?: NonNullable<Json>
+          reconciled_at?: string | null
+          reconciliation_status?: string
+          recovery_id?: string
+          required_anchor_accessions?: NonNullable<Json>
+          rows_inserted?: number
+          status?: string
+          stream_key?: string
+          updated_at?: string
+        }
+        Update: {
+          anchors_missing?: NonNullable<Json>
+          anchors_recovered?: NonNullable<Json>
+          canonical_checkpoint_revision?: number | null
+          coverage_end?: string
+          coverage_start?: string
+          fresh_anchor_accessions?: NonNullable<Json>
+          historical_anchor_accessions?: NonNullable<Json>
+          last_error?: string | null
+          lease_expires_at?: string | null
+          lease_holder?: string | null
+          next_partition_date?: string
+          partition_outcomes?: NonNullable<Json>
+          partitions_completed?: NonNullable<Json>
+          reconciled_at?: string | null
+          reconciliation_status?: string
+          recovery_id?: string
+          required_anchor_accessions?: NonNullable<Json>
+          rows_inserted?: number
+          status?: string
+          stream_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       sec_edgar_sync_lease: {
         Row: {
           acquired_at: string
@@ -9835,6 +9908,40 @@ export type Database = {
           stripe_subscription_id?: string | null
           updated_at?: string | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      symbol_free_float_observations: {
+        Row: {
+          float_shares: number
+          measurement_date: string | null
+          observed_at: string
+          provider_status: string
+          security_id: string | null
+          source: string
+          symbol: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          float_shares: number
+          measurement_date?: string | null
+          observed_at?: string
+          provider_status?: string
+          security_id?: string | null
+          source?: string
+          symbol: string
+          updated_at?: string
+        }
+        Update: {
+          float_shares?: number
+          measurement_date?: string | null
+          observed_at?: string
+          provider_status?: string
+          security_id?: string | null
+          source?: string
+          symbol?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -11458,6 +11565,10 @@ export type Database = {
         }
         Returns: Json
       }
+      release_sec_edgar_gap_recovery_lease_v1: {
+        Args: { p_holder_id: string; p_recovery_id: string }
+        Returns: boolean
+      }
       release_sec_edgar_sync_lease_v1: {
         Args: { p_holder_id: string; p_stream_key: string }
         Returns: boolean
@@ -11634,6 +11745,14 @@ export type Database = {
       }
       try_acquire_screener_52w_baseline_run_lease_v1: {
         Args: { p_holder_id: string; p_ttl_ms: number }
+        Returns: boolean
+      }
+      try_acquire_sec_edgar_gap_recovery_lease_v1: {
+        Args: {
+          p_holder_id: string
+          p_recovery_id: string
+          p_ttl_seconds?: number
+        }
         Returns: boolean
       }
       try_acquire_sec_edgar_sync_lease_v1: {

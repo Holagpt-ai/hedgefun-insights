@@ -547,6 +547,41 @@
       "when": 1796333521948,
       "tag": "0077_resume_sec_edgar_reset_failures_v1",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796347966202,
+      "tag": "0078_symbol_free_float_observation_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796348037054,
+      "tag": "0079_screener_verified_float_shares_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796348054234,
+      "tag": "0080_sec_edgar_gap_recovery_state_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796348066486,
+      "tag": "0081_sec_edgar_gap_recovery_partition_outcomes_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796348088882,
+      "tag": "0082_sec_edgar_gap_recovery_safety_v1",
+      "breakpoints": true
     }
   ]
 }

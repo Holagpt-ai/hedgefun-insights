@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-04 — Batch H.3 production activation (Lovable Cloud) — PARTIAL
+
+- **Landed:** ledger **80–84** (five H.3 migrations); Edge `market-data` v810, `radar-worker-bridge` v320, `warm-symbol-free-float` v1, `recover-sec-edgar-gap` v1, `sync-screener-data` v545, `sync-sec-edgar-filings` v260; one float warm (10 stored, 10 unavailable, 0 errors).
+- **Source:** editor/integration `2401b6f6`, main `a4f4d513` (PR #303).
+- **Checked:** function ACLs, table RLS/grants, live RPC body MD5, deployment versions from Edge logs. No frontend publish.
+- **Open:** `recover-sec-edgar-gap` reads `SEC_EDGAR_USER_AGENT` but secret is `SEC_USER_AGENT` (500 in all modes, SEC recovery not started); weekday SEC holidays (Nov 11, Nov 26) cannot complete; `replace_screener_results_generation_v1` INSERT writes NULL `float_shares`; migration `20261204170000` has a non-UTF-8 byte in its first comment.
+- **Next:** source correction for the three SEC/float defects, then SEC recovery re-run. Report: `docs/release/batch-h3-production-activation-report.md`.
+
 ## 2026-12-03 — Batch H.3 Market & Historical Intelligence (PR #303)
 
 - **Float / turnover:** `symbol_free_float_observations` + publish overlay; `warm-symbol-free-float` bounded cache warming; handoff turnover; tests.
