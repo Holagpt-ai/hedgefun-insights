@@ -1,12 +1,15 @@
 # Project memory
 
-## Verified continuity checkpoint — December 4, 2026 (Batch H.3.2 — SEC recovery completion)
+## Verified continuity checkpoint — December 4, 2026 (Batch H.3.3 — SEC dedupe lookup, ISS-052)
 
-- **Float persistence:** **complete** in production (ledger **85**, Lovable **`4912d866`** / **`c516c1d4`**). 42 cached observations; 73/100 published rows with matching verified float. Do not reopen.
-- **GitHub `main`:** **`d9f75d2d`**. Platform adjustment **`8997125a`**.
-- **Reported edges:** market-data **v811**, radar bridge **v321**, scanner **v546**, float warming **v2**, Watchlist **v366**, SEC recovery Edge **v3**. Chat **v739**, Economic **v12** unchanged on available evidence.
-- **SEC:** 0/39 partitions, revision **15**, 82 anchors, ingestion paused, job **52** unchanged. H.3.2 corrects checkpoint column projection, official `YYYYMMDD` index dates, and calendar-first closure (HTTP 403 does not prove non-publication).
-- **ISS-034:** Dec 4 14:25 UTC CPU exceedance before publish; 14:40 UTC pre-market snapshot. Cause **unresolved** — need that job's durable stage marker. **ISS-051 OPEN.**
+- **GitHub `main`:** **`13b985f77970d027ee9c05cea00423d04f1712ce`** (H.3.2 merged). **H.3.3** branch **`cursor/batch-h3-3-sec-dedupe-lookup`**: bounded dedupe/accession lookups in **`recover-sec-edgar-gap`** (`gap-recovery-lookup-batching.ts`); fail closed; sanitized lookup diagnostics.
+- **Lovable activation:** **`dfc91e24`**; production **`recover-sec-edgar-gap` v5** (pre-fix). Oct 26 partition **completed** — **1/39**, **224** new filings; checkpoint revision **15**, **82** anchors. Oct 27–28 dry runs failed on oversized dedupe `.in(...)` lookups — **ISS-052** (fix in H.3.3 source, not yet deployed).
+- **Float persistence:** **complete** (ledger **85**). 42 verified observations. Do not reopen H.3.1 float INSERT fix.
+- **Preserve:** ingestion paused; resume RPC uncalled; jobs **52**/**53**; historical campaign halt; run **#20** unauthorized. **ISS-034**, **ISS-051** open.
+
+## Verified continuity checkpoint — December 4, 2026 (Batch H.3.2 — SEC recovery completion) — superseded by H.3.3 header
+
+- H.3.2 merged **`13b985f7`**: checkpoint projection, `YYYYMMDD` index dates, calendar-first non-publication. Checkpoint loading verified in production before Oct 26 write.
 
 ## Verified continuity checkpoint — December 4, 2026 (Batch H.3.1 — activation defect corrections)
 

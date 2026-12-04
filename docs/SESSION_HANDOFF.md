@@ -2,8 +2,24 @@
 
 **Status:** `recover-sec-edgar-gap` **v5** deployed from editor `93720476` (main `13b985f7`). Checkpoint read valid (revision **15**, 82 anchors). October 26 written: **224** inserted, **127** deduplicated. **SEC recovery 1/39.** Stopped at 2026-10-27: zero-write preview returns `DATABASE_ERROR` (repeatable; also Oct 28) — **ISS-052**, 500-key dedupe lookup in `recover-sec-edgar-gap/store.ts`.  
 **Production (preserve):** ledger **76–85**; float cache **42**; recovery state `running` / `unreconciled`, next partition **2026-10-27**, lease released; ingestion paused; revision **15**; jobs **52**/**53** unchanged; Option B; delayed data; Finnhub economic OFF; Radar Fly **v50**; **1,147** profiles; campaign halted; run **#20** unauthorized. Reconciliation, ordinary dry run and resume RPC **not** executed.  
-**Next:** source correction for ISS-052 (smaller lookup batch; review `accessionKeysInFilingDateRange` row limit), redeploy **`recover-sec-edgar-gap` only**, continue from 2026-10-27.  
+**Activation record (preserve):** **`dfc91e24`**.  
 **Report:** `docs/release/batch-h32-sec-recovery-activation-report.md`.
+
+---
+
+# Session handoff — December 4, 2026 (Batch H.3.3 — SEC dedupe lookup correction, ISS-052) — **merged**
+
+**Status:** **H.3.3** merged **`main` `a019ffdc7c0bfad68dd040a96e82e10484c97fd1`** (PR **#306**). Guarded Lovable forward-sync lands bounded lookups; **no production Edge deploy from sync.**  
+**Production SEC recovery (preserve):** **Oct 26** completed (**1/39**); **224** inserts; **127** deduplicated; checkpoint revision **15** / **82** anchors. **Do not re-run Oct 26.**  
+**Deploy when approved:** redeploy **`recover-sec-edgar-gap` only**; validate **2026-10-27** and **2026-10-28** `dry_run` before further writes; stop before resume RPC.  
+**ISS-034**, **ISS-051**, **ISS-052** open until respective close criteria met.
+
+---
+
+# Session handoff — December 4, 2026 (Batch H.3.2 — SEC recovery completion) — **merged**
+
+**Status:** **H.3.2** merged to **`main`** **`13b985f7`**. Float persistence **production-verified** (ledger **85**).  
+**ISS-034:** Dec 4 **14:25 UTC** scanner CPU limit before publish; pre-market snapshot **14:40 UTC**. Cause **not established**. **ISS-051 OPEN.**
 
 ---
 

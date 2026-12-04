@@ -1,12 +1,21 @@
 ﻿# Changelog
 
+## 2026-12-04 — Batch H.3.3 SEC dedupe lookup correction (ISS-052)
+
+- **Store:** `findExistingDedupeKeys` batches at **100** keys with encoded-size ceiling; dedupes input keys; aggregates all batches; returns `null` on any batch failure (no partial success). Shared `gap-recovery-lookup-batching.ts`.
+- **Reconciliation:** `accessionKeysPresent` / `accessionKeysInFilingDateRange` use the same bounded `.in` batching; gap-window accession reads paginate at 1000 rows; fail closed (`null`) instead of silent `continue` / empty set on error. Runner surfaces `DATABASE_ERROR` for reconcile and post-insert anchor refresh.
+- **Diagnostics:** sanitized `sec_gap_recovery_lookup` JSON logs (operation, partition date, batch number, key count, encoded size, error category, HTTP status).
+- **Production recorded (preserve):** Oct 26 recovery **PASS** on Edge v5 / **`dfc91e24`**; **1/39** partitions; **ISS-052** Oct 27–28 lookup failures before this deploy.
+- **Tests:** `store_dedupe_lookup_test.ts` (351/500/1110/2000 keys, variable length, duplicates, oversized rejection, late-batch failure, pagination); runner fail-closed / state preservation cases.
+- **Deploy scope:** **`recover-sec-edgar-gap` only** when owner approves. No SQL migration.
+
 ## 2026-12-04 — Batch H.3.2 SEC recovery activation (Lovable Cloud) — PARTIAL
 
 - **Landed:** Edge `recover-sec-edgar-gap` v5 (source SHA-256 `2426c869…1faf`). Status reads checkpoint revision **15** / 82 anchors. October 26 partition written: **224** inserted, **127** deduplicated. SEC recovery **1/39**.
-- **Source:** editor `93720476` (integration `31219a61` + platform commit), main `13b985f7` (PR #305). No pull request from this session.
+- **Source:** editor `93720476` (integration `31219a61` + platform commit), main `13b985f7` (PR #305). Activation record **`dfc91e24`**.
 - **Checked:** Edge versions from logs, stored rows, recovery state, jobs 52/53, ledger 85. No frontend publish.
 - **Open:** **ISS-052** — `findExistingDedupeKeys` 500-key lookup returns `DATABASE_ERROR` on Oct 27 and Oct 28 (zero writes). Reconciliation and ordinary dry run not attempted. Resume RPC uncalled.
-- **Next:** source correction for ISS-052, redeploy `recover-sec-edgar-gap` only, continue from 2026-10-27.
+- **Next:** merge PR **#306**, forward-sync integration, redeploy `recover-sec-edgar-gap` only, continue from 2026-10-27.
 - **Report:** `docs/release/batch-h32-sec-recovery-activation-report.md`.
 
 ## 2026-12-04 — Batch H.3.1 production activation (Lovable Cloud) — PARTIAL

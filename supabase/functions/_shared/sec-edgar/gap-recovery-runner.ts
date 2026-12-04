@@ -16,6 +16,10 @@ import {
   validateRecoveryPartitionDate,
 } from "./gap-recovery.ts";
 import {
+  clearGapRecoveryLookupContext,
+  setGapRecoveryLookupContext,
+} from "./gap-recovery-lookup-batching.ts";
+import {
   defaultGapRecoveryBootstrap,
   type GapRecoveryStore,
   type PartitionOutcomeRecord,
@@ -168,11 +172,21 @@ export async function runSecGapRecoveryPartition(
       const historical = loaded.historical_anchor_accessions.length > 0
         ? loaded.historical_anchor_accessions
         : loaded.required_anchor_accessions;
-      const historicalPresent = await deps.store.accessionKeysPresent(historical);
-      const gapAccessions = await deps.store.accessionKeysInFilingDateRange(
-        loaded.coverage_start,
-        loaded.coverage_end,
-      );
+      setGapRecoveryLookupContext({ partition_date: null });
+      let historicalPresent: Set<string> | null;
+      let gapAccessions: Set<string> | null;
+      try {
+        historicalPresent = await deps.store.accessionKeysPresent(historical);
+        gapAccessions = await deps.store.accessionKeysInFilingDateRange(
+          loaded.coverage_start,
+          loaded.coverage_end,
+        );
+      } finally {
+        clearGapRecoveryLookupContext();
+      }
+      if (historicalPresent === null || gapAccessions === null) {
+        return { ok: false, status: 500, error: "DATABASE_ERROR" };
+      }
       const planResult = await planCheckpointReconcile({
         state: loaded,
         historicalAnchorsPresent: historicalPresent,
@@ -337,6 +351,21 @@ async function executePartitionFetch(
   mode: "dry_run" | "write",
   outcomes: Record<string, PartitionOutcomeRecord> | null,
 ): Promise<GapRecoveryRunResult> {
+  setGapRecoveryLookupContext({ partition_date: partitionDate });
+  try {
+    return await executePartitionFetchInner(deps, state, partitionDate, mode, outcomes);
+  } finally {
+    clearGapRecoveryLookupContext();
+  }
+}
+
+async function executePartitionFetchInner(
+  deps: GapRecoveryRunnerDeps,
+  state: GapRecoveryState,
+  partitionDate: string,
+  mode: "dry_run" | "write",
+  outcomes: Record<string, PartitionOutcomeRecord> | null,
+): Promise<GapRecoveryRunResult> {
   const url = edgarDailyIndexUrl(partitionDate);
   const calendarClosure = classifySecNonPublicationDay(partitionDate);
   if (calendarClosure) {
@@ -417,6 +446,9 @@ async function executePartitionFetch(
 
   state = recordPartitionComplete(state, partitionDate, inserted, anchorsHitInPartition);
   const historicalPresent = await deps.store.accessionKeysPresent(historical);
+  if (historicalPresent === null) {
+    return { ok: false, status: 500, error: "DATABASE_ERROR" };
+  }
   const recoveredSet = new Set(state.anchors_recovered);
   state = {
     ...state,
