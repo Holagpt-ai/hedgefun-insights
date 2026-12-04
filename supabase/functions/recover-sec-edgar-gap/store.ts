@@ -7,6 +7,10 @@ import {
 } from "../_shared/sec-edgar/checkpoint.ts";
 import { SEC_GAP_RECOVERY_ID, type GapRecoveryState } from "../_shared/sec-edgar/gap-recovery.ts";
 import {
+  selectAccessionsInFilingDateRange,
+  selectCatalystRowsByInBatches,
+} from "../_shared/sec-edgar/gap-recovery-lookup-batching.ts";
+import {
   gapRecoveryRowFromState,
   gapRecoveryStateFromRow,
   type GapRecoveryStore,
@@ -66,20 +70,19 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
       });
     },
     async findExistingDedupeKeys(dedupeKeys) {
+      const rows = await selectCatalystRowsByInBatches(
+        supabase,
+        "dedupe_key_lookup",
+        "dedupe_key, verification_state",
+        "dedupe_key",
+        dedupeKeys,
+        (query) => query,
+      );
+      if (rows === null) return null;
       const found = new Map<string, string>();
-      if (dedupeKeys.length === 0) return found;
-      const chunkSize = 500;
-      for (let i = 0; i < dedupeKeys.length; i += chunkSize) {
-        const chunk = dedupeKeys.slice(i, i + chunkSize);
-        const { data, error } = await supabase
-          .from("catalyst_events")
-          .select("dedupe_key, verification_state")
-          .in("dedupe_key", chunk);
-        if (error) return null;
-        for (const raw of (data ?? []) as Array<{ dedupe_key?: unknown; verification_state?: unknown }>) {
-          if (typeof raw.dedupe_key === "string" && typeof raw.verification_state === "string") {
-            found.set(raw.dedupe_key, raw.verification_state);
-          }
+      for (const raw of rows) {
+        if (typeof raw.dedupe_key === "string" && typeof raw.verification_state === "string") {
+          found.set(raw.dedupe_key, raw.verification_state);
         }
       }
       return found;
@@ -126,36 +129,23 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
       return "ok";
     },
     async accessionKeysPresent(accessions) {
+      const rows = await selectCatalystRowsByInBatches(
+        supabase,
+        "accession_presence_lookup",
+        "provider_article_id",
+        "provider_article_id",
+        accessions,
+        (query) => query.eq("provider", "sec_edgar"),
+      );
+      if (rows === null) return null;
       const present = new Set<string>();
-      if (accessions.length === 0) return present;
-      const chunkSize = 100;
-      for (let i = 0; i < accessions.length; i += chunkSize) {
-        const chunk = accessions.slice(i, i + chunkSize);
-        const { data, error } = await supabase
-          .from("catalyst_events")
-          .select("provider_article_id")
-          .eq("provider", "sec_edgar")
-          .in("provider_article_id", chunk);
-        if (error) continue;
-        for (const row of (data ?? []) as Array<{ provider_article_id?: unknown }>) {
-          if (typeof row.provider_article_id === "string") present.add(row.provider_article_id);
-        }
+      for (const row of rows) {
+        if (typeof row.provider_article_id === "string") present.add(row.provider_article_id);
       }
       return present;
     },
     async accessionKeysInFilingDateRange(start, end) {
-      const present = new Set<string>();
-      const { data, error } = await supabase
-        .from("catalyst_events")
-        .select("provider_article_id")
-        .eq("provider", "sec_edgar")
-        .gte("event_date", start)
-        .lte("event_date", end);
-      if (error || !data) return present;
-      for (const row of data as Array<{ provider_article_id?: unknown }>) {
-        if (typeof row.provider_article_id === "string") present.add(row.provider_article_id);
-      }
-      return present;
+      return await selectAccessionsInFilingDateRange(supabase, start, end);
     },
   };
 }

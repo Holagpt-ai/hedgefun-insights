@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 2026-12-04 — Batch H.3.3 SEC dedupe lookup correction (ISS-052)
+
+- **Store:** `findExistingDedupeKeys` batches at **100** keys with encoded-size ceiling; dedupes input keys; aggregates all batches; returns `null` on any batch failure (no partial success). Shared `gap-recovery-lookup-batching.ts`.
+- **Reconciliation:** `accessionKeysPresent` / `accessionKeysInFilingDateRange` use the same bounded `.in` batching; gap-window accession reads paginate at 1000 rows; fail closed (`null`) instead of silent `continue` / empty set on error. Runner surfaces `DATABASE_ERROR` for reconcile and post-insert anchor refresh.
+- **Diagnostics:** sanitized `sec_gap_recovery_lookup` JSON logs (operation, partition date, batch number, key count, encoded size, error category, HTTP status).
+- **Production recorded (preserve):** Oct 26 recovery **PASS** on Edge v5 / **`dfc91e24`**; **1/39** partitions; **ISS-052** Oct 27–28 lookup failures before this deploy.
+- **Tests:** `store_dedupe_lookup_test.ts` (351/500/1110/2000 keys, variable length, duplicates, oversized rejection, late-batch failure, pagination); runner fail-closed / state preservation cases.
+- **Deploy scope:** **`recover-sec-edgar-gap` only** when owner approves. No SQL migration.
+
 ## 2026-12-04 — Batch H.3.2 SEC recovery completion
 
 - **Checkpoint:** `recover-sec-edgar-gap` loads the same checkpoint columns as recurring SEC sync (`stream_key`, `pages_fetched` included). Missing, invalid, and database failures are distinct. Revision 15 / 82-anchor fixture.
