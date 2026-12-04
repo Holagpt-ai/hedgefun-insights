@@ -14,6 +14,10 @@ on:
       - "supabase/functions/_shared/sec-edgar/daily-index*"
       - "supabase/functions/_shared/sec-edgar/gap-recovery-runner*"
       - "supabase/functions/_shared/sec-edgar/gap-recovery-store*"
+      - "supabase/functions/_shared/sec-edgar/sec-non-publication-calendar*"
+      - "supabase/functions/_shared/sec-edgar/sec-user-agent*"
+      - "supabase/functions/_shared/sec-edgar/batch-h3-1-gap-recovery-runner*"
+      - "supabase/functions/recover-sec-edgar-gap/config*"
       - "supabase/functions/_shared/market-data/warm-free-float-batch*"
       - "supabase/functions/_shared/am-inbox/capture-late-session-handoffs*"
       - "src/lib/screeners/contract.ts"
@@ -46,6 +50,9 @@ jobs:
             supabase/functions/_shared/sec-edgar/daily-index_test.ts \
             supabase/functions/_shared/sec-edgar/gap-recovery-runner_test.ts \
             supabase/functions/_shared/sec-edgar/gap-recovery-reconcile_test.ts \
+            supabase/functions/_shared/sec-edgar/sec-non-publication-calendar_test.ts \
+            supabase/functions/_shared/sec-edgar/batch-h3-1-gap-recovery-runner_test.ts \
+            supabase/functions/recover-sec-edgar-gap/config_test.ts \
             supabase/functions/_shared/market-data/warm-free-float-batch_test.ts \
             supabase/functions/_shared/am-inbox/capture-late-session-handoffs_test.ts
       - run: npm run typecheck

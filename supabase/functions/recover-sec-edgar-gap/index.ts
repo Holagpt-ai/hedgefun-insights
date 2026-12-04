@@ -11,6 +11,7 @@ import {
 import { isSecEdgarWriteEnabled } from "../_shared/sec-edgar/activation.ts";
 import { emptySecSummary } from "../_shared/sec-edgar/ingest.ts";
 import { createGapRecoveryStore } from "./store.ts";
+import { resolveRecoverSecGapEnv } from "./config.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -46,15 +47,14 @@ serve(async (req) => {
   const partitionDate = typeof body.partition_date === "string" ? body.partition_date.trim() : "";
   const authorize = body.authorize_checkpoint_advance === true;
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-  const serviceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const userAgent = Deno.env.get("SEC_EDGAR_USER_AGENT") ?? "";
-  if (!supabaseUrl || !serviceRole || !userAgent.trim()) {
-    return new Response(JSON.stringify({ error: "VALIDATION_ERROR" }), {
-      status: 500,
+  const resolved = resolveRecoverSecGapEnv((key) => Deno.env.get(key));
+  if (!resolved.ok) {
+    return new Response(JSON.stringify(resolved.body), {
+      status: resolved.status,
       headers: { ...cors, "Content-Type": "application/json" },
     });
   }
+  const { supabaseUrl, serviceRole, secUserAgent: userAgent } = resolved.env;
 
   const supabase = createClient(supabaseUrl, serviceRole, { auth: { persistSession: false } });
   const store = createGapRecoveryStore(supabase);

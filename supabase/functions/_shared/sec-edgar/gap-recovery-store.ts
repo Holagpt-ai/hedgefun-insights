@@ -13,6 +13,9 @@ export type PartitionOutcomeRecord = {
   anchors_seen?: string[];
   error?: string;
   validated_at?: string;
+  non_publication_reason?: "weekend" | "sec_holiday";
+  non_publication_label?: string;
+  non_publication_evidence?: string;
 };
 
 export type GapRecoveryDbRow = {

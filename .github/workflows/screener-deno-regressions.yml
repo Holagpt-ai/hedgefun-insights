@@ -15,6 +15,8 @@ on:
       - "supabase/migrations/20261104230000_screener_sync_slim_control_json_v1.sql"
       - "supabase/migrations/20261106200000_ops_scanner_diagnostics_read_v1.sql"
       - "supabase/migrations/20261116153000_screener_sync_generation_tab_evidence_v1.sql"
+      - "supabase/migrations/20261204210000_screener_float_shares_insert_fix_v1.sql"
+      - "supabase/functions/_shared/screeners/batch-h3-1-float-shares-insert-postgres_test.ts"
       - "supabase/migrations/20261112103000_penny_continuation_workflow_handoffs_v1.sql"
       - "supabase/migrations/20260813180000_equities_session_calendar.sql"
       - "supabase/tests/penny-handoff-pg/**"
@@ -37,6 +39,8 @@ on:
       - "supabase/migrations/20261104230000_screener_sync_slim_control_json_v1.sql"
       - "supabase/migrations/20261106200000_ops_scanner_diagnostics_read_v1.sql"
       - "supabase/migrations/20261116153000_screener_sync_generation_tab_evidence_v1.sql"
+      - "supabase/migrations/20261204210000_screener_float_shares_insert_fix_v1.sql"
+      - "supabase/functions/_shared/screeners/batch-h3-1-float-shares-insert-postgres_test.ts"
       - "supabase/migrations/20261112103000_penny_continuation_workflow_handoffs_v1.sql"
       - "supabase/migrations/20260813180000_equities_session_calendar.sql"
       - "supabase/tests/penny-handoff-pg/**"
@@ -177,6 +181,7 @@ jobs:
           supabase/functions/_shared/screeners/iss034-option-b-release-gate_test.ts
           supabase/functions/sync-screener-data/handler_evidence_persistence_test.ts
           supabase/functions/_shared/market-data/float_test.ts
+          supabase/functions/_shared/screeners/batch-h3-1-float-shares-insert-postgres_test.ts
           supabase/functions/_shared/radar-v22/persistence_v2_rpc_contract_test.ts
           supabase/functions/_shared/radar-v22/batch219-cross-date-replace-postgres_test.ts
           supabase/functions/_shared/scanner-alerts/alert-event-type-constraint_test.ts
