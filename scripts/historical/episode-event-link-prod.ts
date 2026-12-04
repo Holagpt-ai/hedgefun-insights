@@ -11,6 +11,7 @@ import type { SecurityId } from "@/types/security-identity";
 
 const LINK_BATCH_SIZE = Number(process.env.EPISODE_LINK_BATCH_SIZE ?? 50);
 const CANDIDATE_PAGE = Number(process.env.EPISODE_LINK_CANDIDATE_PAGE ?? 500);
+const MAX_SECURITIES = Number(process.env.EPISODE_LINK_MAX_SECURITIES ?? 10_000);
 
 function mapEpisode(row: Record<string, unknown>): MarketBehaviorEpisode {
   return {
@@ -104,7 +105,7 @@ async function main() {
   let timestampRejects = 0;
   let otherRejects = 0;
 
-  for (const securityId of securityIds) {
+  for (const securityId of securityIds.slice(0, MAX_SECURITIES)) {
     const eventsRes = await bridge.call("corporate_event_list_for_security", {
       security_id: securityId,
       limit: 2000,

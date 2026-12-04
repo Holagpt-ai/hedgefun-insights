@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-03 — Batch H.3 Market & Historical Intelligence (PR #303)
+
+- **Float / turnover:** `symbol_free_float_observations` + publish overlay; `warm-symbol-free-float` bounded cache warming; handoff turnover; tests.
+- **Historical:** verified env-driven recompute scripts + `print-derived-freshness-sequence.ts`; campaign halt preserved.
+- **SEC:** daily-index partition recovery (`dry_run`/`write`/`status`/`reconcile_checkpoint`); `sync-sec-edgar-filings` `RECOVERY_IN_PROGRESS` guard; migrations `180000`/`190000`.
+- **Security:** accidental journal-runner tree disposition; `.gitignore` guard; forward-sync staging comment.
+
 ## 2026-12-03 — Batch H.2 final corrections (PR #302)
 
 - **AI Analyst:** issuer-trusted official URLs; discovery not skipped on weak verified primary; attribution from evidence; authoritative fetch budget counts failures; deterministic pipeline integration test.

@@ -46,6 +46,7 @@ import {
   type SecRunStatus,
 } from "../_shared/sec-edgar/run-telemetry.ts";
 import type { SecSyncRunOutcome } from "../_shared/sec-edgar/sync-outcome.ts";
+import { recoveryBlocksRecurringIngestion } from "../_shared/sec-edgar/gap-recovery.ts";
 
 export type ReasonCode =
   | "AUTH_FAILED"
@@ -54,6 +55,7 @@ export type ReasonCode =
   | "WRITE_DISABLED"
   | "LEASE_BUSY"
   | "INGESTION_PAUSED"
+  | "RECOVERY_IN_PROGRESS"
   | "CHECKPOINT_GAP"
   | "CHECKPOINT_INCONSISTENT"
   | "CHECKPOINT_CONFLICT"
@@ -107,6 +109,8 @@ export type HandlerDeps = {
   fetchFn: typeof fetch;
   store: SecEdgarStore;
   nowMs?: () => number;
+  /** When gap recovery is pending/running, recurring ingestion must not race recovery. */
+  loadGapRecoveryState?: () => Promise<import("../_shared/sec-edgar/gap-recovery.ts").GapRecoveryState | null>;
 };
 
 function isObject(x: unknown): x is Record<string, unknown> {
@@ -409,6 +413,23 @@ export async function handleSyncSecEdgarFilings(
         extra: emptyExtra,
       });
       return respondError(409, "INGESTION_PAUSED");
+    }
+
+    if (deps.loadGapRecoveryState) {
+      const gapState = await deps.loadGapRecoveryState();
+      if (recoveryBlocksRecurringIngestion(gapState)) {
+        await emitRun(deps.store, nowMs, {
+          mode,
+          runId,
+          startedAtMs,
+          ingest,
+          runStatus: "paused",
+          ...emitBase(),
+          errorCode: "RECOVERY_IN_PROGRESS",
+          extra: emptyExtra,
+        });
+        return respondError(409, "RECOVERY_IN_PROGRESS");
+      }
     }
 
     const leased = await deps.store.tryAcquireLease(runId, SEC_SYNC_LEASE_TTL_SECONDS);

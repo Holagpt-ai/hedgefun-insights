@@ -3,6 +3,7 @@
  * Batch 211 — safe main -> Lovable integration forward-sync.
  * Git-only. Never deploys anything. Never writes to main. No force push/rebase/reset.
  * Apply is separately gated by the workflow and an explicit environment opt-in.
+ * Staging: never `git add -A` on the integration worktree — stage explicit paths only.
  *
  * Test / disposable mode (STOCKSIST_LOVABLE_SYNC_TEST_MODE=true):
  *   Set STOCKSIST_LOVABLE_SYNC_TEST_MAIN_BRANCH and STOCKSIST_LOVABLE_SYNC_TEST_INTEGRATION_BRANCH

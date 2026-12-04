@@ -124,7 +124,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function normalizeFormType(raw: unknown): string | null {
+export function normalizeFormType(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const t = raw.trim().toUpperCase();
   return t.length > 0 ? t : null;

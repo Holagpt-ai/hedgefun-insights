@@ -332,9 +332,10 @@ describe("screeners verified generation contract", () => {
     expect(validateGeneration([s], [row({ avg_volume: 1000 })], NOW).ok).toBe(false);
   });
 
-  it("20. non-null float or market cap fails; 52-week fields fail off NHL", () => {
+  it("20. verified positive float allowed; market cap and 52-week fields fail off NHL", () => {
     const { state: s } = validAvailable();
-    expect(validateGeneration([s], [row({ float_shares: 1 })], NOW).ok).toBe(false);
+    expect(validateGeneration([s], [row({ float_shares: 1_000_000 })], NOW).ok).toBe(true);
+    expect(validateGeneration([s], [row({ float_shares: 0 })], NOW).ok).toBe(false);
     expect(validateGeneration([s], [row({ market_cap: 1 })], NOW).ok).toBe(false);
     expect(validateGeneration([s], [row({ high_52w: 1 })], NOW).ok).toBe(false);
     expect(validateGeneration([s], [row({ low_52w: 1 })], NOW).ok).toBe(false);
