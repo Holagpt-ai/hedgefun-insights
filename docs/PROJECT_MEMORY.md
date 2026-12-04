@@ -5,7 +5,7 @@
 - **GitHub `main`:** **`a019ffdc7c0bfad68dd040a96e82e10484c97fd1`** (PR **#306** merged). **FINAL-01** branch: scanner session publish guard, historical bounded scripts, Catalyst SEC disclosure, ISS-051 partial remediation.
 - **Roadmap:** FINAL-01 → FINAL-02 activation → SEC recovery (ISS-052) **post-launch**. **No SEC development** in FINAL-01.
 - **SEC preserve:** **1/39**, Oct 26 **224** inserts, revision **15**, ingestion paused, resume RPC uncalled.
-- **ISS-034:** Safeguard shipped; CPU root cause **not closed**. **ISS-051:** **14** advisories; see `iss051-dependency-disposition-final-01.md`.
+- **ISS-034:** Safeguard shipped; CPU root cause **not closed**. **ISS-051:** **4** high (**zod** only); React Router **7** + Vite **6** in FINAL-01 — see `iss051-dependency-disposition-final-01.md`.
 
 ## Verified continuity checkpoint — December 4, 2026 (Batch H.3.3 — SEC dedupe lookup, ISS-052) — superseded by FINAL-01 header
 

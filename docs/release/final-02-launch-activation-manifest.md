@@ -9,7 +9,7 @@
 1. **GitHub → Lovable** forward-sync integration to FINAL-01 merge SHA (when merged).
 2. **Supabase Edge** (Lovable Cloud) — deploy only functions with changed closure hashes vs production (see table).
 3. **Vercel** — production deploy from merged `main` SHA.
-4. **Bounded historical** — run `scripts/historical/final-01-bounded-launch-freshness.ps1` with owner caps; expand only after JSON verification.
+4. **Bounded historical** — run `scripts/historical/final-01-bounded-launch-freshness.ps1` (preflight + `PROFILE_*` caps; optional `PROFILE_AFTER_SECURITY_ID` resume); expand only after JSON verification. **Do not** run from Cursor against production without owner authorization.
 5. **Acceptance** — scanner natural session matrix (ISS-034), authenticated UI checklist (ISS-025/047/048), delayed-copy visual (ISS-038).
 
 ## SQL migrations
@@ -36,7 +36,7 @@
 
 ## Vercel
 
-- Deploy SPA from FINAL-01 merge SHA (Catalyst SEC coverage notice, continuity only elsewhere).
+- Deploy SPA from FINAL-01 merge SHA (**React Router 7.18.7**, **Vite 6.4.6** build; Catalyst SEC coverage notice; continuity elsewhere).
 
 ## Environment / secrets
 

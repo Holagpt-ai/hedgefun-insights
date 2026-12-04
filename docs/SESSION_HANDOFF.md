@@ -1,11 +1,11 @@
 ﻿# Session handoff — December 4, 2026 (FINAL-01 — consolidated launch completion)
 
-**Status:** Engineering batch on **`cursor/final-01-launch-completion`**. **GitHub `main` baseline:** **`a019ffdc7c0bfad68dd040a96e82e10484c97fd1`**.  
+**Status:** FINAL-01 **complete** on **`cursor/final-01-launch-completion`** (PR **#307**); pending merge + FINAL-02 activation. **GitHub `main` baseline:** **`a019ffdc7c0bfad68dd040a96e82e10484c97fd1`**.  
 **Roadmap:** **FINAL-01** (this PR) → **FINAL-02** production activation + launch acceptance → **SEC recovery** post-launch (ISS-052 deferred).  
 **SEC frozen:** No further SEC source/deploy from this batch. Preserve PR **#306**, **1/39** recovery, Oct 26 **224** inserts, checkpoint rev **15** / **82** anchors, ingestion paused, resume RPC uncalled.  
 **P0 scanner (ISS-034):** Session-kind publish guard (`session_kind_drift`) — prevents PM observation publishing as RTH freshness after delayed finalize; CPU root cause still **unverified**.  
-**Historical:** Bounded script `scripts/historical/final-01-bounded-launch-freshness.ps1`; campaign halt and run **#20** unauthorized.  
-**ISS-051:** MCP SDK override bump; **14** advisories remain — see `docs/release/iss051-dependency-disposition-final-01.md`.  
+**Historical:** `final-01-bounded-launch-freshness.ps1` uses **`PROFILE_*`** runner contract, preflight, exit-code checks, resume via **`PROFILE_AFTER_SECURITY_ID`**; wrapper contract test. Campaign halt; run **#20** unauthorized.  
+**ISS-051:** React Router **7.18.7**, Vite **6.4.6**, Vitest **4.1.12**, MCP SDK override; **4** high (**zod** chain only) — see `docs/release/iss051-dependency-disposition-final-01.md`.  
 **FINAL-02 manifest:** `docs/release/final-02-launch-activation-manifest.md`. **No production deploy from Cursor.**
 
 ---
