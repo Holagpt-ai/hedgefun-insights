@@ -9,6 +9,7 @@ import { handleSyncSecEdgarFilings, type SecEdgarStore } from "./handler.ts";
 import {
   normalizeAnchorAccessions,
   parseLoadedCheckpoint,
+  SEC_CHECKPOINT_SELECT_COLUMNS,
   SEC_EDGAR_STREAM_KEY,
 } from "../_shared/sec-edgar/checkpoint.ts";
 import type { SecRunRecord } from "../_shared/sec-edgar/run-telemetry.ts";
@@ -57,9 +58,7 @@ function createSupabaseStore(supabase: SbClient): SecEdgarStore {
     async loadCheckpoint(streamKey) {
       const { data, error } = await supabase
         .from("sec_edgar_sync_state")
-        .select(
-          "stream_key,anchor_accessions,revision,anchor_observed_at,last_success_at,head_updated_at,pages_fetched",
-        )
+        .select(SEC_CHECKPOINT_SELECT_COLUMNS)
         .eq("stream_key", streamKey)
         .maybeSingle();
       if (error) return { ok: false, reason: "DATABASE_ERROR" };

@@ -61,7 +61,7 @@ class MemoryGapStore implements GapRecoveryStore {
     return rows.length;
   }
   async loadCheckpointAnchors() {
-    return { revision: 3, anchors: ["0000320193-24-000123"] };
+    return { ok: true as const, status: "valid" as const, revision: 3, anchors: ["0000320193-24-000123"] };
   }
   async saveCheckpointCas() {
     return "ok" as const;
@@ -108,7 +108,7 @@ Deno.test("dry_run — SEC holiday 2026-11-11 accepts 404 as non-publication pre
   );
   assertEquals(result.ok, true);
   if (!result.ok) return;
-  assertEquals(result.body.partition_status, "non_publication_no_index_preview");
+  assertEquals(result.body.partition_status, "non_publication_calendar_preview");
   assertEquals(result.body.non_publication_reason, "sec_holiday");
   assertEquals(store.upsertCalls, 0);
 });
@@ -162,7 +162,7 @@ Deno.test("403 and 429 are provider failures not no_index success", async () => 
       runnerDeps(store, async () =>
         ({ ok: false, status, reason: "PROVIDER_ERROR", retryAfterSeconds: null })),
       "dry_run",
-      "2026-11-07",
+      "2026-10-27",
       false,
     );
     assertEquals(result.ok, false);
@@ -198,7 +198,7 @@ Deno.test("39-partition window dry_run covers holidays and weekends on 404", asy
     assertEquals(result.ok, true, partitionDate);
     if (!result.ok) return;
     if (nonPublication) {
-      assertEquals(result.body.partition_status, "non_publication_no_index_preview");
+      assertEquals(result.body.partition_status, "non_publication_calendar_preview");
       nonPublicationPreviews += 1;
     } else {
       assertEquals(result.body.partition_status, "dry_run_validated");

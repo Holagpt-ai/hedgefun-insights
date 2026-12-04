@@ -1,5 +1,13 @@
 # Project memory
 
+## Verified continuity checkpoint — December 4, 2026 (Batch H.3.2 — SEC recovery completion)
+
+- **Float persistence:** **complete** in production (ledger **85**, Lovable **`4912d866`** / **`c516c1d4`**). 42 cached observations; 73/100 published rows with matching verified float. Do not reopen.
+- **GitHub `main`:** **`d9f75d2d`**. Platform adjustment **`8997125a`**.
+- **Reported edges:** market-data **v811**, radar bridge **v321**, scanner **v546**, float warming **v2**, Watchlist **v366**, SEC recovery Edge **v3**. Chat **v739**, Economic **v12** unchanged on available evidence.
+- **SEC:** 0/39 partitions, revision **15**, 82 anchors, ingestion paused, job **52** unchanged. H.3.2 corrects checkpoint column projection, official `YYYYMMDD` index dates, and calendar-first closure (HTTP 403 does not prove non-publication).
+- **ISS-034:** Dec 4 14:25 UTC CPU exceedance before publish; 14:40 UTC pre-market snapshot. Cause **unresolved** — need that job's durable stage marker. **ISS-051 OPEN.**
+
 ## Verified continuity checkpoint — December 4, 2026 (Batch H.3.1 — activation defect corrections)
 
 - **GitHub `main`:** **`a4f4d513`** (H.3 merged PR **#303**). **H.3.1** corrective branch fixes: **`SEC_USER_AGENT`** on **`recover-sec-edgar-gap`**, SEC federal-holiday non-publication in gap recovery (**2026-11-11**, **2026-11-26**), **`float_shares` INSERT** via migration **`20261204210000`**.

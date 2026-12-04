@@ -1,3 +1,4 @@
+import type { CheckpointAnchorLoad } from "./checkpoint.ts";
 import type { GapRecoveryState, GapRecoveryStatus } from "./gap-recovery.ts";
 import {
   SEC_GAP_COVERAGE_END,
@@ -16,6 +17,9 @@ export type PartitionOutcomeRecord = {
   non_publication_reason?: "weekend" | "sec_holiday";
   non_publication_label?: string;
   non_publication_evidence?: string;
+  calendar_authority?: string;
+  observed_http_status?: number | null;
+  provider_failure?: boolean;
 };
 
 export type GapRecoveryDbRow = {
@@ -131,7 +135,7 @@ export type GapRecoveryStore = {
   releaseLease(holderId: string): Promise<void>;
   findExistingDedupeKeys(keys: string[]): Promise<Map<string, string> | null>;
   insertNewRows(rows: Record<string, unknown>[]): Promise<number | null>;
-  loadCheckpointAnchors(): Promise<{ revision: number | null; anchors: string[] } | null>;
+  loadCheckpointAnchors(): Promise<CheckpointAnchorLoad>;
   saveCheckpointCas(
     expectedRevision: number,
     nextAnchors: string[],

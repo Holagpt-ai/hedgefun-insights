@@ -30,7 +30,7 @@ import {
   type SecFetchResult,
   type SecSyncSummary,
 } from "./ingest.ts";
-import { normalizeAnchorAccessions } from "./checkpoint.ts";
+import { normalizeAnchorAccessions, type CheckpointAnchorLoad } from "./checkpoint.ts";
 import { classifySecNonPublicationDay } from "./sec-non-publication-calendar.ts";
 
 export type GapRecoveryRunResult =
@@ -59,10 +59,30 @@ function accessionsInEntries(entries: readonly { accession_number: string }[]): 
   return out;
 }
 
-async function inMemoryBootstrapFromCheckpoint(deps: GapRecoveryRunnerDeps): Promise<GapRecoveryState> {
+function checkpointReadFailure(load: CheckpointAnchorLoad): GapRecoveryRunResult | null {
+  if (!load.ok && load.status === "database_error") {
+    return { ok: false, status: 500, error: "DATABASE_ERROR" };
+  }
+  if (!load.ok && load.status === "invalid") {
+    return { ok: false, status: 422, error: "CHECKPOINT_INVALID" };
+  }
+  return null;
+}
+
+async function inMemoryBootstrapFromCheckpoint(
+  deps: GapRecoveryRunnerDeps,
+): Promise<{ kind: "ready"; state: GapRecoveryState } | { kind: "fail"; result: GapRecoveryRunResult }> {
   const checkpoint = await deps.store.loadCheckpointAnchors();
-  const anchors = normalizeAnchorAccessions(checkpoint?.anchors ?? []) ?? [];
-  return initialGapRecoveryState({ requiredAnchors: anchors, canonicalRevision: checkpoint?.revision ?? null });
+  const failed = checkpointReadFailure(checkpoint);
+  if (failed) return { kind: "fail", result: failed };
+  if (!checkpoint.ok || checkpoint.status !== "valid") {
+    return { kind: "fail", result: { ok: false, status: 409, error: "CHECKPOINT_MISSING" } };
+  }
+  const anchors = normalizeAnchorAccessions(checkpoint.anchors) ?? [];
+  return {
+    kind: "ready",
+    state: initialGapRecoveryState({ requiredAnchors: anchors, canonicalRevision: checkpoint.revision }),
+  };
 }
 
 async function persistState(
@@ -82,19 +102,37 @@ export async function runSecGapRecoveryPartition(
   if (mode === "status") {
     const loaded = await deps.store.load();
     const checkpoint = await deps.store.loadCheckpointAnchors();
+    const failed = checkpointReadFailure(checkpoint);
+    if (failed) return failed;
+    if (!checkpoint.ok || checkpoint.status !== "valid") {
+      return {
+        ok: true,
+        body: {
+          mode,
+          recovery: loaded,
+          checkpoint_status: "missing",
+          checkpoint_anchors: [],
+          checkpoint_revision: null,
+          read_only: true,
+        },
+      };
+    }
     return {
       ok: true,
       body: {
         mode,
         recovery: loaded,
-        checkpoint_anchors: checkpoint?.anchors ?? [],
-        checkpoint_revision: checkpoint?.revision ?? null,
+        checkpoint_status: "valid",
+        checkpoint_anchors: checkpoint.anchors,
+        checkpoint_revision: checkpoint.revision,
         read_only: true,
       },
     };
   }
 
-  const previewState = await inMemoryBootstrapFromCheckpoint(deps);
+  const preview = await inMemoryBootstrapFromCheckpoint(deps);
+  if (preview.kind === "fail") return preview.result;
+  const previewState = preview.state;
 
   if (mode === "dry_run") {
     if (!validateRecoveryPartitionDate(partitionDate, previewState)) {
@@ -205,7 +243,11 @@ export async function runSecGapRecoveryPartition(
   let loaded = await deps.store.load();
   if (!loaded) {
     const checkpoint = await deps.store.loadCheckpointAnchors();
-    if (!checkpoint) return { ok: false, status: 500, error: "DATABASE_ERROR" };
+    const failed = checkpointReadFailure(checkpoint);
+    if (failed) return failed;
+    if (!checkpoint.ok || checkpoint.status !== "valid") {
+      return { ok: false, status: 409, error: "CHECKPOINT_MISSING" };
+    }
     const boot = defaultGapRecoveryBootstrap(checkpoint.anchors, checkpoint.revision);
     const inserted = await deps.store.insertRecoveryBootstrapRow(boot);
     if (!inserted) return { ok: false, status: 500, error: "RECOVERY_BOOTSTRAP_FAILED" };
@@ -238,6 +280,56 @@ export async function runSecGapRecoveryPartition(
   }
 }
 
+async function completeCalendarNonPublication(
+  deps: GapRecoveryRunnerDeps,
+  state: GapRecoveryState,
+  partitionDate: string,
+  mode: "dry_run" | "write",
+  outcomes: Record<string, PartitionOutcomeRecord> | null,
+  url: string,
+  calendar: NonNullable<ReturnType<typeof classifySecNonPublicationDay>>,
+  observedHttpStatus: number | null,
+): Promise<GapRecoveryRunResult> {
+  const evidence = {
+    non_publication_reason: calendar.reason,
+    non_publication_label: calendar.label,
+    non_publication_evidence: calendar.evidence,
+    calendar_authority: "https://www.sec.gov/about/opm-status",
+    observed_http_status: observedHttpStatus,
+    provider_failure: false,
+  };
+  if (mode === "dry_run") {
+    return {
+      ok: true,
+      body: {
+        mode: "dry_run",
+        partition_date: partitionDate,
+        partition_status: "non_publication_calendar_preview",
+        daily_index_url: url,
+        persisted: false,
+        ...evidence,
+      },
+    };
+  }
+  const nextOutcomes = {
+    ...(outcomes ?? {}),
+    [partitionDate]: {
+      status: "no_index" as const,
+      entries_parsed: 0,
+      rows_inserted: 0,
+      anchors_seen: [],
+      ...evidence,
+    },
+  };
+  const next = recordPartitionComplete(state, partitionDate, 0, []);
+  const ok = await persistState(deps, next, nextOutcomes);
+  if (!ok) return { ok: false, status: 500, error: "RECOVERY_PERSIST_FAILED" };
+  return {
+    ok: true,
+    body: { mode, partition_date: partitionDate, partition_status: "no_index", ...evidence },
+  };
+}
+
 async function executePartitionFetch(
   deps: GapRecoveryRunnerDeps,
   state: GapRecoveryState,
@@ -246,6 +338,11 @@ async function executePartitionFetch(
   outcomes: Record<string, PartitionOutcomeRecord> | null,
 ): Promise<GapRecoveryRunResult> {
   const url = edgarDailyIndexUrl(partitionDate);
+  const calendarClosure = classifySecNonPublicationDay(partitionDate);
+  if (calendarClosure) {
+    return await completeCalendarNonPublication(deps, state, partitionDate, mode, outcomes, url, calendarClosure, null);
+  }
+
   const fetchResult = await deps.secFetch(url);
 
   if (!fetchResult.ok) {
@@ -257,48 +354,7 @@ async function executePartitionFetch(
     }
     const kind = classifyDailyIndexHttpStatus(fetchResult.status ?? 500);
     if (kind === "no_index") {
-      const nonPublication = classifySecNonPublicationDay(partitionDate);
-      if (!nonPublication) {
-        return { ok: false, status: 422, error: "INDEX_NOT_PUBLISHED" };
-      }
-      if (mode === "dry_run") {
-        return {
-          ok: true,
-          body: {
-            mode: "dry_run",
-            partition_date: partitionDate,
-            partition_status: "non_publication_no_index_preview",
-            non_publication_reason: nonPublication.reason,
-            non_publication_label: nonPublication.label,
-            non_publication_evidence: nonPublication.evidence,
-            daily_index_url: url,
-            persisted: false,
-          },
-        };
-      }
-      let nextOutcomes = { ...outcomes! };
-      nextOutcomes[partitionDate] = {
-        status: "no_index",
-        entries_parsed: 0,
-        rows_inserted: 0,
-        anchors_seen: [],
-        non_publication_reason: nonPublication.reason,
-        non_publication_label: nonPublication.label,
-        non_publication_evidence: nonPublication.evidence,
-      };
-      state = recordPartitionComplete(state, partitionDate, 0, []);
-      const ok = await persistState(deps, state, nextOutcomes);
-      if (!ok) return { ok: false, status: 500, error: "RECOVERY_PERSIST_FAILED" };
-      return {
-        ok: true,
-        body: {
-          mode,
-          partition_date: partitionDate,
-          partition_status: "no_index",
-          non_publication_reason: nonPublication.reason,
-          non_publication_label: nonPublication.label,
-        },
-      };
+      return { ok: false, status: 422, error: "INDEX_NOT_PUBLISHED" };
     }
     if (mode === "write") {
       await persistState(deps, { ...state, status: "failed", last_error: fetchResult.reason }, outcomes ?? {});
@@ -322,6 +378,9 @@ async function executePartitionFetch(
   const cikMap = parseCompanyTickersExchangeJson(cikResult.json);
   const summary: SecSyncSummary = emptySecSummary();
   const catalystRows = toCatalystRowsFromSec(parsed.entries, cikMap, summary);
+  if (summary.relevant_forms_found > 0 && catalystRows.length === 0) {
+    return { ok: false, status: 422, error: "NORMALIZATION_EMPTY" };
+  }
   const dedupeKeys = catalystRows.map((r) => r.dedupe_key);
   const existing = await deps.store.findExistingDedupeKeys(dedupeKeys);
   if (!existing) return { ok: false, status: 500, error: "DATABASE_ERROR" };
