@@ -23,6 +23,7 @@ export type GapRecoveryDbRow = {
   next_partition_date: string;
   status: GapRecoveryStatus;
   canonical_checkpoint_revision: number | null;
+  historical_anchor_accessions?: unknown;
   required_anchor_accessions: unknown;
   anchors_recovered: unknown;
   anchors_missing: unknown;
@@ -30,6 +31,9 @@ export type GapRecoveryDbRow = {
   partition_outcomes?: unknown;
   rows_inserted: number;
   last_error: string | null;
+  reconciliation_status?: unknown;
+  fresh_anchor_accessions?: unknown;
+  reconciled_at?: string | null;
   lease_holder: string | null;
   lease_expires_at: string | null;
 };
@@ -66,12 +70,16 @@ export function gapRecoveryStateFromRow(row: GapRecoveryDbRow): GapRecoveryState
     next_partition_date: row.next_partition_date,
     status: row.status,
     canonical_checkpoint_revision: row.canonical_checkpoint_revision,
+    historical_anchor_accessions: jsonStringArray(row.historical_anchor_accessions ?? row.required_anchor_accessions),
     required_anchor_accessions: jsonStringArray(row.required_anchor_accessions),
     anchors_recovered: jsonStringArray(row.anchors_recovered),
     anchors_missing: jsonStringArray(row.anchors_missing),
     partitions_completed: jsonStringArray(row.partitions_completed),
     rows_inserted: typeof row.rows_inserted === "number" ? row.rows_inserted : 0,
     last_error: row.last_error,
+    reconciliation_status: row.reconciliation_status === "reconciled" ? "reconciled" : "unreconciled",
+    fresh_anchor_accessions: jsonStringArray(row.fresh_anchor_accessions),
+    reconciled_at: typeof row.reconciled_at === "string" ? row.reconciled_at : null,
     partition_outcomes: partitionOutcomesMap(row.partition_outcomes),
     lease_holder: row.lease_holder,
     lease_expires_at: row.lease_expires_at,
@@ -90,6 +98,7 @@ export function gapRecoveryRowFromState(
     next_partition_date: state.next_partition_date,
     status: state.status,
     canonical_checkpoint_revision: state.canonical_checkpoint_revision,
+    historical_anchor_accessions: state.historical_anchor_accessions,
     required_anchor_accessions: state.required_anchor_accessions,
     anchors_recovered: state.anchors_recovered,
     anchors_missing: state.anchors_missing,
@@ -97,6 +106,9 @@ export function gapRecoveryRowFromState(
     partition_outcomes: partitionOutcomes,
     rows_inserted: state.rows_inserted,
     last_error: state.last_error,
+    reconciliation_status: state.reconciliation_status,
+    fresh_anchor_accessions: state.fresh_anchor_accessions,
+    reconciled_at: state.reconciled_at,
     updated_at: new Date().toISOString(),
   };
 }
@@ -110,6 +122,7 @@ export type GapRecoveryStore = {
   upsert(
     state: GapRecoveryState,
     partitionOutcomes: Record<string, PartitionOutcomeRecord>,
+    leaseHolder: string | null,
   ): Promise<boolean>;
   tryAcquireLease(holderId: string, ttlSeconds: number): Promise<boolean | null>;
   releaseLease(holderId: string): Promise<void>;
@@ -119,9 +132,12 @@ export type GapRecoveryStore = {
   saveCheckpointCas(
     expectedRevision: number,
     nextAnchors: string[],
-    observedAt: string,
+    anchorObservedAt: string,
+    headUpdatedAt: string | null,
   ): Promise<"ok" | "conflict" | "error">;
   accessionKeysPresent(accessions: string[]): Promise<Set<string>>;
+  accessionKeysInFilingDateRange(start: string, end: string): Promise<Set<string>>;
+  insertRecoveryBootstrapRow(state: GapRecoveryState): Promise<boolean>;
 };
 
 export function defaultGapRecoveryBootstrap(requiredAnchors: string[], revision: number | null): GapRecoveryState {
@@ -133,11 +149,15 @@ export function defaultGapRecoveryBootstrap(requiredAnchors: string[], revision:
     next_partition_date: SEC_GAP_COVERAGE_START,
     status: "pending",
     canonical_checkpoint_revision: revision,
+    historical_anchor_accessions: [...requiredAnchors],
     required_anchor_accessions: [...requiredAnchors],
     anchors_recovered: [],
     anchors_missing: [...requiredAnchors],
     partitions_completed: [],
     rows_inserted: 0,
     last_error: null,
+    reconciliation_status: "unreconciled",
+    fresh_anchor_accessions: [],
+    reconciled_at: null,
   };
 }

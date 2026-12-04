@@ -54,9 +54,10 @@ const steps = [
     env: {
       EPISODE_LINK_BATCH_SIZE: "50",
       EPISODE_LINK_CANDIDATE_PAGE: "500",
+      EPISODE_LINK_MAX_SECURITIES: "500",
     },
     command:
-      "EPISODE_LINK_BATCH_SIZE=50 EPISODE_LINK_CANDIDATE_PAGE=500 npx tsx scripts/historical/episode-event-link-prod.ts",
+      "$env:EPISODE_LINK_MAX_SECURITIES='500'; $env:EPISODE_LINK_BATCH_SIZE='50'; npx tsx scripts/historical/episode-event-link-prod.ts",
   },
   {
     step: "repeat_movers_context",

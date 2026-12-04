@@ -16,6 +16,7 @@ export type DailyIndexParseResult = {
   entries: SecFeedEntry[];
   lines_scanned: number;
   malformed_lines: number;
+  header_found: boolean;
 };
 
 export type DailyIndexFetchKind =
@@ -25,7 +26,8 @@ export type DailyIndexFetchKind =
   | "provider_error";
 
 export function classifyDailyIndexHttpStatus(status: number): DailyIndexFetchKind {
-  if (status === 404 || status === 403) return "no_index";
+  if (status === 404) return "no_index";
+  if (status === 403) return "provider_error";
   if (status >= 400 && status < 500) return "out_of_range";
   return "provider_error";
 }
@@ -62,7 +64,7 @@ function parseDataLine(line: string): SecFeedEntry | null {
     company_name: companyName,
     accession_number: accession,
     filing_date: filingDate,
-    accepted_at: filingDate ? `${filingDate}T12:00:00.000Z` : null,
+    accepted_at: null,
     filing_url: filingUrl,
     primary_document: null,
     sec_items: null,
@@ -74,12 +76,14 @@ export function parseEdgarDailyMasterIndex(text: string): DailyIndexParseResult 
   let lines_scanned = 0;
   let malformed_lines = 0;
   let pastHeader = false;
+  let header_found = false;
   const lines = text.split(/\r?\n/);
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) continue;
     if (line.startsWith(MASTER_HEADER)) {
       pastHeader = true;
+      header_found = true;
       continue;
     }
     if (!pastHeader) continue;
@@ -92,7 +96,17 @@ export function parseEdgarDailyMasterIndex(text: string): DailyIndexParseResult 
     }
     entries.push(entry);
   }
-  return { entries, lines_scanned, malformed_lines };
+  return { entries, lines_scanned, malformed_lines, header_found };
+}
+
+export function validateDailyIndexMaterial(parsed: DailyIndexParseResult): string | null {
+  if (!parsed.header_found) return "missing_master_header";
+  if (parsed.lines_scanned === 0 && parsed.entries.length === 0) return "empty_or_unparsed_index";
+  if (parsed.lines_scanned > 0 && parsed.entries.length === 0) return "no_valid_entries";
+  if (parsed.lines_scanned > 10 && parsed.malformed_lines / parsed.lines_scanned > 0.5) {
+    return "materially_malformed_index";
+  }
+  return null;
 }
 
 export function partitionDateInRecoveryWindow(

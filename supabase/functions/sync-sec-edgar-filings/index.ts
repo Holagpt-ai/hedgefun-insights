@@ -228,9 +228,7 @@ serve(async (req) => {
   async function loadGapRecoveryState() {
     const { data, error } = await supabase
       .from("sec_edgar_gap_recovery_state")
-      .select(
-        "recovery_id, stream_key, coverage_start, coverage_end, next_partition_date, status, canonical_checkpoint_revision, required_anchor_accessions, anchors_recovered, anchors_missing, partitions_completed, rows_inserted, last_error",
-      )
+      .select("*")
       .eq("recovery_id", "issuer_direct_oct26_dec03_v1")
       .maybeSingle();
     if (error || !data) return null;

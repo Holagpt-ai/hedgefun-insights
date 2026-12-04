@@ -29,3 +29,7 @@ Deno.test("edgarArchivesFilingUrl builds https Archives path", () => {
 Deno.test("classifyDailyIndexHttpStatus treats 404 as no_index", () => {
   if (classifyDailyIndexHttpStatus(404) !== "no_index") throw new Error("expected no_index");
 });
+
+Deno.test("classifyDailyIndexHttpStatus treats 403 as provider_error", () => {
+  if (classifyDailyIndexHttpStatus(403) !== "provider_error") throw new Error("403 not no_index");
+});

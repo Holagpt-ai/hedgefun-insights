@@ -10,7 +10,7 @@ import {
 } from "../_shared/sec-edgar/gap-recovery-runner.ts";
 import { isSecEdgarWriteEnabled } from "../_shared/sec-edgar/activation.ts";
 import { emptySecSummary } from "../_shared/sec-edgar/ingest.ts";
-import { bootstrapGapRecoveryRowIfMissing, createGapRecoveryStore } from "./store.ts";
+import { createGapRecoveryStore } from "./store.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -57,7 +57,6 @@ serve(async (req) => {
   }
 
   const supabase = createClient(supabaseUrl, serviceRole, { auth: { persistSession: false } });
-  await bootstrapGapRecoveryRowIfMissing(supabase);
   const store = createGapRecoveryStore(supabase);
   const summary = emptySecSummary();
   const secFetch = buildGapRecoverySecFetch(userAgent, summary);

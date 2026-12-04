@@ -9,6 +9,8 @@ export const SEC_GAP_COVERAGE_END = "2026-12-03";
 
 export type GapRecoveryStatus = "pending" | "running" | "paused" | "completed" | "failed";
 
+export type GapRecoveryReconciliationStatus = "unreconciled" | "reconciled";
+
 export type GapRecoveryState = {
   recovery_id: string;
   stream_key: string;
@@ -17,12 +19,17 @@ export type GapRecoveryState = {
   next_partition_date: string;
   status: GapRecoveryStatus;
   canonical_checkpoint_revision: number | null;
+  /** Preserved gap checkpoint anchors (evidence); not written back as feed anchors. */
+  historical_anchor_accessions: string[];
   required_anchor_accessions: string[];
   anchors_recovered: string[];
   anchors_missing: string[];
   partitions_completed: string[];
   rows_inserted: number;
   last_error: string | null;
+  reconciliation_status: GapRecoveryReconciliationStatus;
+  fresh_anchor_accessions: string[];
+  reconciled_at: string | null;
 };
 
 export function listRecoveryPartitionDates(startIso: string, endIso: string): string[] {
@@ -50,18 +57,40 @@ export function initialGapRecoveryState(input: {
     next_partition_date: SEC_GAP_COVERAGE_START,
     status: "pending",
     canonical_checkpoint_revision: input.canonicalRevision,
+    historical_anchor_accessions: [...input.requiredAnchors],
     required_anchor_accessions: [...input.requiredAnchors],
     anchors_recovered: [],
     anchors_missing: [],
     partitions_completed: [],
     rows_inserted: 0,
     last_error: null,
+    reconciliation_status: "unreconciled",
+    fresh_anchor_accessions: [],
+    reconciled_at: null,
   };
 }
 
 export function recoveryBlocksRecurringIngestion(state: GapRecoveryState | null): boolean {
   if (!state) return false;
-  return state.status === "running" || state.status === "pending";
+  if (state.status === "pending" || state.status === "running" || state.status === "failed" || state.status === "paused") {
+    return true;
+  }
+  if (state.status === "completed" && state.reconciliation_status !== "reconciled") {
+    return true;
+  }
+  return false;
+}
+
+/** SEC daily index for UTC date D is not final until the next calendar day. */
+export function latestFinalizedDailyIndexDate(nowMs: number): string {
+  const d = new Date(nowMs);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+export function isWeekendUtc(isoDate: string): boolean {
+  const day = new Date(`${isoDate}T12:00:00.000Z`).getUTCDay();
+  return day === 0 || day === 6;
 }
 
 export const SEC_GAP_RECOVERY_MODES = [
@@ -113,7 +142,11 @@ export function recordPartitionComplete(
   const allDone = partitions.length >= dates.length;
   const anchors = new Set(state.anchors_recovered);
   for (const a of recoveredAnchors) anchors.add(a);
-  const required = new Set(state.required_anchor_accessions);
+  const required = new Set(
+    state.historical_anchor_accessions.length > 0
+      ? state.historical_anchor_accessions
+      : state.required_anchor_accessions,
+  );
   const anchorsRecovered = [...anchors];
   const anchorsMissing = [...required].filter((a) => !anchors.has(a));
   return {

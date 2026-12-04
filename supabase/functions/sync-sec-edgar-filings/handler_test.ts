@@ -593,12 +593,16 @@ Deno.test("gap recovery running blocks recurring sync", async () => {
       next_partition_date: "2026-10-26",
       status: "running",
       canonical_checkpoint_revision: 1,
+      historical_anchor_accessions: [],
       required_anchor_accessions: [],
       anchors_recovered: [],
       anchors_missing: [],
       partitions_completed: [],
       rows_inserted: 0,
       last_error: null,
+      reconciliation_status: "unreconciled" as const,
+      fresh_anchor_accessions: [],
+      reconciled_at: null,
     }),
   });
   assertEquals(res.status, 409);

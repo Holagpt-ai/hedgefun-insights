@@ -16,11 +16,14 @@ Deno.test("gap recovery partition dates cover Oct26-Dec3 inclusive", () => {
   assertEquals(dates.length >= 38, true);
 });
 
-Deno.test("recovery blocks recurring ingestion while pending or running", () => {
+Deno.test("recovery blocks recurring ingestion while pending running failed paused or unreconciled", () => {
   const base = initialGapRecoveryState({ requiredAnchors: ["0001193125-26-000001"], canonicalRevision: 4 });
   assertEquals(recoveryBlocksRecurringIngestion({ ...base, status: "pending" }), true);
   assertEquals(recoveryBlocksRecurringIngestion({ ...base, status: "running" }), true);
-  assertEquals(recoveryBlocksRecurringIngestion({ ...base, status: "completed" }), false);
+  assertEquals(recoveryBlocksRecurringIngestion({ ...base, status: "failed" }), true);
+  assertEquals(recoveryBlocksRecurringIngestion({ ...base, status: "paused" }), true);
+  assertEquals(recoveryBlocksRecurringIngestion({ ...base, status: "completed", reconciliation_status: "unreconciled" }), true);
+  assertEquals(recoveryBlocksRecurringIngestion({ ...base, status: "completed", reconciliation_status: "reconciled" }), false);
 });
 
 Deno.test("partition completion accumulates anchors without clearing canonical revision", () => {

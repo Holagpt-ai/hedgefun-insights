@@ -45,6 +45,7 @@ jobs:
             supabase/functions/_shared/sec-edgar/gap-recovery_test.ts \
             supabase/functions/_shared/sec-edgar/daily-index_test.ts \
             supabase/functions/_shared/sec-edgar/gap-recovery-runner_test.ts \
+            supabase/functions/_shared/sec-edgar/gap-recovery-reconcile_test.ts \
             supabase/functions/_shared/market-data/warm-free-float-batch_test.ts \
             supabase/functions/_shared/am-inbox/capture-late-session-handoffs_test.ts
       - run: npm run typecheck

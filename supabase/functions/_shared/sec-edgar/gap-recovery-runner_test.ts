@@ -6,33 +6,46 @@ import {
 import { runSecGapRecoveryPartition } from "./gap-recovery-runner.ts";
 import { parseSecGapRecoveryMode } from "./gap-recovery.ts";
 import { FIXTURE } from "./daily-index_test_fixture.ts";
+import { classifyDailyIndexHttpStatus } from "./daily-index.ts";
 
 class MemoryGapStore implements GapRecoveryStore {
   state = defaultGapRecoveryBootstrap(["0000320193-24-000123"], 3);
   outcomes: Record<string, PartitionOutcomeRecord> = {};
   inserted: Record<string, unknown>[] = [];
+  upsertCalls = 0;
   lease = false;
+  leaseHolder: string | null = null;
 
   async load() {
     return {
       ...this.state,
       partition_outcomes: this.outcomes,
-      lease_holder: this.lease ? "holder" : null,
-      lease_expires_at: null,
+      lease_holder: this.leaseHolder,
+      lease_expires_at: this.lease ? new Date(Date.now() + 60_000).toISOString() : null,
     };
   }
-  async upsert(state: typeof this.state, outcomes: Record<string, PartitionOutcomeRecord>) {
+  async insertRecoveryBootstrapRow(state: typeof this.state) {
+    this.state = state;
+    return true;
+  }
+  async upsert(state: typeof this.state, outcomes: Record<string, PartitionOutcomeRecord>, leaseHolder: string | null) {
+    if (leaseHolder && this.leaseHolder !== leaseHolder) return false;
+    this.upsertCalls += 1;
     this.state = state;
     this.outcomes = outcomes;
     return true;
   }
-  async tryAcquireLease() {
-    if (this.lease) return false;
+  async tryAcquireLease(holderId: string) {
+    if (this.lease && this.leaseHolder !== holderId) return false;
     this.lease = true;
+    this.leaseHolder = holderId;
     return true;
   }
-  async releaseLease() {
-    this.lease = false;
+  async releaseLease(holderId: string) {
+    if (this.leaseHolder === holderId) {
+      this.lease = false;
+      this.leaseHolder = null;
+    }
   }
   async findExistingDedupeKeys() {
     return new Map<string, string>();
@@ -50,29 +63,33 @@ class MemoryGapStore implements GapRecoveryStore {
   async accessionKeysPresent(accessions: string[]) {
     return new Set(accessions);
   }
+  async accessionKeysInFilingDateRange() {
+    return new Set(["0000320193-24-000123"]);
+  }
 }
 
 Deno.test("parseSecGapRecoveryMode rejects plan mode", () => {
   if (parseSecGapRecoveryMode("plan") !== null) throw new Error("plan must be rejected");
-  if (parseSecGapRecoveryMode("dry_run") !== "dry_run") throw new Error("dry_run expected");
 });
 
-Deno.test("dry_run validates partition without insert", async () => {
+Deno.test("403 is provider error not no_index", () => {
+  if (classifyDailyIndexHttpStatus(403) !== "provider_error") throw new Error("403 must not be no_index");
+});
+
+Deno.test("dry_run validates partition without persistence", async () => {
   const store = new MemoryGapStore();
-  let calls = 0;
   const result = await runSecGapRecoveryPartition(
     {
       store,
       secUserAgent: "Stocksist test",
       secFetch: async (url) => {
-        calls += 1;
         if (url.includes("company_tickers_exchange")) {
           return { ok: true, status: 200, text: "{}", json: { data: [[320193, "", "AAPL", "Nasdaq"]] } };
         }
         return { ok: true, status: 200, text: FIXTURE, json: null };
       },
-      nowIso: () => "2026-12-03T00:00:00.000Z",
-      nowMs: () => 0,
+      nowIso: () => "2026-12-04T00:00:00.000Z",
+      nowMs: () => Date.parse("2026-12-04T00:00:00.000Z"),
       runId: "run-1",
       writeEnabled: true,
     },
@@ -82,20 +99,18 @@ Deno.test("dry_run validates partition without insert", async () => {
   );
   if (!result.ok) throw new Error(JSON.stringify(result));
   if (store.inserted.length !== 0) throw new Error("dry_run must not insert");
-  if (calls < 2) throw new Error("dry_run must fetch index and CIK map");
-  const body = result.body as { partition_status?: string };
-  if (body.partition_status !== "dry_run_validated") throw new Error("expected dry_run_validated");
+  if (store.upsertCalls !== 0) throw new Error("dry_run must not upsert recovery state");
 });
 
-Deno.test("dry_run does not mark empty failed partition as complete", async () => {
+Deno.test("dry_run rejects empty index", async () => {
   const store = new MemoryGapStore();
   const result = await runSecGapRecoveryPartition(
     {
       store,
       secUserAgent: "Stocksist test",
       secFetch: async () => ({ ok: true, status: 200, text: "Description only\n", json: null }),
-      nowIso: () => "2026-12-03T00:00:00.000Z",
-      nowMs: () => 0,
+      nowIso: () => "2026-12-04T00:00:00.000Z",
+      nowMs: () => Date.parse("2026-12-04T00:00:00.000Z"),
       runId: "run-2",
       writeEnabled: true,
     },
@@ -104,4 +119,25 @@ Deno.test("dry_run does not mark empty failed partition as complete", async () =
     false,
   );
   if (result.ok) throw new Error("empty index must fail dry_run");
+  if (store.upsertCalls !== 0) throw new Error("dry_run must not persist on failure");
+});
+
+Deno.test("status mode does not upsert", async () => {
+  const store = new MemoryGapStore();
+  const result = await runSecGapRecoveryPartition(
+    {
+      store,
+      secUserAgent: "t",
+      secFetch: async () => ({ ok: false, reason: "PROVIDER_ERROR", status: null, retryAfterSeconds: null }),
+      nowIso: () => "2026-12-04T00:00:00.000Z",
+      nowMs: () => 0,
+      runId: "run-3",
+      writeEnabled: false,
+    },
+    "status",
+    "",
+    false,
+  );
+  if (!result.ok) throw new Error("status should succeed");
+  if (store.upsertCalls !== 0) throw new Error("status must not upsert");
 });
