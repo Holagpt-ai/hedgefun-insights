@@ -1,23 +1,24 @@
-﻿# Session handoff — December 3, 2026 (Batch H.3 — Market & Historical Intelligence)
+﻿# Session handoff — December 4, 2026 (Batch H.3.1 — production activation defect corrections)
 
-**Status:** **H.3 PR #303** @ **`23609cb5`** — SEC recovery safety (fresh-anchor reconcile, zero-write dry_run, atomic lease); float + historical unchanged (no prod deploy). — float cache + publish overlay, handoff turnover, SEC gap recovery source, historical derived runbooks, accidental-commit security disposition. **No production SQL/Edge/ingest from Cursor.**  
-**GitHub `main`:** **`330d81b5`** (app **`9c15c25d`**); Lovable editor **`5233d1e0`**; integration **`27a103f6`**.  
-**PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/303  
-**H.2 activated (partial):** Chat **v739**, Economic **v12**, SEC ledger **79** paused; see `docs/release/batch-h2-production-activation-handoff-v1.md`.  
+**Status:** **H.3.1 corrective PR** on **`cursor/batch-h3-1-activation-defects`** — fixes three defects after partial H.3 Lovable activation record **`54e507e3`**. **No production SQL/Edge/deploy from Cursor.**  
+**GitHub `main` (base):** **`a4f4d513`** (H.3 PR **#303** merged).  
+**H.3 production (owner, preserve):** SQL ledger **80–84** applied; Edge **market-data v810**, **sync-screener-data v545**, **radar-worker-bridge v320**, **sync-sec-edgar-filings v260**, **warm-symbol-free-float v1**, **recover-sec-edgar-gap v1**; Chat **v739**, Economic **v12**, Watchlist **v362**. Float cache **10** verified observations (preserve). SEC recovery **0/39** partitions, checkpoint revision **15**, ingestion paused, job **52** unchanged.  
+**Ledger 81 note:** applied SQL comment used a non-ASCII dash variant vs git migration comment (`—` vs mojibake in owner record) — semantics unchanged.  
 **ISS-051 OPEN.**  
+**Next after H.3.1 merge:** Owner Lovable forward SQL **`20261204210000`** + redeploy **`recover-sec-edgar-gap`** (and existing H.3 edges if bundle desired); then bounded SEC recovery dry_run/write under owner control.
+
+---
+
+# Session handoff — December 3, 2026 (Batch H.3 — Market & Historical Intelligence) — **merged; partial prod activation**
+
+**Status:** **H.3 merged** PR **#303** @ **`a4f4d513`**; Lovable activation **`54e507e3`** applied ledger **80–84** with three confirmed defects (SEC env, SEC holidays, float INSERT).  
 **Report:** `docs/release/batch-h3-market-historical-intelligence-report.md`.
 
 ---
 
-# Session handoff — December 3, 2026 (Batch H.2 — production activation prep) — **superseded by H.3 dev**
+# Session handoff — December 3, 2026 (Batch H.2 — production activation prep) — **superseded**
 
-**Status:** **H.2 merged** — `main` **`330d81b5`** / app **`9c15c25d`**; Lovable **`27a103f6` SYNCED**; Vercel **`index-Bg3ft1nE.js`**. Owner activated Chat/Economic/SEC SQL per Lovable record.  
+**Status:** **H.2 merged** — Chat/Economic/SEC SQL per Lovable record.  
 **Handoff:** `docs/release/batch-h2-production-activation-handoff-v1.md`.
-
----
-
-# Session handoff — December 3, 2026 (Batch H.2 — AI & Catalyst Intelligence) — **merged**
-
-**PR #302** → **`9c15c25d`**. Production Edge/cron details in H.2 activation handoff.
 
 ---

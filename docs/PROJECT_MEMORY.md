@@ -1,12 +1,16 @@
 # Project memory
 
-## Verified continuity checkpoint — December 3, 2026 (Batch H.3 — in PR)
+## Verified continuity checkpoint — December 4, 2026 (Batch H.3.1 — activation defect corrections)
 
-- **Owner-approved roadmap:** **H.1–H.2** activated (partial acceptance) · **H.3** Market & Historical (PR pending).
-- **GitHub `main`:** **`330d81b5`**; app **`9c15c25d`**.
-- **Lovable:** integration **`27a103f6`**; editor **`5233d1e0`** (Drizzle syntax drift recorded).
-- **Production edges (owner):** Watchlist **v362**, Scanner **v541**, Chat **v739**, Economic **v12**; SEC **paused**, ledger **79**.
-- **ISS-051 OPEN** (8 high npm advisories). Campaign **halted**; run **#20** unauthorized; **1,147** profiles.
+- **GitHub `main`:** **`a4f4d513`** (H.3 merged PR **#303**). **H.3.1** corrective branch fixes: **`SEC_USER_AGENT`** on **`recover-sec-edgar-gap`**, SEC federal-holiday non-publication in gap recovery (**2026-11-11**, **2026-11-26**), **`float_shares` INSERT** via migration **`20261204210000`**.
+- **H.3 Lovable activation:** record **`54e507e3`**; ledger **80–84** applied (do not replay). Ledger **81** comment-character deviation vs git recorded; SQL semantics unchanged.
+- **Production edges (owner-reported):** **market-data v810**, **sync-screener-data v545**, **radar-worker-bridge v320**, **sync-sec-edgar-filings v260**, **warm-symbol-free-float v1**, **recover-sec-edgar-gap v1**; Chat **v739**, Economic **v12**, Watchlist **v362**.
+- **SEC recovery state (preserve):** **0/39** partitions, **0** requests, checkpoint revision **15**, ingestion paused, resume RPC uncalled. Float cache: **10** verified observations stored.
+- **ISS-051 OPEN**. Campaign **halted**; run **#20** unauthorized; **1,147** profiles; Option B **ON**; delayed data preserved.
+
+## Verified continuity checkpoint — December 3, 2026 (Batch H.3 — merged) — superseded by H.3.1 header
+
+- **H.3** PR **#303** merged @ **`a4f4d513`**; partial production activation per **`54e507e3`**.
 
 ## Verified continuity checkpoint — December 3, 2026 (Batch H.2 — merged & partially activated) — superseded by H.3 header
 

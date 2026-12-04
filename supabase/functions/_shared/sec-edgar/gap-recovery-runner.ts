@@ -8,7 +8,6 @@ import { planCheckpointReconcile, postReconcileIngestionWouldReachAnchors } from
 import {
   edgarDailyIndexUrl,
   initialGapRecoveryState,
-  isWeekendUtc,
   latestFinalizedDailyIndexDate,
   listRecoveryPartitionDates,
   recordPartitionComplete,
@@ -32,6 +31,7 @@ import {
   type SecSyncSummary,
 } from "./ingest.ts";
 import { normalizeAnchorAccessions } from "./checkpoint.ts";
+import { classifySecNonPublicationDay } from "./sec-non-publication-calendar.ts";
 
 export type GapRecoveryRunResult =
   | { ok: true; body: Record<string, unknown> }
@@ -249,9 +249,16 @@ async function executePartitionFetch(
   const fetchResult = await deps.secFetch(url);
 
   if (!fetchResult.ok) {
+    if (fetchResult.status === 403) {
+      return { ok: false, status: 403, error: "PROVIDER_FORBIDDEN" };
+    }
+    if (fetchResult.status === 429) {
+      return { ok: false, status: 429, error: "PROVIDER_RATE_LIMITED" };
+    }
     const kind = classifyDailyIndexHttpStatus(fetchResult.status ?? 500);
     if (kind === "no_index") {
-      if (!isWeekendUtc(partitionDate)) {
+      const nonPublication = classifySecNonPublicationDay(partitionDate);
+      if (!nonPublication) {
         return { ok: false, status: 422, error: "INDEX_NOT_PUBLISHED" };
       }
       if (mode === "dry_run") {
@@ -260,21 +267,38 @@ async function executePartitionFetch(
           body: {
             mode: "dry_run",
             partition_date: partitionDate,
-            partition_status: "weekend_no_index_preview",
+            partition_status: "non_publication_no_index_preview",
+            non_publication_reason: nonPublication.reason,
+            non_publication_label: nonPublication.label,
+            non_publication_evidence: nonPublication.evidence,
             daily_index_url: url,
             persisted: false,
           },
         };
       }
       let nextOutcomes = { ...outcomes! };
-      nextOutcomes[partitionDate] = { status: "no_index", entries_parsed: 0, rows_inserted: 0, anchors_seen: [] };
+      nextOutcomes[partitionDate] = {
+        status: "no_index",
+        entries_parsed: 0,
+        rows_inserted: 0,
+        anchors_seen: [],
+        non_publication_reason: nonPublication.reason,
+        non_publication_label: nonPublication.label,
+        non_publication_evidence: nonPublication.evidence,
+      };
       state = recordPartitionComplete(state, partitionDate, 0, []);
       const ok = await persistState(deps, state, nextOutcomes);
       if (!ok) return { ok: false, status: 500, error: "RECOVERY_PERSIST_FAILED" };
-      return { ok: true, body: { mode, partition_date: partitionDate, partition_status: "no_index" } };
-    }
-    if (fetchResult.status === 403) {
-      return { ok: false, status: 403, error: "PROVIDER_FORBIDDEN" };
+      return {
+        ok: true,
+        body: {
+          mode,
+          partition_date: partitionDate,
+          partition_status: "no_index",
+          non_publication_reason: nonPublication.reason,
+          non_publication_label: nonPublication.label,
+        },
+      };
     }
     if (mode === "write") {
       await persistState(deps, { ...state, status: "failed", last_error: fetchResult.reason }, outcomes ?? {});

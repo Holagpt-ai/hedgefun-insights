@@ -1,0 +1,210 @@
+import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import {
+  defaultGapRecoveryBootstrap,
+  type GapRecoveryStore,
+  type PartitionOutcomeRecord,
+} from "./gap-recovery-store.ts";
+import { runSecGapRecoveryPartition } from "./gap-recovery-runner.ts";
+import { FIXTURE } from "./daily-index_test_fixture.ts";
+import {
+  listRecoveryPartitionDates,
+  SEC_GAP_COVERAGE_END,
+  SEC_GAP_COVERAGE_START,
+} from "./gap-recovery.ts";
+import { classifySecNonPublicationDay } from "./sec-non-publication-calendar.ts";
+import type { SecFetchResult } from "./ingest.ts";
+
+class MemoryGapStore implements GapRecoveryStore {
+  state = defaultGapRecoveryBootstrap(["0000320193-24-000123"], 3);
+  outcomes: Record<string, PartitionOutcomeRecord> = {};
+  inserted: Record<string, unknown>[] = [];
+  upsertCalls = 0;
+  lease = false;
+  leaseHolder: string | null = null;
+
+  async load() {
+    return {
+      ...this.state,
+      partition_outcomes: this.outcomes,
+      lease_holder: this.leaseHolder,
+      lease_expires_at: this.lease ? new Date(Date.now() + 60_000).toISOString() : null,
+    };
+  }
+  async insertRecoveryBootstrapRow(state: typeof this.state) {
+    this.state = state;
+    return true;
+  }
+  async upsert(state: typeof this.state, outcomes: Record<string, PartitionOutcomeRecord>, leaseHolder: string | null) {
+    if (leaseHolder && this.leaseHolder !== leaseHolder) return false;
+    this.upsertCalls += 1;
+    this.state = state;
+    this.outcomes = outcomes;
+    return true;
+  }
+  async tryAcquireLease(holderId: string) {
+    if (this.lease && this.leaseHolder !== holderId) return false;
+    this.lease = true;
+    this.leaseHolder = holderId;
+    return true;
+  }
+  async releaseLease(holderId: string) {
+    if (this.leaseHolder === holderId) {
+      this.lease = false;
+      this.leaseHolder = null;
+    }
+  }
+  async findExistingDedupeKeys() {
+    return new Map<string, string>();
+  }
+  async insertNewRows(rows: Record<string, unknown>[]) {
+    this.inserted.push(...rows);
+    return rows.length;
+  }
+  async loadCheckpointAnchors() {
+    return { revision: 3, anchors: ["0000320193-24-000123"] };
+  }
+  async saveCheckpointCas() {
+    return "ok" as const;
+  }
+  async accessionKeysPresent(accessions: string[]) {
+    return new Set(accessions);
+  }
+  async accessionKeysInFilingDateRange() {
+    return new Set(["0000320193-24-000123"]);
+  }
+}
+
+function runnerDeps(store: MemoryGapStore, secFetch: (url: string) => Promise<SecFetchResult>) {
+  return {
+    store,
+    secUserAgent: "Stocksist test",
+    secFetch,
+    nowIso: () => "2026-12-04T00:00:00.000Z",
+    nowMs: () => Date.parse("2026-12-04T00:00:00.000Z"),
+    runId: "run-h31",
+    writeEnabled: true,
+  };
+}
+
+async function defaultSecFetch(url: string): Promise<SecFetchResult> {
+  if (url.includes("company_tickers_exchange")) {
+    return { ok: true as const, status: 200, text: "{}", json: { data: [[320193, "", "AAPL", "Nasdaq"]] } };
+  }
+  return { ok: true as const, status: 200, text: FIXTURE, json: null };
+}
+
+function dailyIndex404(): SecFetchResult {
+  return { ok: false, status: 404, reason: "PROVIDER_ERROR", retryAfterSeconds: null };
+}
+
+Deno.test("dry_run — SEC holiday 2026-11-11 accepts 404 as non-publication preview", async () => {
+  const store = new MemoryGapStore();
+  const result = await runSecGapRecoveryPartition(
+    runnerDeps(store, async (url) =>
+      url.includes("daily-index") ? dailyIndex404() : defaultSecFetch(url)),
+    "dry_run",
+    "2026-11-11",
+    false,
+  );
+  assertEquals(result.ok, true);
+  if (!result.ok) return;
+  assertEquals(result.body.partition_status, "non_publication_no_index_preview");
+  assertEquals(result.body.non_publication_reason, "sec_holiday");
+  assertEquals(store.upsertCalls, 0);
+});
+
+Deno.test("dry_run — Thanksgiving 2026-11-26 non-publication", async () => {
+  const store = new MemoryGapStore();
+  const result = await runSecGapRecoveryPartition(
+    runnerDeps(store, async (url) =>
+      url.includes("daily-index") ? dailyIndex404() : defaultSecFetch(url)),
+    "dry_run",
+    "2026-11-26",
+    false,
+  );
+  assertEquals(result.ok, true);
+  if (!result.ok) return;
+  assertEquals(result.body.non_publication_reason, "sec_holiday");
+});
+
+Deno.test("dry_run — weekday 404 fails INDEX_NOT_PUBLISHED", async () => {
+  const store = new MemoryGapStore();
+  const result = await runSecGapRecoveryPartition(
+    runnerDeps(store, async (url) =>
+      url.includes("daily-index") ? dailyIndex404() : defaultSecFetch(url)),
+    "dry_run",
+    "2026-10-27",
+    false,
+  );
+  assertEquals(result.ok, false);
+  if (result.ok) return;
+  assertEquals(result.error, "INDEX_NOT_PUBLISHED");
+});
+
+Deno.test("weekend 404 dry_run preview", async () => {
+  const store = new MemoryGapStore();
+  const result = await runSecGapRecoveryPartition(
+    runnerDeps(store, async (url) =>
+      url.includes("daily-index") ? dailyIndex404() : defaultSecFetch(url)),
+    "dry_run",
+    "2026-11-07",
+    false,
+  );
+  assertEquals(result.ok, true);
+  if (!result.ok) return;
+  assertEquals(result.body.non_publication_reason, "weekend");
+});
+
+Deno.test("403 and 429 are provider failures not no_index success", async () => {
+  for (const status of [403, 429] as const) {
+    const store = new MemoryGapStore();
+    const result = await runSecGapRecoveryPartition(
+      runnerDeps(store, async () =>
+        ({ ok: false, status, reason: "PROVIDER_ERROR", retryAfterSeconds: null })),
+      "dry_run",
+      "2026-11-07",
+      false,
+    );
+    assertEquals(result.ok, false);
+    if (result.ok) return;
+    assertEquals(result.status, status);
+  }
+});
+
+Deno.test("39-partition window dry_run covers holidays and weekends on 404", async () => {
+  const partitions = listRecoveryPartitionDates(SEC_GAP_COVERAGE_START, SEC_GAP_COVERAGE_END);
+  assertEquals(partitions.length, 39);
+  const holidays = partitions.filter((d) => classifySecNonPublicationDay(d)?.reason === "sec_holiday");
+  assertEquals(holidays.includes("2026-11-11"), true);
+  assertEquals(holidays.includes("2026-11-26"), true);
+
+  let nonPublicationPreviews = 0;
+  let weekdayValidated = 0;
+  for (const partitionDate of partitions) {
+    const store = new MemoryGapStore();
+    const nonPublication = classifySecNonPublicationDay(partitionDate);
+    const result = await runSecGapRecoveryPartition(
+      runnerDeps(store, async (url) => {
+        if (url.includes("company_tickers_exchange")) return defaultSecFetch(url);
+        if (nonPublication) {
+          return dailyIndex404();
+        }
+        return defaultSecFetch(url);
+      }),
+      "dry_run",
+      partitionDate,
+      false,
+    );
+    assertEquals(result.ok, true, partitionDate);
+    if (!result.ok) return;
+    if (nonPublication) {
+      assertEquals(result.body.partition_status, "non_publication_no_index_preview");
+      nonPublicationPreviews += 1;
+    } else {
+      assertEquals(result.body.partition_status, "dry_run_validated");
+      weekdayValidated += 1;
+    }
+  }
+  assertEquals(nonPublicationPreviews + weekdayValidated, 39);
+  assertEquals(nonPublicationPreviews > 10, true);
+});

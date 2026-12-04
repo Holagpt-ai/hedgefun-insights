@@ -27,5 +27,5 @@ Deno.test("static: latest replace_screener_results_generation_v1 is rvol_5m migr
       if (entry.name > latest) latest = entry.name;
     }
   }
-  assertEquals(latest, "20261129103000_screener_rvol_5m_results_v1.sql");
+  assert(latest >= "20261129103000_screener_rvol_5m_results_v1.sql");
 });

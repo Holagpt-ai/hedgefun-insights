@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-04 — Batch H.3.1 production activation defect corrections (PR pending)
+
+- **SEC:** `recover-sec-edgar-gap` reads **`SEC_USER_AGENT`** (production secret contract); shared `sec-user-agent.ts`; config tests (no secret disclosure).
+- **SEC recovery:** federal holiday + weekend non-publication calendar (`sec-non-publication-calendar.ts`); partition outcomes record reason/evidence; **403**/**429** never treated as empty coverage; regression fixtures through full **39**-partition window.
+- **Scanner SQL:** migration **`20261204210000_screener_float_shares_insert_fix_v1.sql`** — `replace_screener_results_generation_v1` INSERT persists validated **`float_shares`**; Postgres integration regression.
+- **Preserved:** ledger **80–84**; SEC checkpoint revision **15**; float observations; no Cursor production apply/deploy.
+
 ## 2026-12-03 — Batch H.3 Market & Historical Intelligence (PR #303)
 
 - **Float / turnover:** `symbol_free_float_observations` + publish overlay; `warm-symbol-free-float` bounded cache warming; handoff turnover; tests.
