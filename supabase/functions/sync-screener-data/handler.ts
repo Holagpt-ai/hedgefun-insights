@@ -83,7 +83,10 @@ import {
   type RadarIntradayOverlayDbClient,
 } from "../_shared/screeners/load-radar-intraday-metric-overlay.ts";
 import { attachPersistedRvol5mToRows } from "../_shared/screeners/attach-rvol-5m-to-published-rows.ts";
-import { loadSymbolFreeFloatBySymbols } from "../_shared/market-data/symbol-free-float-store.ts";
+import {
+  loadSymbolFreeFloatBySymbols,
+  type FloatStoreDb,
+} from "../_shared/market-data/symbol-free-float-store.ts";
 import { overlayVerifiedFloatOnScreenerRows } from "../_shared/screeners/overlay-verified-float.ts";
 import { overlayVerifiedPreviousCloseOnUniverse } from "../_shared/screeners/normalized-market-snapshot.ts";
 import type { VolumeBaselineQuote } from "../_shared/screeners/volume-baseline.ts";
@@ -1065,6 +1068,15 @@ async function finalizeStagedScreenerGeneration(
     tabEvaluationEvidence,
     allowDegradedGappersPublish,
   );
+  const floatBySymbolStaged = await loadSymbolFreeFloatBySymbols(
+    sb as unknown as FloatStoreDb,
+    publishRows.map((r) => r.symbol),
+  );
+  const publishRowsWithFloat = overlayVerifiedFloatOnScreenerRows(
+    publishRows,
+    floatBySymbolStaged,
+    wallNowMs,
+  );
 
   let evidencePersistence: TabEvaluationEvidencePersistenceResult = {
     mode: "atomic_rpc",
@@ -1084,7 +1096,7 @@ async function finalizeStagedScreenerGeneration(
       syncedAt,
       nhlBaselineStatus: nhlBaseline.status,
       tabEvaluationEvidence,
-      rows: publishRows,
+      rows: publishRowsWithFloat,
       nowMs: wallNowMs,
     });
 
@@ -1138,7 +1150,7 @@ async function finalizeStagedScreenerGeneration(
       const status = reason === "staged_publish_rpc_unavailable" ? 503 : 409;
       return json({ error: reason, generation_id: job.id }, status);
     }
-  } else if (rowsInserted !== publishRows.length) {
+  } else if (rowsInserted !== publishRowsWithFloat.length) {
     await store.failJob(job.id, "publish_rows_replay_mismatch", wallNowMs);
     return json({ error: "database_error" }, 500);
   }
@@ -1737,7 +1749,7 @@ export async function handleSyncScreenerData(
     allowDegradedGappersPublishLegacy,
   );
   const floatBySymbol = await loadSymbolFreeFloatBySymbols(
-    sb as QualificationDb,
+    sb as unknown as FloatStoreDb,
     publishRowsLegacy.map((r) => r.symbol),
   );
   const publishRowsWithFloat = overlayVerifiedFloatOnScreenerRows(
