@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 2026-12-04 — Final production activation: scanner redeploy (Lovable Cloud)
+
+- **Landed:** Edge `sync-screener-data` v549 → v551 (source SHA-256 `d0a9b76164c5f1e16ce37bf33b999c25d37456c3a02845950022ab22037fc9cd`, unchanged from FINAL-02). Nothing else.
+- **PR / head:** PR #307, main `91277a4b`; integration `7053fd86`; editor `c1a864ae`.
+- **Deployment state checked:** request logs only — v551 first seen 19:05:25 UTC, 19:10 UTC scheduled run on v551, HTTP 200. No dashboard inspection, no forced run.
+- **Historical recomputation path:** available in the Lovable environment via the bridge; not executed; awaits owner authorization.
+- **Open problems:** unchanged from FINAL-02.
+- **Next approved batch:** none.
+
 ## 2026-12-04 — FINAL-02 production activation (Lovable Cloud) — CONDITIONAL GO
 
 - **Landed:** Edge `sync-screener-data` v549 (source SHA-256 `d0a9b76164c5f1e16ce37bf33b999c25d37456c3a02845950022ab22037fc9cd`); no SQL, secrets, cron, Fly, SEC or frontend action.

@@ -1,4 +1,15 @@
-﻿# Session handoff — December 4, 2026 (FINAL-02 — production activation, Lovable Cloud) — **CONDITIONAL GO**
+﻿# Session handoff — December 4, 2026 (Final production activation — scanner redeploy, Lovable Cloud)
+
+**Status:** Executed 19:04–19:11 UTC under owner directive (broad audits and acceptance reviews canceled; owner inspects the website). Editor `c1a864ae` = integration `7053fd86` + platform commit `31f35844` + FINAL-02 record commit; main `91277a4b` is an ancestor; `supabase/` byte-identical to the integration.  
+**Edge:** `sync-screener-data` only, **v549 → v551** (v550 served one request during rollout), source SHA-256 `d0a9b761…fc9cd` — identical to FINAL-02 (same source redeployed). Rollout landed inside the 19:05 UTC scheduled run; all requests HTTP 200; the 19:10 UTC scheduled run was served by v551 with HTTP 200. No run was forced.  
+**Historical:** bounded recomputation is runnable from the Lovable environment over the Dec 2 bridge (`RADAR_BRIDGE_URL`, `RADAR_WORKER_SECRET` present; values never printed). The PowerShell wrapper cannot run here (PowerShell not installed); its steps are `npx vite-node` calls runnable in the same order with the same caps. Profile recompute proven on this path (Dec 2); forward-outcome recompute and episode linkage never run on it. **Nothing executed; writes need explicit owner authorization.** Run **#20** unauthorized.  
+**Not done (by directive):** no audits, dashboard inspection, SQL, migration replay, SEC, Fly, secrets, cron, frontend publish.  
+**Blocker to deployment:** none.  
+**Next approved batch:** none.
+
+---
+
+# Session handoff — December 4, 2026 (FINAL-02 — production activation, Lovable Cloud) — **CONDITIONAL GO**
 
 **Status:** FINAL-02 executed 18:18–18:35 UTC. Editor `31f35844` (= integration `7053fd86` + platform commit). Edge `sync-screener-data` **v547 → v549**, source SHA-256 `d0a9b761…fc9cd` (ISS-034 `session_kind_drift` guard live; **not yet exercised** at a session transition).  
 **Vercel:** deployment SHA **not verified** (no access); live bundle contains react-router 7.18.7 + SEC pause notice (FINAL-01 content). Owner to confirm commit `91277a4` in Vercel.  
