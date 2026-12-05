@@ -1,4 +1,6 @@
-> **2026-12-05 FINAL-05 (PR pending; source only):** Base `main` **`9be215e1`** (PR **#309** merged). FINAL-05: account-delete/export Edge source, newsletter delivery ledger + dispatch (disabled by default), SEO/sitemap fixes, Account UI. **SQL `20261205160000_final05_*` + new Edge deploys NOT applied.** No live newsletter sends or production account deletes from Cursor. Campaign **halted**; run **#20** unauthorized.
+> **2026-12-05 FINAL-06 (PR pending; source only):** Base `main` **`73498b03`** (PR **#310** merged). FINAL-06: gated Penny Continuation publisher + AM Inbox badges; catalyst intel distribution dry-run telemetry; reuses Fly advanced scanner events. **`PENNY_CONTINUATION_PUBLISH_ENABLED` off**; penny SQL **`20261112103000_*` NOT applied.** Preserve FINAL-05 activation backlog (`20261205160000_*`, newsletter Edge deploys). Campaign **halted**; run **#20** unauthorized.
+
+> **2026-12-05 FINAL-05 (merged @ `73498b03`):** account-delete/export, newsletter dispatch (disabled by default), SEO/Account UI. **Production activation pending** per `final-05-account-newsletter-public-platform-v1.md`.
 
 > **2026-12-05 FINAL-04 (merged @ `9be215e1`; activation pending):** Historical derived continuation, bridge stale-profile RPC source, post-market lifecycle (disabled by default). **SQL `20261205140000_*` + bridge deploy NOT applied** unless owner record says otherwise.
 
