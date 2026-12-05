@@ -12,6 +12,7 @@ import {
   windowEligibleForAcceleration,
 } from "./intraday-participation.ts";
 
+/** Must match `supabase/functions/_shared/radar/penny-publisher-verified-evidence-contract.ts`. */
 export const PENNY_PUBLISHER_VERIFIED_EVIDENCE_BLOCK = "penny_publisher_verified_evidence" as const;
 
 export const PENNY_PUBLISHER_EVIDENCE_SOURCE = "minute_bar_observation_windows_v1" as const;

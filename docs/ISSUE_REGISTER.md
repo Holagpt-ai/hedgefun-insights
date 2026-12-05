@@ -2,7 +2,17 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**FINAL-05 (Dec 5, 2026):** Account deletion/export, newsletter assembly + bounded delivery, SEO indexability, conversion telemetry — **implemented in git** (PR pending); **PRODUCTION ACTIVATION PENDING** (SQL `20261205160000_final05_account_newsletter_platform_v1.sql` + Edge `account-delete` / `account-export` / `newsletter-dispatch` + Vercel). PR **#309** merged @ **`9be215e1`** (FINAL-04).
+**FINAL-07.1 (Dec 5, 2026):** Production partial activation — ledger **86–89** applied; **ISS-056** temporary RPC EXECUTE exposure (contained ledger **89**); **ISS-057** `radar-worker-bridge` bundle blocked (fix in PR); **ISS-058** `mcp` deploy blocked (Lovable publish-only). See `final-07-lovable-cloud-deployment-report.md`.
+
+**ISS-056 (Dec 5, 2026 — RPC EXECUTE exposure):** **CONTAINED** in production (ledger **89**). **~1–3 min** window; seven subscriber emails potentially readable via mis-ACL; unauthorized access **UNVERIFIED**. Incident: `docs/security/final-07-rpc-incident-response-v1.md`.
+
+**ISS-057 (Dec 5, 2026 — radar-worker-bridge packaging):** **FIX in git (FINAL-07.1)** — Edge import left `supabase/` tree. Production still on bridge **v325** until Lovable redeploy after merge.
+
+**ISS-058 (Dec 5, 2026 — MCP Zod bundle deploy):** **OPEN** — Lovable will not deploy `mcp` without full publish; no supported function-only path observed. Prior runtime remains; Zod 4 git bundle not live.
+
+**FINAL-05 (Dec 5, 2026):** Account/newsletter SQL **ledger 87** applied in production; Edge account/newsletter functions **deployed** (FINAL-07 Lovable). Delivery flags **off**.
+
+**FINAL-05 (historical git note):** Account deletion/export, newsletter assembly — **implemented in git** PR **#310** merged.
 
 **FINAL-04 (Dec 5, 2026):** **Merged** PR **#309** @ **`9be215e1`**. **PRODUCTION ACTIVATION PENDING** (bridge RPC + Edge + post-market). PR **#308** merged @ **`6705bd4e`** (FINAL-03).
 

@@ -24,6 +24,10 @@ on:
       - "supabase/functions/_shared/am-inbox/capture-penny-*"
       - "supabase/functions/_shared/am-inbox/penny-continuation-publisher-*"
       - "supabase/functions/_shared/am-inbox/penny-publisher-*"
+      - "supabase/functions/_shared/radar/penny-publisher-verified-evidence-contract*"
+      - "supabase/functions/radar-worker-bridge/edge-supabase-import-boundary_test.ts"
+      - "supabase/migrations/20261205231500_final07_revoke_default_execute_new_rpcs_v1.sql"
+      - "supabase/migrations/20261205231600_behavior_profile_list_candidates_execute_hardening_v1.sql"
       - "src/lib/radar/penny-publisher-verified-evidence.ts"
       - "src/lib/radar/__tests__/penny-publisher-verified-evidence.test.ts"
       - "supabase/functions/radar-worker-bridge/penny-continuation-handoff-handlers.ts"
@@ -53,6 +57,10 @@ on:
       - "supabase/functions/_shared/am-inbox/capture-penny-*"
       - "supabase/functions/_shared/am-inbox/penny-continuation-publisher-*"
       - "supabase/functions/_shared/am-inbox/penny-publisher-*"
+      - "supabase/functions/_shared/radar/penny-publisher-verified-evidence-contract*"
+      - "supabase/functions/radar-worker-bridge/edge-supabase-import-boundary_test.ts"
+      - "supabase/migrations/20261205231500_final07_revoke_default_execute_new_rpcs_v1.sql"
+      - "supabase/migrations/20261205231600_behavior_profile_list_candidates_execute_hardening_v1.sql"
       - "src/lib/radar/penny-publisher-verified-evidence.ts"
       - "src/lib/radar/__tests__/penny-publisher-verified-evidence.test.ts"
       - "supabase/functions/radar-worker-bridge/penny-continuation-handoff-handlers.ts"
@@ -174,6 +182,8 @@ jobs:
           supabase/functions/_shared/screeners/batch221-overnight-pipeline_test.ts
           supabase/functions/_shared/screeners/batch223-penny-continuation_test.ts
           supabase/functions/_shared/screeners/batch224-penny-continuation-integration_test.ts
+          supabase/functions/_shared/radar/penny-publisher-verified-evidence-contract_test.ts
+          supabase/functions/radar-worker-bridge/edge-supabase-import-boundary_test.ts
           supabase/functions/_shared/am-inbox/penny-publisher-producer-integration_test.ts
           supabase/functions/_shared/am-inbox/capture-penny-continuation-from-v22_test.ts
           supabase/functions/_shared/am-inbox/penny-continuation-radar-delivery-policy_test.ts

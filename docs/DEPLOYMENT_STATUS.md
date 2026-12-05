@@ -1,4 +1,8 @@
-> **2026-12-05 FINAL-06 (PR pending; source only):** Base `main` **`73498b03`** (PR **#310** merged). FINAL-06: gated Penny Continuation publisher + AM Inbox badges; catalyst intel distribution dry-run telemetry; reuses Fly advanced scanner events. **`PENNY_CONTINUATION_PUBLISH_ENABLED` off**; penny SQL **`20261112103000_*` NOT applied.** Preserve FINAL-05 activation backlog (`20261205160000_*`, newsletter Edge deploys). Campaign **halted**; run **#20** unauthorized.
+> **2026-12-05 FINAL-07 Lovable activation (PARTIAL):** SQL ledger **85→89**; Edge **10/12** (`radar-worker-bridge` **BLOCKED**, `mcp` **BLOCKED**); scanner **v551**; Fly **v50**; gates **off**. Report: `docs/release/final-07-lovable-cloud-deployment-report.md`. Corrective source: **FINAL-07.1** PR. Integration **`3d01c1a0`**.
+>
+> **2026-12-05 FINAL-07 (Git sync):** `main` **`e60ef2ca`**; integration tip advanced through **`86b9130f`** lineage. Vercel Production **`8314318720`** @ `e60ef2ca`.
+>
+> **2026-12-05 FINAL-06 (merged @ `e60ef2ca`):** Penny Continuation publisher + AM Inbox; catalyst intel distribution dry-run path; Fly penny producer source. **`PENNY_CONTINUATION_PUBLISH_ENABLED` off**; penny SQL **not applied**. Campaign **halted**; run **#20** unauthorized.
 
 > **2026-12-05 FINAL-05 (merged @ `73498b03`):** account-delete/export, newsletter dispatch (disabled by default), SEO/Account UI. **Production activation pending** per `final-05-account-newsletter-public-platform-v1.md`.
 

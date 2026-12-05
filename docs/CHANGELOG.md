@@ -1,5 +1,19 @@
 ﻿# Changelog
 
+## 2026-12-05 — FINAL-07.1 production deployment corrections (PR pending)
+
+- **Radar bridge:** Edge-local `penny_publisher_verified_evidence` contract under `supabase/functions/_shared/radar/` (removes invalid `src/` import).
+- **SQL:** Canonical mirror of production ledger **89** (`20261205231500_final07_revoke_default_execute_new_rpcs_v1.sql`); additive `behavior_profile_list_candidates_v1` EXECUTE hardening (`20261205231600_*`).
+- **Security:** RPC incident record + bounded older-RPC classification; pgTAP remediation pattern; grant authoring runbook.
+- **Evidence:** `final-07-lovable-cloud-deployment-report.md` (Lovable execution).
+
+## 2026-12-05 — FINAL-07 consolidated production release prep (sync blocker resolved)
+
+- **Forward sync:** Merge `e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4` into Lovable integration; `docs/CHANGELOG.md` + `docs/SESSION_HANDOFF.md` conflicts resolved; overlay drift only outside allowlist.
+- **Release records:** `final-07-consolidated-production-release-v1.md` + manifest `final-07.consolidated.production.v1.json`.
+- **Vercel:** GitHub **Vercel** status **success** on `e60ef2ca`; deployment id `WagQn3LdCoFoLfkyXGY52Usg2SbE`.
+- **No production SQL, Edge, Fly, flags from Cursor.**
+
 ## 2026-12-05 — FINAL-06 runtime connections (PR #311)
 
 - **Penny producer:** `penny-publisher-verified-evidence.ts` + `persist_v2#resolvePromotionReasonPayload` attach minute-bar CS1/10m evidence on `promotion_reason`; deferred `penny_publisher_evidence_limitation` when history insufficient.
@@ -63,6 +77,33 @@
 - **ISS-055:** Admin overview — real signup/plan counts, month-over-month signup deltas, entitlement-aware recent signups; removed fabricated growth/revenue chart.
 - **AM Inbox:** Human-readable continuation categories + ET trader timestamps on Morning Opportunity board.
 - **Deploy:** Source only — **PRODUCTION ACTIVATION PENDING** until Vercel merge deploy.
+
+﻿# Changelog
+
+## 2026-12-04 — Final bounded historical recomputation (bridge)
+
+- **Landed:** one capped sequence, 19:25–19:29 UTC, all exit 0. Profiles: 50 processed, 0 updated, 50 skipped current. Forward outcomes: 100 securities, 35,516 records applied, 1,004 skipped existing. Episode linkage: 8 securities processed (of 25 considered), 11 links written.
+- **PR / head:** none (no source change); editor `b0f3067d`; main `91277a4b`.
+- **Deployment state checked:** none — no deployment, SQL, SEC, cron, secret or frontend action. Counts are runner-reported only.
+- **Open problems:** stale-profile inventory omitted (needs direct PostgreSQL); forward outcomes and linkage cover only the capped first candidates.
+- **Next approved batch:** none.
+
+## 2026-12-04 — Final production activation: scanner redeploy (Lovable Cloud)
+
+- **Landed:** Edge `sync-screener-data` v549 → v551 (source SHA-256 `d0a9b76164c5f1e16ce37bf33b999c25d37456c3a02845950022ab22037fc9cd`, unchanged from FINAL-02). Nothing else.
+- **PR / head:** PR #307, main `91277a4b`; integration `7053fd86`; editor `c1a864ae`.
+- **Deployment state checked:** request logs only — v551 first seen 19:05:25 UTC, 19:10 UTC scheduled run on v551, HTTP 200. No dashboard inspection, no forced run.
+- **Historical recomputation path:** available in the Lovable environment via the bridge; not executed; awaits owner authorization.
+- **Open problems:** unchanged from FINAL-02.
+- **Next approved batch:** none.
+
+## 2026-12-04 — FINAL-02 production activation (Lovable Cloud) — CONDITIONAL GO
+
+- **Landed:** Edge `sync-screener-data` v549 (source SHA-256 `d0a9b76164c5f1e16ce37bf33b999c25d37456c3a02845950022ab22037fc9cd`); no SQL, secrets, cron, Fly, SEC or frontend action.
+- **PR / head:** PR #307, main `91277a4b`; integration `7053fd86`; editor `31f35844`.
+- **Deployment state checked:** first v549 run published 18:20 UTC; Vercel bundle `index-B8A5VoOT.js` contains FINAL-01 content; Vercel SHA not verified.
+- **Open problems:** ISS-034 guard unexercised; ISS-051; ISS-052 (SEC frozen 1/39); new ISS-053, ISS-054, ISS-055.
+- **Next approved batch:** none.
 
 ## 2026-12-04 — FINAL-01 consolidated launch completion
 
