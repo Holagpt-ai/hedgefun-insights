@@ -8,7 +8,14 @@
 - **Repeat Movers:** `derivedFreshnessState` / disclosure on Radar Repeat Movers candidates (`derive-repeat-mover-derived-freshness.ts`).
 - **Lifecycle:** Post-market derived planner + incremental observations preflight (automation disabled by default).
 - **Docs:** `final-04-historical-intelligence-completion-v1.md`; ISS-050 notes PR **#297** merged.
-- **Activation:** SQL **0068** + `radar-worker-bridge` deploy — not applied from Cursor.
+- **Activation:** SQL `20261205140000` (next ledger after owner **85**) + `radar-worker-bridge` deploy — not applied from Cursor.
+
+## 2026-12-05 — FINAL-04 completion (PR #309 follow-up)
+
+- **Continuation:** exclusive cursor stays on last success; `retrySecurityId` for failed securities (forward outcomes + episode links).
+- **Campaign:** fail-closed provider ingestion authorization (`parseCatchUpCampaignState`, halt, `pendingRun`).
+- **Incremental:** `runIncrementalHistoricalObservations` integrates `runHistoricalCatchUpRollout` with lock + target session resolution.
+- **Post-market:** `runPostMarketDerivedLifecycle` subprocess execution, overlap lock, step checkpoints, scheduler foundation metadata.
 
 ## 2026-12-05 — FINAL-03 security, data integrity & application corrections (merged PR #308 @ `6705bd4e`)
 

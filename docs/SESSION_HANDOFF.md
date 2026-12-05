@@ -1,7 +1,7 @@
 ﻿# Session handoff — December 5, 2026 (FINAL-04 — historical intelligence completion)
 
-**Status:** FINAL-04 **implemented** on **`cursor/final-04-historical-intelligence-completion`** (PR pending); **PRODUCTION ACTIVATION PENDING** (bridge RPC + Edge). **Base `main`:** **`6705bd4e9e8caa6c8a9b1898a32fc4dabdc24845`** (PR **#308** FINAL-03 merged).  
-**FINAL-04:** Resumable forward-outcome + episode-link runners (unified `event: summary`); bridge `behavior_profile_list_stale`; Repeat Movers derived freshness fields; post-market lifecycle planner (disabled by default); incremental observations preflight. **Campaign halt + run #20 untouched.**  
+**Status:** FINAL-04 **complete in source** on **`cursor/final-04-historical-intelligence-completion`** (**PR #309** pending); **PRODUCTION ACTIVATION PENDING** (bridge RPC + Edge). **Base `main`:** **`6705bd4e9e8caa6c8a9b1898a32fc4dabdc24845`** (PR **#308**).  
+**FINAL-04:** Continuation `retrySecurityId`; fail-closed ingestion auth; incremental `runHistoricalCatchUpRollout` execute path; post-market subprocess orchestration + locks. **Campaign halt + run #20 untouched.**  
 **Activation:** `docs/historical-intelligence/final-04-historical-intelligence-completion-v1.md`.  
 **No production SQL apply, Edge deploy, Fly, cron, or campaign mutation from Cursor.**
 

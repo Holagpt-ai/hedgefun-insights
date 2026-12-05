@@ -1,32 +1,21 @@
 /**
- * Incremental historical observations — plan/preflight by default.
- * Execute requires HISTORICAL_INCREMENTAL_OBSERVATIONS_AUTHORIZED=1 and does not resume campaign run #20.
+ * Incremental historical observations — preflight by default.
+ * Execute requires HISTORICAL_INCREMENTAL_OBSERVATIONS_AUTHORIZED=1 and fail-closed campaign authorization.
  */
 
-import { readCampaignHaltSnapshot } from "@/lib/historical-derived/campaign-halt-snapshot";
-import { readHistoricalDerivedExecutionId } from "@/lib/historical-derived/historical-derived-execution-contract";
-import { planIncrementalHistoricalObservations } from "@/lib/historical-derived/incremental-observations-plan";
+import {
+  resolveIncrementalObservationsConfig,
+  runIncrementalHistoricalObservations,
+} from "@/lib/historical-derived/run-incremental-historical-observations";
 import { loadDotEnvFiles } from "@/lib/persistence/production-database";
 
 loadDotEnvFiles();
 
-const campaign = readCampaignHaltSnapshot();
-const targetSession = (process.env.HISTORICAL_INCREMENTAL_TARGET_SESSION ?? "2026-11-25").trim();
-const maxSymbols = Number(process.env.HISTORICAL_INCREMENTAL_MAX_SYMBOLS ?? "50");
-const executeAuthorized = process.env.HISTORICAL_INCREMENTAL_OBSERVATIONS_AUTHORIZED === "1";
-const dryRun = !executeAuthorized;
+const config = resolveIncrementalObservationsConfig();
 
-const result = planIncrementalHistoricalObservations({
-  targetSession,
-  dryRun,
-  maxSymbols: Number.isFinite(maxSymbols) ? maxSymbols : 50,
-  executionId: readHistoricalDerivedExecutionId(),
-  campaignHalted: campaign.campaignHalted,
-  campaignHaltReason: campaign.haltReason,
-});
-
-console.log(JSON.stringify({ event: "incremental_observations", ok: result.ok, error: result.error, plan: result.plan }));
-
-if (!result.ok) {
-  process.exit(dryRun ? 0 : 2);
-}
+runIncrementalHistoricalObservations({ config })
+  .then((result) => process.exit(result.exitCode))
+  .catch((error) => {
+    console.error(JSON.stringify({ event: "fatal", error: String(error) }));
+    process.exit(1);
+  });

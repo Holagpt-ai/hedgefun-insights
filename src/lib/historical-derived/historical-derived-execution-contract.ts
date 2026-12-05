@@ -40,6 +40,7 @@ export interface HistoricalDerivedRunSummary {
   done: boolean;
   stopReason: HistoricalDerivedStopReason;
   resumeAfterSecurityId: string | null;
+  retrySecurityId: string | null;
   counters: HistoricalDerivedRunCounters;
   failedSecurityIds: readonly string[];
   failureSamples: readonly { securityId: string; error: string }[];
@@ -100,6 +101,7 @@ export function buildHistoricalDerivedSummary(input: {
   done: boolean;
   stopReason: HistoricalDerivedStopReason;
   resumeAfterSecurityId: string | null;
+  retrySecurityId: string | null;
   counters: HistoricalDerivedRunCounters;
   failedSecurityIds: readonly string[];
   failureSamples: readonly { securityId: string; error: string }[];

@@ -17,7 +17,7 @@ Failures set `stopReason: failed_security` and `resumeAfterSecurityId` to the fa
 
 ## Bridge activation (owner / Lovable)
 
-1. Apply SQL migration `20261205140000_behavior_profile_list_stale_v1.sql` (ledger **0068** drizzle mirror).
+1. Apply SQL migration `supabase/migrations/20261205140000_behavior_profile_list_stale_v1.sql` via Lovable Cloud (**next production ledger after owner-record 85** — do not assume Drizzle sequence index).
 2. Deploy `radar-worker-bridge` with action `behavior_profile_list_stale`.
 3. Verify read-only inventory: `npx tsx scripts/historical/list-stale-behavior-profiles-prod.ts`.
 

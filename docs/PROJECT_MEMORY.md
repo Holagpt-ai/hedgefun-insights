@@ -4,7 +4,7 @@
 
 - **GitHub `main`:** **`6705bd4e9e8caa6c8a9b1898a32fc4dabdc24845`** (PR **#308** FINAL-03 merged). **FINAL-04** (pending PR): derived runner continuation contracts; bridge stale-profile inventory source; Repeat Movers derived freshness; post-market lifecycle foundations (**disabled by default**). **Campaign halt + run #20** unchanged; no campaign JSON edits from git batches.
 - **Historical baseline preserved:** **1,147** profiles; forward outcomes **35,516**; episode links **11**; halt **`incomplete_terminal_evidence`**; cursor **`DTCX`**.
-- **Activation gap (FINAL-04):** migration `20261205140000` + Edge `behavior_profile_list_stale` — owner/Lovable only.
+- **Activation gap (FINAL-04):** SQL `20261205140000_behavior_profile_list_stale_v1` (canonical `supabase/migrations/`; managed mirror `drizzle/migrations/20261205140000_*.sql`; **not** production ledger index 0068) + Edge `behavior_profile_list_stale` — owner/Lovable only.
 
 ## Verified continuity checkpoint — December 5, 2026 (FINAL-03 — security & application corrections) — merged @ `6705bd4e`
 

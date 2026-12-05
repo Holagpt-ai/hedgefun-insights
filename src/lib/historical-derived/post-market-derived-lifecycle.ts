@@ -1,4 +1,4 @@
-import type { PostMarketAutomationDecision } from "@/lib/historical-derived/automation-gate";
+import { providerIngestionExecuteAllowed, type PostMarketAutomationDecision } from "@/lib/historical-derived/automation-gate";
 
 export type PostMarketDerivedStepId =
   | "incremental_observations"
@@ -114,9 +114,12 @@ export function buildPostMarketDerivedPlan(decision: PostMarketAutomationDecisio
     } else if (decision.mode === "preflight") {
       skipped = true;
       skipReason = "preflight_only";
-    } else if (step.blockedWhenCampaignHalted && decision.campaignHalted) {
+    } else if (
+      step.blockedWhenCampaignHalted
+      && (!providerIngestionExecuteAllowed() || decision.campaignHalted)
+    ) {
       skipped = true;
-      skipReason = "campaign_halt_blocks_ingestion";
+      skipReason = "campaign_ingestion_not_authorized";
     }
     return { ...step, skipped, skipReason };
   });

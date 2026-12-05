@@ -1,6 +1,10 @@
 import { applyEventReactionLinkBatch } from "@/lib/episode-event-linkage/bridge-catalyst-corporate-batch";
 import { corporateEventFromRow } from "@/lib/episode-event-linkage/corporate-event-record";
 import { linkEpisodesForSecurityWithAudit } from "@/lib/episode-event-linkage/episode-event-linker";
+import {
+  nextExclusiveResumeCursor,
+  securitiesAttemptedCount,
+} from "@/lib/historical-derived/derived-runner-continuation";
 import type { EpisodeEventLinkRunnerConfig } from "@/lib/historical-derived/episode-event-link-runner-config";
 import {
   buildHistoricalDerivedSummary,
@@ -120,12 +124,15 @@ export async function runEpisodeEventLinkDerived(input: {
     recordsUnavailable: 0,
   };
 
-  let cursor: string | null = input.config.afterSecurityId;
+  let listCursor: string | null = input.config.afterSecurityId;
+  let lastCompletedExclusiveCursor: string | null = input.config.afterSecurityId;
   let resumeAfterSecurityId: string | null = input.config.afterSecurityId;
+  let retrySecurityId: SecurityId | null = null;
   let done = false;
   let stopReason: HistoricalDerivedStopReason = "exhausted";
   const failedSecurityIds: SecurityId[] = [];
   const failureSamples: Array<{ securityId: SecurityId; error: string }> = [];
+  let fatalError: unknown = null;
 
   let episodesExamined = 0;
   let eventsExamined = 0;
@@ -134,15 +141,60 @@ export async function runEpisodeEventLinkDerived(input: {
   let wrongSecurityRejects = 0;
   let timestampRejects = 0;
   let otherRejects = 0;
-
   let candidatePages = 0;
+
+  const buildDetail = () => ({
+    episodesExamined,
+    eventsExamined,
+    linksWritten,
+    outsideWindowRejects,
+    wrongSecurityRejects,
+    timestampRejects,
+    otherRejects,
+  });
+
+  const finish = (): EpisodeEventLinkDerivedRunResult => {
+    const summary = buildHistoricalDerivedSummary({
+      runner: "episode_event_link",
+      executionId: input.config.executionId,
+      transport: "bridge",
+      identityVerified: input.identityVerified ?? true,
+      done: fatalError ? false : done,
+      stopReason: fatalError ? "fatal" : stopReason,
+      resumeAfterSecurityId: done && !fatalError ? null : resumeAfterSecurityId,
+      retrySecurityId,
+      counters,
+      failedSecurityIds,
+      failureSamples,
+      campaignHaltObserved: input.campaignHaltObserved ?? null,
+      campaignHaltReason: input.campaignHaltReason ?? null,
+      runtimeSeconds: Math.round((Date.now() - startedAt) / 1000),
+      limits: {
+        linkBatchSize: input.config.linkBatchSize,
+        candidatePageSize: input.config.candidatePageSize,
+        maxSecurities: input.config.maxSecurities,
+        maxCandidatePages: input.config.maxCandidatePages,
+        afterSecurityId: input.config.afterSecurityId,
+      },
+      notes: [
+        `episodes_examined=${episodesExamined}`,
+        `events_examined=${eventsExamined}`,
+        `links_written=${linksWritten}`,
+      ],
+    });
+    logDerivedEvent(summary);
+    const exitCode = fatalError ? 1 : counters.securitiesFailed > 0 ? 2 : 0;
+    return { exitCode, summary, detail: buildDetail() };
+  };
 
   try {
     while (candidatePages < input.config.maxCandidatePages) {
-      if (
-        input.config.maxSecurities !== null
-        && counters.securitiesProcessed >= input.config.maxSecurities
-      ) {
+      const attempted = securitiesAttemptedCount({
+        processed: counters.securitiesProcessed,
+        skipped: counters.securitiesSkipped,
+        failed: counters.securitiesFailed,
+      });
+      if (input.config.maxSecurities !== null && attempted >= input.config.maxSecurities) {
         stopReason = "max_securities";
         done = false;
         break;
@@ -150,13 +202,14 @@ export async function runEpisodeEventLinkDerived(input: {
 
       const page = await listCandidatePage(
         input.bridge,
-        cursor,
+        listCursor,
         input.config.candidatePageSize,
       );
       if (page.length === 0) {
         done = true;
         stopReason = "exhausted";
         resumeAfterSecurityId = null;
+        retrySecurityId = null;
         break;
       }
 
@@ -164,17 +217,16 @@ export async function runEpisodeEventLinkDerived(input: {
       let stoppedOnFailure = false;
 
       for (const securityId of page) {
-        if (
-          input.config.maxSecurities !== null
-          && counters.securitiesProcessed >= input.config.maxSecurities
-        ) {
+        const attemptedInLoop = securitiesAttemptedCount({
+          processed: counters.securitiesProcessed,
+          skipped: counters.securitiesSkipped,
+          failed: counters.securitiesFailed,
+        });
+        if (input.config.maxSecurities !== null && attemptedInLoop >= input.config.maxSecurities) {
           stopReason = "max_securities";
           done = false;
           break;
         }
-
-        cursor = securityId;
-        resumeAfterSecurityId = securityId;
 
         try {
           const eventsRes = await input.bridge.call("corporate_event_list_for_security", {
@@ -186,6 +238,10 @@ export async function runEpisodeEventLinkDerived(input: {
             : [];
           if (eventRows.length === 0) {
             counters.securitiesSkipped += 1;
+            lastCompletedExclusiveCursor = securityId;
+            listCursor = securityId;
+            const cursorUpdate = nextExclusiveResumeCursor(lastCompletedExclusiveCursor, null);
+            resumeAfterSecurityId = cursorUpdate.resumeAfterSecurityId;
             continue;
           }
 
@@ -229,6 +285,12 @@ export async function runEpisodeEventLinkDerived(input: {
             events: events.length,
             links: links.length,
           });
+
+          lastCompletedExclusiveCursor = securityId;
+          listCursor = securityId;
+          const cursorUpdate = nextExclusiveResumeCursor(lastCompletedExclusiveCursor, null);
+          resumeAfterSecurityId = cursorUpdate.resumeAfterSecurityId;
+          retrySecurityId = null;
         } catch (error) {
           counters.securitiesFailed += 1;
           const message = sanitizeDerivedError(error);
@@ -244,6 +306,12 @@ export async function runEpisodeEventLinkDerived(input: {
             security_id: securityId,
             error: message,
           });
+          const cursorUpdate = nextExclusiveResumeCursor(
+            lastCompletedExclusiveCursor,
+            securityId,
+          );
+          resumeAfterSecurityId = cursorUpdate.resumeAfterSecurityId;
+          retrySecurityId = cursorUpdate.retrySecurityId;
           stopReason = "failed_security";
           done = false;
           stoppedOnFailure = true;
@@ -258,6 +326,7 @@ export async function runEpisodeEventLinkDerived(input: {
         done = true;
         stopReason = "exhausted";
         resumeAfterSecurityId = null;
+        retrySecurityId = null;
         break;
       }
     }
@@ -272,52 +341,14 @@ export async function runEpisodeEventLinkDerived(input: {
       done = false;
     }
   } catch (error) {
+    fatalError = error;
     stopReason = "fatal";
     done = false;
-    throw error;
   }
 
-  const summary = buildHistoricalDerivedSummary({
-    runner: "episode_event_link",
-    executionId: input.config.executionId,
-    transport: "bridge",
-    identityVerified: input.identityVerified ?? true,
-    done,
-    stopReason,
-    resumeAfterSecurityId: done ? null : resumeAfterSecurityId,
-    counters,
-    failedSecurityIds,
-    failureSamples,
-    campaignHaltObserved: input.campaignHaltObserved ?? null,
-    campaignHaltReason: input.campaignHaltReason ?? null,
-    runtimeSeconds: Math.round((Date.now() - startedAt) / 1000),
-    limits: {
-      linkBatchSize: input.config.linkBatchSize,
-      candidatePageSize: input.config.candidatePageSize,
-      maxSecurities: input.config.maxSecurities,
-      maxCandidatePages: input.config.maxCandidatePages,
-      afterSecurityId: input.config.afterSecurityId,
-    },
-    notes: [
-      `episodes_examined=${episodesExamined}`,
-      `events_examined=${eventsExamined}`,
-      `links_written=${linksWritten}`,
-    ],
-  });
-
-  logDerivedEvent(summary);
-
-  return {
-    exitCode: counters.securitiesFailed > 0 ? 2 : 0,
-    summary,
-    detail: {
-      episodesExamined,
-      eventsExamined,
-      linksWritten,
-      outsideWindowRejects,
-      wrongSecurityRejects,
-      timestampRejects,
-      otherRejects,
-    },
-  };
+  const result = finish();
+  if (fatalError) {
+    throw fatalError;
+  }
+  return result;
 }

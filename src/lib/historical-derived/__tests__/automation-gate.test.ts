@@ -7,6 +7,7 @@ describe("resolvePostMarketAutomationDecision", () => {
     expect(decision.mode).toBe("disabled");
     expect(decision.executeAuthorized).toBe(false);
     expect(decision.reasons).toContain("post_market_derived_disabled_by_default");
+    expect(decision.campaignStateReadable).toBe(false);
   });
 
   it("allows preflight when enabled without execute flag", () => {

@@ -1,4 +1,4 @@
-import { readCampaignHaltSnapshot } from "@/lib/historical-derived/campaign-halt-snapshot";
+import { evaluateProviderIngestionAuthorization } from "@/lib/historical-derived/campaign-ingestion-authorization";
 
 export type PostMarketAutomationMode = "disabled" | "preflight" | "execute";
 
@@ -6,8 +6,10 @@ export interface PostMarketAutomationDecision {
   mode: PostMarketAutomationMode;
   enabled: boolean;
   executeAuthorized: boolean;
-  campaignHalted: boolean | null;
-  campaignHaltReason: string | null;
+  campaignHalted: boolean;
+  haltReason: string | null;
+  pendingRun: boolean;
+  campaignStateReadable: boolean;
   overlapLockRequired: boolean;
   reasons: readonly string[];
 }
@@ -22,15 +24,13 @@ function isTruthy(raw: string | undefined): boolean {
 /**
  * Post-market derived automation is disabled unless explicitly enabled.
  * Execute mode additionally requires HISTORICAL_POST_MARKET_DERIVED_EXECUTE=1.
- * Incremental Polygon ingestion remains blocked while campaign is halted.
  */
 export function resolvePostMarketAutomationDecision(
   env: NodeJS.Dict<string> = process.env,
 ): PostMarketAutomationDecision {
-  const campaign = readCampaignHaltSnapshot(env);
+  const ingestionAuth = evaluateProviderIngestionAuthorization(env);
   const enabled = isTruthy(env.HISTORICAL_POST_MARKET_DERIVED_ENABLED);
   const executeFlag = isTruthy(env.HISTORICAL_POST_MARKET_DERIVED_EXECUTE);
-  const incrementalAuthorized = isTruthy(env.HISTORICAL_INCREMENTAL_OBSERVATIONS_AUTHORIZED);
 
   const reasons: string[] = [];
   if (!enabled) {
@@ -39,8 +39,8 @@ export function resolvePostMarketAutomationDecision(
   if (enabled && !executeFlag) {
     reasons.push("preflight_only_until_execute_flag");
   }
-  if (executeFlag && campaign.campaignHalted && !incrementalAuthorized) {
-    reasons.push("incremental_ingestion_blocked_campaign_halt");
+  if (executeFlag && !ingestionAuth.readOk) {
+    reasons.push("campaign_state_unverified");
   }
 
   let mode: PostMarketAutomationMode = "disabled";
@@ -54,9 +54,15 @@ export function resolvePostMarketAutomationDecision(
     mode,
     enabled,
     executeAuthorized: enabled && executeFlag,
-    campaignHalted: campaign.campaignHalted,
-    campaignHaltReason: campaign.haltReason,
+    campaignHalted: ingestionAuth.campaignHalted,
+    haltReason: ingestionAuth.haltReason,
+    pendingRun: ingestionAuth.pendingRun,
+    campaignStateReadable: ingestionAuth.readOk,
     overlapLockRequired: true,
     reasons,
   };
+}
+
+export function providerIngestionExecuteAllowed(env: NodeJS.Dict<string> = process.env): boolean {
+  return evaluateProviderIngestionAuthorization(env).allowed;
 }
