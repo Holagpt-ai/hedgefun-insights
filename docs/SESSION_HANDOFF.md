@@ -1,8 +1,9 @@
 ﻿# Session handoff — December 5, 2026 (FINAL-05 — account, newsletter & public platform)
 
-**Status:** FINAL-05 **complete in source** on **`cursor/final-05-account-newsletter-public-platform`** (**PR pending**); **PRODUCTION ACTIVATION PENDING**. **Base `main`:** **`9be215e1562091e766209b22b32244f3bbe2f9ff`** (PR **#309** FINAL-04 merged).  
-**FINAL-05:** Account delete/export Edge + UI; newsletter content assembly + delivery ledger + `newsletter-dispatch`; welcome idempotency; SEO sitemap/indexability; conversion event dedupe. **Historical automation disabled; campaign halt + run #20 untouched.**  
-**Activation:** `docs/release/final-05-account-newsletter-public-platform-v1.md`.  
+**Status:** FINAL-05 **implementation complete (gap-fix batch)** on **`cursor/final-05-account-newsletter-public-platform`** — **PR #310**; **PRODUCTION ACTIVATION PENDING**. **Base `main`:** **`9be215e1562091e766209b22b32244f3bbe2f9ff`**.  
+**FINAL-05 (this batch):** Production newsletter runner wired to verified brief/movers/catalyst sources + shared dispatch ledger; atomic claim RPC + pagination fix; consent/unsubscribe + welcome retry; account-delete cascade-safe completion + stale processing recovery; export pagination + error surfacing; full Edge activation manifest.  
+**Checks:** `npm run typecheck`, `build`, `integrity`; vitest account/newsletter/analytics/seo; `deno test` deletion-process.  
+**Activation:** `docs/release/final-05-account-newsletter-public-platform-v1.md` (SQL ledger after owner **85** — not guessed).  
 **No production SQL apply, Edge deploy, live email, or account deletion from Cursor.**
 
 ---

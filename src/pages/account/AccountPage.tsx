@@ -459,8 +459,8 @@ function AccountSettingsContent() {
       <div className="fintech-card p-4">
         <h2 className="text-sm font-semibold text-foreground mb-2">Privacy & data</h2>
         <p className="text-xs text-muted-foreground mb-3">
-          Download a machine-readable export of your account profile and watchlist symbols. Shared
-          market datasets and other users&apos; records are excluded.
+          Download a machine-readable export of selected account categories (profile, watchlists, price
+          alerts, newsletter status). This is not a complete dump of journal, chat, or market datasets.
         </p>
         <Button variant="outline" size="sm" onClick={handleExportData} disabled={exportBusy}>
           {exportBusy ? "Preparing export…" : "Download my data"}

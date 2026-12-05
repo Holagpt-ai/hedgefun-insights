@@ -118,6 +118,9 @@ export function assembleNewsletterEdition(input: NewsletterContentInput): Assemb
   return { subject, htmlBody, textBody, contentJson: input };
 }
 
-export function buildEditionKey(tradingSessionIso: string, editionKind = "market-bullets"): string {
+export function buildEditionKey(
+  tradingSessionIso: string,
+  editionKind = "market-bullets-am",
+): string {
   return `${editionKind}:${tradingSessionIso.slice(0, 10)}`;
 }

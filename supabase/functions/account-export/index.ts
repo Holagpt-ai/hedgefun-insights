@@ -6,6 +6,9 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const WATCHLIST_PAGE_SIZE = 500;
+const MAX_WATCHLIST_PAGES = 20;
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -46,21 +49,45 @@ Deno.serve(async (req) => {
   );
 
   const userId = user.id;
+  const errors: string[] = [];
 
-  const { data: profile } = await admin
+  const { data: profile, error: profileErr } = await admin
     .from("profiles")
     .select(
       "full_name, email, plan, preferred_language, preferred_theme, subscription_status, current_period_end, created_at, updated_at",
     )
     .eq("id", userId)
     .maybeSingle();
+  if (profileErr) errors.push(`profiles:${profileErr.message}`);
 
-  const { data: watchlists } = await admin
-    .from("watchlists")
-    .select("symbol, created_at")
+  const watchlistRows: { symbol: string; created_at: string | null }[] = [];
+  let watchlistTruncated = false;
+  for (let page = 0; page < MAX_WATCHLIST_PAGES; page += 1) {
+    const from = page * WATCHLIST_PAGE_SIZE;
+    const to = from + WATCHLIST_PAGE_SIZE - 1;
+    const { data, error } = await admin
+      .from("watchlists")
+      .select("symbol, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: true })
+      .range(from, to);
+    if (error) {
+      errors.push(`watchlists:${error.message}`);
+      break;
+    }
+    if (!data?.length) break;
+    watchlistRows.push(...data);
+    if (data.length < WATCHLIST_PAGE_SIZE) break;
+    if (page === MAX_WATCHLIST_PAGES - 1) watchlistTruncated = true;
+  }
+
+  const { data: alerts, error: alertsErr } = await admin
+    .from("user_price_alerts")
+    .select("symbol, condition_type, created_at, armed")
     .eq("user_id", userId)
     .order("created_at", { ascending: true })
     .limit(500);
+  if (alertsErr) errors.push(`user_price_alerts:${alertsErr.message}`);
 
   let newsletter: { subscribed: boolean; list_state: string } = {
     subscribed: false,
@@ -68,15 +95,20 @@ Deno.serve(async (req) => {
   };
   const email = user.email?.trim().toLowerCase();
   if (email) {
-    const { data: sub } = await admin
+    const { data: sub, error: subErr } = await admin
       .from("newsletter_subscribers")
-      .select("unsubscribed_at")
+      .select("unsubscribed_at, consent_at, consent_version")
       .eq("email", email)
       .maybeSingle();
+    if (subErr) errors.push(`newsletter:${subErr.message}`);
     if (sub) {
       const phase = classifySubscriberRow(sub);
       newsletter = { subscribed: phase === "active", list_state: phase };
     }
+  }
+
+  if (errors.length > 0) {
+    return json({ error: "Export incomplete", details: errors }, 500);
   }
 
   const exportedAt = new Date().toISOString();
@@ -90,10 +122,12 @@ Deno.serve(async (req) => {
         last_sign_in_at: user.last_sign_in_at ?? null,
       },
       profile: profile ?? null,
-      watchlist_symbols: (watchlists ?? []).map((row) => row.symbol),
+      watchlists: watchlistRows,
+      watchlists_truncated: watchlistTruncated,
+      price_alerts: alerts ?? [],
       newsletter,
       disclosure:
-        "Export includes account metadata and user-owned watchlist symbols only. Market intelligence datasets and other users' records are excluded.",
+        "Partial export of selected user-owned Stocksist categories (account profile, watchlists, price alert rules, newsletter status). Does not include market intelligence datasets, journal/trade history, chat logs, or other users' records.",
     },
   });
 });
