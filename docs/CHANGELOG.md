@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2026-12-05 — FINAL-06 runtime connections (PR #311)
+
+- **Penny producer:** `penny-publisher-verified-evidence.ts` + `persist_v2#resolvePromotionReasonPayload` attach minute-bar CS1/10m evidence on `promotion_reason`; deferred `penny_publisher_evidence_limitation` when history insufficient.
+- **Catalyst writes:** `serve-bot.ts` / `http.ts` pass `publicDistributionWriteClient` for news/ir/events only; HTTP test proves dry-run does not upsert.
+- **CI:** Screener Deno workflow paths/tests extended for penny producer + capture regressions.
+
 ## 2026-12-05 — FINAL-06 gap-fix — Penny + catalyst integration (PR #311)
 
 - **Penny delivery:** `penny-continuation-radar-delivery-policy.ts` — delayed feed → `documented_delayed` + 15m bound; stale/unknown feed → integration rejected (not `near_real_time` hardcode).

@@ -2,6 +2,22 @@ import type { CatalystEventRow } from "../catalyst/contract.ts";
 import { sanitizeFacts } from "../catalyst/sanitize.ts";
 import { intelligenceV2Facts } from "../catalyst/intelligence-v2.ts";
 
+export function createIntelDistributionPublicWriteClient(
+  supabase: IntelDistributionPublicWriteClient,
+): IntelDistributionPublicWriteClient {
+  return supabase;
+}
+
+export function intelDistributionPublicWriteClientForBot(
+  bot: string,
+  client: IntelDistributionPublicWriteClient | null,
+): IntelDistributionPublicWriteClient | null {
+  if (!client) return null;
+  if (bot === "sec" || bot === "reactions") return null;
+  if (bot === "news" || bot === "ir" || bot === "events") return client;
+  return null;
+}
+
 export type IntelDistributionPublicWriteClient = {
   from: (table: string) => {
     select: (cols: string) => {

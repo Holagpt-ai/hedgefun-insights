@@ -64,7 +64,7 @@ import type { Tod5mBaselineCache } from "./tod-5m-baseline-cache.ts";
 import { createScannerEventBook } from "./scanner-event-book.ts";
 import type { ScannerEventBookSnapshot } from "./scanner-event-book.ts";
 import { createRadarEventBook } from "./radar-event-book.ts";
-import { computeParticipationForSymbol } from "./participation-metrics.ts";
+import { computeParticipationForSymbol, secondBarsToMinuteSlices } from "./participation-metrics.ts";
 import { resolveCumulativeSessionVolume } from "../../../../src/lib/radar/cumulative-session-volume.ts";
 import type { ParticipationBaselineCache } from "./participation-baseline-cache.ts";
 import type { ScannerAlertFiring } from "../../../../supabase/functions/_shared/scanner-alerts/types.ts";
@@ -878,6 +878,8 @@ export function createRadarEngine(opts: {
             persistableEvents: radarEventSnap.persistableEvents,
           },
           participation,
+          eventNowMs: eventNow,
+          minuteBars: secondBarsToMinuteSlices(book.bars(symbol)),
           previousSession: quote
             ? {
               regularClose: quote.regularClose,

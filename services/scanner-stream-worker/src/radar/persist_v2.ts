@@ -47,7 +47,15 @@ import {
 } from "../../../../src/lib/screeners/previous-session-facts.ts";
 import type { PromotionReason } from "../../../../src/lib/radar/radar-event-engine.ts";
 import { radarV22EventTypeFromEngine } from "../../../../src/lib/radar/radar-event-engine.ts";
-import type { IntradayParticipationSnapshot } from "../../../../src/lib/radar/intraday-participation.ts";
+import type {
+  IntradayParticipationSnapshot,
+  MinuteBarSlice,
+} from "../../../../src/lib/radar/intraday-participation.ts";
+import {
+  buildPennyPublisherVerifiedEvidenceFromMinuteBars,
+  mergePromotionReasonWithPennyPublisherEvidence,
+} from "../../../../src/lib/radar/penny-publisher-verified-evidence.ts";
+import { pennyPanelPriceEligible } from "./discovery-track.ts";
 import { resolveCumulativeSessionVolume } from "../../../../src/lib/radar/cumulative-session-volume.ts";
 import { createRadarV2EventPublishQueue } from "./radar-v2-event-queue.ts";
 import { log } from "../log.ts";
@@ -616,6 +624,63 @@ export type PersistenceV2View = {
   scannerFirings: ScannerAlertFiring[];
 };
 
+function promotionReasonRecord(value: unknown): Record<string, unknown> | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+export function resolvePromotionReasonPayload(opts: {
+  tradingDate: string;
+  sessionKind: RadarV22SessionKind;
+  radarEvent?: {
+    promotionReason: PromotionReason;
+  };
+  participation?: IntradayParticipationSnapshot | null;
+  metrics: SymbolMetrics;
+  eventNowMs?: number | null;
+  minuteBars?: readonly MinuteBarSlice[] | null;
+  lastPrice: number | null;
+}): unknown {
+  const basePromotion = opts.radarEvent?.promotionReason ?? null;
+  const baseRecord = promotionReasonRecord(basePromotion);
+
+  const observationMs = opts.eventNowMs ??
+    opts.metrics.lastBarEndMs ??
+    (opts.participation?.participation_calculated_at
+      ? Date.parse(opts.participation.participation_calculated_at)
+      : null);
+
+  if (
+    opts.sessionKind !== "market" ||
+    !pennyPanelPriceEligible(opts.lastPrice) ||
+    observationMs === null ||
+    !Number.isFinite(observationMs) ||
+    !opts.minuteBars ||
+    opts.minuteBars.length === 0
+  ) {
+    return basePromotion;
+  }
+
+  const built = buildPennyPublisherVerifiedEvidenceFromMinuteBars({
+    sessionDate: opts.tradingDate,
+    eventNowMs: observationMs,
+    bars: opts.minuteBars,
+  });
+
+  if (built.evidence) {
+    return mergePromotionReasonWithPennyPublisherEvidence(baseRecord, built.evidence);
+  }
+
+  if (built.limitation !== "not_applicable") {
+    const deferred = mergePromotionReasonWithPennyPublisherEvidence(baseRecord, null) ?? {};
+    deferred.penny_publisher_evidence_limitation = built.limitation;
+    return Object.keys(deferred).length > 0 ? deferred : basePromotion;
+  }
+
+  return basePromotion;
+}
+
 export function mapCandidateRow(opts: {
   generationId: string;
   tradingDate: string;
@@ -638,6 +703,8 @@ export function mapCandidateRow(opts: {
     persistableEvents: Array<{ type: string; eventAt: string }>;
   };
   participation?: IntradayParticipationSnapshot | null;
+  eventNowMs?: number | null;
+  minuteBars?: readonly MinuteBarSlice[] | null;
   /**
    * Current enrichment quote for this surveillance date. Null when the symbol
    * has no quote in this generation. Not read from radar_v22_board.
@@ -680,6 +747,16 @@ export function mapCandidateRow(opts: {
   const hodPct = intel?.hodDistance !== null && intel?.hodDistance !== undefined
     ? intel.hodDistance * 100
     : null;
+  const promotion_reason = resolvePromotionReasonPayload({
+    tradingDate: opts.tradingDate,
+    sessionKind: opts.sessionKind,
+    radarEvent: opts.radarEvent,
+    participation: opts.participation,
+    metrics: opts.metrics,
+    eventNowMs: opts.eventNowMs ?? null,
+    minuteBars: opts.minuteBars ?? null,
+    lastPrice,
+  });
   return {
     generation_id: opts.generationId,
     trading_date: opts.tradingDate,
@@ -728,7 +805,7 @@ export function mapCandidateRow(opts: {
     primary_scanner_event: opts.scanner?.primary?.type ?? null,
     primary_scanner_event_at: opts.scanner?.primary?.triggered_at ?? null,
     scanner_events: opts.scanner?.events ?? [],
-    promotion_reason: opts.radarEvent?.promotionReason ?? null,
+    promotion_reason,
     radar_event_lifecycle: opts.radarEvent?.lifecycle ?? null,
     radar_engine_events: opts.radarEvent?.persistableEvents ?? [],
     time_adjusted_rvol: opts.participation?.time_adjusted_rvol ?? null,

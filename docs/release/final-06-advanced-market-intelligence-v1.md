@@ -16,7 +16,8 @@ Reuses existing Fly `scanner-stream-worker` engine (`scanner-events.ts`, `scanne
 | --- | --- |
 | Gated publisher | `capture-penny-continuation-from-v22.ts` + `PENNY_CONTINUATION_PUBLISH_ENABLED` |
 | Delivery policy | `penny-continuation-radar-delivery-policy.ts` — maps bridge `p_market_data_feed_mode` / latency / stale telemetry → Penny `documented_delayed` or `near_real_time`; unknown/stale → fail closed |
-| Verified evidence | `penny-continuation-publisher-evidence.ts` — reads `promotion_reason.penny_publisher_verified_evidence` when present; **does not** synthesize CS1/10m from participation or `volume_velocity_5m` |
+| Verified evidence (consumer) | `penny-continuation-publisher-evidence.ts` — reads `promotion_reason.penny_publisher_verified_evidence` when present |
+| Verified evidence (producer) | `src/lib/radar/penny-publisher-verified-evidence.ts` + `persist_v2.ts#resolvePromotionReasonPayload` — completed 5m/10m **minute-bar** windows only (no `volume_velocity_5m` / `participation_state`) |
 | Persist parse | `penny-continuation-handoff-persist-parse.ts` — classifies `upsert_v1` `applied`/`reason` (inserted, updated, already_current, stale_generation, revoked, invalid_body) |
 | Invalidation | `penny-continuation-handoff-invalidation.ts` + bridge `penny-continuation-handoff-lifecycle.ts` — revoke only on invalidation reason codes; `expire_stale_v1` after publish |
 | Bridge defer hook | `radar-worker-bridge/handler.ts` after Radar publish |
@@ -24,14 +25,14 @@ Reuses existing Fly `scanner-stream-worker` engine (`scanner-events.ts`, `scanne
 
 **Default:** publisher **off**; SQL `20261112103000_penny_continuation_workflow_handoffs_v1.sql` still **not applied** in prod from Cursor.
 
-**Data limitation:** When Radar rows lack `penny_publisher_verified_evidence`, capture reports `publisher_evidence_limitation: missing_row_evidence` and produces **no** qualified handoffs (honest non-qualifying path).
+**Data limitation:** When minute-bar history cannot satisfy CS1 + 10m windows, producer sets `promotion_reason.penny_publisher_evidence_limitation` (deferred_*). Publisher capture stays non-qualifying (`missing_row_evidence`) — deferred data capability, not synthetic qualification.
 
 ### Catalyst distribution (Workstream E)
 
 | Piece | Path |
 | --- | --- |
 | Post-collector integration | `intel-distribution-post-collector.ts#runPostCollectorIntelDistribution` — batches of **25** across all eligible event IDs per run (no silent truncation) |
-| Executable write path | `distribution-bridge.ts#runIntelDistributionBatch` + optional `intel-distribution-public-write.ts` upsert when `CollectorRunInput.publicDistributionWriteClient` is supplied |
+| Executable write path | `serve-bot.ts` → `http.ts#handleCatalystIntelRequest` → `runCollectorBot({ publicDistributionWriteClient })` → `distribution-bridge.ts#runIntelDistributionBatch` + `intel-distribution-public-write.ts` (**news / ir / events only**; SEC frozen) |
 | Dry-run telemetry | `CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED` (default off) |
 | Consumers | Existing `useCatalyst*` / platform context hooks unchanged |
 
@@ -53,14 +54,15 @@ No new FINAL-06 SQL in this PR.
 | Function | Notes |
 | --- | --- |
 | `radar-worker-bridge` | Penny capture defer + existing late-session path |
-| `sync-catalyst-news` / `sec` / `ir` / `events` / `company-events` | Intel bot bundle includes distribution dry-run telemetry |
+| `sync-catalyst-news` / `ir` / `sync-catalyst-company-events` | Intel bundle + service-role distribution write client wiring (write gate still off by default) |
+| `sync-catalyst-sec` | Unchanged — **no** distribution write client |
 | `sync-catalyst-events` | Backbone ingest unchanged |
 | `get-pre-market-workspace` | AM Inbox reads penny RPC when migration applied |
 | `sync-earnings-finnhub` | Earnings ranking already implemented — deploy only if fingerprint stale |
 
 ### Fly worker
 
-**No Fly redeploy required for FINAL-06 gap-fix** (Edge bridge + shared modules only). Prior manifest Fly note applies only when owner activates engine changes separately.
+Redeploy `services/scanner-stream-worker` when activating Penny producer (`penny_publisher_verified_evidence` on `promotion_reason` for sub-$1 regular-session symbols with sufficient minute-bar history).
 
 ### Configuration flags (default off)
 

@@ -11,7 +11,8 @@ import type {
 } from "../screeners/penny-continuation-types.ts";
 import { isFiniteNumber } from "../screeners/screener-contract-lite.ts";
 
-export const PENNY_PUBLISHER_VERIFIED_EVIDENCE_BLOCK = "penny_publisher_verified_evidence" as const;
+export { PENNY_PUBLISHER_VERIFIED_EVIDENCE_BLOCK } from "../../../../src/lib/radar/penny-publisher-verified-evidence.ts";
+import { PENNY_PUBLISHER_VERIFIED_EVIDENCE_BLOCK } from "../../../../src/lib/radar/penny-publisher-verified-evidence.ts";
 
 const VELOCITY_TIERS = new Set<PennyVelocityWindowTier>([
   "STRONG",
