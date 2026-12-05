@@ -589,6 +589,34 @@
       "when": 1796394123849,
       "tag": "0083_screener_float_shares_insert_fix_v1",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796511694774,
+      "tag": "0084_behavior_profile_list_stale_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1796511733635,
+      "tag": "0085_final05_account_newsletter_platform_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796511806575,
+      "tag": "0086_penny_continuation_workflow_handoffs_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796511862847,
+      "tag": "0087_final07_revoke_default_execute_new_rpcs_v1",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-05 — FINAL-07 Lovable Cloud execution (PARTIAL)
+
+- **SQL:** ledger 85 → 89. B=86, C=87, A=88 (PASS). 89 = corrective `REVOKE EXECUTE … FROM anon, authenticated` on the seven new RPCs (default platform grants survived `REVOKE FROM PUBLIC`).
+- **Edge:** 10 of 12 deployed. `radar-worker-bridge` BLOCKED (import outside `supabase/` cannot be bundled). `mcp` BLOCKED (deploys only with a Lovable publish).
+- **Head SHA:** editor `a2389a87`; integration `86b9130f`; main `e60ef2ca`. No PR.
+- **Deployment state checked:** ledger rows, object privileges, request-log versions, cron fingerprint, secret names. Vercel not checked.
+- **Open:** bridge source correction; `mcp` publish decision; explicit role revokes in future SQL. **Next approved batch:** none.
+
 ## 2026-12-05 — FINAL-07 consolidated production release prep (sync blocker resolved)
 
 - **Forward sync:** Merge `e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4` into Lovable integration; `docs/CHANGELOG.md` + `docs/SESSION_HANDOFF.md` conflicts resolved; overlay drift only outside allowlist.

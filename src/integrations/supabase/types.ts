@@ -14,6 +14,46 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_deletion_requests: {
+        Row: {
+          attempt_count: number
+          completed_at: string | null
+          id: string
+          last_error: string | null
+          processing_started_at: string | null
+          requested_at: string
+          status: string
+          subject_fingerprint: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_count?: number
+          completed_at?: string | null
+          id?: string
+          last_error?: string | null
+          processing_started_at?: string | null
+          requested_at?: string
+          status?: string
+          subject_fingerprint: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          attempt_count?: number
+          completed_at?: string | null
+          id?: string
+          last_error?: string | null
+          processing_started_at?: string | null
+          requested_at?: string
+          status?: string
+          subject_fingerprint?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       affiliate_applications: {
         Row: {
           audience_size: string | null
@@ -7201,30 +7241,226 @@ export type Database = {
         }
         Relationships: []
       }
+      newsletter_delivery_recipients: {
+        Row: {
+          attempt_count: number
+          claim_token: string | null
+          claimed_at: string | null
+          created_at: string
+          delivery_error: string | null
+          delivery_key: string
+          edition_id: string
+          email: string
+          id: string
+          last_attempt_at: string | null
+          provider_idempotency_key: string | null
+          provider_message_id: string | null
+          sent_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_count?: number
+          claim_token?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          delivery_error?: string | null
+          delivery_key: string
+          edition_id: string
+          email: string
+          id?: string
+          last_attempt_at?: string | null
+          provider_idempotency_key?: string | null
+          provider_message_id?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          attempt_count?: number
+          claim_token?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          delivery_error?: string | null
+          delivery_key?: string
+          edition_id?: string
+          email?: string
+          id?: string
+          last_attempt_at?: string | null
+          provider_idempotency_key?: string | null
+          provider_message_id?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletter_delivery_recipients_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "newsletter_editions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsletter_editions: {
+        Row: {
+          assembled_at: string
+          content_json: NonNullable<Json>
+          created_at: string
+          edition_key: string
+          html_body: string
+          id: string
+          subject: string
+          text_body: string
+          trading_session: string
+        }
+        ComputedFields: never
+        Insert: {
+          assembled_at?: string
+          content_json?: NonNullable<Json>
+          created_at?: string
+          edition_key: string
+          html_body: string
+          id?: string
+          subject: string
+          text_body: string
+          trading_session: string
+        }
+        Update: {
+          assembled_at?: string
+          content_json?: NonNullable<Json>
+          created_at?: string
+          edition_key?: string
+          html_body?: string
+          id?: string
+          subject?: string
+          text_body?: string
+          trading_session?: string
+        }
+        Relationships: []
+      }
       newsletter_subscribers: {
         Row: {
+          consent_at: string | null
+          consent_version: string | null
           email: string
           id: string
           source: string | null
           subscribed_at: string | null
           unsubscribed_at: string | null
+          welcome_delivery_status: string | null
+          welcome_sent_at: string | null
         }
         ComputedFields: never
         Insert: {
+          consent_at?: string | null
+          consent_version?: string | null
           email: string
           id?: string
           source?: string | null
           subscribed_at?: string | null
           unsubscribed_at?: string | null
+          welcome_delivery_status?: string | null
+          welcome_sent_at?: string | null
         }
         Update: {
+          consent_at?: string | null
+          consent_version?: string | null
           email?: string
           id?: string
           source?: string | null
           subscribed_at?: string | null
           unsubscribed_at?: string | null
+          welcome_delivery_status?: string | null
+          welcome_sent_at?: string | null
         }
         Relationships: []
+      }
+      penny_continuation_workflow_handoffs: {
+        Row: {
+          badge_payload: NonNullable<Json>
+          capture_at: string
+          continuation_qualified: boolean
+          created_at: string
+          generation_sync_at: string
+          generation_sync_ms: number
+          handoff_version: string
+          id: string
+          integration_version: string
+          model_version: string
+          observation_generation_id: string
+          publication_idempotency_key: string
+          publication_suppressed: boolean
+          qualification_evidence_kind: string
+          rank_snapshot: NonNullable<Json>
+          revoked_at: string | null
+          security_id: string | null
+          source_session_date: string
+          symbol: string
+          symbol_observation_at: string | null
+          updated_at: string
+          valid_from_session_date: string
+          valid_through_session_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          badge_payload: NonNullable<Json>
+          capture_at: string
+          continuation_qualified?: boolean
+          created_at?: string
+          generation_sync_at: string
+          generation_sync_ms: number
+          handoff_version: string
+          id?: string
+          integration_version: string
+          model_version: string
+          observation_generation_id?: string
+          publication_idempotency_key: string
+          publication_suppressed?: boolean
+          qualification_evidence_kind: string
+          rank_snapshot?: NonNullable<Json>
+          revoked_at?: string | null
+          security_id?: string | null
+          source_session_date: string
+          symbol: string
+          symbol_observation_at?: string | null
+          updated_at?: string
+          valid_from_session_date: string
+          valid_through_session_date: string
+        }
+        Update: {
+          badge_payload?: NonNullable<Json>
+          capture_at?: string
+          continuation_qualified?: boolean
+          created_at?: string
+          generation_sync_at?: string
+          generation_sync_ms?: number
+          handoff_version?: string
+          id?: string
+          integration_version?: string
+          model_version?: string
+          observation_generation_id?: string
+          publication_idempotency_key?: string
+          publication_suppressed?: boolean
+          qualification_evidence_kind?: string
+          rank_snapshot?: NonNullable<Json>
+          revoked_at?: string | null
+          security_id?: string | null
+          source_session_date?: string
+          symbol?: string
+          symbol_observation_at?: string | null
+          updated_at?: string
+          valid_from_session_date?: string
+          valid_through_session_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "penny_continuation_workflow_handoffs_security_id_fkey"
+            columns: ["security_id"]
+            isOneToOne: false
+            referencedRelation: "securities"
+            referencedColumns: ["security_id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -10824,6 +11060,22 @@ export type Database = {
           security_id: string
         }[]
       }
+      behavior_profile_list_stale_v1: {
+        Args: {
+          p_after_security_id?: string
+          p_cutoff?: string
+          p_include_missing?: boolean
+          p_limit?: number
+        }
+        Returns: {
+          computed_at: string
+          freshness_class: string
+          max_episode_date: string
+          max_history_date: string
+          profile_version: string
+          security_id: string
+        }[]
+      }
       behavior_profile_upsert_v1: { Args: { p_row: Json }; Returns: undefined }
       catalyst_intel_acquire_dedupe_lock: {
         Args: { p_lock_key: string; p_owner: string }
@@ -11464,9 +11716,47 @@ export type Database = {
         Args: { p_bar_low: number; p_existing_low: number }
         Returns: number
       }
+      newsletter_list_dispatch_candidates_v1: {
+        Args: { p_edition_key: string; p_limit: number }
+        Returns: {
+          attempt_count: number
+          claim_token: string
+          claimed_at: string
+          consent_at: string
+          consent_version: string
+          email: string
+          ledger_status: string
+          unsubscribed_at: string
+        }[]
+      }
+      newsletter_try_claim_delivery_v1: {
+        Args: {
+          p_claim_token: string
+          p_delivery_key: string
+          p_edition_id: string
+          p_email: string
+        }
+        Returns: boolean
+      }
       ops_diagnostics_redact_v1: {
         Args: { p_max: number; p_text: string }
         Returns: string
+      }
+      penny_continuation_handoff_expire_stale_v1: {
+        Args: { p_as_of_session_date: string }
+        Returns: number
+      }
+      penny_continuation_handoff_list_active_v1: {
+        Args: { p_am_session_date: string; p_pairs: Json }
+        Returns: Json
+      }
+      penny_continuation_handoff_revoke_v1: {
+        Args: { p_source_session_date: string; p_symbol: string }
+        Returns: boolean
+      }
+      penny_continuation_handoff_upsert_v1: {
+        Args: { p_row: Json }
+        Returns: Json
       }
       prune_cron_job_run_details_v1: {
         Args: Record<PropertyKey, never>

@@ -1,4 +1,19 @@
-﻿# Session handoff — December 5, 2026 (FINAL-07 — consolidated production release prep)
+﻿# Session handoff — December 5, 2026 (FINAL-07 — Lovable Cloud execution) — **PARTIAL**
+
+**Status:** Executed 23:00–23:10 UTC from editor `a2389a87` (= integration `86b9130f` + one platform commit touching only generated `types.ts`; main `e60ef2ca` is an ancestor; `supabase/` differs from main only in an undeployed test file).  
+**SQL (ledger 85 → 89):** B → **86**, C → **87**, A → **88**, all PASS, each applied once in isolation. Assignment SHA-256 values are of the CRLF form; repo blobs are LF and match the documented Git blob SHA-1s. SQL A recorded without its final newline (one byte).  
+**Corrective (ledger 89, outside approved list):** Lovable Cloud grants EXECUTE on new functions directly to `anon`/`authenticated`; `REVOKE … FROM PUBLIC` does not remove it. All seven new RPCs were publicly callable for 1–3 minutes, including `newsletter_list_dispatch_candidates_v1` (subscriber emails). Revoked; verified. **Future artifacts must revoke from `anon, authenticated` explicitly.**  
+**Edge (10 of 12):** deployed `account-delete` v1, `account-export` v1, `newsletter-dispatch` v1, `newsletter-welcome` v570, `newsletter-manage` v17, `newsletter-unsubscribe` v557, `sitemap` v661, `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events` (versions unobserved, not invoked).  
+**BLOCKED — `radar-worker-bridge`:** bundle fails, `_shared/am-inbox/penny-continuation-publisher-evidence.ts` imports `../../../../src/lib/radar/penny-publisher-verified-evidence.ts`; the Lovable bundler packages only `supabase/`. Needs a Deno mirror under `_shared/`. Live bridge is v325 on the earlier source (324 → 325 platform bump, HTTP 200).  
+**BLOCKED — `mcp`:** platform withholds it until a Lovable publish, which was forbidden.  
+**Preserved:** scanner v551, 35 cron jobs (fingerprint identical; 36/37/52/53 unchanged), 18 secrets, all nine gates unset, 1,147 profiles, SEC paused at 1/39 rev 15. No Fly, email, deletion, collection, historical processing, publish.  
+**Fly rollout readiness:** NO — wait for the bridge.  
+**Report:** `docs/release/final-07-lovable-cloud-deployment-report.md`. Rollback reference: owner Files `final-07-rollback/rollback.sql`.  
+**Next approved batch:** none.
+
+---
+
+# Session handoff — December 5, 2026 (FINAL-07 — consolidated production release prep)
 
 **Status:** Development **FINAL-03 → FINAL-06 merged** on GitHub **`main`** @ **`e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4`**. **PR #310** and **#311** **merged**.  
 **FINAL-07:** Release intent in `docs/release/final-07-consolidated-production-release-v1.md` + `docs/release/manifests/final-07.consolidated.production.v1.json`.  

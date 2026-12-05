@@ -14,6 +14,10 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **ISS-055 (Dec 5, 2026 — admin fabricated metrics):** **FIXED in git (FINAL-03)** — activation pending.
 
+**ISS-056 (Dec 5, 2026 — FINAL-07):** **CONFIRMED, open.** `radar-worker-bridge` cannot be bundled by Lovable Cloud: `_shared/am-inbox/penny-continuation-publisher-evidence.ts` imports `src/lib/radar/penny-publisher-verified-evidence.ts` (outside `supabase/`). FINAL-04/06 bridge source not live. Fix: Deno mirror under `_shared/`.
+
+**ISS-057 (Dec 5, 2026 — FINAL-07):** **CONFIRMED, mitigated in production (ledger 89), open in source.** `REVOKE … FROM PUBLIC` does not remove the platform's direct EXECUTE grants to `anon`/`authenticated` on new functions. SQL A/B/C left seven RPCs publicly callable until revoked. Older `behavior_profile_list_candidates_v1` is still visitor-executable (not changed).
+
 **ISS-051 (Dec 5, 2026):** **CLOSED on npm lockfile** — zod **4.6.7**; Lovable **bun.lock** scan remains platform-managed.
 
 **FINAL-01 roadmap (Dec 4, 2026):** **FINAL-02** activation completed per owner record → **FINAL-03** source corrections → **SEC recovery post-launch**. SEC development **frozen** (preserve PR **#306**, **1/39**, checkpoint **15**).
