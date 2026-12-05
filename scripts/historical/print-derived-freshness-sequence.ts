@@ -11,17 +11,28 @@ const repoRoot = resolve(import.meta.dirname, "../..");
 const steps = [
   {
     step: "stale_profile_inventory",
-    description: "List behavior-profile candidates and compare computed_at vs source bars (bridge list_candidates).",
-    script: "scripts/historical/behavior-profile-recompute-prod.ts",
-    exists: existsSync(resolve(repoRoot, "scripts/historical/behavior-profile-recompute-prod.ts")),
+    description: "Read-only stale/missing profile inventory (bridge behavior_profile_list_stale or postgres).",
+    script: "scripts/historical/list-stale-behavior-profiles-prod.ts",
+    exists: existsSync(resolve(repoRoot, "scripts/historical/list-stale-behavior-profiles-prod.ts")),
     env: {
-      PROFILE_BATCH_SIZE: "50",
-      PROFILE_MAX_BATCHES: "5",
-      PROFILE_MAX_SECURITIES: "optional cap",
-      PROFILE_AFTER_SECURITY_ID: "optional UUID cursor",
+      STALE_PROFILE_LIST_LIMIT: "200",
+      STALE_PROFILE_MAX_AGE_DAYS: "45",
+      STALE_PROFILE_AFTER_SECURITY_ID: "optional UUID cursor",
+      STALE_PROFILE_INCLUDE_MISSING: "optional 1",
     },
     command:
-      "PROFILE_BATCH_SIZE=50 PROFILE_MAX_BATCHES=5 npx tsx scripts/historical/behavior-profile-recompute-prod.ts",
+      "STALE_PROFILE_LIST_LIMIT=200 npx tsx scripts/historical/list-stale-behavior-profiles-prod.ts",
+  },
+  {
+    step: "post_market_derived_lifecycle",
+    description: "Ordered post-market derived sequence (disabled unless HISTORICAL_POST_MARKET_DERIVED_ENABLED=1).",
+    script: "scripts/historical/post-market-derived-lifecycle-prod.ts",
+    exists: existsSync(resolve(repoRoot, "scripts/historical/post-market-derived-lifecycle-prod.ts")),
+    env: {
+      HISTORICAL_POST_MARKET_DERIVED_ENABLED: "0 default",
+      HISTORICAL_POST_MARKET_DERIVED_EXECUTE: "required for subprocess execution",
+    },
+    command: "npx tsx scripts/historical/post-market-derived-lifecycle-prod.ts",
   },
   {
     step: "incremental_profile_recompute",
@@ -40,6 +51,9 @@ const steps = [
     env: {
       FORWARD_OUTCOME_BATCH_SIZE: "25",
       FORWARD_OUTCOME_MAX_BATCHES: "10",
+      FORWARD_OUTCOME_AFTER_SECURITY_ID: "optional UUID cursor",
+      FORWARD_OUTCOME_MAX_SECURITIES: "optional cap",
+      HISTORICAL_DERIVED_EXECUTION_ID: "optional run label",
       RADAR_BRIDGE_URL: "required",
       RADAR_WORKER_SECRET: "required",
     },
@@ -55,6 +69,8 @@ const steps = [
       EPISODE_LINK_BATCH_SIZE: "50",
       EPISODE_LINK_CANDIDATE_PAGE: "500",
       EPISODE_LINK_MAX_SECURITIES: "500",
+      EPISODE_LINK_AFTER_SECURITY_ID: "optional UUID cursor",
+      HISTORICAL_DERIVED_EXECUTION_ID: "optional run label",
     },
     command:
       "$env:EPISODE_LINK_MAX_SECURITIES='500'; $env:EPISODE_LINK_BATCH_SIZE='50'; npx tsx scripts/historical/episode-event-link-prod.ts",

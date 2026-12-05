@@ -1,4 +1,6 @@
-> **2026-12-05 FINAL-03 (PR pending; source only):** Base `main` **`91277a4b`** (PR **#307** merged). FINAL-03: zod **4.6.7**, stock quote-state, calendar TZ, economic attribution, admin analytics, AM Inbox formatting — **not production-deployed** until Vercel merge. **npm audit:** **0** highs on repo lockfile.
+> **2026-12-05 FINAL-04 (PR pending; source only):** Base `main` **`6705bd4e`** (PR **#308** merged). FINAL-04: historical derived continuation, bridge stale-profile RPC source, Repeat Movers derived freshness, post-market planner (disabled by default). **SQL 0068 + bridge deploy NOT applied.** Campaign **halted**; run **#20** unauthorized.
+
+> **2026-12-05 FINAL-03 (merged @ `6705bd4e`):** zod **4.6.7**, stock quote-state, calendar TZ, economic attribution, admin analytics, AM Inbox formatting — **Vercel production** per owner record only (FINAL-02 **`91277a4b`** unless superseded). **npm audit:** **0** highs on repo lockfile.
 
 > **2026-12-04 FINAL-02 activation (owner record):** Vercel production **`91277a4b`**; bundle **`index-B8A5VoOT.js`**; Scanner Edge **v551**; fingerprint **`d0a9b76164c5f1e16ce37bf33b999c25d37456c3a02845950022ab22037fc9cd`**; SQL ledger **85**; float **42**; profiles **1,147**; forward outcomes **35,516**; episode links **11**; historical campaign **halted**; SEC **1/39** frozen; PR **#306** SEC correction **undeployed**; PR **#297** merged.
 
