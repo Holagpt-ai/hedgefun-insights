@@ -12,7 +12,7 @@
     },
     "lovable_integration": {
       "branch": "cursor/lovable-sync-from-main-20261024",
-      "commit_sha": "9d9698eefd5a49549b98a778752d1b00d577d0ae"
+      "commit_sha": "9bb8105943afb7b0fe6f4c68affc4ac2cf378830"
     }
   },
   "components": [

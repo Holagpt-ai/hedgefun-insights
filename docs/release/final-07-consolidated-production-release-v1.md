@@ -47,7 +47,7 @@ FINAL-06 PR head before merge: `c131fb38` (Dockerfile penny-evidence `COPY`, CI 
 
 ## 3. Integration SHA (current)
 
-**`9d9698eefd5a49549b98a778752d1b00d577d0ae`** on `cursor/lovable-sync-from-main-20261024`.
+**`9bb8105943afb7b0fe6f4c68affc4ac2cf378830`** on `cursor/lovable-sync-from-main-20261024` (merge `9d9698ee` + FINAL-07 evidence `9bb81059`).
 
 Contains canonical **`e60ef2ca`** application source plus Lovable overlays (`bun.lock`, `drizzle/migrations/**`, `.lovable/**`, `src/integrations/supabase/types.ts`, `mcp/index.ts`, continuity docs/reports).
 
@@ -180,7 +180,7 @@ Verify-only — **do not change** from Cursor:
 ```
 STOCKSIST FINAL-07 — Lovable Cloud (project zcjptaolpumhtlwhlemq)
 GitHub canonical main: e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4
-Lovable integration Git tip: 9d9698eefd5a49549b98a778752d1b00d577d0ae (contains main; deploy from this tip).
+Lovable integration Git tip: 9bb8105943afb7b0fe6f4c68affc4ac2cf378830 (contains main; deploy from this tip).
 
 PHASE 0 — Source
 - Confirm Lovable project/editor loaded integration 9d9698ee (or fresher tip with same ancestry).
