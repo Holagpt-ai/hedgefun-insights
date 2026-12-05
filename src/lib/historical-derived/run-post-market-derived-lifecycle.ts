@@ -18,18 +18,26 @@ import {
   buildPostMarketDerivedPlan,
   type PostMarketDerivedStepId,
 } from "@/lib/historical-derived/post-market-derived-lifecycle";
+import { resolvePostMarketTargetTradingSession } from "@/lib/historical-derived/post-market-target-session";
+import { validateStepTerminalEvidence } from "@/lib/historical-derived/post-market-step-terminal";
+
+export type StepRunnerResult = {
+  exitCode: number | null;
+  signal: NodeJS.Signals | null;
+  stdout: string;
+};
 
 export type StepRunner = (input: {
   repoRoot: string;
   script: string;
   env: NodeJS.ProcessEnv;
-}) => { exitCode: number | null; signal: NodeJS.Signals | null };
+}) => StepRunnerResult;
 
 export function defaultStepRunner(input: {
   repoRoot: string;
   script: string;
   env: NodeJS.ProcessEnv;
-}): { exitCode: number | null; signal: NodeJS.Signals | null } {
+}): StepRunnerResult {
   const scriptPath = resolve(input.repoRoot, input.script);
   const result = spawnSync(
     process.platform === "win32" ? "npx.cmd" : "npx",
@@ -37,15 +45,22 @@ export function defaultStepRunner(input: {
     {
       cwd: input.repoRoot,
       env: input.env,
-      stdio: "inherit",
+      encoding: "utf8",
       shell: process.platform === "win32",
     },
   );
-  return { exitCode: result.status, signal: result.signal };
+  const stdout = typeof result.stdout === "string" ? result.stdout : "";
+  const stderr = typeof result.stderr === "string" ? result.stderr : "";
+  return {
+    exitCode: result.status,
+    signal: result.signal,
+    stdout: `${stdout}\n${stderr}`,
+  };
 }
 
 export interface PostMarketLifecycleState {
-  executionId: string | null;
+  executionId: string;
+  targetTradingSession: string;
   lastCompletedStepId: PostMarketDerivedStepId | null;
   updatedAt: string;
 }
@@ -56,9 +71,10 @@ export interface PostMarketLifecycleRunResult {
   summary: ReturnType<typeof buildHistoricalDerivedSummary>;
 }
 
-function buildEnvForStep(
+export function buildPostMarketStepEnv(
   baseEnv: NodeJS.ProcessEnv,
   stepEnv: Record<string, string>,
+  executionId: string,
 ): NodeJS.ProcessEnv {
   const env = { ...baseEnv };
   for (const [key, value] of Object.entries(stepEnv)) {
@@ -66,9 +82,28 @@ function buildEnvForStep(
     env[key] = value;
   }
   if (stepEnv.HISTORICAL_INCREMENTAL_OBSERVATIONS_AUTHORIZED?.startsWith("required")) {
-    env.HISTORICAL_INCREMENTAL_OBSERVATIONS_AUTHORIZED = baseEnv.HISTORICAL_INCREMENTAL_OBSERVATIONS_AUTHORIZED ?? "";
+    if (baseEnv.HISTORICAL_INCREMENTAL_OBSERVATIONS_AUTHORIZED !== undefined) {
+      env.HISTORICAL_INCREMENTAL_OBSERVATIONS_AUTHORIZED =
+        baseEnv.HISTORICAL_INCREMENTAL_OBSERVATIONS_AUTHORIZED;
+    } else {
+      delete env.HISTORICAL_INCREMENTAL_OBSERVATIONS_AUTHORIZED;
+    }
   }
+  env.HISTORICAL_DERIVED_EXECUTION_ID = executionId;
   return env;
+}
+
+function resolveResumeStepId(input: {
+  priorState: PostMarketLifecycleState | null;
+  executionId: string;
+  targetTradingSession: string;
+  explicitResume: PostMarketDerivedStepId | null | undefined;
+}): PostMarketDerivedStepId | null {
+  if (input.explicitResume) return input.explicitResume;
+  if (!input.priorState) return null;
+  if (input.priorState.executionId !== input.executionId) return null;
+  if (input.priorState.targetTradingSession !== input.targetTradingSession) return null;
+  return input.priorState.lastCompletedStepId;
 }
 
 export async function runPostMarketDerivedLifecycle(input: {
@@ -76,6 +111,7 @@ export async function runPostMarketDerivedLifecycle(input: {
   env?: NodeJS.ProcessEnv;
   stepRunner?: StepRunner;
   resumeAfterStepId?: PostMarketDerivedStepId | null;
+  now?: Date;
 }): Promise<PostMarketLifecycleRunResult> {
   const env = input.env ?? process.env;
   const decision = resolvePostMarketAutomationDecision(env);
@@ -115,6 +151,52 @@ export async function runPostMarketDerivedLifecycle(input: {
     return { exitCode: 0, plan, summary };
   }
 
+  const executionIdRequired = (executionId ?? "").trim();
+  if (!executionIdRequired) {
+    const summary = buildHistoricalDerivedSummary({
+      runner: "post_market_lifecycle",
+      executionId: null,
+      transport: "bridge",
+      identityVerified: false,
+      done: false,
+      stopReason: "fatal",
+      resumeAfterSecurityId: null,
+      retrySecurityId: null,
+      counters,
+      failedSecurityIds: [],
+      failureSamples: [{ securityId: "execution", error: "HISTORICAL_DERIVED_EXECUTION_ID required" }],
+      campaignHaltObserved: decision.campaignHalted,
+      campaignHaltReason: decision.haltReason,
+      runtimeSeconds: 0,
+      limits: { mode: "execute" },
+    });
+    logDerivedEvent(summary);
+    return { exitCode: 2, plan, summary };
+  }
+
+  const targetResolved = resolvePostMarketTargetTradingSession(env, input.now ?? new Date());
+  if (targetResolved.ok === false) {
+    const summary = buildHistoricalDerivedSummary({
+      runner: "post_market_lifecycle",
+      executionId: executionIdRequired,
+      transport: "bridge",
+      identityVerified: false,
+      done: false,
+      stopReason: "fatal",
+      resumeAfterSecurityId: null,
+      retrySecurityId: null,
+      counters,
+      failedSecurityIds: [],
+      failureSamples: [{ securityId: "target_session", error: targetResolved.error }],
+      campaignHaltObserved: decision.campaignHalted,
+      campaignHaltReason: decision.haltReason,
+      runtimeSeconds: 0,
+      limits: { mode: "execute" },
+    });
+    logDerivedEvent(summary);
+    return { exitCode: 2, plan, summary };
+  }
+
   const lockOwnerId = (env.HISTORICAL_DERIVED_LOCK_OWNER_ID ?? "").trim() || `post-market-${Date.now()}`;
   const lock = acquireDerivedExecutionLock({
     name: "post-market-derived-lifecycle",
@@ -124,7 +206,7 @@ export async function runPostMarketDerivedLifecycle(input: {
   if ("conflict" in lock) {
     const summary = buildHistoricalDerivedSummary({
       runner: "post_market_lifecycle",
-      executionId,
+      executionId: executionIdRequired,
       transport: "bridge",
       identityVerified: false,
       done: false,
@@ -147,12 +229,29 @@ export async function runPostMarketDerivedLifecycle(input: {
   const priorState = readDerivedExecutionState<PostMarketLifecycleState>(statePath);
   const runner = input.stepRunner ?? defaultStepRunner;
   const startedAt = Date.now();
-  let lastCompletedStepId = input.resumeAfterStepId ?? priorState?.lastCompletedStepId ?? null;
+  const targetTradingSession = targetResolved.targetSession;
+  let lastCompletedStepId = resolveResumeStepId({
+    priorState,
+    executionId: executionIdRequired,
+    targetTradingSession,
+    explicitResume: input.resumeAfterStepId,
+  });
   let resumeStepId: PostMarketDerivedStepId | null = null;
   let failedStepId: PostMarketDerivedStepId | null = null;
 
   try {
-    logDerivedEvent({ event: "post_market_derived_lifecycle", decision, plan, resumeFrom: lastCompletedStepId });
+    logDerivedEvent({
+      event: "post_market_derived_lifecycle",
+      decision,
+      plan,
+      executionId: executionIdRequired,
+      targetTradingSession,
+      resumeFrom: lastCompletedStepId,
+      priorCheckpointDiscarded: priorState != null && (
+        priorState.executionId !== executionIdRequired
+        || priorState.targetTradingSession !== targetTradingSession
+      ),
+    });
 
     let resumeReached = lastCompletedStepId === null;
     for (const step of plan.steps) {
@@ -165,55 +264,74 @@ export async function runPostMarketDerivedLifecycle(input: {
         continue;
       }
 
-      const stepEnv = buildEnvForStep(env, step.defaultEnv);
+      const stepEnv = buildPostMarketStepEnv(env, step.defaultEnv, executionIdRequired);
       stepEnv.HISTORICAL_POST_MARKET_DERIVED_ENABLED = "1";
       stepEnv.HISTORICAL_POST_MARKET_DERIVED_EXECUTE = "1";
-      if (step.id === "incremental_observations") {
-        stepEnv.HISTORICAL_INCREMENTAL_OBSERVATIONS_AUTHORIZED =
-          env.HISTORICAL_INCREMENTAL_OBSERVATIONS_AUTHORIZED ?? "1";
-      }
 
       const result = runner({ repoRoot: input.repoRoot, script: step.script, env: stepEnv });
       counters.batchesCompleted += 1;
-      if (result.exitCode !== 0) {
+
+      const evidence = validateStepTerminalEvidence({
+        stepId: step.id,
+        stdout: result.stdout,
+        executionId: executionIdRequired,
+        exitCode: result.exitCode,
+      });
+
+      if (evidence.ok === false) {
         failedStepId = step.id;
         resumeStepId = step.id;
         counters.securitiesFailed += 1;
+        logDerivedEvent({
+          event: "post_market_step_rejected",
+          step_id: step.id,
+          reason: evidence.error,
+          executionId: executionIdRequired,
+        });
         break;
       }
+
       lastCompletedStepId = step.id;
       counters.securitiesProcessed += 1;
       writeDerivedExecutionState(statePath, {
-        executionId,
+        executionId: executionIdRequired,
+        targetTradingSession,
         lastCompletedStepId,
         updatedAt: new Date().toISOString(),
       } satisfies PostMarketLifecycleState);
     }
 
-    const done = failedStepId === null;
+    const done = failedStepId === null && counters.securitiesProcessed > 0;
     const summary = buildHistoricalDerivedSummary({
       runner: "post_market_lifecycle",
-      executionId,
+      executionId: executionIdRequired,
       transport: "bridge",
       identityVerified: true,
       done,
-      stopReason: failedStepId ? "failed_security" : counters.batchesCompleted === 0 ? "preflight_only" : "exhausted",
+      stopReason: failedStepId
+        ? "failed_security"
+        : counters.securitiesProcessed === 0
+          ? "preflight_only"
+          : "exhausted",
       resumeAfterSecurityId: null,
       retrySecurityId: null,
       counters,
       failedSecurityIds: failedStepId ? [failedStepId] : [],
-      failureSamples: failedStepId ? [{ securityId: failedStepId, error: "subprocess_nonzero_exit" }] : [],
+      failureSamples: failedStepId
+        ? [{ securityId: failedStepId, error: "step_terminal_evidence_rejected" }]
+        : [],
       campaignHaltObserved: decision.campaignHalted,
       campaignHaltReason: decision.haltReason,
       runtimeSeconds: Math.round((Date.now() - startedAt) / 1000),
       limits: {
+        targetTradingSession,
         lastCompletedStepId,
         resumeStepId,
         failedStepId,
       },
     });
     logDerivedEvent(summary);
-    const exitCode = failedStepId ? 2 : counters.batchesCompleted === 0 ? 0 : 0;
+    const exitCode = failedStepId ? 2 : counters.securitiesProcessed === 0 ? 0 : 0;
     return { exitCode, plan, summary };
   } finally {
     lock.release();
