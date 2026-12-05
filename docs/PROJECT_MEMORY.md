@@ -1,8 +1,14 @@
 # Project memory
 
-## Verified continuity checkpoint — December 5, 2026 (FINAL-03 — security & application corrections)
+## Verified continuity checkpoint — December 5, 2026 (FINAL-04 — historical intelligence completion)
 
-- **GitHub `main`:** **`91277a4b40ecba4b76395b7786fd37c9061bed86`** (PR **#307** merged). **FINAL-03** (pending PR): **zod 4.6.7** / npm audit **0**; stock quote-state (ISS-054); calendar month TZ (ISS-053); economic source attribution; admin analytics (ISS-055); AM Inbox presentation.
+- **GitHub `main`:** **`6705bd4e9e8caa6c8a9b1898a32fc4dabdc24845`** (PR **#308** FINAL-03 merged). **FINAL-04** (pending PR): derived runner continuation contracts; bridge stale-profile inventory source; Repeat Movers derived freshness; post-market lifecycle foundations (**disabled by default**). **Campaign halt + run #20** unchanged; no campaign JSON edits from git batches.
+- **Historical baseline preserved:** **1,147** profiles; forward outcomes **35,516**; episode links **11**; halt **`incomplete_terminal_evidence`**; cursor **`DTCX`**.
+- **Activation gap (FINAL-04):** migration `20261205140000` + Edge `behavior_profile_list_stale` — owner/Lovable only.
+
+## Verified continuity checkpoint — December 5, 2026 (FINAL-03 — security & application corrections) — merged @ `6705bd4e`
+
+- **zod 4.6.7** / npm audit **0**; stock quote-state (ISS-054); calendar month TZ (ISS-053); economic source attribution; admin analytics (ISS-055); AM Inbox presentation. **Vercel activation** per owner deploy record only.
 - **FINAL-02 activation (owner record):** Vercel **`91277a4b`**, bundle **`index-B8A5VoOT.js`**, Scanner **v551**, SQL ledger **85**, float **42**, profiles **1,147**, historical halt preserved.
 
 ## Verified continuity checkpoint — December 4, 2026 (FINAL-01 — launch completion)

@@ -10,6 +10,7 @@ import {
 export const BEHAVIOR_PROFILE_TABLE = "security_behavior_profiles";
 export const BEHAVIOR_PROFILE_UPSERT_RPC = "behavior_profile_upsert_v1";
 export const BEHAVIOR_PROFILE_LIST_CANDIDATES_RPC = "behavior_profile_list_candidates_v1";
+export const BEHAVIOR_PROFILE_LIST_STALE_RPC = "behavior_profile_list_stale_v1";
 
 export const BEHAVIOR_PROFILE_SELECT = `
   security_id, profile_version, observed_symbol, computed_at,
@@ -148,6 +149,24 @@ export async function handleBehaviorProfileAction(
       return await rpc(BEHAVIOR_PROFILE_LIST_CANDIDATES_RPC, {
         p_after_security_id: afterSecurityId,
         p_limit: limit,
+      });
+    }
+    case "behavior_profile_list_stale": {
+      const limit = readPositiveInt(body.page_limit) ?? readPositiveInt(body.limit);
+      if (!limit || limit > HISTORICAL_PAGE_MAX) return jsonResponse({ error: "invalid_body" }, 400);
+      const afterSecurityId = body.after_security_id == null ? null : readUuid(body.after_security_id);
+      if (body.after_security_id != null && !afterSecurityId) {
+        return jsonResponse({ error: "invalid_body" }, 400);
+      }
+      const cutoff = typeof body.cutoff === "string" && body.cutoff.trim() ? body.cutoff.trim() : null;
+      if (!cutoff) return jsonResponse({ error: "invalid_body" }, 400);
+      const includeMissing = body.include_missing === true || body.include_missing === "true"
+        || body.include_missing === 1 || body.include_missing === "1";
+      return await rpc(BEHAVIOR_PROFILE_LIST_STALE_RPC, {
+        p_after_security_id: afterSecurityId,
+        p_limit: limit,
+        p_cutoff: cutoff,
+        p_include_missing: includeMissing,
       });
     }
     default:

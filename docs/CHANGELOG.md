@@ -1,6 +1,16 @@
 ﻿# Changelog
 
-## 2026-12-05 — FINAL-03 security, data integrity & application corrections
+## 2026-12-05 — FINAL-04 historical intelligence completion (source)
+
+- **Forward outcomes:** Resumable runner (`FORWARD_OUTCOME_AFTER_SECURITY_ID`), unified `event: summary`, failure stops cursor (`run-forward-outcomes-derived.ts`).
+- **Episode-event links:** Paginated continuation (`EPISODE_LINK_AFTER_SECURITY_ID`); no full-candidate preload + slice.
+- **Stale profiles:** Bridge action `behavior_profile_list_stale` + RPC `behavior_profile_list_stale_v1`; postgres/bridge inventory script.
+- **Repeat Movers:** `derivedFreshnessState` / disclosure on Radar Repeat Movers candidates (`derive-repeat-mover-derived-freshness.ts`).
+- **Lifecycle:** Post-market derived planner + incremental observations preflight (automation disabled by default).
+- **Docs:** `final-04-historical-intelligence-completion-v1.md`; ISS-050 notes PR **#297** merged.
+- **Activation:** SQL **0068** + `radar-worker-bridge` deploy — not applied from Cursor.
+
+## 2026-12-05 — FINAL-03 security, data integrity & application corrections (merged PR #308 @ `6705bd4e`)
 
 - **ISS-051:** **`zod@4.6.7`** app + MCP bundle; **`@vercel/cli-config` → zod 4.6.7** override; **npm audit 0** highs (was 4 × GHSA-mrhx-c7xc-m3w5).
 - **ISS-054:** Stock quote view-model — no **$0.00** / false pre-IPO on **429**/**502**; stale cache disclosure; `StockHeader` / `StockStatsTable` / `resolveStockHeaderPriceState` zero-price guard.

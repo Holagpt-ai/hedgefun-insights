@@ -1,8 +1,15 @@
-﻿# Session handoff — December 5, 2026 (FINAL-03 — security, data integrity & application corrections)
+﻿# Session handoff — December 5, 2026 (FINAL-04 — historical intelligence completion)
 
-**Status:** FINAL-03 **implemented** on **`cursor/final-03-security-application-corrections`** (PR pending); **PRODUCTION ACTIVATION PENDING**. **Base `main`:** **`91277a4b40ecba4b76395b7786fd37c9061bed86`** (PR **#307** merged).  
-**FINAL-02 (owner record):** Vercel **`91277a4b`**, bundle **`index-B8A5VoOT.js`**, Scanner Edge **v551**, SQL ledger **85**, historical halt preserved.  
-**FINAL-03:** zod **4.6.7** (npm audit **0**); ISS-054 quote-state; ISS-053 calendar TZ; economic attribution; ISS-055 admin analytics; AM Inbox formatting. **No production deploy from Cursor.**
+**Status:** FINAL-04 **implemented** on **`cursor/final-04-historical-intelligence-completion`** (PR pending); **PRODUCTION ACTIVATION PENDING** (bridge RPC + Edge). **Base `main`:** **`6705bd4e9e8caa6c8a9b1898a32fc4dabdc24845`** (PR **#308** FINAL-03 merged).  
+**FINAL-04:** Resumable forward-outcome + episode-link runners (unified `event: summary`); bridge `behavior_profile_list_stale`; Repeat Movers derived freshness fields; post-market lifecycle planner (disabled by default); incremental observations preflight. **Campaign halt + run #20 untouched.**  
+**Activation:** `docs/historical-intelligence/final-04-historical-intelligence-completion-v1.md`.  
+**No production SQL apply, Edge deploy, Fly, cron, or campaign mutation from Cursor.**
+
+---
+
+# Session handoff — December 5, 2026 (FINAL-03 — security, data integrity & application corrections) — **merged @ `6705bd4e`**
+
+**Status:** PR **#308** merged. zod **4.6.7**; ISS-054/053/055; economic attribution; AM Inbox formatting. **Vercel production activation** per owner evidence only.
 
 ---
 

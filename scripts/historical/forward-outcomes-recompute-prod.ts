@@ -1,65 +1,39 @@
 /**
  * Historical Forward Outcomes V1 — production batch runner (bridge only).
  *
+ * Continuation: FORWARD_OUTCOME_AFTER_SECURITY_ID
  * Requires RADAR_BRIDGE_URL + RADAR_WORKER_SECRET. Never prints secrets.
  */
 
-import { HistoricalBridgeClient, requireHistoricalBridgeConfig } from "@/lib/persistence/historical-bridge-client";
-import { recomputeForwardOutcomesForSecurity } from "@/lib/forward-outcomes/recompute-forward-outcomes-for-security";
-import type { SecurityId } from "@/types/security-identity";
+import { readCampaignHaltSnapshot } from "@/lib/historical-derived/campaign-halt-snapshot";
+import { parseForwardOutcomeRunnerConfig } from "@/lib/historical-derived/forward-outcome-runner-config";
+import { runForwardOutcomesDerived } from "@/lib/historical-derived/run-forward-outcomes-derived";
+import { sanitizeDerivedError } from "@/lib/historical-derived/historical-derived-execution-contract";
+import {
+  HistoricalBridgeClient,
+  requireHistoricalBridgeConfig,
+} from "@/lib/persistence/historical-bridge-client";
+import { loadDotEnvFiles } from "@/lib/persistence/production-database";
 
-const BATCH_SIZE = Number(process.env.FORWARD_OUTCOME_BATCH_SIZE ?? 25);
-const MAX_BATCHES = Number(process.env.FORWARD_OUTCOME_MAX_BATCHES ?? 10_000);
-const REFRESH_UNAVAILABLE = process.env.FORWARD_OUTCOME_REFRESH_UNAVAILABLE === "1";
+loadDotEnvFiles();
 
-const config = requireHistoricalBridgeConfig();
-const bridge = new HistoricalBridgeClient(config);
+const config = parseForwardOutcomeRunnerConfig();
+const campaign = readCampaignHaltSnapshot();
 
-async function listCandidates(after: string | null): Promise<Array<{ security_id: string }>> {
-  const result = await bridge.call("forward_outcome_list_candidates", {
-    after_security_id: after,
-    limit: BATCH_SIZE,
+async function main(): Promise<number> {
+  const bridge = new HistoricalBridgeClient(requireHistoricalBridgeConfig());
+  const result = await runForwardOutcomesDerived({
+    bridge,
+    config,
+    campaignHaltObserved: campaign.campaignHalted,
+    campaignHaltReason: campaign.haltReason,
   });
-  const rows = Array.isArray(result.result) ? result.result as Record<string, unknown>[] : [];
-  return rows.map((row) => ({ security_id: String(row.security_id) }));
+  return result.exitCode;
 }
 
-async function main() {
-  let after: string | null = null;
-  let batches = 0;
-  let totalApplied = 0;
-
-  for (;;) {
-    if (batches >= MAX_BATCHES) break;
-    const candidates = await listCandidates(after);
-    if (candidates.length === 0) break;
-
-    for (const candidate of candidates) {
-      const securityId = candidate.security_id as SecurityId;
-      const outcome = await recomputeForwardOutcomesForSecurity({
-        bridge,
-        securityId,
-        refreshUnavailable: REFRESH_UNAVAILABLE,
-      });
-      totalApplied += outcome.applied;
-      console.log(JSON.stringify({
-        msg: "forward_outcome_security_done",
-        security_id: securityId,
-        generated: outcome.generated,
-        applied: outcome.applied,
-        skipped_existing: outcome.skippedExisting,
-      }));
-      after = securityId;
-    }
-
-    batches += 1;
-    if (candidates.length < BATCH_SIZE) break;
-  }
-
-  console.log(JSON.stringify({ msg: "forward_outcome_run_complete", total_applied: totalApplied, batches }));
-}
-
-main().catch((error) => {
-  console.error(JSON.stringify({ msg: "forward_outcome_run_failed", error: String(error) }));
-  process.exit(1);
-});
+main()
+  .then((code) => process.exit(code))
+  .catch((error) => {
+    console.error(JSON.stringify({ event: "fatal", error: sanitizeDerivedError(error) }));
+    process.exit(1);
+  });
