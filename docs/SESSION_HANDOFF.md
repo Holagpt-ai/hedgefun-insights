@@ -1,6 +1,6 @@
 ﻿# Session handoff — December 5, 2026 (FINAL-06 — advanced market intelligence)
 
-**Status:** FINAL-06 **gap-fix integration complete in source** on **`cursor/final-06-advanced-market-intelligence`** — **PR #311** (open). **Base `main`:** **`73498b03d1c027a13eee323bf0e65f8ebc7a01d1`**. **Head SHA:** *(see PR after push)*.  
+**Status:** FINAL-06 **gap-fix integration complete in source** on **`cursor/final-06-advanced-market-intelligence`** — **PR #311** (open). **Base `main`:** **`73498b03d1c027a13eee323bf0e65f8ebc7a01d1`**. **Head SHA:** **`0ee158272b5628a54e3c194fd5cb9c74f4a2ca5e`**.  
 **FINAL-06 gap-fix:** Penny delivery policy from Radar feed telemetry; RPC upsert outcome parsing; publisher verified-evidence from `promotion_reason.penny_publisher_verified_evidence`; revoke/expire lifecycle; catalyst distribution batched post-collector (`runPostCollectorIntelDistribution`) with operator + write gates. **Defaults unchanged (off).**  
 **Checks (local):** `npm run typecheck`, `build`, `integrity`; vitest `final-06-advanced-signals`; deno **19** focused regressions (Penny + catalyst post-collector).  
 **Activation:** `docs/release/final-06-advanced-market-intelligence-v1.md`. **No Fly redeploy for this gap-fix.** Preserve FINAL-03–FINAL-05 backlog.  
