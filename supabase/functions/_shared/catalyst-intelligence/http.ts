@@ -154,6 +154,7 @@ export async function handleCatalystIntelRequest(req: Request, deps: IntelHandle
     sleepFn: deps.sleepFn,
     companies: deps.companies,
     loadCompanies: deps.loadCompanies,
+    env: deps.env,
   });
   return finishRun(deps.bot, ai, run);
 }

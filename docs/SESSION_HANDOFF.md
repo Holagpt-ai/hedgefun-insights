@@ -1,4 +1,13 @@
-﻿# Session handoff — December 5, 2026 (FINAL-05 — account, newsletter & public platform)
+﻿# Session handoff — December 5, 2026 (FINAL-06 — advanced market intelligence)
+
+**Status:** FINAL-06 **implementation complete in source** on **`cursor/final-06-advanced-market-intelligence`** (**PR pending**). **Base `main`:** **`73498b03d1c027a13eee323bf0e65f8ebc7a01d1`** (PR **#310** merged).  
+**FINAL-06:** Gated Penny Continuation publisher + AM Inbox consumer badges; catalyst intel distribution dry-run telemetry; documents reuse of Fly advanced scanner events / volume metrics. **Penny publish + ISS-006 writes remain disabled by default.**  
+**Activation:** `docs/release/final-06-advanced-market-intelligence-v1.md`. Preserve FINAL-03–FINAL-05 activation backlog.  
+**No production SQL, Edge deploy, Fly rollout, Penny enablement, or merge from Cursor.**
+
+---
+
+# Session handoff — December 5, 2026 (FINAL-05 — account, newsletter & public platform) — merged @ `73498b03`
 
 **Status:** FINAL-05 **implementation complete (gap-fix batch)** on **`cursor/final-05-account-newsletter-public-platform`** — **PR #310**; **PRODUCTION ACTIVATION PENDING**. **Base `main`:** **`9be215e1562091e766209b22b32244f3bbe2f9ff`**.  
 **FINAL-05 (this batch):** Production newsletter runner wired to verified brief/movers/catalyst sources + shared dispatch ledger; atomic claim RPC + pagination fix; consent/unsubscribe + welcome retry; account-delete cascade-safe completion + stale processing recovery; export pagination + error surfacing; full Edge activation manifest.  

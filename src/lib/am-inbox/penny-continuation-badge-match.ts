@@ -1,6 +1,4 @@
-/**
- * Optional AM Inbox badge matcher — not wired to live fetching or rendering.
- */
+/** AM Inbox badge matcher — used by FINAL-06 late-session enrichment when handoffs exist. */
 
 import {
   pennyBadgeMatchesAmInboxCandidate,

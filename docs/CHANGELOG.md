@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-05 — FINAL-06 advanced scanner, momentum radar & catalyst intelligence (source)
+
+- **Advanced signals:** Documented reuse of Fly `scanner-events` / `momentum-metrics` / `lifecycle` / late-session handoffs; Radar `BreakoutMomentumEvidence` UI unchanged contract.
+- **Penny Continuation:** Gated `capture-penny-continuation-from-v22` on `radar-worker-bridge`; AM Inbox handoff read + badge enrichment (`PENNY_CONTINUATION_PUBLISH_ENABLED` default off).
+- **Catalyst ISS-006:** Post-collector intel distribution dry-run (`CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED`) on collector bots; writes still require existing write gate.
+- **Docs/tests:** `final-06-advanced-market-intelligence-v1.md`; vitest + deno regression tests.
+
 ## 2026-12-05 — FINAL-05 gap-fix: newsletter dispatch, account lifecycle, export (PR #310)
 
 - **Newsletter:** Shared `_shared/newsletter/dispatch-batch` (claim-before-send, consent, per-recipient unsubscribe); RPCs `newsletter_try_claim_delivery_v1` / `newsletter_list_dispatch_candidates_v1`; operator runner assembles verified `daily_briefs` / `market_movers` / `catalyst_events`; fails closed without content/credentials.

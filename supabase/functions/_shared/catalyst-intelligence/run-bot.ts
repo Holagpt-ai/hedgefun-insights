@@ -74,6 +74,8 @@ import {
 } from "./circuit-breaker.ts";
 import { SourceFetchError } from "./source-fetch.ts";
 import { emptyRun, formatRunLog, safeError } from "./telemetry.ts";
+import { runPostCollectorIntelDistributionDryRun } from "./intel-distribution-post-collector.ts";
+import type { EnvReader } from "./http.ts";
 import type {
   BotId,
   CompanyRecord,
@@ -103,12 +105,15 @@ export interface CollectorRunInput {
   newsItemBudget?: number;
   newsWallTimeMs?: number;
   sleepFn?: (ms: number) => Promise<void>;
+  env?: EnvReader;
 }
 
 export async function runCollectorBot(input: CollectorRunInput): Promise<RunTelemetry> {
   const wallStart = Date.now();
   const run = emptyRun(input.bot, crypto.randomUUID(), new Date(wallStart).toISOString());
   const ingestionObs = emptyIngestObservability();
+  const distributionEventIds: string[] = [];
+  const env: EnvReader = input.env ?? (() => undefined);
   try {
     await input.store.saveRun(run);
   } catch (err) {
@@ -410,10 +415,12 @@ export async function runCollectorBot(input: CollectorRunInput): Promise<RunTele
           run.eventsCreated += 1;
           ingestionObs.canonical_events_created += 1;
           ingestionObs.attribution_resolved += 1;
+          if (outcome.eventId) distributionEventIds.push(outcome.eventId);
         } else if (outcome.status === "updated") {
           run.eventsUpdated += 1;
           ingestionObs.canonical_events_enriched += 1;
           ingestionObs.attribution_resolved += 1;
+          if (outcome.eventId) distributionEventIds.push(outcome.eventId);
         } else if (outcome.status === "unresolved") {
           recordUnresolvedAttribution(ingestionObs, outcome.unresolvedReason ?? "NO_ATTRIBUTION");
         }
@@ -531,7 +538,17 @@ export async function runCollectorBot(input: CollectorRunInput): Promise<RunTele
   run.completedAt = new Date().toISOString();
   run.elapsedMs = Date.now() - wallStart;
   run.status = run.errors.some((error) => error.category === "database") ? "failed" : "completed";
-  attachRunObservability(run, { bot: input.bot, ingestion: ingestionObs });
+  const distributionDryRun = await runPostCollectorIntelDistributionDryRun({
+    store: input.store,
+    eventIds: distributionEventIds,
+    env,
+    now: input.now,
+  });
+  attachRunObservability(run, {
+    bot: input.bot,
+    ingestion: ingestionObs,
+    intel_distribution_dry_run: distributionDryRun,
+  });
   await input.store.saveRun(run);
   console.log(formatRunLog(run));
   return run;
