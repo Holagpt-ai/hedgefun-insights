@@ -3,15 +3,24 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { loadCompanyUniverse } from "./company-universe.ts";
 import { loadPolygonMinuteBars } from "./event-bars.ts";
 import { handleCatalystIntelRequest } from "./http.ts";
+import { createIntelDistributionPublicWriteClient } from "./intel-distribution-public-write.ts";
 import { createSupabaseIntelStore } from "./supabase-store.ts";
 import type { BotId, MarketObservation } from "./types.ts";
 
 function serveBot(bot: BotId): void {
   serve((req) => {
     const env = (key: string) => Deno.env.get(key);
+    const distributionWriteClient = (() => {
+      if (bot !== "news" && bot !== "ir" && bot !== "events") return null;
+      const url = env("SUPABASE_URL") ?? "";
+      const key = env("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+      if (!url || !key) return null;
+      return createIntelDistributionPublicWriteClient(createClient(url, key));
+    })();
     return handleCatalystIntelRequest(req, {
       bot,
       env,
+      publicDistributionWriteClient: distributionWriteClient,
       openStore: () => {
         const url = env("SUPABASE_URL") ?? "";
         const key = env("SUPABASE_SERVICE_ROLE_KEY") ?? "";

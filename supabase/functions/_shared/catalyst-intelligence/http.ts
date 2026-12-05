@@ -12,6 +12,10 @@ import type { CatalystIntelStore } from "./persistence.ts";
 import { parseHistoricalBackfillScope, parseReactionRunMode } from "./reaction-eligibility.ts";
 import { parseReactionWindows } from "./reaction-window-schedule.ts";
 import { runCollectorBot, runReactionBot } from "./run-bot.ts";
+import {
+  intelDistributionPublicWriteClientForBot,
+  type IntelDistributionPublicWriteClient,
+} from "./intel-distribution-public-write.ts";
 import type { EventPriceBar } from "./event-bars.ts";
 import type { BotId, CompanyRecord, MarketObservation } from "./types.ts";
 
@@ -37,6 +41,7 @@ export interface IntelHandlerDeps {
   sleepFn?: (ms: number) => Promise<void>;
   companies?: readonly CompanyRecord[];
   loadCompanies?: () => Promise<readonly CompanyRecord[]>;
+  publicDistributionWriteClient?: IntelDistributionPublicWriteClient | null;
 }
 
 export async function handleCatalystIntelRequest(req: Request, deps: IntelHandlerDeps): Promise<Response> {
@@ -154,6 +159,11 @@ export async function handleCatalystIntelRequest(req: Request, deps: IntelHandle
     sleepFn: deps.sleepFn,
     companies: deps.companies,
     loadCompanies: deps.loadCompanies,
+    env: deps.env,
+    publicDistributionWriteClient: intelDistributionPublicWriteClientForBot(
+      deps.bot,
+      deps.publicDistributionWriteClient ?? null,
+    ),
   });
   return finishRun(deps.bot, ai, run);
 }

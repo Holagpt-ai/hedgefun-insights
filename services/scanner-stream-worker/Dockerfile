@@ -14,6 +14,7 @@ COPY supabase/functions/_shared/config ./supabase/functions/_shared/config
 COPY src/lib/screeners/previous-session-facts.ts ./src/lib/screeners/previous-session-facts.ts
 COPY src/lib/radar/radar-event-engine.ts ./src/lib/radar/radar-event-engine.ts
 COPY src/lib/radar/intraday-participation.ts ./src/lib/radar/intraday-participation.ts
+COPY src/lib/radar/penny-publisher-verified-evidence.ts ./src/lib/radar/penny-publisher-verified-evidence.ts
 COPY src/lib/radar/cumulative-session-volume.ts ./src/lib/radar/cumulative-session-volume.ts
 COPY supabase/functions/_shared/catalyst/contract.ts ./supabase/functions/_shared/catalyst/contract.ts
 COPY src/config/intraday-participation.config.ts ./src/config/intraday-participation.config.ts

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import type {
-  AmInboxLateSessionCandidate,
   LateSessionContinuationFunnel,
 } from "@/lib/am-inbox/late-session-continuation-types";
+import type { AmInboxLateSessionCandidateWithPenny } from "@/lib/am-inbox/enrich-late-session-penny-badges";
 import { buildLateSessionPriorityEvaluation } from "@/lib/am-inbox/am-inbox-late-session-view";
 import {
   AM_INBOX_LATE_SESSION_EXPANDED_PAGE_SIZE,
@@ -34,7 +34,7 @@ function HandoffCard({
   entry,
   showQualifiedLabel,
 }: {
-  entry: AmInboxLateSessionCandidate;
+  entry: AmInboxLateSessionCandidateWithPenny;
   showQualifiedLabel: boolean;
 }) {
   const { context } = entry;
@@ -68,6 +68,14 @@ function HandoffCard({
             {CATEGORY_LABEL[cat] ?? cat}
           </span>
         ))}
+        {entry.pennyContinuationBadge?.continuationQualified ? (
+          <span
+            className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-200"
+            data-testid="penny-continuation-badge"
+          >
+            Penny continuation · {entry.pennyContinuationBadge.corePassCount}/5 core
+          </span>
+        ) : null}
         <span className="text-[10px] text-muted-foreground">
           Captured session {context.sourceSessionDate}
           {captureEt ? ` · ${captureEt}` : ""}
@@ -115,8 +123,8 @@ export function LateSessionHandoffsList({
   onRetry,
   expiredCount = 0,
 }: {
-  candidates: readonly AmInboxLateSessionCandidate[];
-  qualifiedCandidates?: readonly AmInboxLateSessionCandidate[];
+  candidates: readonly AmInboxLateSessionCandidateWithPenny[];
+  qualifiedCandidates?: readonly AmInboxLateSessionCandidateWithPenny[];
   funnel?: LateSessionContinuationFunnel;
   visibleLimit?: number;
   loading?: boolean;

@@ -1,5 +1,26 @@
 ﻿# Changelog
 
+## 2026-12-05 — FINAL-06 runtime connections (PR #311)
+
+- **Penny producer:** `penny-publisher-verified-evidence.ts` + `persist_v2#resolvePromotionReasonPayload` attach minute-bar CS1/10m evidence on `promotion_reason`; deferred `penny_publisher_evidence_limitation` when history insufficient.
+- **Catalyst writes:** `serve-bot.ts` / `http.ts` pass `publicDistributionWriteClient` for news/ir/events only; HTTP test proves dry-run does not upsert.
+- **CI:** Screener Deno workflow paths/tests extended for penny producer + capture regressions.
+
+## 2026-12-05 — FINAL-06 gap-fix — Penny + catalyst integration (PR #311)
+
+- **Penny delivery:** `penny-continuation-radar-delivery-policy.ts` — delayed feed → `documented_delayed` + 15m bound; stale/unknown feed → integration rejected (not `near_real_time` hardcode).
+- **Penny persist:** Parse `penny_continuation_handoff_upsert_v1` JSON outcomes; do not count HTTP 2xx with `applied: false` as persisted.
+- **Penny evidence:** `promotion_reason.penny_publisher_verified_evidence` for CS1 windows + 10m shares/min; explicit `missing_row_evidence` when absent; revoke/expire RPCs wired after publish.
+- **Catalyst ISS-006:** `runPostCollectorIntelDistribution` batches all event IDs (25 per batch); write path via `distribution-bridge.ts` + `intel-distribution-public-write.ts` when operator env + write gate + optional Supabase client.
+- **Tests:** 19 deno + existing vitest; activation manifest updated (no Fly redeploy for gap-fix).
+
+## 2026-12-05 — FINAL-06 advanced scanner, momentum radar & catalyst intelligence (initial source)
+
+- **Advanced signals:** Documented reuse of Fly `scanner-events` / `momentum-metrics` / `lifecycle` / late-session handoffs; Radar `BreakoutMomentumEvidence` UI unchanged contract.
+- **Penny Continuation:** Gated `capture-penny-continuation-from-v22` on `radar-worker-bridge`; AM Inbox handoff read + badge enrichment (`PENNY_CONTINUATION_PUBLISH_ENABLED` default off).
+- **Catalyst ISS-006:** Post-collector intel distribution dry-run (`CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED`) on collector bots; writes still require existing write gate.
+- **Docs/tests:** `final-06-advanced-market-intelligence-v1.md`; vitest + deno regression tests.
+
 ## 2026-12-05 — FINAL-05 gap-fix: newsletter dispatch, account lifecycle, export (PR #310)
 
 - **Newsletter:** Shared `_shared/newsletter/dispatch-batch` (claim-before-send, consent, per-recipient unsubscribe); RPCs `newsletter_try_claim_delivery_v1` / `newsletter_list_dispatch_candidates_v1`; operator runner assembles verified `daily_briefs` / `market_movers` / `catalyst_events`; fails closed without content/credentials.

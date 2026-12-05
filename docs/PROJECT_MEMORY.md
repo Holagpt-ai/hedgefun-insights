@@ -1,8 +1,13 @@
 # Project memory
 
-## Verified continuity checkpoint — December 5, 2026 (FINAL-05 — account, newsletter & public platform)
+## Verified continuity checkpoint — December 5, 2026 (FINAL-06 — advanced market intelligence)
 
-- **GitHub `main`:** **`9be215e1562091e766209b22b32244f3bbe2f9ff`** (PR **#309** FINAL-04 merged). **FINAL-05** (pending PR): self-service account deletion + export; newsletter assembly/delivery source (**disabled by default**); SEO sitemap/indexability; conversion telemetry dedupe. Reuses Batch **6** / PR **#284** newsletter-manage foundation — no second subscriber system.
+- **GitHub `main`:** **`73498b03d1c027a13eee323bf0e65f8ebc7a01d1`** (PR **#310** FINAL-05 merged). **FINAL-06** (pending PR): gated Penny Continuation publisher + AM Inbox badges; catalyst distribution dry-run telemetry; reuses Fly advanced scanner event stack — **no second engine**.
+- **Penny / ISS-006:** `PENNY_CONTINUATION_PUBLISH_ENABLED` and `CATALYST_INTEL_DISTRIBUTION_WRITES_ENABLED` remain **off** until owner activation. SQL `20261112103000_penny_continuation_workflow_handoffs_v1.sql` still pending.
+
+## Verified continuity checkpoint — December 5, 2026 (FINAL-05 — account, newsletter & public platform) — merged @ `73498b03`
+
+- Self-service account deletion + export; newsletter assembly/delivery (**disabled by default**); SEO + conversion dedupe. Activation: `final-05-account-newsletter-public-platform-v1.md`.
 - **FINAL-04 (merged):** historical derived continuation, post-market lifecycle safety, stale-profile RPC source; **automation OFF by default**; production SQL/Edge activation still owner/Lovable.
 - **Campaign halt + run #20** unchanged.
 
