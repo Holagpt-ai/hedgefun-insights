@@ -1,9 +1,16 @@
 # Project memory
 
-## Verified continuity checkpoint — December 5, 2026 (FINAL-06 — advanced market intelligence)
+## Verified continuity checkpoint — December 5, 2026 (FINAL-07 production partial + FINAL-07.1 corrections)
 
-- **GitHub `main`:** **`73498b03d1c027a13eee323bf0e65f8ebc7a01d1`** (PR **#310** FINAL-05 merged). **FINAL-06** (pending PR): gated Penny Continuation publisher + AM Inbox badges; catalyst distribution dry-run telemetry; reuses Fly advanced scanner event stack — **no second engine**.
-- **Penny / ISS-006:** `PENNY_CONTINUATION_PUBLISH_ENABLED` and `CATALYST_INTEL_DISTRIBUTION_WRITES_ENABLED` remain **off** until owner activation. SQL `20261112103000_penny_continuation_workflow_handoffs_v1.sql` still pending.
+- **GitHub `main`:** **`e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4`** (FINAL-03–06 merged). **Lovable integration:** **`3d01c1a0ec0e4fd3747197bd1234e0a1839f866e`** (FINAL-07 activation + report).
+- **SQL ledger:** **89** (B/C/A at **86/87/88** + emergency EXECUTE revokes at **89**). Canonical mirror in git: **`20261205231500_*`** (FINAL-07.1).
+- **Edge:** account/newsletter/sitemap/catalyst **deployed**; **`radar-worker-bridge`** not on new source (**v325**); **`mcp`** not deployed (platform publish gate); **`sync-screener-data` v551** preserved.
+- **Flags:** Penny, catalyst distribution, newsletter delivery, historical execute — **off**.
+- **Fly:** **v50** (FINAL-06 producer **not** live until bridge + authorized deploy).
+
+## Verified continuity checkpoint — December 5, 2026 (FINAL-06 — advanced market intelligence) — merged @ `e60ef2ca`
+
+- Gated Penny Continuation publisher + catalyst distribution dry-run; Fly producer for verified evidence. **Activation** tied to bridge deploy + flags.
 
 ## Verified continuity checkpoint — December 5, 2026 (FINAL-05 — account, newsletter & public platform) — merged @ `73498b03`
 

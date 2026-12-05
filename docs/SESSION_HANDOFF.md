@@ -1,16 +1,32 @@
-﻿# Session handoff — December 5, 2026 (FINAL-06 — advanced market intelligence)
+﻿# Session handoff — December 5, 2026 (FINAL-07.1 — production corrective PR)
 
-**Status:** FINAL-06 **runtime connections complete in source** on **`cursor/final-06-advanced-market-intelligence`** — **PR #311** (open). **Base `main`:** **`73498b03d1c027a13eee323bf0e65f8ebc7a01d1`**. **Head SHA:** **`4c25285128ab793ac4e6996fdc3d9ef146cfb792`**.  
-**Runtime connections:** Fly producer writes `penny_publisher_verified_evidence` from verified minute-bar windows; Edge `serve-bot`/`http` wires ISS-006 public write client for **news/ir/events** (SEC excluded); dry-run cannot upsert.  
-**Checks (local):** typecheck/build/integrity; vitest penny producer; deno producer→publisher integration + HTTP distribution + penny batches (223/224). Screener Deno CI workflow updated — confirm on PR checks.  
-**Activation:** `docs/release/final-06-advanced-market-intelligence-v1.md` (**Fly redeploy** required for Penny producer). Preserve FINAL-03–FINAL-05 backlog.  
-**No production SQL, Edge deploy, Penny enablement, ISS-006 production writes, or merge from Cursor.**
+**Status:** **PR #312** `cursor/final-07-production-corrections` @ **`481b474f`** — Radar bridge Edge packaging fix + canonical ledger **89** SQL + RPC ACL tests + incident/classification docs. **Do not merge** until reviewed.  
+**Production (Lovable, executed):** SQL ledger **85→89**; Edge **10/12** deployed; **`radar-worker-bridge`** blocked (bundler); **`mcp`** blocked (publish-only). Evidence: `docs/release/final-07-lovable-cloud-deployment-report.md` @ integration **`3d01c1a0`**.  
+**GitHub `main`:** **`e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4`**. Integration **`3d01c1a0ec0e4fd3747197bd1234e0a1839f866e`**.  
+**Remaining activation:** redeploy **`radar-worker-bridge`** after this PR; MCP owner decision; optional SQL **31600** for `behavior_profile_list_candidates_v1` when authorized.  
+**No production SQL/Edge/Fly from Cursor in this batch.**
 
 ---
 
-# Session handoff — December 5, 2026 (FINAL-05 — account, newsletter & public platform) — merged @ `73498b03`
+# Session handoff — December 5, 2026 (FINAL-07 — consolidated production release prep)
 
-**Status:** FINAL-05 **implementation complete (gap-fix batch)** on **`cursor/final-05-account-newsletter-public-platform`** — **PR #310**; **PRODUCTION ACTIVATION PENDING**. **Base `main`:** **`9be215e1562091e766209b22b32244f3bbe2f9ff`**.  
+**Status:** Development **FINAL-03 → FINAL-06 merged** on GitHub **`main`** @ **`e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4`**. Lovable partial activation — see deployment report + FINAL-07.1 PR.  
+**FINAL-07:** Release intent in `docs/release/final-07-consolidated-production-release-v1.md`.  
+**Vercel Production:** deploy **`8314318720`** @ `e60ef2ca`.  
+**No further FINAL-07 git sync from Cursor unless authorized.**
+
+---
+
+# Session handoff — December 5, 2026 (FINAL-06 — advanced market intelligence) — **merged @ `e60ef2ca`**
+
+**Status:** PR **#311** **merged**. Penny producer, catalyst distribution wiring, Dockerfile penny-evidence `COPY`. **PRODUCTION ACTIVATION PENDING** per `final-06-advanced-market-intelligence-v1.md` + FINAL-07 consolidated manifest.  
+**No production SQL, Edge deploy, Penny enablement, ISS-006 production writes from Cursor.**
+
+---
+
+# Session handoff — December 5, 2026 (FINAL-05 — account, newsletter & public platform) — **merged @ `73498b03`**
+
+**Status:** PR **#310** **merged**. **PRODUCTION ACTIVATION PENDING** (FINAL-07 SQL/Edge manifest).  
 **FINAL-05 (this batch):** Production newsletter runner wired to verified brief/movers/catalyst sources + shared dispatch ledger; atomic claim RPC + pagination fix; consent/unsubscribe + welcome retry; account-delete cascade-safe completion + stale processing recovery; export pagination + error surfacing; full Edge activation manifest.  
 **Checks:** `npm run typecheck`, `build`, `integrity`; vitest account/newsletter/analytics/seo; `deno test` deletion-process.  
 **Activation:** `docs/release/final-05-account-newsletter-public-platform-v1.md` (SQL ledger after owner **85** — not guessed).  
@@ -30,7 +46,41 @@
 **Status:** PR **#308** merged. zod **4.6.7**; ISS-054/053/055; economic attribution; AM Inbox formatting. **Vercel production activation** per owner evidence only.
 
 ---
+# Session handoff — December 4, 2026 (Final bounded historical recomputation — bridge, Lovable environment)
 
+**Status:** Executed 19:25–19:29 UTC under owner authorization, one sequence, editor `b0f3067d`. Equivalent TypeScript runners via `npx vite-node --config vitest.config.ts` (PowerShell not used). Caps: `FINAL_01_WRAPPER=1`, `PROFILE_BATCH_SIZE=50`, `PROFILE_MAX_BATCHES=5`, `PROFILE_MAX_SECURITIES=50`, `FORWARD_OUTCOME_BATCH_SIZE=25`, `FORWARD_OUTCOME_MAX_BATCHES=4`, `EPISODE_LINK_MAX_SECURITIES=25`. Transport: bridge. All four commands exit 0.  
+**1. Preflight:** `final_01_preflight_ok`, caps matched.  
+**2. Behavior profiles:** 50 processed, **0 recomputed / 0 created / 0 updated, 50 skipped (already current), 0 failed**; stop reason `max_securities`; resume cursor `0b8a9595-e5cc-4a71-82e6-c1973e7f5f57`.  
+**3. Forward outcomes (first run on this path):** 4 batches, 100 securities, **35,516 outcome records generated and applied**, 1,004 skipped as existing; stopped at the batch cap; last security `1893a1aa-e37a-462b-be94-b9e02f17735b` (runner has no resume-cursor input; a rerun restarts from the first candidate and skips existing).  
+**4. Episode linkage (first run on this path):** first 25 candidates considered, 8 had corporate events and were processed (17 had none); 571 episodes and 23 events examined; **11 links written**; 1,759 outside-window rejects, 0 wrong-security, 0 timestamp, 0 other.  
+**Limitation:** standalone stale-profile inventory (`list-stale-behavior-profiles-prod.ts`) omitted — needs direct PostgreSQL; runner reported `inventorySkipped: bridge_transport`. `print-derived-freshness-sequence.ts` not in the authorized list, not run.  
+**Not done (by directive):** no external ingestion, campaign restart, run #20, SEC, SQL migrations, deployments, audits, development. Counts above are runner-reported; no independent database verification was performed.  
+**Blocker:** none. Logs: `/mnt/documents/final-historical-recompute-logs/`.  
+**Next approved batch:** none.
+
+---
+
+# Session handoff — December 4, 2026 (Final production activation — scanner redeploy, Lovable Cloud)
+
+**Status:** Executed 19:04–19:11 UTC under owner directive (broad audits and acceptance reviews canceled; owner inspects the website). Editor `c1a864ae` = integration `7053fd86` + platform commit `31f35844` + FINAL-02 record commit; main `91277a4b` is an ancestor; `supabase/` byte-identical to the integration.  
+**Edge:** `sync-screener-data` only, **v549 → v551** (v550 served one request during rollout), source SHA-256 `d0a9b761…fc9cd` — identical to FINAL-02 (same source redeployed). Rollout landed inside the 19:05 UTC scheduled run; all requests HTTP 200; the 19:10 UTC scheduled run was served by v551 with HTTP 200. No run was forced.  
+**Historical:** bounded recomputation is runnable from the Lovable environment over the Dec 2 bridge (`RADAR_BRIDGE_URL`, `RADAR_WORKER_SECRET` present; values never printed). The PowerShell wrapper cannot run here (PowerShell not installed); its steps are `npx vite-node` calls runnable in the same order with the same caps. Profile recompute proven on this path (Dec 2); forward-outcome recompute and episode linkage never run on it. **Nothing executed; writes need explicit owner authorization.** Run **#20** unauthorized.  
+**Not done (by directive):** no audits, dashboard inspection, SQL, migration replay, SEC, Fly, secrets, cron, frontend publish.  
+**Blocker to deployment:** none.  
+**Next approved batch:** none.
+
+---
+
+# Session handoff — December 4, 2026 (FINAL-02 — production activation, Lovable Cloud) — **CONDITIONAL GO**
+
+**Status:** FINAL-02 executed 18:18–18:35 UTC. Editor `31f35844` (= integration `7053fd86` + platform commit). Edge `sync-screener-data` **v547 → v549**, source SHA-256 `d0a9b761…fc9cd` (ISS-034 `session_kind_drift` guard live; **not yet exercised** at a session transition).  
+**Vercel:** deployment SHA **not verified** (no access); live bundle contains react-router 7.18.7 + SEC pause notice (FINAL-01 content). Owner to confirm commit `91277a4` in Vercel.  
+**New confirmed defects:** ISS-053 calendar month label (non-US time zones), ISS-054 stock page shows "$0.00 · IPO Filed" on market-data 429, ISS-055 admin overview static figures.  
+**Historical:** bounded procedure runnable from Lovable via bridge (preflight OK, read-only); writes await owner authorization. Run **#20** unauthorized.  
+**Preserved:** ledger 85, 1,147 profiles, 42 float observations, SEC paused (1/39), 35 cron jobs, 18 secrets.  
+**Report:** `docs/release/final-02-production-completion-report.md`. **Next approved batch:** none — owner conditions in report section 8.
+
+---
 # Session handoff — December 4, 2026 (FINAL-01 — merged @ `91277a4b`)
 
 **Status:** PR **#307** merged. See FINAL-02 production report and FINAL-03 above for current state.
