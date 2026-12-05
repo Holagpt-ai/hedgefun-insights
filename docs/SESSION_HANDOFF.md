@@ -1,6 +1,6 @@
 ﻿# Session handoff — December 5, 2026 (FINAL-06 — advanced market intelligence)
 
-**Status:** FINAL-06 **runtime connections complete in source** on **`cursor/final-06-advanced-market-intelligence`** — **PR #311** (open). **Base `main`:** **`73498b03d1c027a13eee323bf0e65f8ebc7a01d1`**. **Head SHA:** *(after push)*.  
+**Status:** FINAL-06 **runtime connections complete in source** on **`cursor/final-06-advanced-market-intelligence`** — **PR #311** (open). **Base `main`:** **`73498b03d1c027a13eee323bf0e65f8ebc7a01d1`**. **Head SHA:** **`4c25285128ab793ac4e6996fdc3d9ef146cfb792`**.  
 **Runtime connections:** Fly producer writes `penny_publisher_verified_evidence` from verified minute-bar windows; Edge `serve-bot`/`http` wires ISS-006 public write client for **news/ir/events** (SEC excluded); dry-run cannot upsert.  
 **Checks (local):** typecheck/build/integrity; vitest penny producer; deno producer→publisher integration + HTTP distribution + penny batches (223/224). Screener Deno CI workflow updated — confirm on PR checks.  
 **Activation:** `docs/release/final-06-advanced-market-intelligence-v1.md` (**Fly redeploy** required for Penny producer). Preserve FINAL-03–FINAL-05 backlog.  
