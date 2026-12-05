@@ -5,7 +5,13 @@ SET search_path = public, extensions;
 SELECT no_plan();
 
 SELECT ok(
-  has_column('public', 'newsletter_subscribers', 'unsubscribed_at'),
+  (
+    SELECT COUNT(*) = 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'newsletter_subscribers'
+      AND column_name = 'unsubscribed_at'
+  ),
   'newsletter_subscribers.unsubscribed_at exists (FINAL-05 prerequisite)'
 );
 
