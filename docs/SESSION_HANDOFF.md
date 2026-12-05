@@ -1,6 +1,6 @@
 ﻿# Session handoff — December 5, 2026 (FINAL-07.1 — production corrective PR)
 
-**Status:** **`cursor/final-07-production-corrections`** — Radar bridge Edge packaging fix + canonical ledger **89** SQL + RPC ACL tests + incident/classification docs. **Do not merge** until reviewed.  
+**Status:** **PR #312** `cursor/final-07-production-corrections` @ **`481b474f`** — Radar bridge Edge packaging fix + canonical ledger **89** SQL + RPC ACL tests + incident/classification docs. **Do not merge** until reviewed.  
 **Production (Lovable, executed):** SQL ledger **85→89**; Edge **10/12** deployed; **`radar-worker-bridge`** blocked (bundler); **`mcp`** blocked (publish-only). Evidence: `docs/release/final-07-lovable-cloud-deployment-report.md` @ integration **`3d01c1a0`**.  
 **GitHub `main`:** **`e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4`**. Integration **`3d01c1a0ec0e4fd3747197bd1234e0a1839f866e`**.  
 **Remaining activation:** redeploy **`radar-worker-bridge`** after this PR; MCP owner decision; optional SQL **31600** for `behavior_profile_list_candidates_v1` when authorized.  

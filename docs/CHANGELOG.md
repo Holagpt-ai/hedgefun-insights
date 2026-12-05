@@ -1,6 +1,8 @@
 ﻿# Changelog
 
-## 2026-12-05 — FINAL-07.1 production deployment corrections (PR pending)
+## 2026-12-05 — FINAL-07.1 production deployment corrections (PR #312)
+
+**PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/312 · head **`481b474f`**
 
 - **Radar bridge:** Edge-local `penny_publisher_verified_evidence` contract under `supabase/functions/_shared/radar/` (removes invalid `src/` import).
 - **SQL:** Canonical mirror of production ledger **89** (`20261205231500_final07_revoke_default_execute_new_rpcs_v1.sql`); additive `behavior_profile_list_candidates_v1` EXECUTE hardening (`20261205231600_*`).
