@@ -1,4 +1,8 @@
-> **2026-12-04 FINAL-01 (PR #307 pending merge):** Git `main` **`a019ffdc`**. FINAL-01: scanner session guard, historical **`PROFILE_*`** wrapper + preflight, Catalyst SEC notice, React Router **7** / Vite **6** / ISS-051 (**4** zod highs remain). **FINAL-02:** activation per `final-02-launch-activation-manifest.md`. SEC **frozen** post-launch.
+> **2026-12-05 FINAL-03 (PR pending; source only):** Base `main` **`91277a4b`** (PR **#307** merged). FINAL-03: zod **4.6.7**, stock quote-state, calendar TZ, economic attribution, admin analytics, AM Inbox formatting — **not production-deployed** until Vercel merge. **npm audit:** **0** highs on repo lockfile.
+
+> **2026-12-04 FINAL-02 activation (owner record):** Vercel production **`91277a4b`**; bundle **`index-B8A5VoOT.js`**; Scanner Edge **v551**; fingerprint **`d0a9b76164c5f1e16ce37bf33b999c25d37456c3a02845950022ab22037fc9cd`**; SQL ledger **85**; float **42**; profiles **1,147**; forward outcomes **35,516**; episode links **11**; historical campaign **halted**; SEC **1/39** frozen; PR **#306** SEC correction **undeployed**; PR **#297** merged.
+
+> **2026-12-04 FINAL-01 (PR #307 merged @ `91277a4b`):** Scanner session guard, historical **`PROFILE_*`** wrapper, Catalyst SEC notice, React Router **7** / Vite **6**. SEC **frozen** post-launch.
 
 > **2026-12-03 Batch H.2 (PR pending):** Git `main` **`e252d096`** / app **`dd5ee761`**. Lovable editor **`7923412e`**; Watchlist Edge **v362**. H.2: `chat` + SEC resume SQL file + economic runbooks — **no production cron/ingest from Cursor**. **ISS-051 OPEN.**
 

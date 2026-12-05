@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { slugToTicker } from "@/lib/ticker-utils";
@@ -27,6 +27,8 @@ import { StockPublicIntelligence } from "@/components/stock/StockPublicIntellige
 import { StockHistoricalRadarLink } from "@/components/stock/StockHistoricalRadarLink";
 import { buildStockDetailJsonLd, stockDetailCanonicalPath } from "@/lib/seo/stock-json-ld";
 import { trackPublicStockResearch } from "@/lib/analytics/public-events";
+import { buildStockQuoteViewModel } from "@/lib/market-data/stock-quote-state";
+import { resolveMarketSession } from "@/lib/price-utils";
 
 const TABS = ["Overview", "Financials", "Statistics", "Forecast", "Chart", "News", "Dividends", "Splits"];
 
@@ -39,7 +41,12 @@ const StockDetail = () => {
   const companyName = undefined as string | undefined; // populated after details fetch below
 
 
-  const { data: snapshot, isLoading: snapLoading, isFetched: snapshotFetched } = useQuery({
+  const {
+    data: snapshot,
+    isLoading: snapLoading,
+    isFetched: snapshotFetched,
+    error: snapshotError,
+  } = useQuery({
     queryKey: ["snapshot", ticker],
     queryFn: () => getTickerSnapshot(ticker),
     enabled: !!ticker,
@@ -128,9 +135,27 @@ const StockDetail = () => {
 
   const yearAggs = yearAggsRaw ?? [];
 
-  const positive = (snapshot?.todaysChangePerc ?? 0) >= 0;
-  const prevClose = snapshot?.prevDay?.c ?? null;
-  const currentPrice = snapshot?.day?.c ?? snapshot?.prevDay?.c ?? null;
+  const quoteView = useMemo(
+    () =>
+      buildStockQuoteViewModel({
+        ticker,
+        session: resolveMarketSession(),
+        snapshot,
+        details,
+        snapshotLoading: snapLoading,
+        snapshotError,
+      }),
+    [ticker, snapshot, details, snapLoading, snapshotError],
+  );
+
+  const displaySnapshot = quoteView.snapshot ?? snapshot;
+  const positive = ((displaySnapshot as { todaysChangePerc?: number } | null)?.todaysChangePerc ?? 0) >= 0;
+  const currentPrice =
+    quoteView.header?.displayedPrice
+    ?? ((displaySnapshot as { prevDay?: { c?: number } } | null)?.prevDay?.c != null
+      && (displaySnapshot as { prevDay?: { c?: number } }).prevDay!.c! > 0
+      ? (displaySnapshot as { prevDay?: { c?: number } }).prevDay!.c!
+      : null);
 
   const chartMeta = chartBundle
     ? chartSeriesMeta(chartBundle.bars, chartBundle.request.granularity, chartBundle.usesPriorSessionFallback)
@@ -142,14 +167,15 @@ const StockDetail = () => {
 
   const ohlcvYearData: OHLCVData[] = toOhlcvSeries(yearAggs, "daily");
 
-  const isPreIPO = (
-    (!snapshot || (snapshot?.day?.c === 0 && snapshot?.day?.v === 0)) &&
-    (!details?.list_date || new Date(details.list_date) > new Date())
-  );
-
   return (
     <div className="flex flex-col min-w-0 max-w-full">
-      <StockHeader snapshot={snapshot} details={details} loading={snapLoading || detailsLoading} ticker={ticker} isPreIPO={isPreIPO} />
+      <StockHeader
+        snapshot={displaySnapshot}
+        details={details}
+        loading={snapLoading || detailsLoading}
+        ticker={ticker}
+        quoteView={quoteView}
+      />
 
       <div className="border-b-2 border-border sticky top-header z-10 bg-surface-card px-4 overflow-x-auto">
         <div className="flex gap-0 min-w-max">
@@ -181,7 +207,14 @@ const StockDetail = () => {
           <div className="grid grid-cols-1 lg:grid-cols-[45%_55%] gap-6 items-start min-w-0 max-w-full">
             {/* Left: Stats Table */}
             <div className="min-w-0 max-w-full">
-              <StockStatsTable snapshot={snapshot} details={details} dividends={dividends} yearAggs={yearAggs} loading={snapLoading || detailsLoading} />
+              <StockStatsTable
+                snapshot={displaySnapshot}
+                details={details}
+                dividends={dividends}
+                yearAggs={yearAggs}
+                loading={snapLoading || detailsLoading}
+                quoteReliable={quoteView.hasReliablePrice}
+              />
             </div>
             {/* Right: Time range + Chart + CTA buttons */}
             <div className="flex flex-col gap-3 min-w-0 max-w-full overflow-hidden">

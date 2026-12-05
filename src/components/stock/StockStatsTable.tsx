@@ -49,9 +49,17 @@ interface Props {
   dividends: any;
   yearAggs: any;
   loading: boolean;
+  quoteReliable?: boolean;
 }
 
-export default function StockStatsTable({ snapshot, details, dividends, yearAggs, loading }: Props) {
+export default function StockStatsTable({
+  snapshot,
+  details,
+  dividends,
+  yearAggs,
+  loading,
+  quoteReliable = true,
+}: Props) {
   if (loading) {
     return (
       <div className="grid grid-cols-2 gap-x-6">
@@ -65,11 +73,14 @@ export default function StockStatsTable({ snapshot, details, dividends, yearAggs
     );
   }
 
-  // Resolve price with shared fallback chain
-  const resolvedPrice = resolveCurrentPrice(snapshot);
+  const resolvedPrice = quoteReliable ? resolveCurrentPrice(snapshot) : 0;
+  const priceForStats = quoteReliable && resolvedPrice > 0 ? resolvedPrice : null;
 
-  // Market cap with fallback
-  const mcRaw = details?.market_cap || (resolvedPrice && details?.share_class_shares_outstanding ? resolvedPrice * details.share_class_shares_outstanding : null);
+  const mcRaw =
+    details?.market_cap
+    || (priceForStats && details?.share_class_shares_outstanding
+      ? priceForStats * details.share_class_shares_outstanding
+      : null);
 
   // 52-week range from year aggregates
   let week52High: number | null = null;
@@ -113,7 +124,9 @@ export default function StockStatsTable({ snapshot, details, dividends, yearAggs
   ];
 
   // Volume with fallback chain
-  const volume = (snapshot?.day?.v > 0 ? snapshot.day.v : null) ?? snapshot?.min?.av ?? snapshot?.min?.v ?? 0;
+  const volume = quoteReliable
+    ? (snapshot?.day?.v > 0 ? snapshot.day.v : null) ?? snapshot?.min?.av ?? snapshot?.min?.v ?? 0
+    : 0;
 
   const rightCol = [
     { label: "Volume", value: formatVolume(volume || null) },

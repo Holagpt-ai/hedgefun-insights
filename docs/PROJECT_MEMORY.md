@@ -1,8 +1,13 @@
 # Project memory
 
+## Verified continuity checkpoint — December 5, 2026 (FINAL-03 — security & application corrections)
+
+- **GitHub `main`:** **`91277a4b40ecba4b76395b7786fd37c9061bed86`** (PR **#307** merged). **FINAL-03** (pending PR): **zod 4.6.7** / npm audit **0**; stock quote-state (ISS-054); calendar month TZ (ISS-053); economic source attribution; admin analytics (ISS-055); AM Inbox presentation.
+- **FINAL-02 activation (owner record):** Vercel **`91277a4b`**, bundle **`index-B8A5VoOT.js`**, Scanner **v551**, SQL ledger **85**, float **42**, profiles **1,147**, historical halt preserved.
+
 ## Verified continuity checkpoint — December 4, 2026 (FINAL-01 — launch completion)
 
-- **GitHub `main`:** **`a019ffdc7c0bfad68dd040a96e82e10484c97fd1`** (PR **#306** merged). **FINAL-01** branch: scanner session publish guard, historical bounded scripts, Catalyst SEC disclosure, ISS-051 partial remediation.
+- **GitHub `main` (pre-#307):** **`a019ffdc7c0bfad68dd040a96e82e10484c97fd1`** (PR **#306** merged). **FINAL-01**: scanner session publish guard, historical bounded scripts, Catalyst SEC disclosure, ISS-051 partial remediation.
 - **Roadmap:** FINAL-01 → FINAL-02 activation → SEC recovery (ISS-052) **post-launch**. **No SEC development** in FINAL-01.
 - **SEC preserve:** **1/39**, Oct 26 **224** inserts, revision **15**, ingestion paused, resume RPC uncalled.
 - **ISS-034:** Safeguard shipped; CPU root cause **not closed**. **ISS-051:** **4** high (**zod** only); React Router **7** + Vite **6** in FINAL-01 — see `iss051-dependency-disposition-final-01.md`.

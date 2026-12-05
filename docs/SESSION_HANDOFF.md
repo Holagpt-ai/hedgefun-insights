@@ -1,12 +1,14 @@
-﻿# Session handoff — December 4, 2026 (FINAL-01 — consolidated launch completion)
+﻿# Session handoff — December 5, 2026 (FINAL-03 — security, data integrity & application corrections)
 
-**Status:** FINAL-01 **complete** on **`cursor/final-01-launch-completion`** (PR **#307**); pending merge + FINAL-02 activation. **GitHub `main` baseline:** **`a019ffdc7c0bfad68dd040a96e82e10484c97fd1`**.  
-**Roadmap:** **FINAL-01** (this PR) → **FINAL-02** production activation + launch acceptance → **SEC recovery** post-launch (ISS-052 deferred).  
-**SEC frozen:** No further SEC source/deploy from this batch. Preserve PR **#306**, **1/39** recovery, Oct 26 **224** inserts, checkpoint rev **15** / **82** anchors, ingestion paused, resume RPC uncalled.  
-**P0 scanner (ISS-034):** Session-kind publish guard (`session_kind_drift`) — prevents PM observation publishing as RTH freshness after delayed finalize; CPU root cause still **unverified**.  
-**Historical:** `final-01-bounded-launch-freshness.ps1` uses **`PROFILE_*`** runner contract, preflight, exit-code checks, resume via **`PROFILE_AFTER_SECURITY_ID`**; wrapper contract test. Campaign halt; run **#20** unauthorized.  
-**ISS-051:** React Router **7.18.7**, Vite **6.4.6**, Vitest **4.1.12**, MCP SDK override; **4** high (**zod** chain only) — see `docs/release/iss051-dependency-disposition-final-01.md`.  
-**FINAL-02 manifest:** `docs/release/final-02-launch-activation-manifest.md`. **No production deploy from Cursor.**
+**Status:** FINAL-03 **implemented** on **`cursor/final-03-security-application-corrections`** (PR pending); **PRODUCTION ACTIVATION PENDING**. **Base `main`:** **`91277a4b40ecba4b76395b7786fd37c9061bed86`** (PR **#307** merged).  
+**FINAL-02 (owner record):** Vercel **`91277a4b`**, bundle **`index-B8A5VoOT.js`**, Scanner Edge **v551**, SQL ledger **85**, historical halt preserved.  
+**FINAL-03:** zod **4.6.7** (npm audit **0**); ISS-054 quote-state; ISS-053 calendar TZ; economic attribution; ISS-055 admin analytics; AM Inbox formatting. **No production deploy from Cursor.**
+
+---
+
+# Session handoff — December 4, 2026 (FINAL-01 — merged @ `91277a4b`)
+
+**Status:** PR **#307** merged. See FINAL-02 production report and FINAL-03 above for current state.
 
 ---
 

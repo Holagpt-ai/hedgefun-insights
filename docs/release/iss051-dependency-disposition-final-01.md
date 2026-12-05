@@ -1,7 +1,8 @@
 # ISS-051 — dependency disposition (FINAL-01 completion)
 
 **Baseline (pre-FINAL-01 completion):** 14 findings (**6** high, **5** moderate, **3** low).  
-**After FINAL-01 completion (PR #307):** **4** findings (**4** high).
+**After FINAL-01 completion (PR #307):** **4** findings (**4** high).  
+**After FINAL-03 completion:** **0** findings on **npm** lockfile (`zod@4.6.7` + `@vercel/cli-config` override). Lovable **`bun.lock`** scan may still report unrelated transitives — remediate via integration forward-sync only.
 
 ## Remediated in FINAL-01
 
@@ -22,4 +23,4 @@ No `npm audit fix --force`. No blanket audit suppressions.
 | --- | --- | --- | --- | --- | --- |
 | `zod` **3.25.76** (app + override) and `@vercel/cli-config` transitive | High | [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) — memory exhaustion on oversized constrained collections | **App:** widespread `zod` **3.x** schemas in client and shared libs — reachable only when validating attacker-controlled large payloads (API/forms). **Edge middleware:** `@vercel/functions` imports `next()` only (`middleware.ts`); **does not invoke zod** at runtime. Vulnerable `zod` copy is bundled transitively with `@vercel/oidc` / `@vercel/cli-config`, not used for request validation in our middleware. | **Zod 4.6.6+** is semver-major vs app **`zod@3.25.76`** (resolver, APIs, ecosystem). `@vercel/functions@3.12.1` (latest) still pulls `@vercel/cli-config` with zod 3.x; no non-breaking published fix. | **FINAL-02+ track:** dedicated **zod 4** migration with full schema regression, or remove/replace `@vercel/functions` if Vercel ships a cli-config without vulnerable zod. **Do not** force `zod@4.6.7` via audit fix without migration. |
 
-**ISS-051 status after FINAL-01:** Production routing and toolchain highs remediated where compatible. **4** highs remain, all **same zod advisory** on distinct npm paths — **OPEN** pending owner choice on zod 4 migration vs `@vercel/functions` dependency strategy.
+**ISS-051 status after FINAL-03:** **CLOSED on npm production scope** — **zod 4.6.7** migration completed with form/MCP schema `issues` API update and regenerated MCP bundle (`npm:zod@^4.6.7`). **Lovable bun.lock** advisories tracked separately when platform scan reports them.

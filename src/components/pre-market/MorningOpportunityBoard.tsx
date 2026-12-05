@@ -11,6 +11,8 @@ import {
 import { opportunityWorkflowPaths } from "@/lib/scanner-intelligence/workflow-routes";
 import { trustStateLabel } from "@/lib/market-data/trust-states";
 import { touchWorkflowHandoff } from "@/lib/historical-workflow/workflow-symbol-routes";
+import { formatContinuationCategoryLabel } from "@/lib/am-inbox/continuation-category-labels";
+import { formatAmInboxTraderTimestamp } from "@/lib/am-inbox/am-inbox-timestamp-format";
 
 function metric(value: number | null, digits = 1, suffix = ""): string {
   if (value === null || !Number.isFinite(value)) return "Unavailable";
@@ -80,8 +82,8 @@ function Card({
         </span>
       </div>
       <p className="text-[11px] text-muted-foreground">
-        {card.eventLabel ?? (card.continuationCategory ? card.continuationCategory.split("_").join(" ") : "Continuation")}
-        {card.detectedAt ? ` · ${card.detectedAt}` : ""}
+        {card.eventLabel ?? formatContinuationCategoryLabel(card.continuationCategory)}
+        {card.detectedAt ? ` · ${formatAmInboxTraderTimestamp(card.detectedAt) ?? card.detectedAt}` : ""}
       </p>
       {card.qualificationSummary ? (
         <p className="text-[10px] text-muted-foreground">{card.qualificationSummary}</p>

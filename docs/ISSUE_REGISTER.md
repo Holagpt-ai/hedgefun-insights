@@ -2,7 +2,17 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**FINAL-01 roadmap (Dec 4, 2026):** **FINAL-01** consolidated engineering → **FINAL-02** production activation → **SEC recovery post-launch**. SEC development **frozen** in FINAL-01 (preserve PR **#306**, **1/39**, checkpoint **15**).
+**FINAL-03 (Dec 5, 2026):** ISS-054/053/055 + ISS-051 npm remediation + economic attribution + AM Inbox formatting — **implemented in git**, **PRODUCTION ACTIVATION PENDING** (Vercel). PR **#307** / **`91277a4b`** is merged `main`; not pending.
+
+**ISS-054 (Dec 5, 2026 — stock detail false quote on 429):** **FIXED in git (FINAL-03)** — activation pending.
+
+**ISS-053 (Dec 5, 2026 — calendar month TZ):** **FIXED in git (FINAL-03)** — activation pending.
+
+**ISS-055 (Dec 5, 2026 — admin fabricated metrics):** **FIXED in git (FINAL-03)** — activation pending.
+
+**ISS-051 (Dec 5, 2026):** **CLOSED on npm lockfile** — zod **4.6.7**; Lovable **bun.lock** scan remains platform-managed.
+
+**FINAL-01 roadmap (Dec 4, 2026):** **FINAL-02** activation completed per owner record → **FINAL-03** source corrections → **SEC recovery post-launch**. SEC development **frozen** (preserve PR **#306**, **1/39**, checkpoint **15**).
 
 **ISS-052 (Dec 4, 2026 — SEC recovery dedupe lookup):** **Deferred post-launch.** Source merged PR **#306** (`main` **`a019ffdc`**); production Edge v5 still on pre-fix lookups. **OPEN** until post-FINAL-02 `recover-sec-edgar-gap` redeploy + Oct 27+ dry_run PASS. Do not reset **1/39** or replay Oct 26.
 
@@ -16,7 +26,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 ## Maintenance backlog (post–conditional GO)
 
-Natural-session and authenticated verification **not closed** on available evidence: **ISS-034**, **ISS-044**, **ISS-049** (acceptance windows), **ISS-025**, **ISS-047**, **ISS-048** (authenticated UI), **ISS-038** (Vercel delayed-copy visual sign-off), **ISS-039** (runtime provenance), **ISS-040** (editor parity vs **`5ee78f57`**). **Dependency advisories — ISS-051 OPEN:** FINAL-01 completion: npm audit **4** high (**zod** / `@vercel/functions` transitive only); routing/vite/vitest highs remediated — see `iss051-dependency-disposition-final-01.md`. Historical campaign halt and run **#20** policy unchanged.
+Natural-session and authenticated verification **not closed** on available evidence: **ISS-034**, **ISS-044**, **ISS-049** (acceptance windows), **ISS-025**, **ISS-047**, **ISS-048** (authenticated UI), **ISS-038** (Vercel delayed-copy visual sign-off), **ISS-039** (runtime provenance), **ISS-040** (editor parity vs **`5ee78f57`**). **ISS-051** closed on npm scope (FINAL-03). Historical campaign halt and run **#20** policy unchanged.
 
 **Final source closeout (Dec 2):** **`main` `53871c51`**; **PR #298** — local migration bootstrap + campaign read-only seed fix. **Behavior-profile activation complete** (**1,147** profiles). **Campaign:** run **#19** retired **Option B Conservative**; **19/20**, **18** reconciled; **9071**/**10014**; **`DTCX`**; **`pendingRun` cleared**; halt **`incomplete_terminal_evidence`**; run **#20** unauthorized. **Layer C** and **`rvol_5m`** migration **applied in production** — do not reapply; acceptance only. Launch **source complete**; final inspection for Scanner/Radar, UI, publication.
 
@@ -121,7 +131,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | **ISS-045** | P1 | NHL UI shows baseline unavailable while feed reports baseline available | **CONFIRMED (code, Nov 11).** **219.3B** on `main`. Feed reports NHL **`available`** @ Nov **12 ~11:00 AM** (Layer B). **Vercel production deployment identity NOT VERIFIED** — do not infer from PR preview. **OPEN** until verified prod deploy + owner authenticated NHL tab acceptance. |
 | **ISS-041** | P2 | Client `resolveMarketSessionAt(ms)` without a schedule treats weekends as open | **FIXED in git** (PR **#255** merged `90ddda12`): `scheduleOrFallback` → `resolveSessionSchedule(date, null)`. **User-visible impact NOT VERIFIED.** |
 | **ISS-037** | P2 | Screener free-float missing or unreliable | **H.3 corrects publish path** (PR pending): durable `symbol_free_float_observations`, market-data persist, publish overlay + RPC `float_shares`; handoff `float_turnover`. Client display path unchanged (`useRadarFloatForSymbols`). **OPEN** until owner SQL/Edge deploy + post-deploy scanner/handoff sampling (was **0/118** scanner, **0/292** handoffs). |
-| **ISS-051** | P1 | npm dependency advisories (production + toolchain) | **PARTIALLY REMEDIATED — OPEN (FINAL-01).** Remediated: `react-router-dom` **7.18.7**, `vite` **6.4.6**, `vitest` **4.1.12**, MCP SDK override **1.32.2**, `postcss-selector-parser` **7.2.1**, non-force `npm audit fix`. **Remaining 4 high:** single **zod** advisory [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) on app **zod 3** + `@vercel/cli-config` chain — **zod 4** migration or `@vercel/functions` strategy required; middleware does not call zod. Full disposition: `iss051-dependency-disposition-final-01.md`. **No** blanket suppressions. |
+| **ISS-051** | P1 | npm dependency advisories (production + toolchain) | **REMEDIATED — npm scope (FINAL-03).** **zod 4.6.7** + `@vercel/cli-config` override; **`npm audit` 0** highs. Lovable **`bun.lock`** advisories remain **platform-managed** — not merged into `main`. Disposition: `iss051-dependency-disposition-final-01.md` (update in FINAL-03 PR). |
 
 **Verification (not new implementation):** Batch **174** **CONDITIONAL**; Batch **175** persistence **PASS**, UI **NOT VERIFIED**; PR **#174** **CLOSED** unmerged.
 
