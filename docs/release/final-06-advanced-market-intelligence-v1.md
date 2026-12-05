@@ -2,7 +2,7 @@
 
 **Branch:** `cursor/final-06-advanced-market-intelligence`  
 **Base `main`:** `73498b03d1c027a13eee323bf0e65f8ebc7a01d1` (PR **#310** FINAL-05 merged)  
-**PR:** *(open at push)*
+**PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/311
 
 ## Completed in source
 
@@ -15,17 +15,24 @@ Reuses existing Fly `scanner-stream-worker` engine (`scanner-events.ts`, `scanne
 | Piece | Path |
 | --- | --- |
 | Gated publisher | `capture-penny-continuation-from-v22.ts` + `PENNY_CONTINUATION_PUBLISH_ENABLED` |
+| Delivery policy | `penny-continuation-radar-delivery-policy.ts` — maps bridge `p_market_data_feed_mode` / latency / stale telemetry → Penny `documented_delayed` or `near_real_time`; unknown/stale → fail closed |
+| Verified evidence | `penny-continuation-publisher-evidence.ts` — reads `promotion_reason.penny_publisher_verified_evidence` when present; **does not** synthesize CS1/10m from participation or `volume_velocity_5m` |
+| Persist parse | `penny-continuation-handoff-persist-parse.ts` — classifies `upsert_v1` `applied`/`reason` (inserted, updated, already_current, stale_generation, revoked, invalid_body) |
+| Invalidation | `penny-continuation-handoff-invalidation.ts` + bridge `penny-continuation-handoff-lifecycle.ts` — revoke only on invalidation reason codes; `expire_stale_v1` after publish |
 | Bridge defer hook | `radar-worker-bridge/handler.ts` after Radar publish |
 | AM Inbox consumer | `useAmInboxPennyContinuationHandoffs`, `enrich-late-session-penny-badges.ts`, `LateSessionHandoffsList` badge |
 
 **Default:** publisher **off**; SQL `20261112103000_penny_continuation_workflow_handoffs_v1.sql` still **not applied** in prod from Cursor.
 
+**Data limitation:** When Radar rows lack `penny_publisher_verified_evidence`, capture reports `publisher_evidence_limitation: missing_row_evidence` and produces **no** qualified handoffs (honest non-qualifying path).
+
 ### Catalyst distribution (Workstream E)
 
 | Piece | Path |
 | --- | --- |
-| Post-collector dry-run | `intel-distribution-post-collector.ts` + `CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED` |
-| Existing bridge | `distribution-bridge.ts` (writes still need `CATALYST_INTEL_DISTRIBUTION_WRITES_ENABLED`) |
+| Post-collector integration | `intel-distribution-post-collector.ts#runPostCollectorIntelDistribution` — batches of **25** across all eligible event IDs per run (no silent truncation) |
+| Executable write path | `distribution-bridge.ts#runIntelDistributionBatch` + optional `intel-distribution-public-write.ts` upsert when `CollectorRunInput.publicDistributionWriteClient` is supplied |
+| Dry-run telemetry | `CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED` (default off) |
 | Consumers | Existing `useCatalyst*` / platform context hooks unchanged |
 
 ## Production activation manifest (owner / Lovable — not executed from Cursor)
@@ -53,15 +60,16 @@ No new FINAL-06 SQL in this PR.
 
 ### Fly worker
 
-`services/scanner-stream-worker` — redeploy when owner authorizes; advanced event detection already in engine source.
+**No Fly redeploy required for FINAL-06 gap-fix** (Edge bridge + shared modules only). Prior manifest Fly note applies only when owner activates engine changes separately.
 
 ### Configuration flags (default off)
 
 | Variable | Effect |
 | --- | --- |
 | `PENNY_CONTINUATION_PUBLISH_ENABLED` | `1` / `true` enables post-publish Penny handoff upserts |
-| `CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED` | Attaches dry-run distribution summary to intel bot runs |
-| `CATALYST_INTEL_DISTRIBUTION_WRITES_ENABLED` | Existing ISS-006 write gate (unchanged) |
+| `CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED` | Attaches distribution batch telemetry to intel collector runs |
+| `CATALYST_INTEL_DISTRIBUTION_OPERATOR_AUTHORIZED` | Explicit ops intent required **with** write gate for public upserts |
+| `CATALYST_INTEL_DISTRIBUTION_WRITES_ENABLED` | ISS-006 env write gate (unchanged) |
 | Per-bot `CATALYST_INTEL_*_ENABLED` | Unchanged source activation |
 
 ### Vercel
@@ -75,5 +83,5 @@ npm run typecheck
 npm run build
 npm run integrity
 npx vitest run src/lib/radar/__tests__/final-06-advanced-signals.test.ts src/lib/am-inbox
-deno test supabase/functions/_shared/am-inbox/capture-penny-continuation-from-v22_test.ts --allow-env
+deno test supabase/functions/_shared/am-inbox/capture-penny-continuation-from-v22_test.ts supabase/functions/_shared/am-inbox/penny-continuation-radar-delivery-policy_test.ts supabase/functions/_shared/am-inbox/penny-continuation-handoff-persist-parse_test.ts supabase/functions/_shared/catalyst-intelligence/intel-distribution-post-collector_test.ts --allow-env
 ```

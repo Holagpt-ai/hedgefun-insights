@@ -74,7 +74,8 @@ import {
 } from "./circuit-breaker.ts";
 import { SourceFetchError } from "./source-fetch.ts";
 import { emptyRun, formatRunLog, safeError } from "./telemetry.ts";
-import { runPostCollectorIntelDistributionDryRun } from "./intel-distribution-post-collector.ts";
+import { runPostCollectorIntelDistribution } from "./intel-distribution-post-collector.ts";
+import type { IntelDistributionPublicWriteClient } from "./intel-distribution-public-write.ts";
 import type { EnvReader } from "./http.ts";
 import type {
   BotId,
@@ -106,6 +107,8 @@ export interface CollectorRunInput {
   newsWallTimeMs?: number;
   sleepFn?: (ms: number) => Promise<void>;
   env?: EnvReader;
+  /** When set with write env + operator authorization, post-collector may upsert public catalyst_events. */
+  publicDistributionWriteClient?: IntelDistributionPublicWriteClient | null;
 }
 
 export async function runCollectorBot(input: CollectorRunInput): Promise<RunTelemetry> {
@@ -538,16 +541,17 @@ export async function runCollectorBot(input: CollectorRunInput): Promise<RunTele
   run.completedAt = new Date().toISOString();
   run.elapsedMs = Date.now() - wallStart;
   run.status = run.errors.some((error) => error.category === "database") ? "failed" : "completed";
-  const distributionDryRun = await runPostCollectorIntelDistributionDryRun({
+  const intelDistribution = await runPostCollectorIntelDistribution({
     store: input.store,
     eventIds: distributionEventIds,
     env,
     now: input.now,
+    publicWriteClient: input.publicDistributionWriteClient ?? null,
   });
   attachRunObservability(run, {
     bot: input.bot,
     ingestion: ingestionObs,
-    intel_distribution_dry_run: distributionDryRun,
+    intel_distribution_dry_run: intelDistribution,
   });
   await input.store.saveRun(run);
   console.log(formatRunLog(run));

@@ -1,9 +1,10 @@
 ﻿# Session handoff — December 5, 2026 (FINAL-06 — advanced market intelligence)
 
-**Status:** FINAL-06 **implementation complete in source** on **`cursor/final-06-advanced-market-intelligence`** (**PR pending**). **Base `main`:** **`73498b03d1c027a13eee323bf0e65f8ebc7a01d1`** (PR **#310** merged).  
-**FINAL-06:** Gated Penny Continuation publisher + AM Inbox consumer badges; catalyst intel distribution dry-run telemetry; documents reuse of Fly advanced scanner events / volume metrics. **Penny publish + ISS-006 writes remain disabled by default.**  
-**Activation:** `docs/release/final-06-advanced-market-intelligence-v1.md`. Preserve FINAL-03–FINAL-05 activation backlog.  
-**No production SQL, Edge deploy, Fly rollout, Penny enablement, or merge from Cursor.**
+**Status:** FINAL-06 **gap-fix integration complete in source** on **`cursor/final-06-advanced-market-intelligence`** — **PR #311** (open). **Base `main`:** **`73498b03d1c027a13eee323bf0e65f8ebc7a01d1`**. **Head SHA:** *(see PR after push)*.  
+**FINAL-06 gap-fix:** Penny delivery policy from Radar feed telemetry; RPC upsert outcome parsing; publisher verified-evidence from `promotion_reason.penny_publisher_verified_evidence`; revoke/expire lifecycle; catalyst distribution batched post-collector (`runPostCollectorIntelDistribution`) with operator + write gates. **Defaults unchanged (off).**  
+**Checks (local):** `npm run typecheck`, `build`, `integrity`; vitest `final-06-advanced-signals`; deno **19** focused regressions (Penny + catalyst post-collector).  
+**Activation:** `docs/release/final-06-advanced-market-intelligence-v1.md`. **No Fly redeploy for this gap-fix.** Preserve FINAL-03–FINAL-05 backlog.  
+**No production SQL, Edge deploy, Penny enablement, ISS-006 production writes, or merge from Cursor.**
 
 ---
 
