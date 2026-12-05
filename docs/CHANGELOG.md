@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## 2026-12-05 — FINAL-03 security, data integrity & application corrections
+
+- **ISS-051:** **`zod@4.6.7`** app + MCP bundle; **`@vercel/cli-config` → zod 4.6.7** override; **npm audit 0** highs (was 4 × GHSA-mrhx-c7xc-m3w5).
+- **ISS-054:** Stock quote view-model — no **$0.00** / false pre-IPO on **429**/**502**; stale cache disclosure; `StockHeader` / `StockStatsTable` / `resolveStockHeaderPriceState` zero-price guard.
+- **ISS-053:** `formatCalendarMonthTitle` + UTC-stable `buildMonthGrid`; regression tests.
+- **Economic calendar:** Source attribution from `economic_events` + sync metadata; **CalendarPowerSection** no longer advertises inactive Finnhub ingest.
+- **ISS-055:** Admin overview — real signup/plan counts, month-over-month signup deltas, entitlement-aware recent signups; removed fabricated growth/revenue chart.
+- **AM Inbox:** Human-readable continuation categories + ET trader timestamps on Morning Opportunity board.
+- **Deploy:** Source only — **PRODUCTION ACTIVATION PENDING** until Vercel merge deploy.
+
 ## 2026-12-04 — FINAL-01 consolidated launch completion
 
 - **Roadmap:** FINAL-01 engineering → FINAL-02 activation → SEC recovery post-launch.

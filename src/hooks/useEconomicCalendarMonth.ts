@@ -64,10 +64,12 @@ export function useEconomicCalendarMonth(year: number, month: number) {
             last_success_at?: string | null;
             last_window_from?: string | null;
             last_window_to?: string | null;
+            provider?: string | null;
           }
         | undefined;
 
       const lastSyncAt = syncRow?.last_success_at ?? null;
+      const syncProvider = syncRow?.provider != null ? String(syncRow.provider) : null;
       const coverageWindow =
         syncRow?.last_window_from && syncRow?.last_window_to
           ? { from: String(syncRow.last_window_from), to: String(syncRow.last_window_to) }
@@ -79,6 +81,7 @@ export function useEconomicCalendarMonth(year: number, month: number) {
           events: [],
           message: CALENDAR_MACRO_COVERAGE.neverSynced,
           lastSyncAt,
+          syncProvider,
           coverageWindow,
         };
       }
@@ -89,6 +92,7 @@ export function useEconomicCalendarMonth(year: number, month: number) {
           events: [],
           message: CALENDAR_MACRO_COVERAGE.emptyInRange,
           lastSyncAt,
+          syncProvider,
           coverageWindow,
         };
       }
@@ -97,6 +101,7 @@ export function useEconomicCalendarMonth(year: number, month: number) {
         status: "ready",
         events,
         lastSyncAt,
+        syncProvider,
         coverageWindow,
       };
     },

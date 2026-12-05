@@ -8,7 +8,7 @@ import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.20.0";
 // src/lib/mcp/tools/search-stocks.ts
 import { createClient } from "npm:@supabase/supabase-js@^2.108.2";
 import { defineTool } from "npm:@lovable.dev/mcp-js@0.20.0";
-import { z } from "npm:zod@^3.25.76";
+import { z } from "npm:zod@^4.6.7";
 var search_stocks_default = defineTool({
   name: "search_stocks",
   title: "Search stocks",
@@ -37,7 +37,7 @@ var search_stocks_default = defineTool({
 // src/lib/mcp/tools/get-stock-quote.ts
 import { createClient as createClient2 } from "npm:@supabase/supabase-js@^2.108.2";
 import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.20.0";
-import { z as z2 } from "npm:zod@^3.25.76";
+import { z as z2 } from "npm:zod@^4.6.7";
 var get_stock_quote_default = defineTool2({
   name: "get_stock_quote",
   title: "Get stock quote",
@@ -65,7 +65,7 @@ var get_stock_quote_default = defineTool2({
 // src/lib/mcp/tools/get-market-movers.ts
 import { createClient as createClient3 } from "npm:@supabase/supabase-js@^2.108.2";
 import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.20.0";
-import { z as z3 } from "npm:zod@^3.25.76";
+import { z as z3 } from "npm:zod@^4.6.7";
 
 // src/lib/after-hours-feed.ts
 var AH_STALE_AFTER_MS = 20 * 6e4;
@@ -1191,7 +1191,7 @@ var get_market_movers_default = defineTool3({
 // src/lib/mcp/tools/get-market-news.ts
 import { createClient as createClient4 } from "npm:@supabase/supabase-js@^2.108.2";
 import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.20.0";
-import { z as z4 } from "npm:zod@^3.25.76";
+import { z as z4 } from "npm:zod@^4.6.7";
 var get_market_news_default = defineTool4({
   name: "get_market_news",
   title: "Get market news",

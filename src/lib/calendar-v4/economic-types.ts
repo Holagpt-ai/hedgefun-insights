@@ -31,5 +31,6 @@ export interface EconomicFeedResult {
   events: EconomicCalendarRow[];
   message?: string;
   lastSyncAt?: string | null;
+  syncProvider?: string | null;
   coverageWindow?: { from: string; to: string } | null;
 }

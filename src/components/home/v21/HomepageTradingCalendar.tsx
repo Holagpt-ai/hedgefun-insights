@@ -11,7 +11,7 @@ import {
   calendarV4ToHomepageEvent,
   filterCatalystEventsForDay,
 } from "@/lib/homepage/calendar-events";
-import { buildMonthGrid, etTodayParts, eventCountForDay, shiftCalendarMonthEt } from "@/lib/homepage/calendar-month";
+import { buildMonthGrid, etTodayParts, eventCountForDay, formatCalendarMonthTitle, shiftCalendarMonthEt } from "@/lib/homepage/calendar-month";
 import { useHomepageCalendarMonth } from "@/hooks/useHomepageCalendarMonth";
 import { useEconomicCalendarMonth } from "@/hooks/useEconomicCalendarMonth";
 import { economicToCalendarV4Event } from "@/lib/calendar-v4/normalize";
@@ -22,14 +22,6 @@ import { getEffectiveLanguage } from "@/config/locale-v1.policy";
 import { cn } from "@/lib/utils";
 
 const DOW = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] as const;
-
-function monthTitle(year: number, month: number): string {
-  return new Date(year, month - 1, 1).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-    timeZone: "America/New_York",
-  });
-}
 
 export function HomepageTradingCalendar() {
   const { pathname } = useLocation();
@@ -134,7 +126,7 @@ export function HomepageTradingCalendar() {
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <span className="text-xs font-extrabold text-[var(--hp-ink)]">{monthTitle(viewYear, viewMonth)}</span>
+        <span className="text-xs font-extrabold text-[var(--hp-ink)]">{formatCalendarMonthTitle(viewYear, viewMonth)}</span>
         <button
           type="button"
           aria-label="Next month"

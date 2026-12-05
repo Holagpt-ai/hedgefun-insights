@@ -4,11 +4,10 @@ import {
   formatPriceObservationTime,
   formatStockHeaderSessionLine,
   PUBLIC_MARKET_DATA_DELAY_DISCLOSURE,
-  resolveMarketSession,
-  resolveStockHeaderPriceState,
   stockHeaderPriceSourceLabel,
   stockHeaderSessionContext,
 } from "@/lib/price-utils";
+import type { StockQuoteViewModel } from "@/lib/market-data/stock-quote-state";
 import StockCtaButtons from "@/components/stock/StockCtaButtons";
 
 
@@ -21,10 +20,10 @@ interface Props {
   details: any;
   loading: boolean;
   ticker: string;
-  isPreIPO?: boolean;
+  quoteView: StockQuoteViewModel;
 }
 
-export default function StockHeader({ snapshot, details, loading, ticker, isPreIPO }: Props) {
+export default function StockHeader({ snapshot, details, loading, ticker, quoteView }: Props) {
   if (loading) {
     return (
       <div className="px-4 pt-4 pb-2 space-y-2">
@@ -40,17 +39,23 @@ export default function StockHeader({ snapshot, details, loading, ticker, isPreI
   const exchangeLabel = EXCHANGE_MAP[exchange] || exchange;
 
   const now = new Date();
-  const session = resolveMarketSession(now);
-  const header = resolveStockHeaderPriceState(snapshot, session);
-  const observationLine = formatPriceObservationTime(snapshot, header.timestampSource, now);
-  const sourceLabel = stockHeaderPriceSourceLabel(header.timestampSource);
+  const header = quoteView.header;
+  const observationLine = header
+    ? formatPriceObservationTime(snapshot, header.timestampSource, now)
+    : null;
+  const sourceLabel = header ? stockHeaderPriceSourceLabel(header.timestampSource) : null;
   const sessionLine = formatStockHeaderSessionLine(now);
-  const mainPrice = header.displayedPrice;
-  const mainChange = header.change;
-  const mainChangePct = header.changePercent;
-  const showMove = mainPrice != null && mainChange != null && mainChangePct != null;
+  const mainPrice = header?.displayedPrice ?? null;
+  const mainChange = header?.change ?? null;
+  const mainChangePct = header?.changePercent ?? null;
+  const showMove =
+    quoteView.hasReliablePrice
+    && mainPrice != null
+    && mainChange != null
+    && mainChangePct != null;
   const positive = (mainChange ?? 0) >= 0;
-  const sessionContext = stockHeaderSessionContext(header);
+  const sessionContext = header ? stockHeaderSessionContext(header) : null;
+  const isPreIPO = quoteView.isConfirmedPreIpo;
 
   return (
     <div className="px-4 pt-4 pb-2">
@@ -85,15 +90,21 @@ export default function StockHeader({ snapshot, details, loading, ticker, isPreI
           IPO Filed — Not Yet Trading
         </div>
       )}
+      {!isPreIPO && quoteView.userMessage ? (
+        <p className="text-sm text-muted-foreground mt-1">{quoteView.userMessage}</p>
+      ) : null}
       {!isPreIPO && (
         <p className="text-[0.8125rem] text-muted-foreground mt-0.5">
           {sessionLine}
-          {sourceLabel && header.basis !== "official_close" ? ` · ${sourceLabel}` : ""}
+          {sourceLabel && header?.basis !== "official_close" ? ` · ${sourceLabel}` : ""}
         </p>
       )}
       {!isPreIPO && sessionContext && (
         <p className="text-xs text-muted-foreground mt-1">{sessionContext}</p>
       )}
+      {!isPreIPO && quoteView.staleDisclosure ? (
+        <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">{quoteView.staleDisclosure}</p>
+      ) : null}
       {!isPreIPO && observationLine && (
         <p className="text-xs text-muted-foreground mt-0.5">{observationLine}</p>
       )}

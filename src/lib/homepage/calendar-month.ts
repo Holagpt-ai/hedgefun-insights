@@ -12,19 +12,32 @@ export interface CalendarMonthCell {
   earlyClose: boolean;
 }
 
+/** Calendar month label from explicit year/month — independent of browser local TZ. */
+export function formatCalendarMonthTitle(year: number, month: number): string {
+  const anchor = new Date(Date.UTC(year, month - 1, 1, 12, 0, 0));
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(anchor);
+}
+
+function utcIsoFromParts(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
 export function buildMonthGrid(year: number, month: number, todayIso: string): CalendarMonthCell[] {
-  const first = new Date(year, month - 1, 1);
-  const startDow = first.getDay();
-  const daysInMonth = new Date(year, month, 0).getDate();
+  const startDow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
   const cells: CalendarMonthCell[] = [];
 
   for (let i = 0; i < totalCells; i++) {
     const dayOffset = i - startDow + 1;
-    const d = new Date(year, month - 1, dayOffset);
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const inMonth = d.getMonth() === month - 1;
-    const dow = d.getDay();
+    const d = new Date(Date.UTC(year, month - 1, dayOffset));
+    const iso = utcIsoFromParts(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+    const inMonth = d.getUTCMonth() === month - 1;
+    const dow = d.getUTCDay();
     cells.push({
       iso,
       day: d.getDate(),
