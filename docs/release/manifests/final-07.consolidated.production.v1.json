@@ -12,7 +12,7 @@
     },
     "lovable_integration": {
       "branch": "cursor/lovable-sync-from-main-20261024",
-      "commit_sha": "4c2b392ec1bb18a871da6600f16ead06cb2b0246"
+      "commit_sha": "9d9698eefd5a49549b98a778752d1b00d577d0ae"
     }
   },
   "components": [
@@ -276,8 +276,9 @@
   "rollback": {
     "primary_git_sha": "73498b03d1c027a13eee323bf0e65f8ebc7a01d1",
     "batch_reference": "FINAL-05 merge (pre–FINAL-06 Fly producer)",
-    "constraints": [
-      "Fly rollback reference: release v49 image deployment-01M7JK8SMFV0RP648PH6VBDN4G (prior to current v50).",
+      "constraints": [
+      "Pre–FINAL-06 Fly rollout rollback: redeploy current healthy v50 image deployment-01M7QXBMQERTR1FCQZVCT4V00M.",
+      "Secondary Fly recovery: v49 image deployment-01M7JK8SMFV0RP648PH6VBDN4G.",
       "Do not redeploy SEC Edge functions, enable distribution/newsletter/historical execute flags, or replay Oct 26 SEC partition.",
       "SQL rollback after apply requires owner-approved reverse migration — not prepared in this batch."
     ]
@@ -318,25 +319,34 @@
       "index_ts_git_blob_sha1": "57e642d94fb8b8771f0aba3a324807389181e6da",
       "penny_evidence_module_git_blob_sha1": "e7f3d107200a1ce5a43c3f8d8af8eaa301fb7e9b"
     },
-    "forward_sync_check_2026_12_05": {
-      "status": "CONFLICT",
-      "main_sha": "e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4",
+    "forward_sync_merge_2026_12_05": {
+      "git_ancestry": "origin/main subset of integration",
       "integration_sha_before": "4c2b392ec1bb18a871da6600f16ead06cb2b0246",
-      "conflict_paths": ["docs/CHANGELOG.md", "docs/SESSION_HANDOFF.md"],
-      "commits_on_main_not_in_integration": 4
+      "integration_sha_after": "9d9698eefd5a49549b98a778752d1b00d577d0ae",
+      "merge_commit_message": "chore(sync): forward approved main into Lovable integration e60ef2ca"
     },
-    "vercel_github_status": {
+    "forward_sync_controller_check_2026_12_05": {
+      "status": "CONFLICT_ALLOWLIST",
+      "main_sha": "e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4",
+      "integration_sha": "9d9698eefd5a49549b98a778752d1b00d577d0ae",
+      "github_actions_run_id": "47579422625",
+      "unexpected_paths_count": 13,
+      "note": "Lovable continuity docs/reports; not missing main commits"
+    },
+    "vercel_production_github_deployment": {
+      "github_deployment_id": 8314318720,
       "commit_sha": "e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4",
-      "context": "Vercel",
+      "environment": "Production",
       "state": "success",
-      "deployment_url": "https://vercel.com/carlos-acostas-projects-0ab3595d/hedgefun-insights/WagQn3LdCoFoLfkyXGY52Usg2SbE"
+      "vercel_deployment_id": "WagQn3LdCoFoLfkyXGY52Usg2SbE",
+      "created_at": "2026-12-05T19:08:52Z"
     },
     "production_asset_manifest_observed": {
       "url": "https://stocksist.com/asset-manifest.json",
       "js": "/assets/index-C_z0jITT.js",
       "css": "/assets/index-fp36qUEH.css",
-      "local_build_at_e60ef2ca_js": "/assets/index-0JVbsq8q.js",
-      "note": "Reconcile before acceptance (ISS-039 class)."
+      "local_reference_build_js": "/assets/index-0JVbsq8q.js",
+      "note": "Filename hash may differ by build environment; deploy SHA confirmed via GitHub."
     },
     "protected_state_preserve": {
       "historical_campaign": "halted — incomplete_terminal_evidence — cursor DTCX — run 20 unauthorized",

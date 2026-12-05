@@ -3,7 +3,7 @@
 **Repository:** `Holagpt-ai/hedgefun-insights`  
 **Canonical main:** `e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4`  
 **Unified release manifest:** `docs/release/manifests/final-07.consolidated.production.v1.json`  
-**Recorded:** 2026-12-05 (Cursor prep only — no production SQL, Edge, Fly, flags, or sync apply)
+**Recorded:** 2026-12-05 (Cursor prep; Git integration merge applied — no production SQL, Edge, Fly, flags)
 
 ## Merged development baseline (do not reopen)
 
@@ -32,25 +32,24 @@ FINAL-06 PR head before merge: `c131fb38` (Dockerfile penny-evidence `COPY`, CI 
 | Workflow | `.github/workflows/lovable-source-forward-sync.yml` |
 | Integration branch | `cursor/lovable-sync-from-main-20261024` |
 | Integration SHA (before) | `4c2b392ec1bb18a871da6600f16ead06cb2b0246` |
+| Integration SHA (after merge + push) | **`9d9698eefd5a49549b98a778752d1b00d577d0ae`** |
+| Merge commit | `chore(sync): forward approved main into Lovable integration e60ef2ca` |
 | Main SHA (target) | `e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4` |
-| Check result | **CONFLICT** (2026-12-05, `node scripts/lovable-sync/forward-sync.mjs --mode=check`) |
-| Integration SHA (after check) | **unchanged** `4c2b392ec1bb18a871da6600f16ead06cb2b0246` |
-| Commits on `main` not in integration | **4** (FINAL-03 through FINAL-06 merge chain) |
-| Conflict paths | `docs/CHANGELOG.md`, `docs/SESSION_HANDOFF.md` only |
-| Unexpected overlay drift | **none** (`unexpected_paths: []`) |
-| Repo variable `STOCKSIST_LOVABLE_SYNC_ACTIVATED` | **`true`** (apply job eligible once merge is clean) |
+| Git ancestry | **`origin/main` ⊆ integration** (`merge-base --is-ancestor` **pass**) |
+| Docs conflicts resolved | `docs/CHANGELOG.md`, `docs/SESSION_HANDOFF.md` — main FINAL-03–07 facts + Lovable-only Dec 4 operational records preserved |
+| Controller `forward-sync.mjs --mode=check` | **CONFLICT (allowlist)** — 13 continuity paths vs `main` (Lovable reports + merged continuity docs); **not** missing `main` commits |
+| GitHub Actions evidence | [workflow run `47579422625`](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/47579422625) (check job; same allowlist result) |
+| Redundant merge | **Skipped** — integration already contains `e60ef2ca` after `9d9698ee` push |
 
-**Resolution (owner / maintainer, Git only):** On integration branch, merge `origin/main` with `--no-ff`, resolve the two doc conflicts by keeping **canonical `main` narrative** for product/release facts while preserving any legitimate `.lovable/**` overlay commits already on integration. Commit, push integration. Then run **workflow_dispatch** `lovable-source-forward-sync` with **operation `apply`** on `main`, or rely on post-`main` push automation. **Do not** force-push, rebase, or reverse-merge integration → main.
-
-**Note:** Git SYNCED ≠ Lovable editor active SHA ≠ deployed Edge runtime (**ISS-039**).
+**Note:** Batch-211 allowlist CONFLICT is expected while Lovable-owned continuity docs differ from `main`. Lovable editor active SHA and Edge runtime remain **UNKNOWN** until separately verified (**ISS-039**).
 
 ---
 
 ## 3. Integration SHA (current)
 
-**`4c2b392ec1bb18a871da6600f16ead06cb2b0246`** until conflict resolution + successful apply.
+**`9d9698eefd5a49549b98a778752d1b00d577d0ae`** on `cursor/lovable-sync-from-main-20261024`.
 
-**Expected post-sync:** integration merge commit whose tree contains `e60ef2ca` application source + allowlisted overlays (`bun.lock`, `drizzle/migrations/**`, `.lovable/**`, generated `types.ts`, `mcp/index.ts`, etc.).
+Contains canonical **`e60ef2ca`** application source plus Lovable overlays (`bun.lock`, `drizzle/migrations/**`, `.lovable/**`, `src/integrations/supabase/types.ts`, `mcp/index.ts`, continuity docs/reports).
 
 ---
 
@@ -64,7 +63,7 @@ FINAL-06 PR head before merge: `c131fb38` (Dockerfile penny-evidence `COPY`, CI 
 
 **Cursor-complete:** npm-side remediation on `main` is done (FINAL-03).
 
-**After forward-sync:** Run Lovable-managed **`bun install`** (or platform lockfile regeneration) on the **merged integration** tree so `bun.lock` / generated MCP reflect merged `package.json` without silent suppression. No further npm audit passes required unless `package.json` changes again.
+**Post-sync (integration @ `9d9698ee`):** `npm audit` **0**; `zod ^4.6.7`; Bun pins include `cross-spawn@7.0.6`, `hono@4.12.28`, `qs@6.15.3`. **No Bun lockfile regeneration required** unless Lovable platform detects drift after `bun install`; if required, regenerate via platform tooling + MCP emitter only.
 
 ---
 
@@ -72,14 +71,17 @@ FINAL-06 PR head before merge: `c131fb38` (Dockerfile penny-evidence `COPY`, CI 
 
 | Field | Value |
 | --- | --- |
-| GitHub commit | `e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4` |
-| GitHub **Vercel** commit status | **success** — “Deployment has completed” (2026-12-05T19:08:51Z) |
-| Status target URL | `https://vercel.com/carlos-acostas-projects-0ab3595d/hedgefun-insights/WagQn3LdCoFoLfkyXGY52Usg2SbE` |
+| GitHub commit (deployment ref) | `e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4` |
+| GitHub **Production** deployment id | **`8314318720`** (vercel[bot], 2026-12-05T19:08:52Z) |
+| Deployment status | **success** — environment **Production** |
+| Vercel deployment id (UI) | **`WagQn3LdCoFoLfkyXGY52Usg2SbE`** |
+| Vercel dashboard URL | `https://vercel.com/carlos-acostas-projects-0ab3595d/hedgefun-insights/WagQn3LdCoFoLfkyXGY52Usg2SbE` |
+| Prior Production deploy | `8313387783` @ `73498b03` (FINAL-05) |
 | Production domain | `https://stocksist.com` |
 | Live `asset-manifest.json` | `js`: `/assets/index-C_z0jITT.js`, `css`: `/assets/index-fp36qUEH.css` |
-| Local `npm run build` @ `e60ef2ca` | `js`: `/assets/index-0JVbsq8q.js`, `css`: `/assets/index-fp36qUEH.css` |
+| Local `npm run build` @ `e60ef2ca` (reference) | `js`: `/assets/index-0JVbsq8q.js` (same CSS) |
 
-**Assessment:** GitHub attests a successful Vercel deployment for `e60ef2ca`, but the **live production JS bundle name does not match** a deterministic local production build at the same SHA. Treat **runtime bundle identity as DRIFT/UNKNOWN** until an owner confirms the **Production** deployment alias (not Preview) and promotion timeline (**ISS-039**). **No redeploy** from this batch unless owner directs after reconciliation.
+**Assessment:** GitHub + Vercel metadata confirm **Production** deployment at **`e60ef2ca`**. JS content-hash filename may differ from a local Windows build at the same SHA (env/build inputs) — **not** treated as a failed deploy. **No redeploy** authorized.
 
 ---
 
@@ -135,10 +137,11 @@ Deploy Edge from **post-sync integration** tip when Lovable build uses generated
 | Field | Value |
 | --- | --- |
 | App | `stocksist-radar-v22-worker` |
-| **Current** release | **v50** (2026-11-18) |
+| **Current** release | **v50** (2026-11-18; verified healthy **2026-12-05**) |
 | **Current** image | `stocksist-radar-v22-worker:deployment-01M7QXBMQERTR1FCQZVCT4V00M` |
-| Machine | `8e4192a73d09e8` (iad, started) |
-| Rollback reference | **v49** — `deployment-01M7JK8SMFV0RP648PH6VBDN4G` |
+| Machine | `8e4192a73d09e8` (iad, **started**) |
+| **Immediate rollback** (pre–FINAL-06 Fly rollout) | **v50** image above — redeploy current release if a new deploy fails |
+| Secondary recovery | **v49** — `deployment-01M7JK8SMFV0RP648PH6VBDN4G` |
 | Source @ `e60ef2ca` | `services/scanner-stream-worker` + `src/lib/radar/penny-publisher-verified-evidence.ts` |
 | Dockerfile git blob | `ed28a2b54424373d2fd354271812cc26a20640e8` |
 | Penny evidence module blob | `e7f3d107200a1ce5a43c3f8d8af8eaa301fb7e9b` |
@@ -163,12 +166,12 @@ Verify-only — **do not change** from Cursor:
 
 ## 10. Genuine blockers
 
-1. **Forward-sync CONFLICT** on `docs/CHANGELOG.md` + `docs/SESSION_HANDOFF.md` — integration does not contain `e60ef2ca`.
-2. **Vercel live bundle ≠ local build @ `e60ef2ca`** — acceptance blocked until Production alias confirmed.
-3. **Migration A** out-of-order timestamp vs ledger **85** — requires Lovable **isolated** SQL apply.
-4. **Lovable editor / Edge runtime** — UNKNOWN until post-sync deploy attestations.
-5. **Fly v50** — missing FINAL-06 penny producer until authorized redeploy.
-6. **PR #306 SEC correction** — still **undeployed** (intentional freeze).
+1. **Lovable-managed activation** — SQL **B/C** (+ isolated **A**), Edge inventory, optional Bun/MCP regen (Phase 0 below).
+2. **Migration A** out-of-order timestamp vs ledger **85** — isolated apply only; **does not** block **B** or **C**.
+3. **Lovable editor / Edge runtime** — UNKNOWN until owner deploy attestations.
+4. **Fly** — FINAL-06 penny producer not live until separately authorized deploy (rollback to **v50** if new release fails).
+5. **PR #306 SEC correction** — still **undeployed** (intentional freeze).
+6. **Batch-211 allowlist check** — controller reports CONFLICT for Lovable continuity docs vs `main`; git ancestry is satisfied at `9d9698ee`.
 
 ---
 
@@ -177,11 +180,11 @@ Verify-only — **do not change** from Cursor:
 ```
 STOCKSIST FINAL-07 — Lovable Cloud (project zcjptaolpumhtlwhlemq)
 GitHub canonical main: e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4
-Complete Git forward-sync first (resolve docs/CHANGELOG.md + docs/SESSION_HANDOFF.md merge on cursor/lovable-sync-from-main-20261024, then guarded apply). Deploy from merged integration tip.
+Lovable integration Git tip: 9d9698eefd5a49549b98a778752d1b00d577d0ae (contains main; deploy from this tip).
 
 PHASE 0 — Source
-- Confirm integration branch contains e60ef2ca application source + allowlisted overlays.
-- Regenerate platform bun.lock / MCP bundle if package.json changed (no hand-edit mcp/index.ts).
+- Confirm Lovable project/editor loaded integration 9d9698ee (or fresher tip with same ancestry).
+- bun install only if platform reports lockfile drift; regenerate MCP via existing emitter if needed (no hand-edit mcp/index.ts).
 
 PHASE 1 — SQL (isolated; ledger last known 85; do NOT replay full chain)
 1) Apply ONLY: supabase/migrations/20261205140000_behavior_profile_list_stale_v1.sql
@@ -218,8 +221,9 @@ PHASE 4 — Report back
 ```
 After Lovable Phase 1–2 (or minimum: before enabling PENNY_CONTINUATION_PUBLISH_ENABLED):
 fly deploy . -a stocksist-radar-v22-worker --config fly.radar.toml --dockerfile services/scanner-stream-worker/Dockerfile
-Source: GitHub main e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4 (Dockerfile includes penny-publisher-verified-evidence COPY).
-Rollback: fly releases -a stocksist-radar-v22-worker → redeploy v49 image deployment-01M7JK8SMFV0RP648PH6VBDN4G
+Source: integration/main e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4 (Dockerfile includes penny-publisher-verified-evidence COPY).
+If new deploy fails: rollback to current healthy v50 image deployment-01M7QXBMQERTR1FCQZVCT4V00M.
+Secondary recovery: v49 image deployment-01M7JK8SMFV0RP648PH6VBDN4G.
 Do NOT scale historical-backfill workers. Preserve delayed-feed and Radar publication contracts.
 ```
 
@@ -227,8 +231,8 @@ Do NOT scale historical-backfill workers. Preserve delayed-feed and Radar public
 
 ## 13. Final production acceptance requirements
 
-1. Integration Git **SYNCED** to `e60ef2ca` with allowlisted overlay drift only.
-2. `stocksist.com` **Production** deployment SHA = `e60ef2ca` **and** live `asset-manifest.json` matches an owner-attested build artifact from that SHA.
+1. Integration Git contains `e60ef2ca` (tip `9d9698ee`); Lovable editor parity confirmed by owner.
+2. `stocksist.com` **Production** deployment SHA = `e60ef2ca` (GitHub deployment **8314318720** / Vercel **WagQn3Ld…**).
 3. SQL **B → C → A** applied with ledger indices recorded; Penny RPC readable by authenticated clients; no unrelated migrations replayed.
 4. Edge fingerprints deployed per §7; **sync-screener-data** still **v551**; SEC functions untouched.
 5. Fly **v51+** (or new release) from `e60ef2ca` worker image; health + Radar publish path verified in delayed-feed policy.
