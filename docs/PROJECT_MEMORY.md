@@ -1,8 +1,14 @@
 # Project memory
 
-## Verified continuity checkpoint — December 5, 2026 (FINAL-04 — historical intelligence completion)
+## Verified continuity checkpoint — December 5, 2026 (FINAL-05 — account, newsletter & public platform)
 
-- **GitHub `main`:** **`6705bd4e9e8caa6c8a9b1898a32fc4dabdc24845`** (PR **#308** FINAL-03 merged). **FINAL-04** (pending PR): derived runner continuation contracts; bridge stale-profile inventory source; Repeat Movers derived freshness; post-market lifecycle foundations (**disabled by default**). **Campaign halt + run #20** unchanged; no campaign JSON edits from git batches.
+- **GitHub `main`:** **`9be215e1562091e766209b22b32244f3bbe2f9ff`** (PR **#309** FINAL-04 merged). **FINAL-05** (pending PR): self-service account deletion + export; newsletter assembly/delivery source (**disabled by default**); SEO sitemap/indexability; conversion telemetry dedupe. Reuses Batch **6** / PR **#284** newsletter-manage foundation — no second subscriber system.
+- **FINAL-04 (merged):** historical derived continuation, post-market lifecycle safety, stale-profile RPC source; **automation OFF by default**; production SQL/Edge activation still owner/Lovable.
+- **Campaign halt + run #20** unchanged.
+
+## Verified continuity checkpoint — December 5, 2026 (FINAL-04 — historical intelligence completion) — merged @ `9be215e1`
+
+- Derived runner continuation contracts; bridge stale-profile inventory source; Repeat Movers derived freshness; post-market lifecycle (**disabled by default**). **Campaign halt + run #20** unchanged.
 - **Historical baseline preserved:** **1,147** profiles; forward outcomes **35,516**; episode links **11**; halt **`incomplete_terminal_evidence`**; cursor **`DTCX`**.
 - **Activation gap (FINAL-04):** SQL `20261205140000_behavior_profile_list_stale_v1` (canonical `supabase/migrations/`; managed mirror `drizzle/migrations/20261205140000_*.sql`; **not** production ledger index 0068) + Edge `behavior_profile_list_stale` — owner/Lovable only.
 

@@ -2,7 +2,9 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**FINAL-04 (Dec 5, 2026):** Historical derived continuation, bridge stale-profile inventory, Repeat Movers derived freshness, post-market lifecycle foundations (disabled by default) — **implemented in git**, **PRODUCTION ACTIVATION PENDING** (bridge RPC + Edge deploy). PR **#308** merged @ **`6705bd4e`** (FINAL-03).
+**FINAL-05 (Dec 5, 2026):** Account deletion/export, newsletter assembly + bounded delivery, SEO indexability, conversion telemetry — **implemented in git** (PR pending); **PRODUCTION ACTIVATION PENDING** (SQL `20261205160000_final05_account_newsletter_platform_v1.sql` + Edge `account-delete` / `account-export` / `newsletter-dispatch` + Vercel). PR **#309** merged @ **`9be215e1`** (FINAL-04).
+
+**FINAL-04 (Dec 5, 2026):** **Merged** PR **#309** @ **`9be215e1`**. **PRODUCTION ACTIVATION PENDING** (bridge RPC + Edge + post-market). PR **#308** merged @ **`6705bd4e`** (FINAL-03).
 
 **FINAL-03 (Dec 5, 2026):** ISS-054/053/055 + ISS-051 npm remediation + economic attribution + AM Inbox formatting — **implemented in git** PR **#308** merged @ **`6705bd4e`**; **PRODUCTION ACTIVATION PENDING** (Vercel) unless owner record shows newer deploy.
 
@@ -173,7 +175,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ISS-011 | Billing | **206** |
 | ISS-012 | SEC schedule edits | No new batch unless new evidence |
 | ISS-013 | Community | **209** |
-| ISS-014 | Sitemap | **202** conditional |
+| ISS-014 | Sitemap | **FIXED in git (FINAL-05)** — ticker-filtered sitemap Edge + `/support`; activation pending Vercel/Edge |
 | ISS-018 | Middleware deprecation | **198** / **202** |
 
 ## Historically verified

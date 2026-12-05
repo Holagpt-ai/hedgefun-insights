@@ -1,6 +1,14 @@
 ﻿# Changelog
 
-## 2026-12-05 — FINAL-04 historical intelligence completion (source)
+## 2026-12-05 — FINAL-05 account, newsletter & public platform (source)
+
+- **Account:** `account-delete` / `account-export` Edge functions; Account settings deletion dialog + JSON export; preference save error toasts.
+- **Newsletter:** `content-assembly.ts`, delivery ledger migration, `newsletter-dispatch` Edge, `welcome_sent_at` idempotency on `newsletter-welcome`; delivery runner disabled by default.
+- **SEO:** `/support` in sitemap contracts; ticker filtering in sitemap Edge; stock detail noindex for invalid/reserved symbols (**ISS-014** git fix).
+- **Analytics:** `conversion-events.ts` dedupe for signup + newsletter paths.
+- **Docs:** `final-05-account-newsletter-public-platform-v1.md`. **Activation:** SQL `20261205160000_final05_account_newsletter_platform_v1.sql` + Edge deploys + Vercel — not applied from Cursor.
+
+## 2026-12-05 — FINAL-04 historical intelligence completion (merged PR #309 @ `9be215e1`)
 
 - **Forward outcomes:** Resumable runner (`FORWARD_OUTCOME_AFTER_SECURITY_ID`), unified `event: summary`, failure stops cursor (`run-forward-outcomes-derived.ts`).
 - **Episode-event links:** Paginated continuation (`EPISODE_LINK_AFTER_SECURITY_ID`); no full-candidate preload + slice.

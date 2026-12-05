@@ -118,7 +118,7 @@ async function persistSubscriberForWelcome(
   if (phase === "unsubscribed") {
     const { data, error } = await supabase
       .from("newsletter_subscribers")
-      .update({ unsubscribed_at: null, source })
+      .update({ unsubscribed_at: null, welcome_sent_at: null, source })
       .eq("email", email)
       .not("unsubscribed_at", "is", null)
       .select("email")
@@ -227,7 +227,24 @@ Deno.serve(async (req) => {
       });
     }
 
-    const welcomeSent = await sendWelcomeEmail(email);
+    const { data: afterPersist } = await supabase
+      .from("newsletter_subscribers")
+      .select("welcome_sent_at")
+      .eq("email", email)
+      .maybeSingle();
+
+    let welcomeSent = false;
+    if (afterPersist?.welcome_sent_at) {
+      welcomeSent = true;
+    } else {
+      welcomeSent = await sendWelcomeEmail(email);
+      if (welcomeSent) {
+        await supabase
+          .from("newsletter_subscribers")
+          .update({ welcome_sent_at: new Date().toISOString() })
+          .eq("email", email);
+      }
+    }
 
     return new Response(JSON.stringify(persistenceOkBody(welcomeSent)), {
       status: 200,

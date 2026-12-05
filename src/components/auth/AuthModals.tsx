@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { BRAND } from "@/config/brand";
 
 import { trackEvent } from "@/lib/analytics";
+import { trackSignupCompleted, trackSignupInitiated } from "@/lib/analytics/conversion-events";
 import { trackAuthDestinationRestored } from "@/lib/analytics/public-events";
 import { toast } from "@/hooks/use-toast";
 import { sanitizeAuthRedirectPath } from "@/lib/auth/safe-auth-redirect";
@@ -86,6 +87,7 @@ function SignUpForm({
       return;
     }
     setLoading(true);
+    trackSignupInitiated("signup_modal");
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -98,7 +100,7 @@ function SignUpForm({
     if (error) {
       toast({ title: error.message, variant: "destructive" });
     } else {
-      trackEvent("signup_complete");
+      trackSignupCompleted("signup_modal");
       toast({ title: "Check your email to confirm your account." });
       onSuccess();
     }
