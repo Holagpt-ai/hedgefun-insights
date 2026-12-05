@@ -27,6 +27,7 @@ import { StockPublicIntelligence } from "@/components/stock/StockPublicIntellige
 import { StockHistoricalRadarLink } from "@/components/stock/StockHistoricalRadarLink";
 import { buildStockDetailJsonLd, stockDetailCanonicalPath } from "@/lib/seo/stock-json-ld";
 import { trackPublicStockResearch } from "@/lib/analytics/public-events";
+import { shouldNoindexStockDetail } from "@/lib/seo/stock-indexability";
 import { buildStockQuoteViewModel } from "@/lib/market-data/stock-quote-state";
 import { resolveMarketSession } from "@/lib/price-utils";
 
@@ -62,19 +63,6 @@ const StockDetail = () => {
     retry: (count, error) =>
       count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
     staleTime: 60_000,
-  });
-
-  usePageSeo({
-    title: generateMetaTitle(ticker, details?.name),
-    description: generateMetaDescription(ticker, details?.name),
-    canonical: stockDetailCanonicalPath(ticker),
-    jsonLd: ticker
-      ? buildStockDetailJsonLd({
-        symbol: ticker,
-        name: details?.name,
-        exchange: details?.primary_exchange ?? undefined,
-      })
-      : undefined,
   });
 
   useEffect(() => {
@@ -147,6 +135,29 @@ const StockDetail = () => {
       }),
     [ticker, snapshot, details, snapLoading, snapshotError],
   );
+
+  const noindexDetail =
+    !!ticker &&
+    snapshotFetched &&
+    shouldNoindexStockDetail({
+      pathname: `/stocks/${ticker}`,
+      fetchStatus: quoteView.fetchStatus,
+      listingState: quoteView.listingState,
+    });
+
+  usePageSeo({
+    title: generateMetaTitle(ticker, details?.name),
+    description: generateMetaDescription(ticker, details?.name),
+    canonical: noindexDetail ? undefined : stockDetailCanonicalPath(ticker),
+    jsonLd:
+      ticker && !noindexDetail
+        ? buildStockDetailJsonLd({
+            symbol: ticker,
+            name: details?.name,
+            exchange: details?.primary_exchange ?? undefined,
+          })
+        : undefined,
+  });
 
   const displaySnapshot = quoteView.snapshot ?? snapshot;
   const positive = ((displaySnapshot as { todaysChangePerc?: number } | null)?.todaysChangePerc ?? 0) >= 0;

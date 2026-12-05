@@ -18,6 +18,22 @@ import {
   unsubscribeAuthenticatedNewsletter,
 } from "@/lib/newsletter/authenticated-newsletter";
 import { NewsletterConsentField } from "@/components/newsletter/NewsletterConsentField";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { ACCOUNT_DELETION_CONFIRM_PHRASE } from "@/lib/account/deletion-policy";
+import { requestAccountDeletion } from "@/lib/account/account-deletion";
+import {
+  downloadPersonalDataJson,
+  fetchPersonalDataExport,
+} from "@/lib/account/personal-data-export";
 
 type NewsletterUiState =
   | { phase: "loading" }
@@ -51,6 +67,11 @@ function AccountSettingsContent() {
   const [newsletterConsent, setNewsletterConsent] = useState(false);
   const newsletterMutationRef = useRef(false);
   const ownerAliveRef = useRef(true);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePhrase, setDeletePhrase] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [exportBusy, setExportBusy] = useState(false);
 
   const subscriptionView = buildSubscriptionPresentation(profile ?? undefined);
 
@@ -130,18 +151,91 @@ function AccountSettingsContent() {
   const handleLanguageChange = async (lang: "en" | "es") => {
     const userId = user.id;
     setLanguage(lang);
-    await supabase.from("profiles").update({ preferred_language: lang }).eq("id", userId);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ preferred_language: lang })
+      .eq("id", userId);
     if (!ownerAliveRef.current) return;
+    if (error) {
+      toast({ title: "Could not save language", description: error.message, variant: "destructive" });
+      return;
+    }
     await refreshProfile();
   };
 
   const handleThemeChange = async () => {
     const userId = user.id;
-    toggleTheme();
     const newTheme = theme === "light" ? "dark" : "light";
-    await supabase.from("profiles").update({ preferred_theme: newTheme }).eq("id", userId);
+    toggleTheme();
+    const { error } = await supabase
+      .from("profiles")
+      .update({ preferred_theme: newTheme })
+      .eq("id", userId);
     if (!ownerAliveRef.current) return;
+    if (error) {
+      toast({ title: "Could not save theme", description: error.message, variant: "destructive" });
+      return;
+    }
     await refreshProfile();
+  };
+
+  const handleExportData = async () => {
+    setExportBusy(true);
+    try {
+      const result = await fetchPersonalDataExport();
+      if (!ownerAliveRef.current) return;
+      if (result.kind === "ok") {
+        downloadPersonalDataJson(result.bundle, result.exported_at);
+        toast({ title: "Export ready", description: "Your download should start shortly." });
+      } else if (result.kind === "unauthorized") {
+        toast({ title: "Session expired", description: "Sign in again to export data.", variant: "destructive" });
+      } else {
+        toast({ title: "Export failed", description: result.message, variant: "destructive" });
+      }
+    } finally {
+      if (ownerAliveRef.current) setExportBusy(false);
+    }
+  };
+
+  const handleConfirmDeleteAccount = async () => {
+    if (deleteBusy) return;
+    setDeleteBusy(true);
+    try {
+      const result = await requestAccountDeletion({
+        confirmation: deletePhrase,
+        password: deletePassword || undefined,
+      });
+      if (!ownerAliveRef.current) return;
+      if (result.kind === "completed") {
+        setDeleteOpen(false);
+        toast({ title: "Account deleted", description: "Your Stocksist account has been removed." });
+        navigate("/");
+        return;
+      }
+      if (result.kind === "invalid_confirmation") {
+        toast({
+          title: "Confirmation required",
+          description: `Type ${ACCOUNT_DELETION_CONFIRM_PHRASE} to confirm.`,
+          variant: "destructive",
+        });
+        return;
+      }
+      if (result.kind === "reauth_required") {
+        toast({ title: "Confirm your identity", description: result.message, variant: "destructive" });
+        return;
+      }
+      if (result.kind === "pending") {
+        toast({ title: "Deletion in progress", description: result.message });
+        return;
+      }
+      if (result.kind === "unauthorized") {
+        toast({ title: "Session expired", description: "Sign in again.", variant: "destructive" });
+        return;
+      }
+      toast({ title: "Deletion failed", description: result.message, variant: "destructive" });
+    } finally {
+      if (ownerAliveRef.current) setDeleteBusy(false);
+    }
   };
 
   const reloadNewsletterStatus = async () => {
@@ -362,18 +456,79 @@ function AccountSettingsContent() {
         </div>
       </div>
 
-      <div className="fintech-card p-4 border-red/30">
-        <h2 className="text-sm font-semibold text-red mb-2">Danger Zone</h2>
+      <div className="fintech-card p-4">
+        <h2 className="text-sm font-semibold text-foreground mb-2">Privacy & data</h2>
         <p className="text-xs text-muted-foreground mb-3">
-          Account deletion isn&apos;t available in self-service yet. Email{" "}
-          <a href="mailto:info@stocksist.com" className="underline">
-            info@stocksist.com
-          </a>{" "}
-          to request deletion.
+          Download a machine-readable export of selected account categories (profile, watchlists, price
+          alerts, newsletter status). This is not a complete dump of journal, chat, or market datasets.
         </p>
-        <Button variant="outline" size="sm" disabled className="border-red/50 text-red">
-          Delete Account (coming soon)
+        <Button variant="outline" size="sm" onClick={handleExportData} disabled={exportBusy}>
+          {exportBusy ? "Preparing export…" : "Download my data"}
         </Button>
+      </div>
+
+      <div className="fintech-card p-4 border-red/30">
+        <h2 className="text-sm font-semibold text-red mb-2">Danger zone</h2>
+        <p className="text-xs text-muted-foreground mb-3">
+          Permanently delete your Stocksist account, profile, watchlists, and journal data linked to
+          this sign-in. You may need your password or a recent sign-in. Newsletter rows are
+          unsubscribed and anonymized; some billing or security records may be retained where
+          required.
+        </p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-red/50 text-red"
+          onClick={() => {
+            setDeletePhrase("");
+            setDeletePassword("");
+            setDeleteOpen(true);
+          }}
+        >
+          Delete account
+        </Button>
+        <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete your account permanently?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This removes your personal account data from Stocksist. Type{" "}
+                <strong>{ACCOUNT_DELETION_CONFIRM_PHRASE}</strong> below and confirm your password if
+                prompted.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="space-y-3 py-2">
+              <Input
+                aria-label="Deletion confirmation phrase"
+                placeholder={ACCOUNT_DELETION_CONFIRM_PHRASE}
+                value={deletePhrase}
+                onChange={(e) => setDeletePhrase(e.target.value)}
+                autoComplete="off"
+              />
+              <Input
+                aria-label="Account password for confirmation"
+                type="password"
+                placeholder="Password (if you use email sign-in)"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                autoComplete="current-password"
+              />
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deleteBusy}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-red hover:bg-red/90"
+                disabled={deleteBusy || deletePhrase.trim() !== ACCOUNT_DELETION_CONFIRM_PHRASE}
+                onClick={(e) => {
+                  e.preventDefault();
+                  void handleConfirmDeleteAccount();
+                }}
+              >
+                {deleteBusy ? "Deleting…" : "Delete account"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </div>
   );

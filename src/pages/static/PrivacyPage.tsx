@@ -273,7 +273,9 @@ export default function PrivacyPage() {
               </li>
             </ul>
             <p>
-              To exercise any of these rights, contact us at{" "}
+              Signed-in users can download a personal data export or request account deletion from{" "}
+              <a href="/account" className="text-primary hover:underline">Account settings</a> when
+              those features are enabled on stocksist.com. You can also contact us at{" "}
               <a href="mailto:info@stocksist.com" className="text-primary hover:underline">info@stocksist.com</a>.
               We will respond within 30 days.
             </p>

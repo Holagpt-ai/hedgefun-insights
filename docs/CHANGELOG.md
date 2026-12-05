@@ -1,6 +1,22 @@
 ﻿# Changelog
 
-## 2026-12-05 — FINAL-04 historical intelligence completion (source)
+## 2026-12-05 — FINAL-05 gap-fix: newsletter dispatch, account lifecycle, export (PR #310)
+
+- **Newsletter:** Shared `_shared/newsletter/dispatch-batch` (claim-before-send, consent, per-recipient unsubscribe); RPCs `newsletter_try_claim_delivery_v1` / `newsletter_list_dispatch_candidates_v1`; operator runner assembles verified `daily_briefs` / `market_movers` / `catalyst_events`; fails closed without content/credentials.
+- **Welcome / manage:** `consent_at` + `welcome_delivery_status`; retry welcome when subscription persisted but send failed; welcome copy no longer promises daily pre-open delivery.
+- **Account delete:** `account_deletion_requests` survives auth user delete (`ON DELETE SET NULL`); mandatory newsletter cleanup errors block completion; stale `processing` reclaim.
+- **Account export:** Paginated watchlists (500×20), `price_alerts`, truncation + aggregated DB errors → 500; Account UI honest partial-export disclosure.
+- **Tests:** dispatch-batch, edition-sources, delivery-execution, deletion-process (vitest + deno).
+
+## 2026-12-05 — FINAL-05 account, newsletter & public platform (initial source)
+
+- **Account:** `account-delete` / `account-export` Edge functions; Account settings deletion dialog + JSON export; preference save error toasts.
+- **Newsletter:** `content-assembly.ts`, delivery ledger migration, `newsletter-dispatch` Edge, `welcome_sent_at` idempotency on `newsletter-welcome`; delivery runner disabled by default.
+- **SEO:** `/support` in sitemap contracts; ticker filtering in sitemap Edge; stock detail noindex for invalid/reserved symbols (**ISS-014** git fix).
+- **Analytics:** `conversion-events.ts` dedupe for signup + newsletter paths.
+- **Docs:** `final-05-account-newsletter-public-platform-v1.md`. **Activation:** SQL `20261205160000_final05_account_newsletter_platform_v1.sql` + Edge deploys + Vercel — not applied from Cursor.
+
+## 2026-12-05 — FINAL-04 historical intelligence completion (merged PR #309 @ `9be215e1`)
 
 - **Forward outcomes:** Resumable runner (`FORWARD_OUTCOME_AFTER_SECURITY_ID`), unified `event: summary`, failure stops cursor (`run-forward-outcomes-derived.ts`).
 - **Episode-event links:** Paginated continuation (`EPISODE_LINK_AFTER_SECURITY_ID`); no full-candidate preload + slice.

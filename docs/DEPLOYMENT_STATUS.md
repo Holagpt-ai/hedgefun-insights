@@ -1,4 +1,6 @@
-> **2026-12-05 FINAL-04 (PR pending; source only):** Base `main` **`6705bd4e`** (PR **#308** merged). FINAL-04: historical derived continuation, bridge stale-profile RPC source, Repeat Movers derived freshness, post-market planner (disabled by default). **SQL 0068 + bridge deploy NOT applied.** Campaign **halted**; run **#20** unauthorized.
+> **2026-12-05 FINAL-05 (PR pending; source only):** Base `main` **`9be215e1`** (PR **#309** merged). FINAL-05: account-delete/export Edge source, newsletter delivery ledger + dispatch (disabled by default), SEO/sitemap fixes, Account UI. **SQL `20261205160000_final05_*` + new Edge deploys NOT applied.** No live newsletter sends or production account deletes from Cursor. Campaign **halted**; run **#20** unauthorized.
+
+> **2026-12-05 FINAL-04 (merged @ `9be215e1`; activation pending):** Historical derived continuation, bridge stale-profile RPC source, post-market lifecycle (disabled by default). **SQL `20261205140000_*` + bridge deploy NOT applied** unless owner record says otherwise.
 
 > **2026-12-05 FINAL-03 (merged @ `6705bd4e`):** zod **4.6.7**, stock quote-state, calendar TZ, economic attribution, admin analytics, AM Inbox formatting — **Vercel production** per owner record only (FINAL-02 **`91277a4b`** unless superseded). **npm audit:** **0** highs on repo lockfile.
 

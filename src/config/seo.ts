@@ -58,6 +58,7 @@ export const STATIC_SITEMAP_PATHS = [
   "/sitemap",
   "/methodology",
   "/articles",
+  "/support",
 ] as const;
 
 export function isNoindexPath(pathname: string): boolean {

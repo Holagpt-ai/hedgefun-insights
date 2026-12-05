@@ -5,32 +5,22 @@ import {
   classifySubscriberRow,
   interpretConcurrentResubscribe,
 } from "../_shared/newsletter/subscriber-lifecycle.ts";
+import { NEWSLETTER_CONSENT_VERSION } from "../_shared/newsletter/consent.ts";
+import { newsletterUnsubscribeHmacToken, newsletterUnsubscribeUrl } from "../_shared/newsletter/unsubscribe-link.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-async function hmacToken(email: string): Promise<string> {
-  const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(email.trim().toLowerCase()));
-  return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 async function sendWelcomeEmail(email: string): Promise<boolean> {
   const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
   if (!RESEND_API_KEY) return false;
 
   try {
-    const token = await hmacToken(email);
-    const unsubscribeUrl = `https://stocksist.com/unsubscribe?email=${encodeURIComponent(email)}&token=${token}`;
+    const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const token = await newsletterUnsubscribeHmacToken(email, secret);
+    const unsubscribeUrl = newsletterUnsubscribeUrl(email, token);
 
     const welcomeHtml = `<!DOCTYPE html>
 <html lang="en">
@@ -45,7 +35,7 @@ async function sendWelcomeEmail(email: string): Promise<boolean> {
   </div>
   <div style="background:#fff;padding:32px;border:1px solid #e2e8f0;border-top:0;">
     <h1 style="margin:0 0 16px;font-size:22px;color:#0f172a;">You're in. Welcome to Market Bullets.</h1>
-    <p style="margin:0 0 20px;font-size:15px;color:#475569;line-height:1.6;">Every weekday morning, before the market opens, we'll send you a free 2-minute brief that cuts through the noise.</p>
+    <p style="margin:0 0 20px;font-size:15px;color:#475569;line-height:1.6;">You are subscribed to Stocksist Market Bullets. Edition delivery is released when operator-authorized campaigns run; we will email you when the next edition is available.</p>
     <a href="https://stocksist.com" style="display:inline-block;background:#1d4ed8;color:#fff;font-size:15px;font-weight:600;padding:12px 28px;border-radius:6px;text-decoration:none;">Open Stocksist →</a>
   </div>
   <div style="padding:16px 32px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 8px 8px;background:#f8fafc;">
@@ -106,19 +96,36 @@ async function sendWelcomeEmail(email: string): Promise<boolean> {
 
 type PersistOutcome = "duplicate" | "send_welcome" | "error";
 
+type ExistingWelcomeRow = {
+  unsubscribed_at: string | null;
+  welcome_sent_at: string | null;
+  welcome_delivery_status: string | null;
+};
+
 async function persistSubscriberForWelcome(
   supabase: ReturnType<typeof createClient>,
   email: string,
   source: string,
-  existing: { unsubscribed_at: string | null } | null,
+  consentVersion: string,
+  existing: ExistingWelcomeRow | null,
 ): Promise<PersistOutcome> {
   const phase = classifySubscriberRow(existing);
-  if (phase === "active") return "duplicate";
+  if (phase === "active") {
+    if (existing?.welcome_sent_at) return "duplicate";
+    return "send_welcome";
+  }
 
   if (phase === "unsubscribed") {
     const { data, error } = await supabase
       .from("newsletter_subscribers")
-      .update({ unsubscribed_at: null, source })
+      .update({
+        unsubscribed_at: null,
+        welcome_sent_at: null,
+        welcome_delivery_status: null,
+        consent_at: new Date().toISOString(),
+        consent_version: consentVersion,
+        source,
+      })
       .eq("email", email)
       .not("unsubscribed_at", "is", null)
       .select("email")
@@ -146,9 +153,13 @@ async function persistSubscriberForWelcome(
     return "error";
   }
 
-  const { error: insertError } = await supabase
-    .from("newsletter_subscribers")
-    .insert({ email, source });
+  const nowIso = new Date().toISOString();
+  const { error: insertError } = await supabase.from("newsletter_subscribers").insert({
+    email,
+    source,
+    consent_at: nowIso,
+    consent_version: consentVersion,
+  });
 
   if (insertError) {
     if (insertError.code === "23505") return "duplicate";
@@ -198,9 +209,14 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    const consentVersion =
+      typeof body?.consent_version === "string" && body.consent_version.trim()
+        ? body.consent_version.trim()
+        : NEWSLETTER_CONSENT_VERSION;
+
     const { data: existing, error: readError } = await supabase
       .from("newsletter_subscribers")
-      .select("unsubscribed_at")
+      .select("unsubscribed_at, welcome_sent_at, welcome_delivery_status")
       .eq("email", email)
       .maybeSingle();
 
@@ -212,7 +228,13 @@ Deno.serve(async (req) => {
       });
     }
 
-    const persistOutcome = await persistSubscriberForWelcome(supabase, email, source, existing);
+    const persistOutcome = await persistSubscriberForWelcome(
+      supabase,
+      email,
+      source,
+      consentVersion,
+      existing,
+    );
 
     if (persistOutcome === "duplicate") {
       return new Response(JSON.stringify({ status: "duplicate" }), {
@@ -227,7 +249,36 @@ Deno.serve(async (req) => {
       });
     }
 
-    const welcomeSent = await sendWelcomeEmail(email);
+    const { data: afterPersist } = await supabase
+      .from("newsletter_subscribers")
+      .select("welcome_sent_at, welcome_delivery_status")
+      .eq("email", email)
+      .maybeSingle();
+
+    let welcomeSent = false;
+    if (afterPersist?.welcome_sent_at) {
+      welcomeSent = true;
+    } else {
+      await supabase
+        .from("newsletter_subscribers")
+        .update({ welcome_delivery_status: "pending" })
+        .eq("email", email);
+      welcomeSent = await sendWelcomeEmail(email);
+      if (welcomeSent) {
+        await supabase
+          .from("newsletter_subscribers")
+          .update({
+            welcome_sent_at: new Date().toISOString(),
+            welcome_delivery_status: "sent",
+          })
+          .eq("email", email);
+      } else {
+        await supabase
+          .from("newsletter_subscribers")
+          .update({ welcome_delivery_status: "failed" })
+          .eq("email", email);
+      }
+    }
 
     return new Response(JSON.stringify(persistenceOkBody(welcomeSent)), {
       status: 200,

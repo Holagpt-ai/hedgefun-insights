@@ -39,4 +39,5 @@ export const SITEMAP_MAIN_PAGES: ReadonlyArray<{
   { path: "/stocks/compare", pri: "0.6", freq: "weekly" },
   { path: "/stocks/lists", pri: "0.5", freq: "weekly" },
   { path: "/sitemap", pri: "0.3", freq: "monthly" },
+  { path: "/support", pri: "0.4", freq: "monthly" },
 ];
