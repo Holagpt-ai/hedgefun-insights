@@ -4,6 +4,11 @@ SET search_path = public, extensions;
 
 SELECT no_plan();
 
+SELECT ok(
+  has_column('public', 'newsletter_subscribers', 'unsubscribed_at'),
+  'newsletter_subscribers.unsubscribed_at exists (FINAL-05 prerequisite)'
+);
+
 -- service_role-only FINAL-07 RPCs (after ledger 89 / canonical 20261205231500)
 
 SELECT ok(
