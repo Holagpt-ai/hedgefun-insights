@@ -39,6 +39,7 @@ export const RADAR_BRIDGE_ACTIONS = [
   "behavior_profile_upsert",
   "behavior_profile_list",
   "behavior_profile_list_candidates",
+  "behavior_profile_list_stale",
   "repeat_mover_get_context",
   "late_session_handoff_upsert",
   "late_session_handoff_list_active",

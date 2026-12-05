@@ -6,6 +6,7 @@ import type {
 import type { BehaviorProfileSampleQuality } from "@/config/behavior-profile.config";
 import type { RepeatMoverEvidenceLabel } from "@/config/repeat-mover.config";
 import type { RepeatMoverContext } from "@/types/repeat-mover";
+import type { RepeatMoverDerivedArtifactState } from "@/lib/repeat-movers/derive-repeat-mover-derived-freshness";
 import type { SecurityId } from "@/types/security-identity";
 import type { HistoricalMatchSummary } from "@/lib/historical-intelligence/historical-match-summary";
 
@@ -69,6 +70,8 @@ export interface RadarRepeatMoverCandidate {
   comparableEpisodeCount: number;
   mostRecentComparableDate: string | null;
   profileFreshness: RadarRepeatMoverProfileFreshnessState;
+  derivedFreshnessState: RepeatMoverDerivedArtifactState;
+  derivedFreshnessDisclosure: string | null;
   profileCoverage: RadarRepeatMoverProfileCoverage;
   historicalAvailability: RadarHistoricalAvailabilityState;
   qualification: RadarRepeatMoverQualification;

@@ -1,7 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import {
-  classifySubscriberRow,
-} from "../_shared/newsletter/subscriber-lifecycle.ts";
+import { classifySubscriberRow } from "../_shared/newsletter/subscriber-lifecycle.ts";
+import { NEWSLETTER_CONSENT_VERSION } from "../_shared/newsletter/consent.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -136,6 +135,8 @@ Deno.serve(async (req) => {
         .update({
           unsubscribed_at: null,
           source: "account_settings",
+          consent_at: new Date().toISOString(),
+          consent_version: NEWSLETTER_CONSENT_VERSION,
         })
         .eq("email", email)
         .not("unsubscribed_at", "is", null)
@@ -166,9 +167,12 @@ Deno.serve(async (req) => {
       });
     }
 
+    const nowIso = new Date().toISOString();
     const { error: insertError } = await admin.from("newsletter_subscribers").insert({
       email,
       source: "account_settings",
+      consent_at: nowIso,
+      consent_version: NEWSLETTER_CONSENT_VERSION,
     });
     if (insertError) {
       console.error("newsletter-manage insert:", insertError);

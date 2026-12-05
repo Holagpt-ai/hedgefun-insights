@@ -17,6 +17,23 @@ function urlEntry(loc: string, lastmod?: string, changefreq = "weekly", priority
   return `<url><loc>${esc(loc)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}<changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;
 }
 
+const STOCK_RESERVED = new Set([
+  "compare",
+  "lists",
+  "analysts",
+  "exchanges",
+  "industry",
+  "top-stocks",
+  "corporate-actions",
+]);
+
+function isIndexableTickerSymbol(symbol: string): boolean {
+  const s = symbol.trim();
+  if (!s || s.length > 12) return false;
+  if (STOCK_RESERVED.has(s.toLowerCase())) return false;
+  return /^[A-Za-z][A-Za-z0-9.-]*$/.test(s);
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: HEADERS });
@@ -59,9 +76,11 @@ serve(async (req) => {
         if (data.length < batchSize) break;
         from += batchSize;
       }
-      const urls = stocks.map((r) =>
-        urlEntry(`${BASE}/stocks/${esc(r.symbol)}`, r.updated_at?.substring(0, 10), "daily", "0.7")
-      );
+      const urls = stocks
+        .filter((r) => typeof r.symbol === "string" && isIndexableTickerSymbol(r.symbol))
+        .map((r) =>
+          urlEntry(`${BASE}/stocks/${esc(String(r.symbol).toUpperCase())}`, r.updated_at?.substring(0, 10), "daily", "0.7"),
+        );
       const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>`;
       return new Response(body, { headers: HEADERS });
     }
@@ -81,9 +100,11 @@ serve(async (req) => {
         if (data.length < batchSize) break;
         from += batchSize;
       }
-      const urls = etfs.map((r) =>
-        urlEntry(`${BASE}/etf/${esc(r.symbol)}`, r.updated_at?.substring(0, 10), "weekly", "0.6")
-      );
+      const urls = etfs
+        .filter((r) => typeof r.symbol === "string" && isIndexableTickerSymbol(r.symbol))
+        .map((r) =>
+          urlEntry(`${BASE}/etf/${esc(String(r.symbol).toUpperCase())}`, r.updated_at?.substring(0, 10), "weekly", "0.6"),
+        );
       const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>`;
       return new Response(body, { headers: HEADERS });
     }

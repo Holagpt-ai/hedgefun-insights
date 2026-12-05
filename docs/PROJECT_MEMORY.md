@@ -1,8 +1,30 @@
 # Project memory
 
+## Verified continuity checkpoint — December 5, 2026 (FINAL-06 — advanced market intelligence)
+
+- **GitHub `main`:** **`73498b03d1c027a13eee323bf0e65f8ebc7a01d1`** (PR **#310** FINAL-05 merged). **FINAL-06** (pending PR): gated Penny Continuation publisher + AM Inbox badges; catalyst distribution dry-run telemetry; reuses Fly advanced scanner event stack — **no second engine**.
+- **Penny / ISS-006:** `PENNY_CONTINUATION_PUBLISH_ENABLED` and `CATALYST_INTEL_DISTRIBUTION_WRITES_ENABLED` remain **off** until owner activation. SQL `20261112103000_penny_continuation_workflow_handoffs_v1.sql` still pending.
+
+## Verified continuity checkpoint — December 5, 2026 (FINAL-05 — account, newsletter & public platform) — merged @ `73498b03`
+
+- Self-service account deletion + export; newsletter assembly/delivery (**disabled by default**); SEO + conversion dedupe. Activation: `final-05-account-newsletter-public-platform-v1.md`.
+- **FINAL-04 (merged):** historical derived continuation, post-market lifecycle safety, stale-profile RPC source; **automation OFF by default**; production SQL/Edge activation still owner/Lovable.
+- **Campaign halt + run #20** unchanged.
+
+## Verified continuity checkpoint — December 5, 2026 (FINAL-04 — historical intelligence completion) — merged @ `9be215e1`
+
+- Derived runner continuation contracts; bridge stale-profile inventory source; Repeat Movers derived freshness; post-market lifecycle (**disabled by default**). **Campaign halt + run #20** unchanged.
+- **Historical baseline preserved:** **1,147** profiles; forward outcomes **35,516**; episode links **11**; halt **`incomplete_terminal_evidence`**; cursor **`DTCX`**.
+- **Activation gap (FINAL-04):** SQL `20261205140000_behavior_profile_list_stale_v1` (canonical `supabase/migrations/`; managed mirror `drizzle/migrations/20261205140000_*.sql`; **not** production ledger index 0068) + Edge `behavior_profile_list_stale` — owner/Lovable only.
+
+## Verified continuity checkpoint — December 5, 2026 (FINAL-03 — security & application corrections) — merged @ `6705bd4e`
+
+- **zod 4.6.7** / npm audit **0**; stock quote-state (ISS-054); calendar month TZ (ISS-053); economic source attribution; admin analytics (ISS-055); AM Inbox presentation. **Vercel activation** per owner deploy record only.
+- **FINAL-02 activation (owner record):** Vercel **`91277a4b`**, bundle **`index-B8A5VoOT.js`**, Scanner **v551**, SQL ledger **85**, float **42**, profiles **1,147**, historical halt preserved.
+
 ## Verified continuity checkpoint — December 4, 2026 (FINAL-01 — launch completion)
 
-- **GitHub `main`:** **`a019ffdc7c0bfad68dd040a96e82e10484c97fd1`** (PR **#306** merged). **FINAL-01** branch: scanner session publish guard, historical bounded scripts, Catalyst SEC disclosure, ISS-051 partial remediation.
+- **GitHub `main` (pre-#307):** **`a019ffdc7c0bfad68dd040a96e82e10484c97fd1`** (PR **#306** merged). **FINAL-01**: scanner session publish guard, historical bounded scripts, Catalyst SEC disclosure, ISS-051 partial remediation.
 - **Roadmap:** FINAL-01 → FINAL-02 activation → SEC recovery (ISS-052) **post-launch**. **No SEC development** in FINAL-01.
 - **SEC preserve:** **1/39**, Oct 26 **224** inserts, revision **15**, ingestion paused, resume RPC uncalled.
 - **ISS-034:** Safeguard shipped; CPU root cause **not closed**. **ISS-051:** **4** high (**zod** only); React Router **7** + Vite **6** in FINAL-01 — see `iss051-dependency-disposition-final-01.md`.

@@ -61,9 +61,10 @@ Deno.serve(async (req) => {
       .select()
       .single();
 
-    if (error || !data) {
-      return new Response(JSON.stringify({ error: "Email not found" }), {
-        status: 404,
+    if (error) {
+      console.error("Unsubscribe update error:", error);
+      return new Response(JSON.stringify({ error: "We could not process this request." }), {
+        status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

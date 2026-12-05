@@ -20,6 +20,9 @@ import { handleForwardOutcomeAction } from "./forward-outcome-handlers.ts";
 import { handleCorporateEventAction } from "./corporate-event-handlers.ts";
 import { handleIntradayReconstructionAction } from "./intraday-reconstruction-handlers.ts";
 import { buildLateSessionHandoffUpsertsFromV22Candidates } from "../_shared/am-inbox/capture-late-session-handoffs.ts";
+import { capturePennyContinuationHandoffsFromV22 } from "../_shared/am-inbox/capture-penny-continuation-from-v22.ts";
+import { persistPennyContinuationHandoffRows } from "./penny-continuation-handoff-persist.ts";
+import { createPennyContinuationHandoffLifecycle } from "./penny-continuation-handoff-lifecycle.ts";
 import { loadSymbolFreeFloatBySymbols } from "../_shared/market-data/symbol-free-float-store.ts";
 import { parseScannerAlertFirings } from "../_shared/scanner-alerts/parse-firings.ts";
 import { persistScannerIntelligenceAlerts } from "../_shared/scanner-alerts/enrich-and-persist.ts";
@@ -465,6 +468,38 @@ async function handleAction(
           });
         } catch {
           bridgeLog("day_trade_qualification_capture_failed", {
+            request_id: requestId,
+            action: "publish_candidates_v2",
+          });
+        }
+        try {
+          const candidates = Array.isArray(body.p_candidates)
+            ? body.p_candidates as RadarV22CandidateRow[]
+            : [];
+          const env = (key: string) => Deno.env.get(key) ?? undefined;
+          const pennyRpc = (name: string, args: Record<string, unknown>) =>
+            rpcResult(db, name, args, rpcMeta);
+          await capturePennyContinuationHandoffsFromV22({
+            env,
+            tradingDate,
+            sessionKind,
+            syncedAt,
+            generationId,
+            candidates,
+            marketFeedTelemetry: {
+              marketDataFeedMode: typeof body.p_market_data_feed_mode === "string"
+                ? body.p_market_data_feed_mode
+                : null,
+              feedLatencyMs: typeof body.p_feed_latency_ms === "number"
+                ? body.p_feed_latency_ms
+                : null,
+              feedTelemetryStale: body.p_feed_telemetry_stale === true,
+            },
+            handoffLifecycle: createPennyContinuationHandoffLifecycle(pennyRpc),
+            persistRows: (rows) => persistPennyContinuationHandoffRows(rows, pennyRpc),
+          });
+        } catch {
+          bridgeLog("penny_continuation_capture_failed", {
             request_id: requestId,
             action: "publish_candidates_v2",
           });

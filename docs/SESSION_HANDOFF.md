@@ -1,4 +1,43 @@
-﻿# Session handoff — December 4, 2026 (Final bounded historical recomputation — bridge, Lovable environment)
+﻿# Session handoff — December 5, 2026 (FINAL-07 — consolidated production release prep)
+
+**Status:** Development **FINAL-03 → FINAL-06 merged** on GitHub **`main`** @ **`e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4`**. **PR #310** and **#311** **merged**.  
+**FINAL-07:** Release intent in `docs/release/final-07-consolidated-production-release-v1.md` + `docs/release/manifests/final-07.consolidated.production.v1.json`.  
+**Forward sync:** docs conflicts resolved; integration merge contains canonical `e60ef2ca` + Lovable overlays (verify with `forward-sync.mjs --mode=check`).  
+**Vercel:** GitHub Vercel status **success** on `e60ef2ca`; deployment `WagQn3LdCoFoLfkyXGY52Usg2SbE`; production `stocksist.com` — see FINAL-07 release doc.  
+**No production SQL, Edge deploy, Fly deploy, flags, or activation from Cursor.**
+
+---
+
+# Session handoff — December 5, 2026 (FINAL-06 — advanced market intelligence) — **merged @ `e60ef2ca`**
+
+**Status:** PR **#311** **merged**. Penny producer, catalyst distribution wiring, Dockerfile penny-evidence `COPY`. **PRODUCTION ACTIVATION PENDING** per `final-06-advanced-market-intelligence-v1.md` + FINAL-07 consolidated manifest.  
+**No production SQL, Edge deploy, Penny enablement, ISS-006 production writes from Cursor.**
+
+---
+
+# Session handoff — December 5, 2026 (FINAL-05 — account, newsletter & public platform) — **merged @ `73498b03`**
+
+**Status:** PR **#310** **merged**. **PRODUCTION ACTIVATION PENDING** (FINAL-07 SQL/Edge manifest).  
+**FINAL-05 (this batch):** Production newsletter runner wired to verified brief/movers/catalyst sources + shared dispatch ledger; atomic claim RPC + pagination fix; consent/unsubscribe + welcome retry; account-delete cascade-safe completion + stale processing recovery; export pagination + error surfacing; full Edge activation manifest.  
+**Checks:** `npm run typecheck`, `build`, `integrity`; vitest account/newsletter/analytics/seo; `deno test` deletion-process.  
+**Activation:** `docs/release/final-05-account-newsletter-public-platform-v1.md` (SQL ledger after owner **85** — not guessed).  
+**No production SQL apply, Edge deploy, live email, or account deletion from Cursor.**
+
+---
+
+# Session handoff — December 5, 2026 (FINAL-04 — historical intelligence completion) — **merged @ `9be215e1`**
+
+**Status:** PR **#309** merged. Post-market lifecycle execution safety landed in **`ef8313b2`**. **PRODUCTION ACTIVATION PENDING** (bridge RPC + Edge + post-market).  
+**Activation:** `docs/historical-intelligence/final-04-historical-intelligence-completion-v1.md`.
+
+---
+
+# Session handoff — December 5, 2026 (FINAL-03 — security, data integrity & application corrections) — **merged @ `6705bd4e`**
+
+**Status:** PR **#308** merged. zod **4.6.7**; ISS-054/053/055; economic attribution; AM Inbox formatting. **Vercel production activation** per owner evidence only.
+
+---
+# Session handoff — December 4, 2026 (Final bounded historical recomputation — bridge, Lovable environment)
 
 **Status:** Executed 19:25–19:29 UTC under owner authorization, one sequence, editor `b0f3067d`. Equivalent TypeScript runners via `npx vite-node --config vitest.config.ts` (PowerShell not used). Caps: `FINAL_01_WRAPPER=1`, `PROFILE_BATCH_SIZE=50`, `PROFILE_MAX_BATCHES=5`, `PROFILE_MAX_SECURITIES=50`, `FORWARD_OUTCOME_BATCH_SIZE=25`, `FORWARD_OUTCOME_MAX_BATCHES=4`, `EPISODE_LINK_MAX_SECURITIES=25`. Transport: bridge. All four commands exit 0.  
 **1. Preflight:** `final_01_preflight_ok`, caps matched.  
@@ -33,16 +72,9 @@
 **Report:** `docs/release/final-02-production-completion-report.md`. **Next approved batch:** none — owner conditions in report section 8.
 
 ---
+# Session handoff — December 4, 2026 (FINAL-01 — merged @ `91277a4b`)
 
-# Session handoff — December 4, 2026 (FINAL-01 — consolidated launch completion)
-
-**Status:** FINAL-01 **complete** on **`cursor/final-01-launch-completion`** (PR **#307**); pending merge + FINAL-02 activation. **GitHub `main` baseline:** **`a019ffdc7c0bfad68dd040a96e82e10484c97fd1`**.  
-**Roadmap:** **FINAL-01** (this PR) → **FINAL-02** production activation + launch acceptance → **SEC recovery** post-launch (ISS-052 deferred).  
-**SEC frozen:** No further SEC source/deploy from this batch. Preserve PR **#306**, **1/39** recovery, Oct 26 **224** inserts, checkpoint rev **15** / **82** anchors, ingestion paused, resume RPC uncalled.  
-**P0 scanner (ISS-034):** Session-kind publish guard (`session_kind_drift`) — prevents PM observation publishing as RTH freshness after delayed finalize; CPU root cause still **unverified**.  
-**Historical:** `final-01-bounded-launch-freshness.ps1` uses **`PROFILE_*`** runner contract, preflight, exit-code checks, resume via **`PROFILE_AFTER_SECURITY_ID`**; wrapper contract test. Campaign halt; run **#20** unauthorized.  
-**ISS-051:** React Router **7.18.7**, Vite **6.4.6**, Vitest **4.1.12**, MCP SDK override; **4** high (**zod** chain only) — see `docs/release/iss051-dependency-disposition-final-01.md`.  
-**FINAL-02 manifest:** `docs/release/final-02-launch-activation-manifest.md`. **No production deploy from Cursor.**
+**Status:** PR **#307** merged. See FINAL-02 production report and FINAL-03 above for current state.
 
 ---
 

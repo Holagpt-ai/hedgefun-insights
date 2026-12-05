@@ -2,7 +2,21 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**FINAL-01 roadmap (Dec 4, 2026):** **FINAL-01** consolidated engineering → **FINAL-02** production activation → **SEC recovery post-launch**. SEC development **frozen** in FINAL-01 (preserve PR **#306**, **1/39**, checkpoint **15**).
+**FINAL-05 (Dec 5, 2026):** Account deletion/export, newsletter assembly + bounded delivery, SEO indexability, conversion telemetry — **implemented in git** (PR pending); **PRODUCTION ACTIVATION PENDING** (SQL `20261205160000_final05_account_newsletter_platform_v1.sql` + Edge `account-delete` / `account-export` / `newsletter-dispatch` + Vercel). PR **#309** merged @ **`9be215e1`** (FINAL-04).
+
+**FINAL-04 (Dec 5, 2026):** **Merged** PR **#309** @ **`9be215e1`**. **PRODUCTION ACTIVATION PENDING** (bridge RPC + Edge + post-market). PR **#308** merged @ **`6705bd4e`** (FINAL-03).
+
+**FINAL-03 (Dec 5, 2026):** ISS-054/053/055 + ISS-051 npm remediation + economic attribution + AM Inbox formatting — **implemented in git** PR **#308** merged @ **`6705bd4e`**; **PRODUCTION ACTIVATION PENDING** (Vercel) unless owner record shows newer deploy.
+
+**ISS-054 (Dec 5, 2026 — stock detail false quote on 429):** **FIXED in git (FINAL-03)** — activation pending.
+
+**ISS-053 (Dec 5, 2026 — calendar month TZ):** **FIXED in git (FINAL-03)** — activation pending.
+
+**ISS-055 (Dec 5, 2026 — admin fabricated metrics):** **FIXED in git (FINAL-03)** — activation pending.
+
+**ISS-051 (Dec 5, 2026):** **CLOSED on npm lockfile** — zod **4.6.7**; Lovable **bun.lock** scan remains platform-managed.
+
+**FINAL-01 roadmap (Dec 4, 2026):** **FINAL-02** activation completed per owner record → **FINAL-03** source corrections → **SEC recovery post-launch**. SEC development **frozen** (preserve PR **#306**, **1/39**, checkpoint **15**).
 
 **ISS-053 (Dec 4, 2026 — FINAL-02):** **CONFIRMED, open.** Catalyst Calendar month label shows the previous month for browsers ahead of New York time (`monthTitle` in `CatalystCalendarPage.tsx`: local-midnight date formatted in `America/New_York`). Grid and events correct.
 
@@ -22,7 +36,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 ## Maintenance backlog (post–conditional GO)
 
-Natural-session and authenticated verification **not closed** on available evidence: **ISS-034**, **ISS-044**, **ISS-049** (acceptance windows), **ISS-025**, **ISS-047**, **ISS-048** (authenticated UI), **ISS-038** (Vercel delayed-copy visual sign-off), **ISS-039** (runtime provenance), **ISS-040** (editor parity vs **`5ee78f57`**). **Dependency advisories — ISS-051 OPEN:** FINAL-01 completion: npm audit **4** high (**zod** / `@vercel/functions` transitive only); routing/vite/vitest highs remediated — see `iss051-dependency-disposition-final-01.md`. Historical campaign halt and run **#20** policy unchanged.
+Natural-session and authenticated verification **not closed** on available evidence: **ISS-034**, **ISS-044**, **ISS-049** (acceptance windows), **ISS-025**, **ISS-047**, **ISS-048** (authenticated UI), **ISS-038** (Vercel delayed-copy visual sign-off), **ISS-039** (runtime provenance), **ISS-040** (editor parity vs **`5ee78f57`**). **ISS-051** closed on npm scope (FINAL-03). Historical campaign halt and run **#20** policy unchanged.
 
 **Final source closeout (Dec 2):** **`main` `53871c51`**; **PR #298** — local migration bootstrap + campaign read-only seed fix. **Behavior-profile activation complete** (**1,147** profiles). **Campaign:** run **#19** retired **Option B Conservative**; **19/20**, **18** reconciled; **9071**/**10014**; **`DTCX`**; **`pendingRun` cleared**; halt **`incomplete_terminal_evidence`**; run **#20** unauthorized. **Layer C** and **`rvol_5m`** migration **applied in production** — do not reapply; acceptance only. Launch **source complete**; final inspection for Scanner/Radar, UI, publication.
 
@@ -102,7 +116,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 
 | ID | Priority | Open item | Status / next action |
 | --- | --- | --- | --- |
-| **ISS-050** | P1 | Historical campaign operations: state + lock inside worktrees (reverted to 16/BKH twice), `.bak` deleted, no worker failure terminal, 52-min wait after worker exit, tests writing the live run log | **FIXED in git, PR open** (https://github.com/Holagpt-ai/hedgefun-insights/pull/297). Not deployed. Run **#19** retired Conservative (Option B) on Dec 2; halt **`incomplete_terminal_evidence`** remains until owner clearance. |
+| **ISS-050** | P1 | Historical campaign operations: state + lock inside worktrees (reverted to 16/BKH twice), `.bak` deleted, no worker failure terminal, 52-min wait after worker exit, tests writing the live run log | **FIXED in git, merged** PR **#297** @ **`53871c51`**. Operational reliability V2 source on `main`; Fly/worker deploy optional while campaign **halted**. Run **#19** retired Conservative (Option B) on Dec 2; halt **`incomplete_terminal_evidence`** until owner clearance; run **#20** unauthorized. |
 | **ISS-049** | **P0** | Radar V2 replace_radar_v22_candidates_v1 statement cancellations / failed-save bursts | **MITIGATION DEPLOYED, ACCEPTANCE OPEN.** PR #264 merged 47f2136b; Fly **v50** deployed Nov 18 ~18:06 UTC with 30s checkpoint-aligned failure backoff; first postdeploy publish_candidates_v2 HTTP 200, 130s bridge timeout. Historical Lovable reports: 23 DB cancellations / 24h, 99 failed Radar saves / 8 min; precise 57014 burst correlation still unresolved. **Separate (Batch G #299):** safe-delete guard rejected **unqualified** `DELETE` in replace RPCs — fixed in git migration **`20261203153000`**; **not** the same proven root cause as statement cancellations. Need natural post-v50 failure/backoff and 24h persistence observations after SQL apply; do not redeploy Fly absent evidence. Runbook iss049-radar-persistence-statement-cancel-v1.md. |
 | **ISS-034** | **P0** | Scanner repeated-session acceptance / finalize stalls | **v530 DEPLOYED; Option B ON; PARTIAL ACCEPTANCE.** #273 markers on v530; **11** consecutive pubs through 18:30 UTC. Batch **191** matrix + opening-bell + multi-day acceptance **OPEN**. Layer C+reconcile SQL pending for stranded-job audit on Option B publishes. |
 | ISS-033 | P0 | Premarket `day.v=0` vs `min.av` | **Fixed in git + Edge D1 deployed** (`23980c31…`). November 2 premarket acceptance window reported **PASS**. Keep broader Batch 191 matrix open until regular and after-hours checks are verified. |
@@ -127,7 +141,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | **ISS-045** | P1 | NHL UI shows baseline unavailable while feed reports baseline available | **CONFIRMED (code, Nov 11).** **219.3B** on `main`. Feed reports NHL **`available`** @ Nov **12 ~11:00 AM** (Layer B). **Vercel production deployment identity NOT VERIFIED** — do not infer from PR preview. **OPEN** until verified prod deploy + owner authenticated NHL tab acceptance. |
 | **ISS-041** | P2 | Client `resolveMarketSessionAt(ms)` without a schedule treats weekends as open | **FIXED in git** (PR **#255** merged `90ddda12`): `scheduleOrFallback` → `resolveSessionSchedule(date, null)`. **User-visible impact NOT VERIFIED.** |
 | **ISS-037** | P2 | Screener free-float missing or unreliable | **H.3 corrects publish path** (PR pending): durable `symbol_free_float_observations`, market-data persist, publish overlay + RPC `float_shares`; handoff `float_turnover`. Client display path unchanged (`useRadarFloatForSymbols`). **OPEN** until owner SQL/Edge deploy + post-deploy scanner/handoff sampling (was **0/118** scanner, **0/292** handoffs). |
-| **ISS-051** | P1 | npm dependency advisories (production + toolchain) | **PARTIALLY REMEDIATED — OPEN (FINAL-01).** Remediated: `react-router-dom` **7.18.7**, `vite` **6.4.6**, `vitest` **4.1.12**, MCP SDK override **1.32.2**, `postcss-selector-parser` **7.2.1**, non-force `npm audit fix`. **Remaining 4 high:** single **zod** advisory [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) on app **zod 3** + `@vercel/cli-config` chain — **zod 4** migration or `@vercel/functions` strategy required; middleware does not call zod. Full disposition: `iss051-dependency-disposition-final-01.md`. **No** blanket suppressions. |
+| **ISS-051** | P1 | npm dependency advisories (production + toolchain) | **REMEDIATED — npm scope (FINAL-03).** **zod 4.6.7** + `@vercel/cli-config` override; **`npm audit` 0** highs. Lovable **`bun.lock`** advisories remain **platform-managed** — not merged into `main`. Disposition: `iss051-dependency-disposition-final-01.md` (update in FINAL-03 PR). |
 
 **Verification (not new implementation):** Batch **174** **CONDITIONAL**; Batch **175** persistence **PASS**, UI **NOT VERIFIED**; PR **#174** **CLOSED** unmerged.
 
@@ -167,7 +181,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ISS-011 | Billing | **206** |
 | ISS-012 | SEC schedule edits | No new batch unless new evidence |
 | ISS-013 | Community | **209** |
-| ISS-014 | Sitemap | **202** conditional |
+| ISS-014 | Sitemap | **FIXED in git (FINAL-05)** — ticker-filtered sitemap Edge + `/support`; activation pending Vercel/Edge |
 | ISS-018 | Middleware deprecation | **198** / **202** |
 
 ## Historically verified

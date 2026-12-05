@@ -371,15 +371,20 @@ export function resolveStockHeaderPriceState(
   }
 
   const resolved = resolveCurrentPrice(snapshot);
-  const displayedPrice = resolved > 0 ? resolved : resolved === 0 ? 0 : null;
+  const displayedPrice = resolved > 0 ? resolved : null;
+  const hasPrice = displayedPrice != null;
   return {
     session,
     displayedPrice,
     referencePrice: priorRegularClose(snapshot),
-    change: finiteOrZero(asRecord(snapshot)?.todaysChange),
-    changePercent: finiteOrZero(asRecord(snapshot)?.todaysChangePerc),
-    basis: session === "closed" ? "official_close" : "regular_vs_prior_close",
-    timestampSource: regularChainSource(snapshot),
+    change: hasPrice ? finiteOrZero(asRecord(snapshot)?.todaysChange) : null,
+    changePercent: hasPrice ? finiteOrZero(asRecord(snapshot)?.todaysChangePerc) : null,
+    basis: hasPrice
+      ? session === "closed"
+        ? "official_close"
+        : "regular_vs_prior_close"
+      : "unavailable",
+    timestampSource: hasPrice ? regularChainSource(snapshot) : null,
   };
 }
 

@@ -7,6 +7,7 @@ import type { RadarRepeatMoverFilterId, RadarRepeatMoverPresentationSortKey } fr
 import { mapRadarRowToRepeatMoverInput } from "@/lib/radar/map-radar-row-to-repeat-mover-input";
 import { buildRepeatMoverDisplayFacts } from "@/lib/radar/radar-repeat-mover-display-facts";
 import { deriveRepeatMoverProfileFreshness } from "@/lib/radar/radar-repeat-mover-freshness";
+import { deriveRepeatMoverDerivedFreshness } from "@/lib/repeat-movers/derive-repeat-mover-derived-freshness";
 import { buildRepeatMoverWorkflowHandoffs } from "@/lib/radar/radar-repeat-mover-handoffs";
 import {
   deriveHistoricalAvailabilityState,
@@ -56,6 +57,7 @@ function mapRowToRepeatMoverCandidate(
 
   const qualification = qualifyRadarRepeatMover({ historicalContext: context });
   const profileFreshness = deriveRepeatMoverProfileFreshness({ profile, nowMs });
+  const derivedFreshness = deriveRepeatMoverDerivedFreshness({ profile, nowMs });
   const historicalAvailability = deriveHistoricalAvailabilityState({
     profileAvailable: profile.profileAvailable,
     sampleSizeQuality: profile.sampleSizeQuality,
@@ -78,6 +80,8 @@ function mapRowToRepeatMoverCandidate(
     comparableEpisodeCount,
     mostRecentComparableDate,
     profileFreshness,
+    derivedFreshnessState: derivedFreshness.derivedState,
+    derivedFreshnessDisclosure: derivedFreshness.disclosure,
     profileCoverage: {
       historyStartDate: profile.historyStartDate,
       historyEndDate: profile.historyEndDate,

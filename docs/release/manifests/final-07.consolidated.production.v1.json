@@ -1,0 +1,347 @@
+{
+  "schema_version": "1",
+  "batch_id": "FINAL-07",
+  "manifest_id": "final-07.consolidated.production.v1",
+  "kind": "release_intent",
+  "title": "FINAL-07 — Consolidated production release (FINAL-03 through FINAL-06 activation prep)",
+  "summary": "Immutable release intent for GitHub main e60ef2ca, blocked Lovable integration forward-sync (docs merge conflicts), three pending SQL artifacts, Lovable Edge inventory, Fly scanner worker prep. No production mutations performed from Cursor.",
+  "recorded_at": "2026-12-05T20:30:00.000Z",
+  "github": {
+    "main": {
+      "approved_sha": "e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4"
+    },
+    "lovable_integration": {
+      "branch": "cursor/lovable-sync-from-main-20261024",
+      "commit_sha": "4c2b392ec1bb18a871da6600f16ead06cb2b0246"
+    }
+  },
+  "components": [
+    {
+      "id": "lovable_integration_forward_sync",
+      "class": "integration_branch_only",
+      "name": "GitHub main → Lovable integration forward sync",
+      "applicability": "APPLICABLE",
+      "deployment_target": {
+        "workflow": ".github/workflows/lovable-source-forward-sync.yml",
+        "controller": "scripts/lovable-sync/forward-sync.mjs"
+      }
+    },
+    {
+      "id": "vercel_stocksist_spa",
+      "class": "vercel_frontend",
+      "name": "stocksist.com Vercel SPA",
+      "applicability": "NOT_APPLICABLE",
+      "not_applicable_reason": "FINAL-07 records Vercel evidence in historical_evidence; manifest v1 does not VERIFY vercel_frontend APPLICABLE closures.",
+      "deployment_target": {
+        "canonical_origin": "https://stocksist.com"
+      }
+    },
+    {
+      "id": "mcp_edge",
+      "class": "supabase_edge",
+      "name": "mcp",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "mcp/index.ts",
+          "expected_sha256": "1e715dfee5c4e03d53b72b514e41ac66a828c7df1e94d32e7cb129914d6ed24a"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "mcp"
+      }
+    },
+    {
+      "id": "account_delete_edge",
+      "class": "supabase_edge",
+      "name": "account-delete",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "account-delete/index.ts",
+          "expected_sha256": "4e39120471d38ae057c6ce5efef24a9d3931018d119479f17ac7b7606bf3b494"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "account-delete"
+      }
+    },
+    {
+      "id": "account_export_edge",
+      "class": "supabase_edge",
+      "name": "account-export",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "account-export/index.ts",
+          "expected_sha256": "3efae36d072c71fd9cdf47fa9b92cf8427bcb1eb50c813d9a7b2336fdae607ce"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "account-export"
+      }
+    },
+    {
+      "id": "newsletter_dispatch_edge",
+      "class": "supabase_edge",
+      "name": "newsletter-dispatch",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "newsletter-dispatch/index.ts",
+          "expected_sha256": "67e406be651c3cd9431a1ce3841e66cc6511cdba624b8f6746d16003778d75a0"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "newsletter-dispatch"
+      }
+    },
+    {
+      "id": "newsletter_welcome_edge",
+      "class": "supabase_edge",
+      "name": "newsletter-welcome",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "newsletter-welcome/index.ts",
+          "expected_sha256": "5d189e9f7ca9f32ad0efa4194764b273c2299ced5e253ecbe2850a94114422f2"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "newsletter-welcome"
+      }
+    },
+    {
+      "id": "newsletter_manage_edge",
+      "class": "supabase_edge",
+      "name": "newsletter-manage",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "newsletter-manage/index.ts",
+          "expected_sha256": "7f487dddad043825c66fddf48ff7d144771b8151cd7eb2d8ad5fa36844269fcd"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "newsletter-manage"
+      }
+    },
+    {
+      "id": "newsletter_unsubscribe_edge",
+      "class": "supabase_edge",
+      "name": "newsletter-unsubscribe",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "newsletter-unsubscribe/index.ts",
+          "expected_sha256": "ec927e448efcc6d1cd6213211b0069ecdc58b668473146ea8f71dbfc9736264b"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "newsletter-unsubscribe"
+      }
+    },
+    {
+      "id": "sitemap_edge",
+      "class": "supabase_edge",
+      "name": "sitemap",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "sitemap/index.ts",
+          "expected_sha256": "fda355a759458b91e752ed6d136e6adcb7e990eb6afd94a5c10619c2cf049675"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "sitemap"
+      }
+    },
+    {
+      "id": "sync_catalyst_news_edge",
+      "class": "supabase_edge",
+      "name": "sync-catalyst-news",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "sync-catalyst-news/index.ts",
+          "expected_sha256": "eb97b11f483759dad59a70a0ed3043c39e9f502bf9a125bbac001965bc9480a6"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "sync-catalyst-news"
+      }
+    },
+    {
+      "id": "sync_catalyst_ir_edge",
+      "class": "supabase_edge",
+      "name": "sync-catalyst-ir",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "sync-catalyst-ir/index.ts",
+          "expected_sha256": "1eee7544e0da821cb408519c8f34b12f37a5ed4428ab78b0efab439bf2361f25"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "sync-catalyst-ir"
+      }
+    },
+    {
+      "id": "sync_catalyst_company_events_edge",
+      "class": "supabase_edge",
+      "name": "sync-catalyst-company-events",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "sync-catalyst-company-events/index.ts",
+          "expected_sha256": "c5c8b6b6c18868a40198f9674b367eaeddd58d4b973fb4d067b7552f798ba309"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "project_id": "zcjptaolpumhtlwhlemq",
+        "function_name": "sync-catalyst-company-events"
+      }
+    },
+    {
+      "id": "radar_worker_bridge_edge",
+      "class": "supabase_edge",
+      "name": "radar-worker-bridge",
+      "applicability": "NOT_APPLICABLE",
+      "not_applicable_reason": "repo_edge_import_closure_v1 does not resolve cross-root imports into src/lib; deploy hash recorded in historical_evidence.radar_worker_bridge at e60ef2ca.",
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "function_name": "radar-worker-bridge"
+      }
+    },
+    {
+      "id": "scanner_stream_worker_fly",
+      "class": "fly_worker",
+      "name": "stocksist-radar-v22-worker",
+      "applicability": "APPLICABLE",
+      "source": {
+        "config_paths": [
+          "services/scanner-stream-worker/Dockerfile",
+          "fly.radar.toml"
+        ],
+        "expected_sha256": "f011d8689b657945d4eaf48b118b2442236d15145d174679629d4f2e147de5e5"
+      },
+      "deployment_target": {
+        "platform": "fly_io",
+        "app": "stocksist-radar-v22-worker",
+        "fly_config": "fly.radar.toml",
+        "current_release_version": "50",
+        "current_image": "stocksist-radar-v22-worker:deployment-01M7QXBMQERTR1FCQZVCT4V00M"
+      }
+    },
+    {
+      "id": "sync_screener_data_edge",
+      "class": "supabase_edge",
+      "name": "sync-screener-data",
+      "applicability": "NOT_APPLICABLE",
+      "not_applicable_reason": "FINAL-07 does not authorize redeploy; preserve Scanner Edge v551 and session-transition safeguard per assignment."
+    }
+  ],
+  "rollback": {
+    "primary_git_sha": "73498b03d1c027a13eee323bf0e65f8ebc7a01d1",
+    "batch_reference": "FINAL-05 merge (pre–FINAL-06 Fly producer)",
+    "constraints": [
+      "Fly rollback reference: release v49 image deployment-01M7JK8SMFV0RP648PH6VBDN4G (prior to current v50).",
+      "Do not redeploy SEC Edge functions, enable distribution/newsletter/historical execute flags, or replay Oct 26 SEC partition.",
+      "SQL rollback after apply requires owner-approved reverse migration — not prepared in this batch."
+    ]
+  },
+  "compatibility": [
+    "Last recorded production migration ledger index: 85 (do not guess new indexes).",
+    "Migration A timestamp predates later applied migrations — use Lovable isolated single-artifact apply only; do not replay full chain.",
+    "Apply Migration C before account-delete/export and newsletter Edge deploys.",
+    "Apply Migration A before PENNY_CONTINUATION_PUBLISH_ENABLED and radar-worker-bridge Penny paths.",
+    "Apply Migration B before radar-worker-bridge stale-profile RPC usage.",
+    "Fly redeploy must follow or coincide with FINAL-06 Edge bridge deploy for Penny evidence producer contract.",
+    "npm lockfile on main: zod 4.6.7, npm audit 0 vulnerabilities; integration bun.lock regenerate after forward-sync merge."
+  ],
+  "approvals": [
+    {
+      "role": "maintainer",
+      "description": "FINAL-03 through FINAL-06 merged to GitHub main",
+      "reference": "PRs #308 (6705bd4e), #309 (9be215e1), #310 (73498b03), #311 (e60ef2ca)"
+    }
+  ],
+  "historical_evidence": {
+    "sql_migrations": {
+      "20261112103000_penny_continuation_workflow_handoffs_v1.sql": {
+        "git_blob_sha1": "15f829246a52aab3029f0676f24af92857a2f803",
+        "sha256": "15bdde3397dc5d5be80ec1bd260e998031f340dd71ea437520c58ca061c96671"
+      },
+      "20261205140000_behavior_profile_list_stale_v1.sql": {
+        "git_blob_sha1": "6d8e7626258866d6cbed697681185a8140f35c05",
+        "sha256": "bde6edcefd400a63e66de70cc40a641a44f806402a9fc752529fbca012f84730"
+      },
+      "20261205160000_final05_account_newsletter_platform_v1.sql": {
+        "git_blob_sha1": "f0d8afc99c8c805282eb1ba1a88231ba52d5a799",
+        "sha256": "55f4dd710ec863ce66bf40218cf7c414049061b2d0609f412fdaa3ed92fc43a7"
+      }
+    },
+    "radar_worker_bridge": {
+      "git_ref": "e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4",
+      "index_ts_git_blob_sha1": "57e642d94fb8b8771f0aba3a324807389181e6da",
+      "penny_evidence_module_git_blob_sha1": "e7f3d107200a1ce5a43c3f8d8af8eaa301fb7e9b"
+    },
+    "forward_sync_check_2026_12_05": {
+      "status": "CONFLICT",
+      "main_sha": "e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4",
+      "integration_sha_before": "4c2b392ec1bb18a871da6600f16ead06cb2b0246",
+      "conflict_paths": ["docs/CHANGELOG.md", "docs/SESSION_HANDOFF.md"],
+      "commits_on_main_not_in_integration": 4
+    },
+    "vercel_github_status": {
+      "commit_sha": "e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4",
+      "context": "Vercel",
+      "state": "success",
+      "deployment_url": "https://vercel.com/carlos-acostas-projects-0ab3595d/hedgefun-insights/WagQn3LdCoFoLfkyXGY52Usg2SbE"
+    },
+    "production_asset_manifest_observed": {
+      "url": "https://stocksist.com/asset-manifest.json",
+      "js": "/assets/index-C_z0jITT.js",
+      "css": "/assets/index-fp36qUEH.css",
+      "local_build_at_e60ef2ca_js": "/assets/index-0JVbsq8q.js",
+      "note": "Reconcile before acceptance (ISS-039 class)."
+    },
+    "protected_state_preserve": {
+      "historical_campaign": "halted — incomplete_terminal_evidence — cursor DTCX — run 20 unauthorized",
+      "sec_recovery": "frozen 1/39 — checkpoint revision 15 — PR 306 undeployed",
+      "feature_gates": "all activation flags listed in final-07 release doc remain off"
+    }
+  }
+}

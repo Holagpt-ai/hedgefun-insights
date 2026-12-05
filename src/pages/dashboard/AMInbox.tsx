@@ -38,6 +38,8 @@ import { collectMorningBoardEnrichmentSymbols } from "@/lib/am-inbox/am-inbox-ca
 import { buildMorningOpportunityBoard } from "@/lib/am-inbox/morning-opportunity-board";
 import { useCatalystPlatformContextForSymbols } from "@/hooks/useCatalystPlatformContextForSymbols";
 import { useAmInboxLateSessionHandoffs } from "@/hooks/useAmInboxLateSessionHandoffs";
+import { useAmInboxPennyContinuationHandoffs } from "@/hooks/useAmInboxPennyContinuationHandoffs";
+import { enrichAmInboxLateSessionViewWithPennyHandoffs } from "@/lib/am-inbox/enrich-late-session-penny-badges";
 import { resolveAmInboxSessionDate } from "@/lib/am-inbox/resolve-am-inbox-session-date";
 import {
   applyPresentedVolumeLeadersToChecklist,
@@ -101,6 +103,16 @@ export default function AMInbox() {
     lateSessionQuery.data?.asOfSessionDate === amSessionDate
       ? lateSessionQuery.data
       : undefined;
+  const pennyHandoffsQuery = useAmInboxPennyContinuationHandoffs(
+    amSessionDate,
+    lateSessionView?.qualifiedCandidates ?? lateSessionView?.candidates ?? [],
+  );
+  const lateSessionDisplayView = useMemo(() => {
+    if (!lateSessionView) return undefined;
+    const handoffs = pennyHandoffsQuery.data;
+    if (!handoffs?.length) return lateSessionView;
+    return enrichAmInboxLateSessionViewWithPennyHandoffs(lateSessionView, handoffs);
+  }, [lateSessionView, pennyHandoffsQuery.data]);
   const lateSessionLoading = !!amSessionDate && lateSessionQuery.isPending && !lateSessionView;
   const lateSessionInitialError =
     lateSessionQuery.isError && lateSessionView === undefined;
@@ -122,10 +134,12 @@ export default function AMInbox() {
           onRetry={() => {
             void lateSessionQuery.refetch();
           }}
-          expiredCount={lateSessionView?.expiredCount ?? 0}
-          candidates={lateSessionView?.candidates ?? []}
-          qualifiedCandidates={lateSessionView?.qualifiedCandidates ?? []}
-          funnel={lateSessionView?.funnel}
+          expiredCount={lateSessionDisplayView?.expiredCount ?? lateSessionView?.expiredCount ?? 0}
+          candidates={lateSessionDisplayView?.candidates ?? lateSessionView?.candidates ?? []}
+          qualifiedCandidates={
+            lateSessionDisplayView?.qualifiedCandidates ?? lateSessionView?.qualifiedCandidates ?? []
+          }
+          funnel={lateSessionDisplayView?.funnel ?? lateSessionView?.funnel}
         />
       </section>
     ) : null;

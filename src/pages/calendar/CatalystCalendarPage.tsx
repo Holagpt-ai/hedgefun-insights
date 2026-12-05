@@ -17,7 +17,8 @@ import {
   filterCalendarByTickerSearch,
   countHighImpact,
 } from "@/lib/calendar-v4/filters";
-import { etTodayParts, shiftCalendarMonthEt } from "@/lib/homepage/calendar-month";
+import { etTodayParts, formatCalendarMonthTitle, shiftCalendarMonthEt } from "@/lib/homepage/calendar-month";
+import { formatEconomicSourceAttribution } from "@/lib/calendar-v4/economic-source-attribution";
 import { CALENDAR_CATALYST_COVERAGE, CALENDAR_MACRO_COVERAGE } from "@/lib/calendar-v4/customer-copy";
 import { CalendarMonthGrid } from "@/components/calendar-v4/CalendarMonthGrid";
 import { CalendarListView } from "@/components/calendar-v4/CalendarListView";
@@ -32,14 +33,6 @@ import { CalendarPinnedIntelligence } from "@/components/calendar-v4/CalendarPin
 import { CalendarPowerSection } from "@/components/calendar-v4/CalendarPowerSection";
 import type { CalendarV4Event } from "@/lib/calendar-v4/contract";
 import "@/components/calendar-v4/calendar-v4.css";
-
-function monthTitle(year: number, month: number): string {
-  return new Date(year, month - 1, 1).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-    timeZone: "America/New_York",
-  });
-}
 
 export default function CatalystCalendarPage() {
   const url = useCalendarUrlState();
@@ -137,6 +130,16 @@ export default function CatalystCalendarPage() {
     });
   };
 
+  const macroSourceLine = useMemo(
+    () =>
+      formatEconomicSourceAttribution({
+        events: feed.economicEvents,
+        syncProvider: feed.economicSyncProvider,
+        lastSyncAt: feed.economicLastSyncAt,
+      }),
+    [feed.economicEvents, feed.economicSyncProvider, feed.economicLastSyncAt],
+  );
+
   const macroStatusLine =
     feed.economicStatus === "loading"
       ? CALENDAR_MACRO_COVERAGE.loading
@@ -166,11 +169,12 @@ export default function CatalystCalendarPage() {
         <div>
           <h1 className="cal-v4-title">{CALENDAR_V4_PAGE_TITLE}</h1>
           <p className="cal-page-sub">
-            {monthTitle(url.viewYear, url.viewMonth)} ·{" "}
+            {formatCalendarMonthTitle(url.viewYear, url.viewMonth)} ·{" "}
             <strong>{filteredEvents.length}</strong> catalysts · <strong>{monthHighImpact}</strong> high impact
             (evidence-backed)
           </p>
           {macroStatusLine ? <p className="text-xs text-muted-foreground mt-1">{macroStatusLine}</p> : null}
+          {macroSourceLine ? <p className="text-xs text-muted-foreground mt-1">{macroSourceLine}</p> : null}
           {feed.catalystCoverageIncomplete ? (
             <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
               Catalyst feed truncated — showing {feed.catalystFetchedCount} of {feed.catalystTotalCount} catalyst events in range. Narrow
@@ -201,7 +205,7 @@ export default function CatalystCalendarPage() {
         <Button variant="outline" size="sm" className="h-8" onClick={() => shiftMonth(-1)} aria-label="Previous month">
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <span className="text-sm font-extrabold min-w-[10rem] text-center">{monthTitle(url.viewYear, url.viewMonth)}</span>
+        <span className="text-sm font-extrabold min-w-[10rem] text-center">{formatCalendarMonthTitle(url.viewYear, url.viewMonth)}</span>
         <Button variant="outline" size="sm" className="h-8" onClick={() => shiftMonth(1)} aria-label="Next month">
           <ChevronRight className="h-4 w-4" />
         </Button>

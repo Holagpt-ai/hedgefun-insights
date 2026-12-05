@@ -22,6 +22,8 @@ function candidate(symbol: string, rank: number, overrides: Partial<RadarRepeatM
     comparableEpisodeCount: 4,
     mostRecentComparableDate: "2026-09-10",
     profileFreshness: "FRESH",
+    derivedFreshnessState: "fresh",
+    derivedFreshnessDisclosure: null,
     profileCoverage: {
       historyStartDate: "2024-01-02",
       historyEndDate: "2026-09-20",

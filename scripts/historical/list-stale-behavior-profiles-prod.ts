@@ -1,39 +1,55 @@
 /**
- * Read-only: list behavior profiles whose derived_at is older than linked episode activity.
+ * Read-only: stale / missing behavior-profile inventory.
  * Bridge or Postgres transport. Does not mutate data.
  */
 
+import {
+  listStaleBehaviorProfilesViaBridge,
+  listStaleBehaviorProfilesViaPostgres,
+  parseStaleBehaviorProfileInventoryConfig,
+} from "@/lib/historical-derived/stale-behavior-profile-inventory";
+import {
+  HistoricalBridgeClient,
+  requireHistoricalBridgeConfig,
+} from "@/lib/persistence/historical-bridge-client";
 import {
   loadDotEnvFiles,
   openProductionSql,
   requireProductionDatabaseUrl,
   verifyProductionDatabaseConnection,
 } from "@/lib/persistence/production-database";
+import { resolveHistoricalPersistenceTransport } from "@/lib/persistence/historical-persistence";
 
 loadDotEnvFiles();
 
-const LIMIT = Number(process.env.STALE_PROFILE_LIST_LIMIT ?? 200);
-const MAX_AGE_DAYS = Number(process.env.STALE_PROFILE_MAX_AGE_DAYS ?? 45);
+const config = parseStaleBehaviorProfileInventoryConfig();
 
-async function main() {
-  const cutoff = new Date(Date.now() - MAX_AGE_DAYS * 86_400_000).toISOString();
+async function main(): Promise<void> {
+  const transport = resolveHistoricalPersistenceTransport();
+  if (transport === "bridge") {
+    const bridge = new HistoricalBridgeClient(requireHistoricalBridgeConfig());
+    const result = await listStaleBehaviorProfilesViaBridge({ bridge, config });
+    console.log(JSON.stringify({
+      event: "stale_profile_inventory",
+      ...result,
+      resume_env: result.resumeAfterSecurityId
+        ? { STALE_PROFILE_AFTER_SECURITY_ID: result.resumeAfterSecurityId }
+        : null,
+    }));
+    return;
+  }
 
   const sql = openProductionSql(requireProductionDatabaseUrl());
   await verifyProductionDatabaseConnection(sql);
-  const rows = await sql<Array<Record<string, unknown>>>`
-    SELECT security_id, computed_at, profile_version
-    FROM security_behavior_profiles
-    WHERE computed_at < ${cutoff}::timestamptz
-    ORDER BY computed_at ASC
-    LIMIT ${LIMIT}
-  `;
+  const result = await listStaleBehaviorProfilesViaPostgres({ sql, config });
   console.log(JSON.stringify({
-    transport: "postgres",
-    cutoff,
-    count: rows.length,
-    candidates: rows,
+    event: "stale_profile_inventory",
+    ...result,
+    resume_env: result.resumeAfterSecurityId
+      ? { STALE_PROFILE_AFTER_SECURITY_ID: result.resumeAfterSecurityId }
+      : null,
   }));
-  await sql.end();
+  await sql.end({ timeout: 5 });
 }
 
 main().catch((error) => {

@@ -1,5 +1,78 @@
 ﻿# Changelog
 
+## 2026-12-05 — FINAL-07 consolidated production release prep (sync blocker resolved)
+
+- **Forward sync:** Merge `e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4` into Lovable integration; `docs/CHANGELOG.md` + `docs/SESSION_HANDOFF.md` conflicts resolved; overlay drift only outside allowlist.
+- **Release records:** `final-07-consolidated-production-release-v1.md` + manifest `final-07.consolidated.production.v1.json`.
+- **Vercel:** GitHub **Vercel** status **success** on `e60ef2ca`; deployment id `WagQn3LdCoFoLfkyXGY52Usg2SbE`.
+- **No production SQL, Edge, Fly, flags from Cursor.**
+
+## 2026-12-05 — FINAL-06 runtime connections (PR #311)
+
+- **Penny producer:** `penny-publisher-verified-evidence.ts` + `persist_v2#resolvePromotionReasonPayload` attach minute-bar CS1/10m evidence on `promotion_reason`; deferred `penny_publisher_evidence_limitation` when history insufficient.
+- **Catalyst writes:** `serve-bot.ts` / `http.ts` pass `publicDistributionWriteClient` for news/ir/events only; HTTP test proves dry-run does not upsert.
+- **CI:** Screener Deno workflow paths/tests extended for penny producer + capture regressions.
+
+## 2026-12-05 — FINAL-06 gap-fix — Penny + catalyst integration (PR #311)
+
+- **Penny delivery:** `penny-continuation-radar-delivery-policy.ts` — delayed feed → `documented_delayed` + 15m bound; stale/unknown feed → integration rejected (not `near_real_time` hardcode).
+- **Penny persist:** Parse `penny_continuation_handoff_upsert_v1` JSON outcomes; do not count HTTP 2xx with `applied: false` as persisted.
+- **Penny evidence:** `promotion_reason.penny_publisher_verified_evidence` for CS1 windows + 10m shares/min; explicit `missing_row_evidence` when absent; revoke/expire RPCs wired after publish.
+- **Catalyst ISS-006:** `runPostCollectorIntelDistribution` batches all event IDs (25 per batch); write path via `distribution-bridge.ts` + `intel-distribution-public-write.ts` when operator env + write gate + optional Supabase client.
+- **Tests:** 19 deno + existing vitest; activation manifest updated (no Fly redeploy for gap-fix).
+
+## 2026-12-05 — FINAL-06 advanced scanner, momentum radar & catalyst intelligence (initial source)
+
+- **Advanced signals:** Documented reuse of Fly `scanner-events` / `momentum-metrics` / `lifecycle` / late-session handoffs; Radar `BreakoutMomentumEvidence` UI unchanged contract.
+- **Penny Continuation:** Gated `capture-penny-continuation-from-v22` on `radar-worker-bridge`; AM Inbox handoff read + badge enrichment (`PENNY_CONTINUATION_PUBLISH_ENABLED` default off).
+- **Catalyst ISS-006:** Post-collector intel distribution dry-run (`CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED`) on collector bots; writes still require existing write gate.
+- **Docs/tests:** `final-06-advanced-market-intelligence-v1.md`; vitest + deno regression tests.
+
+## 2026-12-05 — FINAL-05 gap-fix: newsletter dispatch, account lifecycle, export (PR #310)
+
+- **Newsletter:** Shared `_shared/newsletter/dispatch-batch` (claim-before-send, consent, per-recipient unsubscribe); RPCs `newsletter_try_claim_delivery_v1` / `newsletter_list_dispatch_candidates_v1`; operator runner assembles verified `daily_briefs` / `market_movers` / `catalyst_events`; fails closed without content/credentials.
+- **Welcome / manage:** `consent_at` + `welcome_delivery_status`; retry welcome when subscription persisted but send failed; welcome copy no longer promises daily pre-open delivery.
+- **Account delete:** `account_deletion_requests` survives auth user delete (`ON DELETE SET NULL`); mandatory newsletter cleanup errors block completion; stale `processing` reclaim.
+- **Account export:** Paginated watchlists (500×20), `price_alerts`, truncation + aggregated DB errors → 500; Account UI honest partial-export disclosure.
+- **Tests:** dispatch-batch, edition-sources, delivery-execution, deletion-process (vitest + deno).
+
+## 2026-12-05 — FINAL-05 account, newsletter & public platform (initial source)
+
+- **Account:** `account-delete` / `account-export` Edge functions; Account settings deletion dialog + JSON export; preference save error toasts.
+- **Newsletter:** `content-assembly.ts`, delivery ledger migration, `newsletter-dispatch` Edge, `welcome_sent_at` idempotency on `newsletter-welcome`; delivery runner disabled by default.
+- **SEO:** `/support` in sitemap contracts; ticker filtering in sitemap Edge; stock detail noindex for invalid/reserved symbols (**ISS-014** git fix).
+- **Analytics:** `conversion-events.ts` dedupe for signup + newsletter paths.
+- **Docs:** `final-05-account-newsletter-public-platform-v1.md`. **Activation:** SQL `20261205160000_final05_account_newsletter_platform_v1.sql` + Edge deploys + Vercel — not applied from Cursor.
+
+## 2026-12-05 — FINAL-04 historical intelligence completion (merged PR #309 @ `9be215e1`)
+
+- **Forward outcomes:** Resumable runner (`FORWARD_OUTCOME_AFTER_SECURITY_ID`), unified `event: summary`, failure stops cursor (`run-forward-outcomes-derived.ts`).
+- **Episode-event links:** Paginated continuation (`EPISODE_LINK_AFTER_SECURITY_ID`); no full-candidate preload + slice.
+- **Stale profiles:** Bridge action `behavior_profile_list_stale` + RPC `behavior_profile_list_stale_v1`; postgres/bridge inventory script.
+- **Repeat Movers:** `derivedFreshnessState` / disclosure on Radar Repeat Movers candidates (`derive-repeat-mover-derived-freshness.ts`).
+- **Lifecycle:** Post-market derived planner + incremental observations preflight (automation disabled by default).
+- **Docs:** `final-04-historical-intelligence-completion-v1.md`; ISS-050 notes PR **#297** merged.
+- **Activation:** SQL `20261205140000` (next ledger after owner **85**) + `radar-worker-bridge` deploy — not applied from Cursor.
+
+## 2026-12-05 — FINAL-04 completion (PR #309 follow-up)
+
+- **Continuation:** exclusive cursor stays on last success; `retrySecurityId` for failed securities (forward outcomes + episode links).
+- **Campaign:** fail-closed provider ingestion authorization (`parseCatchUpCampaignState`, halt, `pendingRun`).
+- **Incremental:** `runIncrementalHistoricalObservations` integrates `runHistoricalCatchUpRollout` with lock + target session resolution.
+- **Post-market:** `runPostMarketDerivedLifecycle` subprocess execution, overlap lock, step checkpoints, scheduler foundation metadata.
+
+## 2026-12-05 — FINAL-03 security, data integrity & application corrections (merged PR #308 @ `6705bd4e`)
+
+- **ISS-051:** **`zod@4.6.7`** app + MCP bundle; **`@vercel/cli-config` → zod 4.6.7** override; **npm audit 0** highs (was 4 × GHSA-mrhx-c7xc-m3w5).
+- **ISS-054:** Stock quote view-model — no **$0.00** / false pre-IPO on **429**/**502**; stale cache disclosure; `StockHeader` / `StockStatsTable` / `resolveStockHeaderPriceState` zero-price guard.
+- **ISS-053:** `formatCalendarMonthTitle` + UTC-stable `buildMonthGrid`; regression tests.
+- **Economic calendar:** Source attribution from `economic_events` + sync metadata; **CalendarPowerSection** no longer advertises inactive Finnhub ingest.
+- **ISS-055:** Admin overview — real signup/plan counts, month-over-month signup deltas, entitlement-aware recent signups; removed fabricated growth/revenue chart.
+- **AM Inbox:** Human-readable continuation categories + ET trader timestamps on Morning Opportunity board.
+- **Deploy:** Source only — **PRODUCTION ACTIVATION PENDING** until Vercel merge deploy.
+
+﻿# Changelog
+
 ## 2026-12-04 — Final bounded historical recomputation (bridge)
 
 - **Landed:** one capped sequence, 19:25–19:29 UTC, all exit 0. Profiles: 50 processed, 0 updated, 50 skipped current. Forward outcomes: 100 securities, 35,516 records applied, 1,004 skipped existing. Episode linkage: 8 securities processed (of 25 considered), 11 links written.
@@ -42,20 +115,6 @@
 - **Production recorded (preserve):** Oct 26 recovery **PASS** on Edge v5 / **`dfc91e24`**; **1/39** partitions; **ISS-052** Oct 27–28 lookup failures before this deploy.
 - **Tests:** `store_dedupe_lookup_test.ts` (351/500/1110/2000 keys, variable length, duplicates, oversized rejection, late-batch failure, pagination); runner fail-closed / state preservation cases.
 - **Deploy scope:** **`recover-sec-edgar-gap` only** when owner approves. No SQL migration.
-
-## 2026-12-04 — Batch H.3.2 SEC recovery activation (Lovable Cloud) — PARTIAL
-
-- **Landed:** Edge `recover-sec-edgar-gap` v5 (source SHA-256 `2426c869…1faf`). Status reads checkpoint revision **15** / 82 anchors. October 26 partition written: **224** inserted, **127** deduplicated. SEC recovery **1/39**.
-- **Source:** editor `93720476` (integration `31219a61` + platform commit), main `13b985f7` (PR #305). Activation record **`dfc91e24`**.
-- **Checked:** Edge versions from logs, stored rows, recovery state, jobs 52/53, ledger 85. No frontend publish.
-- **Open:** **ISS-052** — `findExistingDedupeKeys` 500-key lookup returns `DATABASE_ERROR` on Oct 27 and Oct 28 (zero writes). Reconciliation and ordinary dry run not attempted. Resume RPC uncalled.
-- **Next:** merge PR **#306**, forward-sync integration, redeploy `recover-sec-edgar-gap` only, continue from 2026-10-27.
-- **Report:** `docs/release/batch-h32-sec-recovery-activation-report.md`.
-
-## 2026-12-04 — Batch H.3.1 production activation (Lovable Cloud) — PARTIAL
-
-- **Record:** `4912d866` (handoff `c516c1d4`; platform `8997125a`). Ledger **85** applied. `recover-sec-edgar-gap` v3. Float cache **42**. 73/100 published rows with verified float.
-- **Open at that record:** SEC recovery **0/39** (checkpoint projection, `YYYYMMDD` dates, weekday 403). Corrected on `main` **`13b985f7`**.
 
 ## 2026-12-04 — Batch H.3.2 SEC recovery completion
 

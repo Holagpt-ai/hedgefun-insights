@@ -1,4 +1,16 @@
-> **2026-12-04 FINAL-01 (PR #307 pending merge):** Git `main` **`a019ffdc`**. FINAL-01: scanner session guard, historical **`PROFILE_*`** wrapper + preflight, Catalyst SEC notice, React Router **7** / Vite **6** / ISS-051 (**4** zod highs remain). **FINAL-02:** activation per `final-02-launch-activation-manifest.md`. SEC **frozen** post-launch.
+> **2026-12-05 FINAL-07 (release prep; no prod mutations):** GitHub `main` **`e60ef2ca`** (FINAL-03–06 merged). Lovable integration **`4c2b392e`** — forward-sync **CONFLICT** on continuity docs. Vercel GitHub status **success** for `e60ef2ca`; live **`index-C_z0jITT.js`** vs local build **`index-0JVbsq8q.js`** — **ISS-039**. Fly Radar worker **v50** unchanged. Manifest: `docs/release/final-07-consolidated-production-release-v1.md`.
+>
+> **2026-12-05 FINAL-06 (merged @ `e60ef2ca`):** Penny Continuation publisher + AM Inbox; catalyst intel distribution dry-run path; Fly penny producer source. **`PENNY_CONTINUATION_PUBLISH_ENABLED` off**; penny SQL **not applied**. Campaign **halted**; run **#20** unauthorized.
+
+> **2026-12-05 FINAL-05 (merged @ `73498b03`):** account-delete/export, newsletter dispatch (disabled by default), SEO/Account UI. **Production activation pending** per `final-05-account-newsletter-public-platform-v1.md`.
+
+> **2026-12-05 FINAL-04 (merged @ `9be215e1`; activation pending):** Historical derived continuation, bridge stale-profile RPC source, post-market lifecycle (disabled by default). **SQL `20261205140000_*` + bridge deploy NOT applied** unless owner record says otherwise.
+
+> **2026-12-05 FINAL-03 (merged @ `6705bd4e`):** zod **4.6.7**, stock quote-state, calendar TZ, economic attribution, admin analytics, AM Inbox formatting — **Vercel production** per owner record only (FINAL-02 **`91277a4b`** unless superseded). **npm audit:** **0** highs on repo lockfile.
+
+> **2026-12-04 FINAL-02 activation (owner record):** Vercel production **`91277a4b`**; bundle **`index-B8A5VoOT.js`**; Scanner Edge **v551**; fingerprint **`d0a9b76164c5f1e16ce37bf33b999c25d37456c3a02845950022ab22037fc9cd`**; SQL ledger **85**; float **42**; profiles **1,147**; forward outcomes **35,516**; episode links **11**; historical campaign **halted**; SEC **1/39** frozen; PR **#306** SEC correction **undeployed**; PR **#297** merged.
+
+> **2026-12-04 FINAL-01 (PR #307 merged @ `91277a4b`):** Scanner session guard, historical **`PROFILE_*`** wrapper, Catalyst SEC notice, React Router **7** / Vite **6**. SEC **frozen** post-launch.
 
 > **2026-12-03 Batch H.2 (PR pending):** Git `main` **`e252d096`** / app **`dd5ee761`**. Lovable editor **`7923412e`**; Watchlist Edge **v362**. H.2: `chat` + SEC resume SQL file + economic runbooks — **no production cron/ingest from Cursor**. **ISS-051 OPEN.**
 

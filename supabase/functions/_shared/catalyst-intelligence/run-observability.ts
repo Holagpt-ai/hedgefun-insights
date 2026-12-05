@@ -5,6 +5,7 @@ export interface RunObservability {
   bot: BotId;
   ingestion?: IngestObservability;
   reactions?: ReactionObservability;
+  intel_distribution_dry_run?: Record<string, unknown> | null;
 }
 
 export interface IngestObservability {

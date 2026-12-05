@@ -7203,26 +7203,38 @@ export type Database = {
       }
       newsletter_subscribers: {
         Row: {
+          consent_at: string | null
+          consent_version: string | null
           email: string
           id: string
           source: string | null
           subscribed_at: string | null
           unsubscribed_at: string | null
+          welcome_delivery_status: string | null
+          welcome_sent_at: string | null
         }
         ComputedFields: never
         Insert: {
+          consent_at?: string | null
+          consent_version?: string | null
           email: string
           id?: string
           source?: string | null
           subscribed_at?: string | null
           unsubscribed_at?: string | null
+          welcome_delivery_status?: string | null
+          welcome_sent_at?: string | null
         }
         Update: {
+          consent_at?: string | null
+          consent_version?: string | null
           email?: string
           id?: string
           source?: string | null
           subscribed_at?: string | null
           unsubscribed_at?: string | null
+          welcome_delivery_status?: string | null
+          welcome_sent_at?: string | null
         }
         Relationships: []
       }
