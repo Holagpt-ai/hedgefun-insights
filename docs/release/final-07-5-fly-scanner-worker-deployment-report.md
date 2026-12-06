@@ -31,11 +31,20 @@ fly deploy . -a stocksist-radar-v22-worker --config fly.radar.toml --dockerfile 
 
 ## Post-deploy acceptance (closed market — Sunday)
 
-- **Startup:** `listening` port 8080; `radar_lease_acquired`; WebSocket `realtime` auth sent.
-- **Bridge:** `bridge_request` outcomes **ok**, `http_status` **200** — `get_52w_state`, `acquire_lease`, `heartbeat_lease`, `get_calendar`, `publish_candidates_v2`, `append_daily_volume_history` (pre-restart tail).
-- **Health (`/health`):** `status: degraded` (closed-session / no provider events — `active_symbol_count: 0`, `last_provider_event_at: null`); `last_error_code: null`; `lease_held: true`; `market_feed.connection_state: subscribed`; no persist failure codes.
+**Scope:** Closed-session health and post-**v51** startup only. **Not** full production persistence acceptance.
+
+### Pre-restart tail (still **v50** process — do not attribute to v51)
+
+Before machine replace (~`2026-12-06T17:06:07Z`–`17:06:10Z` UTC), **v50** logs showed `bridge_request` **ok** / **200** for high-volume actions such as `append_daily_volume_history` and `heartbeat_lease`. This confirms bridge connectivity for the **prior** release only.
+
+### Confirmed post-**v51** startup (after Firecracker restart ~`17:06:31Z` UTC)
+
+- **Startup:** `listening` port 8080; WebSocket `realtime` auth sent.
+- **`radar_lease_acquired`** after `acquire_lease` **200**.
+- **Bridge (v51):** `get_52w_state`, `acquire_lease`, `heartbeat_lease`, `get_calendar`, `publish_candidates_v2` — all **ok** / **200** with fresh `request_id` values after restart.
+- **Health (`/health`):** `status: degraded` (closed session — `active_symbol_count: 0`, `last_provider_event_at: null`); `last_error_code: null`; `lease_held: true`; `connection_state: subscribed`; no persist failure codes.
 - **Crash loop:** none after v51 start (expected SIGTERM during rolling replace).
-- **Penny publication:** no log evidence of handoff publish activation; gates unchanged (no Fly secret/env edits).
+- **Penny publication:** no handoff publish activation; gates unchanged (no Fly secret/env edits).
 
 ## Immediate rollback (if regression)
 
