@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-06 — FINAL-07.2 Lovable Cloud execution (PASS; incident review inconclusive)
+
+- **SQL:** ledger **89→90** (`behavior_profile_list_candidates_v1` EXECUTE hardening); `231400` skipped, column present.
+- **Edge:** `radar-worker-bridge` **v325→v327**; stale-profile inventory action verified read-only.
+- **Security:** incident-window logs unavailable; no mutation found; 16 legacy visitor-executable definer functions inventoried, unmodified.
+- **Report:** `final-07.2-lovable-cloud-deployment-report.md`.
+
 ## 2026-12-05 — FINAL-07.2 forward sync + targeted Lovable prep
 
 - **Git:** Forward-sync `main` **`044d9332`** (PR **#312** merged) into `cursor/lovable-sync-from-main-20261024`.

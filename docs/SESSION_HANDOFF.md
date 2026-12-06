@@ -1,4 +1,16 @@
-﻿# Session handoff — December 5, 2026 (FINAL-07.2 — forward sync + targeted Lovable prep)
+﻿# Session handoff — December 6, 2026 (FINAL-07.2 — Lovable Cloud execution) — **PASS; incident review inconclusive**
+
+**Status:** Executed 00:28–00:32 UTC from editor `db2510da` (= approved integration).  
+**SQL (ledger 89 → 90):** `20261205231600` applied once; `behavior_profile_list_candidates_v1` now anon/authenticated denied, service_role allowed. `231400` skipped (`unsubscribed_at` already present).  
+**Edge:** `radar-worker-bridge` only, **v325 → v327**, source SHA-256 `fb66a36a…03bd3f`; `behavior_profile_list_stale` read check HTTP 200 (5 rows).  
+**Incident 23:01–23:06 UTC:** no logs available (store returns ~10 minutes); no mutation found (0 rows / 0 writes on affected tables); extraction cannot be ruled out.  
+**Open:** 16 legacy SECURITY DEFINER functions still visitor-executable (5 writers) — owner decision; `mcp` publish-only; platform now reports scanner version 553 (source unchanged, not deployed).  
+**Preserved:** cron fingerprint, 18 secrets, gates off, SEC 1/39, historical halt, no Fly/frontend/email.  
+**Report:** `docs/release/final-07.2-lovable-cloud-deployment-report.md`.
+
+---
+
+# Session handoff — December 5, 2026 (FINAL-07.2 — forward sync + targeted Lovable prep)
 
 **Status:** Forward-sync **`main` `044d9332`** (PR **#312** merged) into Lovable integration; parity via `forward-sync.mjs`.  
 **GitHub `main`:** **`044d93324e29f1eb46b69a60298021b3eb96f33b`**. Integration tip: **`68764b6f92923b81cfdd312d2b79516f27b844d8`**.  

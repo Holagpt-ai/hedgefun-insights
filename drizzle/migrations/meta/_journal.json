@@ -617,6 +617,13 @@
       "when": 1796511862847,
       "tag": "0087_final07_revoke_default_execute_new_rpcs_v1",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796516972529,
+      "tag": "0088_behavior_profile_list_candidates_execute_hardening_v1",
+      "breakpoints": true
     }
   ]
 }
