@@ -1,6 +1,6 @@
 # FINAL-07.4 — Fly scanner worker release prep (no deploy)
 
-**Status:** PREP ONLY — `PENNY_CONTINUATION_PUBLISH_ENABLED` remains **off** unless separately authorized.
+**Status:** **DEPLOYED** (FINAL-07.5) — see `final-07-5-fly-scanner-worker-deployment-report.md`. `PENNY_CONTINUATION_PUBLISH_ENABLED` remains **off**.
 
 ## Preconditions (met in production evidence)
 
