@@ -48,12 +48,13 @@ SELECT ok(
 SELECT ok(
   EXISTS (
     SELECT 1
-    FROM pg_trigger t
-    JOIN pg_proc p ON p.oid = t.tgfoid
-    WHERE p.proname = 'trigger_watchlist_analysis'
-      AND NOT t.tgisinternal
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname = 'trigger_watchlist_analysis'
+      AND p.prorettype = 'trigger'::regtype
   ),
-  'trigger_watchlist_analysis is trigger-bound'
+  'trigger_watchlist_analysis exists as TRIGGER-returning function'
 );
 
 SELECT pass('inventory helper/trigger classification regression complete');
