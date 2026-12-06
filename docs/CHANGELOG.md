@@ -1,6 +1,12 @@
 ﻿# Changelog
 
-## 2026-12-06 — FINAL-07.4 canonical security closeout (PR pending)
+## 2026-12-06 — FINAL-07.5 Fly scanner worker production rollout (executed)
+
+- **Fly:** `stocksist-radar-v22-worker` **v50 → v51** from `main` **`db14c713`**; image `deployment-01M9652AQDPDSKT69HHYQWN4A7`.
+- **Acceptance:** bridge HTTP 200; closed-market health; gates unchanged.
+- **Report:** `final-07-5-fly-scanner-worker-deployment-report.md`.
+
+## 2026-12-06 — FINAL-07.4 canonical security closeout (PR #313 merged @ `db14c713`)
 
 - **SQL:** Canonical mirror of production ledger **91** (`20261206003500_final073_legacy_rpc_execute_containment_v1.sql`); Git blob `6b1a86ab713c5117b3fffe504b9c6c687ed6231a`; SHA-256 `2a9519dd09bc73cf957c419d1d05dd6f6fe9c0104c1cd3fb0cff41f081d0d488` (LF file bytes, final newline).
 - **Tests:** Twelve-RPC ACL pgTAP, ledger 90/89 regressions, finalize→copy preservation, inventory helper classification.

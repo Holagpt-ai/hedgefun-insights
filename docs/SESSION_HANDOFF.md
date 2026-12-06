@@ -1,9 +1,14 @@
-﻿# Session handoff — December 6, 2026 (FINAL-07.4 — canonical security closeout + Fly prep PR)
+﻿# Session handoff — December 6, 2026 (FINAL-07.5 — Fly scanner worker deployed)
 
-**Status:** Branch **`cursor/final-07-4-security-closeout`** — canonical ledger **91** mirror + pgTAP regressions + incident/classification closeout + Fly prep doc. **Do not merge** until reviewed.  
-**Production:** ledger **91** applied; bridge **v327**; Fly **v50**; MCP blocked; gates **off**.  
-**Next owner ops:** authorized Fly deploy per `final-07-4-fly-scanner-worker-release-prep-v1.md`; MCP publish decision; incident log investigation (bounded).  
-**No production SQL/Edge/Fly from Cursor.**
+**Status:** Fly **`stocksist-radar-v22-worker` v51** deployed from **`db14c713`** (FINAL-07.5). Attestation: `final-07-5-fly-scanner-worker-deployment-report.md`.  
+**Production:** ledger **91**; bridge **v327**; scanner Edge **v553**; **`PENNY_CONTINUATION_PUBLISH_ENABLED` off** (no secret changes).  
+**Rollback:** **v50** `deployment-01M7QXBMQERTR1FCQZVCT4V00M`.  
+**Pending:** natural market-session Fly acceptance; MCP (**ISS-058**); incident log investigation.  
+**No further deploys from this batch.**
+
+---
+
+# Session handoff — December 6, 2026 (FINAL-07.4 — canonical security closeout) — **merged PR #313 @ `db14c713`**
 
 ---
 

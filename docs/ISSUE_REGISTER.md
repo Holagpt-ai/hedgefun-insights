@@ -2,7 +2,9 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**FINAL-07.4 (Dec 6, 2026):** Canonical ledger **91** mirror + ACL regressions (PR pending). Production **91** already applied. Incident investigations **OPEN** (tracks A/B).
+**FINAL-07.5 (Dec 6, 2026):** Fly scanner worker **v51** deployed (`db14c713`); rollback **v50**. RTH acceptance pending.
+
+**FINAL-07.4 (Dec 6, 2026):** PR **#313** merged @ **`db14c713`**. Ledger **91** canonical mirror. Incident investigations **OPEN**.
 
 **FINAL-07.1–07.3 (Dec 5–6, 2026):** Ledger **86–91**; bridge **v327**; **ISS-056** newsletter RPC exposure (contained **89**, logs unavailable); **ISS-057** bridge packaging **FIXED**; **ISS-058** MCP **OPEN**; **ISS-059** `behavior_profile_list_candidates` **contained ledger 90**; legacy twelve-RPC **contained ledger 91**.
 
