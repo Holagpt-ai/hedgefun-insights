@@ -2,6 +2,8 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**FINAL-07.3 (Dec 6, 2026):** Legacy RPC exposure contained — ledger **91** revoked anon/authenticated/PUBLIC EXECUTE on the 12 listed internal RPCs (5 writers, 7 readers); service_role kept. Newsletter incident extraction remains unverified. See `final-07.3-lovable-cloud-deployment-report.md`.
+
 **FINAL-07.1 (Dec 5, 2026):** Production partial activation — ledger **86–89** applied; **ISS-056** temporary RPC EXECUTE exposure (contained ledger **89**); **ISS-057** `radar-worker-bridge` bundle blocked (fix in PR); **ISS-058** `mcp` deploy blocked (Lovable publish-only). See `final-07-lovable-cloud-deployment-report.md`.
 
 **ISS-056 (Dec 5, 2026 — RPC EXECUTE exposure):** **CONTAINED** in production (ledger **89**). **~1–3 min** window; seven subscriber emails potentially readable via mis-ACL; unauthorized access **UNVERIFIED**. Incident: `docs/security/final-07-rpc-incident-response-v1.md`.

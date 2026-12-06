@@ -1,4 +1,15 @@
-﻿# Session handoff — December 6, 2026 (FINAL-07.2 — Lovable Cloud execution) — **PASS; incident review inconclusive**
+﻿# Session handoff — December 6, 2026 (FINAL-07.3 — Lovable Cloud execution) — **PASS**
+
+**Status:** Executed ~00:35–00:37 UTC from editor `334676b3` (= approved integration).  
+**SQL (ledger 90 → 91):** `20261206003500_final073_legacy_rpc_execute_containment_v1.sql` applied once (SHA-256 `2a9519dd…d0d488`). EXECUTE revoked from PUBLIC/anon/authenticated on the 12 listed legacy RPCs (5 writers, 7 readers); service_role kept; bodies unchanged.  
+**Unchanged by design:** `public_catalyst_calendar_range_v1`, `has_role`, `archive_radar_carryover_snapshot`, `trigger_watchlist_analysis`.  
+**Preserved:** ledger 89/90 permissions, cron fingerprint (35 jobs), 1,147 profiles; no Edge/Fly/frontend/secrets/cron/historical/email activity.  
+**Open:** newsletter incident extraction unverified; `mcp` publish-only; Cursor to canonicalize the new migration file (already at its `supabase/migrations/` path).  
+**Report:** `docs/release/final-07.3-lovable-cloud-deployment-report.md`.
+
+---
+
+# Session handoff — December 6, 2026 (FINAL-07.2 — Lovable Cloud execution) — **PASS; incident review inconclusive**
 
 **Status:** Executed 00:28–00:32 UTC from editor `db2510da` (= approved integration).  
 **SQL (ledger 89 → 90):** `20261205231600` applied once; `behavior_profile_list_candidates_v1` now anon/authenticated denied, service_role allowed. `231400` skipped (`unsubscribed_at` already present).  

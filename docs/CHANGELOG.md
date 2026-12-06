@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-06 — FINAL-07.3 Lovable Cloud execution (PASS)
+
+- **SQL:** ledger **90→91** — `20261206003500_final073_legacy_rpc_execute_containment_v1.sql`; 12 legacy RPCs now service_role-only (anon/authenticated/PUBLIC denied).
+- **Unchanged:** public calendar RPC, `has_role`, two trigger functions; ledger 89/90 permissions intact.
+- **No** Edge, Fly, frontend, cron, secret, historical or email activity.
+- **Report:** `final-07.3-lovable-cloud-deployment-report.md`.
+
 ## 2026-12-06 — FINAL-07.2 Lovable Cloud execution (PASS; incident review inconclusive)
 
 - **SQL:** ledger **89→90** (`behavior_profile_list_candidates_v1` EXECUTE hardening); `231400` skipped, column present.
