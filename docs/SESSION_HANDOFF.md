@@ -1,4 +1,13 @@
-﻿# Session handoff — December 5, 2026 (FINAL-07.1 — production corrective PR)
+﻿# Session handoff — December 6, 2026 (FINAL-07.4 — canonical security closeout + Fly prep PR)
+
+**Status:** Branch **`cursor/final-07-4-security-closeout`** — canonical ledger **91** mirror + pgTAP regressions + incident/classification closeout + Fly prep doc. **Do not merge** until reviewed.  
+**Production:** ledger **91** applied; bridge **v327**; Fly **v50**; MCP blocked; gates **off**.  
+**Next owner ops:** authorized Fly deploy per `final-07-4-fly-scanner-worker-release-prep-v1.md`; MCP publish decision; incident log investigation (bounded).  
+**No production SQL/Edge/Fly from Cursor.**
+
+---
+
+# Session handoff — December 5, 2026 (FINAL-07.1 — production corrective PR merged @ `044d9332`)
 
 **Status:** **PR #312** `cursor/final-07-production-corrections` @ **`481b474f`** — Radar bridge Edge packaging fix + canonical ledger **89** SQL + RPC ACL tests + incident/classification docs. **Do not merge** until reviewed.  
 **Production (Lovable, executed):** SQL ledger **85→89**; Edge **10/12** deployed; **`radar-worker-bridge`** blocked (bundler); **`mcp`** blocked (publish-only). Evidence: `docs/release/final-07-lovable-cloud-deployment-report.md` @ integration **`3d01c1a0`**.  

@@ -1,12 +1,15 @@
 # Project memory
 
-## Verified continuity checkpoint — December 5, 2026 (FINAL-07 production partial + FINAL-07.1 corrections)
+## Verified continuity checkpoint — December 6, 2026 (FINAL-07.4 security closeout prep)
 
-- **GitHub `main`:** **`e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4`** (FINAL-03–06 merged). **Lovable integration:** **`3d01c1a0ec0e4fd3747197bd1234e0a1839f866e`** (FINAL-07 activation + report).
-- **SQL ledger:** **89** (B/C/A at **86/87/88** + emergency EXECUTE revokes at **89**). Canonical mirror in git: **`20261205231500_*`** (FINAL-07.1).
-- **Edge:** account/newsletter/sitemap/catalyst **deployed**; **`radar-worker-bridge`** not on new source (**v325**); **`mcp`** not deployed (platform publish gate); **`sync-screener-data` v551** preserved.
-- **Flags:** Penny, catalyst distribution, newsletter delivery, historical execute — **off**.
-- **Fly:** **v50** (FINAL-06 producer **not** live until bridge + authorized deploy).
+- **GitHub `main`:** **`044d93324e29f1eb46b69a60298021b3eb96f33b`** (PR **#312** merged). **Lovable integration:** **`a91114a5dd6c0ae75e5228565623077962f37f85`** (FINAL-07.3 execution).
+- **SQL ledger:** **91** (86–88 FINAL-07 bundle; **89** seven-RPC; **90** `behavior_profile_list_candidates_v1`; **91** twelve legacy RPCs). Canonical **91** mirror: `20261206003500_final073_*` — **already applied in prod**.
+- **Edge:** **`radar-worker-bridge` v327**; scanner **v553** observed (source reportedly unchanged); **`mcp`** undeployed (**ISS-058**).
+- **Newsletter `unsubscribed_at`:** present in prod; backfill **231400** not applied.
+- **Fly:** **v50** (`deployment-01M7QXBMQERTR1FCQZVCT4V00M` rollback). Penny publication **off**. Fly prep: `final-07-4-fly-scanner-worker-release-prep-v1.md`.
+- **Incidents:** tracks A/B **contained**; unauthorized access **unverified** / uninvestigated.
+
+## Verified continuity checkpoint — December 5, 2026 (FINAL-07 production partial + FINAL-07.1 corrections) — superseded by ledger 91 + bridge v327
 
 ## Verified continuity checkpoint — December 5, 2026 (FINAL-06 — advanced market intelligence) — merged @ `e60ef2ca`
 

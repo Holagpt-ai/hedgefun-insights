@@ -1,4 +1,6 @@
-> **2026-12-05 FINAL-07 Lovable activation (PARTIAL):** SQL ledger **85→89**; Edge **10/12** (`radar-worker-bridge` **BLOCKED**, `mcp` **BLOCKED**); scanner **v551**; Fly **v50**; gates **off**. Report: `docs/release/final-07-lovable-cloud-deployment-report.md`. Corrective source: **FINAL-07.1** PR. Integration **`3d01c1a0`**.
+> **2026-12-06 FINAL-07.3/07.4:** SQL ledger **91** applied (twelve legacy RPC containment). Bridge **v327**. Scanner **v553** observed (source reportedly unchanged). Fly **v50** (`deployment-01M7QXBMQERTR1FCQZVCT4V00M` rollback). MCP undeployed. `main` **`044d9332`**. Integration **`a91114a5`**. Reports: `final-07.3-lovable-cloud-deployment-report.md`.
+>
+> **2026-12-05 FINAL-07 Lovable activation (PARTIAL, superseded):** ledger **85→89**; bridge blocked at execution time; see later v327 deploy.
 >
 > **2026-12-05 FINAL-07 (Git sync):** `main` **`e60ef2ca`**; integration tip advanced through **`86b9130f`** lineage. Vercel Production **`8314318720`** @ `e60ef2ca`.
 >

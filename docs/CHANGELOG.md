@@ -1,6 +1,12 @@
 ﻿# Changelog
 
-## 2026-12-05 — FINAL-07.1 production deployment corrections (PR #312)
+## 2026-12-06 — FINAL-07.4 canonical security closeout (PR pending)
+
+- **SQL:** Canonical mirror of production ledger **91** (`20261206003500_final073_legacy_rpc_execute_containment_v1.sql`); Git blob `6b1a86ab713c5117b3fffe504b9c6c687ed6231a`; SHA-256 `2a9519dd09bc73cf957c419d1d05dd6f6fe9c0104c1cd3fb0cff41f081d0d488` (LF file bytes, final newline).
+- **Tests:** Twelve-RPC ACL pgTAP, ledger 90/89 regressions, finalize→copy preservation, inventory helper classification.
+- **Security:** Incident tracks A/B; legacy integrity investigation plan; Fly prep only.
+
+## 2026-12-05 — FINAL-07.1 production deployment corrections (PR #312 merged @ `044d9332`)
 
 **PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/312
 
