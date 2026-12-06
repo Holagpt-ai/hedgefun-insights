@@ -1,41 +1,47 @@
-# FINAL-07 — Temporary RPC EXECUTE exposure (incident record)
+# FINAL-07 — RPC EXECUTE exposure (incident record)
 
-**Status:** Contained per Lovable ledger **89**; canonical source remediation in FINAL-07.1.  
-**Recorded:** 2026-12-05
+**Status:** Contained in production; investigations **OPEN**.  
+**Updated:** 2026-12-06 (FINAL-07.4)
 
-## Summary
+## Track A — newsletter / FINAL-07 seven RPCs (ledger 89)
 
-During FINAL-07 SQL apply (ledgers **86–88**), Lovable Cloud granted **EXECUTE** on new functions directly to **`anon`** and **`authenticated`**. Artifact `REVOKE … FROM PUBLIC` did not remove those grants.
-
-## Confirmed facts
+During FINAL-07 SQL apply (ledgers **86–88**), Lovable Cloud granted **EXECUTE** on new functions directly to **`anon`** and **`authenticated`**. `REVOKE … FROM PUBLIC` did not remove those grants.
 
 | Item | Detail |
 | --- | --- |
-| Window | ~3 minutes (SQL B), ~2 minutes (SQL C), &lt;1 minute (SQL A) after each apply |
-| Containment | Ledger **89** corrective revokes (production); see `final-07-lovable-cloud-deployment-report.md` |
-| Affected RPCs | Seven FINAL-07 functions (stale profile list, newsletter claim/list, four Penny mutators/list) |
-| Sensitive read path | `newsletter_list_dispatch_candidates_v1` could expose subscriber emails |
-| Subscriber records potentially exposed | **7** (count only — **no emails in Git/logs**) |
-| Data mutation observed | **None** reported post-containment |
+| Window | ~1–3 minutes per apply (Dec 5, 2026 ~23:01–23:06 UTC) |
+| Containment | Ledger **89** |
+| Sensitive read | `newsletter_list_dispatch_candidates_v1` |
+| Subscriber records potentially exposed | **7** (count only — no emails in Git) |
+| Incident-window logs | **Unavailable** through Lovable (FINAL-07.3) |
+| Unauthorized access / extraction | **UNVERIFIED** |
 
-## Unverified
+## Track B — legacy internal RPCs (ledger 91)
 
-- Whether any **unauthorized** caller invoked the RPCs during the window
-- Whether subscriber email contents were **read or extracted** by a third party
+| Item | Detail |
+| --- | --- |
+| Functions | Twelve internal RPCs (five write-capable) |
+| Containment | Ledger **91** (Dec 6, 2026) |
+| Prior exposure | Visitor/signed-in EXECUTE reportedly since **Sept 2026** creation |
+| Unauthorized invocation / mutation | **UNINVESTIGATED** |
 
-Do **not** claim “no breach” from absence of data modification alone.
+See `docs/security/final-07-legacy-rpc-data-integrity-investigation-v1.md`.
 
-## Evidence required to investigate access
+## Do not claim
 
-Owner/Lovable Cloud (read-only), time-bounded **2026-12-05 ~23:01–23:06 UTC**:
+- “No breach” from absent data modification alone.
+- “No unauthorized access” when logs are unavailable.
 
-1. Supabase API / PostgREST request logs for the seven function names (anon key traffic).
-2. Database `pg_stat_statements` or platform RPC audit (if enabled) for the same window.
-3. Edge/newsletter/account function logs — should show **no** authorized FINAL-07 dispatch/delete traffic (flags off).
+## Source containment (canonical on `main`)
 
-Do not export subscriber emails into tickets, chat, or repository artifacts.
+| Ledger | Migration |
+| --- | --- |
+| 89 | `20261205231500_final07_revoke_default_execute_new_rpcs_v1.sql` |
+| 90 | `20261205231600_behavior_profile_list_candidates_execute_hardening_v1.sql` |
+| 91 | `20261206003500_final073_legacy_rpc_execute_containment_v1.sql` |
 
-## Source follow-up
+**Production already applied** — do not replay for effect.
 
-- Canonical Supabase migration `20261205231500_final07_revoke_default_execute_new_rpcs_v1.sql` (ledger **89** mirror).
-- Authoring safeguard: `docs/release/rpc-restricted-function-grant-authoring-v1.md`.
+## Authoring safeguard
+
+`docs/release/rpc-restricted-function-grant-authoring-v1.md`

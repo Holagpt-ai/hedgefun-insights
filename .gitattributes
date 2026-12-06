@@ -1,5 +1,6 @@
 # Keep canonical production Journal migrations as LF blobs, matching origin/main.
 supabase/migrations/20260821*.sql text eol=lf
+supabase/migrations/202612*.sql text eol=lf
 
 # MCP generator emit is LF. Windows autocrlf would otherwise dirty the working
 # tree after every Vite plugin regeneration.
