@@ -1,4 +1,8 @@
-> **2026-12-05 FINAL-07 (Git sync complete; no prod SQL/Edge/Fly):** GitHub `main` **`e60ef2ca`**. Lovable integration **`9d9698ee`** (merge contains main). Controller allowlist check **CONFLICT** (continuity docs); ancestry OK. Vercel Production deploy **8314318720** @ `e60ef2ca` (`WagQn3Ld…`); `stocksist.com` **`index-C_z0jITT.js`**. Fly Radar **v50** healthy (rollback target pre-rollout). Manifest: `docs/release/final-07-consolidated-production-release-v1.md`.
+> **2026-12-05 FINAL-07.2 (forward sync):** GitHub `main` **`044d9332`** (PR **#312** merged). Lovable integration forward-sync; application source parity with `main` except approved overlay (Drizzle, types, bun.lock, mcp bundle, `.lovable/`). `forward-sync.mjs --mode=check` may still report **CONFLICT** for continuity-doc drift — not missing application source.
+>
+> **2026-12-05 FINAL-07 Lovable activation (PARTIAL):** SQL ledger **85→89**; Edge **10/12** (`radar-worker-bridge` **BLOCKED**, `mcp` **BLOCKED**); scanner **v551**; Fly **v50**; gates **off**. Report: `docs/release/final-07-lovable-cloud-deployment-report.md`. Execution integration **`3d01c1a0`**.
+>
+> **2026-12-05 Vercel Production:** deploy **`8314318720`** @ `e60ef2ca` (`WagQn3Ld…`).
 >
 > **2026-12-05 FINAL-06 (merged @ `e60ef2ca`):** Penny Continuation publisher + AM Inbox; catalyst intel distribution dry-run path; Fly penny producer source. **`PENNY_CONTINUATION_PUBLISH_ENABLED` off**; penny SQL **not applied**. Campaign **halted**; run **#20** unauthorized.
 

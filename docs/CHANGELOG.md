@@ -1,12 +1,26 @@
 ﻿# Changelog
 
+## 2026-12-05 — FINAL-07.2 forward sync + targeted Lovable prep
+
+- **Git:** Forward-sync `main` **`044d9332`** (PR **#312** merged) into `cursor/lovable-sync-from-main-20261024`.
+- **Lovable prep:** conditional SQL **31600** / **231400**; `radar-worker-bridge` redeploy after editor parity; ledger **89** not replayed.
+- **No production mutations from Cursor.**
+
 ## 2026-12-05 — FINAL-07 Lovable Cloud execution (PARTIAL)
 
-- **SQL:** ledger 85 → 89. B=86, C=87, A=88 (PASS). 89 = corrective `REVOKE EXECUTE … FROM anon, authenticated` on the seven new RPCs (default platform grants survived `REVOKE FROM PUBLIC`).
-- **Edge:** 10 of 12 deployed. `radar-worker-bridge` BLOCKED (import outside `supabase/` cannot be bundled). `mcp` BLOCKED (deploys only with a Lovable publish).
-- **Head SHA:** editor `a2389a87`; integration `86b9130f`; main `e60ef2ca`. No PR.
-- **Deployment state checked:** ledger rows, object privileges, request-log versions, cron fingerprint, secret names. Vercel not checked.
-- **Open:** bridge source correction; `mcp` publish decision; explicit role revokes in future SQL. **Next approved batch:** none.
+- **SQL:** ledger **85→89**; Edge **10/12**; bridge + mcp blocked. Report: `final-07-lovable-cloud-deployment-report.md`.
+- **Integration execution:** **`3d01c1a0`**.
+
+## 2026-12-05 — FINAL-07.1 production deployment corrections (PR #312 merged @ `044d9332`)
+
+**PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/312
+
+- **CI fix:** `newsletter_subscribers.unsubscribed_at` prerequisite migrations (`20261205155500`, `20261205231400`) — FINAL-05 RPC dependency.
+
+- **Radar bridge:** Edge-local `penny_publisher_verified_evidence` contract under `supabase/functions/_shared/radar/` (removes invalid `src/` import).
+- **SQL:** Canonical mirror of production ledger **89** (`20261205231500_final07_revoke_default_execute_new_rpcs_v1.sql`); additive `behavior_profile_list_candidates_v1` EXECUTE hardening (`20261205231600_*`).
+- **Security:** RPC incident record + bounded older-RPC classification; pgTAP remediation pattern; grant authoring runbook.
+- **Evidence:** `final-07-lovable-cloud-deployment-report.md` (Lovable execution).
 
 ## 2026-12-05 — FINAL-07 consolidated production release prep (sync blocker resolved)
 

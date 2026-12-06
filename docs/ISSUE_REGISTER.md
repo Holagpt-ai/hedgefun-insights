@@ -2,7 +2,19 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**FINAL-05 (Dec 5, 2026):** Account deletion/export, newsletter assembly + bounded delivery, SEO indexability, conversion telemetry — **implemented in git** (PR pending); **PRODUCTION ACTIVATION PENDING** (SQL `20261205160000_final05_account_newsletter_platform_v1.sql` + Edge `account-delete` / `account-export` / `newsletter-dispatch` + Vercel). PR **#309** merged @ **`9be215e1`** (FINAL-04).
+**FINAL-07.1 (Dec 5, 2026):** Production partial activation — ledger **86–89** applied; **ISS-056** temporary RPC EXECUTE exposure (contained ledger **89**); **ISS-057** `radar-worker-bridge` bundle blocked (fix in PR); **ISS-058** `mcp` deploy blocked (Lovable publish-only). See `final-07-lovable-cloud-deployment-report.md`.
+
+**ISS-056 (Dec 5, 2026 — RPC EXECUTE exposure):** **CONTAINED** in production (ledger **89**). **~1–3 min** window; seven subscriber emails potentially readable via mis-ACL; unauthorized access **UNVERIFIED**. Incident: `docs/security/final-07-rpc-incident-response-v1.md`.
+
+**ISS-057 (Dec 5, 2026 — radar-worker-bridge packaging):** **FIX merged @ `044d9332` (PR #312)** — Edge contract under `_shared/radar/`. Production still on bridge **v325** until Lovable redeploy after editor parity.
+
+**ISS-059 (Dec 5, 2026 — legacy RPC ACL):** **reported** — `behavior_profile_list_candidates_v1(uuid, integer)` still visitor-executable in production per Lovable report; source hardening **`20261205231600`** — apply only when owner authorizes.
+
+**ISS-058 (Dec 5, 2026 — MCP Zod bundle deploy):** **OPEN** — Lovable will not deploy `mcp` without full publish; no supported function-only path observed. Prior runtime remains; Zod 4 git bundle not live.
+
+**FINAL-05 (Dec 5, 2026):** Account/newsletter SQL **ledger 87** applied in production; Edge account/newsletter functions **deployed** (FINAL-07 Lovable). Delivery flags **off**.
+
+**FINAL-05 (historical git note):** Account deletion/export, newsletter assembly — **implemented in git** PR **#310** merged.
 
 **FINAL-04 (Dec 5, 2026):** **Merged** PR **#309** @ **`9be215e1`**. **PRODUCTION ACTIVATION PENDING** (bridge RPC + Edge + post-market). PR **#308** merged @ **`6705bd4e`** (FINAL-03).
 
@@ -14,19 +26,9 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **ISS-055 (Dec 5, 2026 — admin fabricated metrics):** **FIXED in git (FINAL-03)** — activation pending.
 
-**ISS-056 (Dec 5, 2026 — FINAL-07):** **CONFIRMED, open.** `radar-worker-bridge` cannot be bundled by Lovable Cloud: `_shared/am-inbox/penny-continuation-publisher-evidence.ts` imports `src/lib/radar/penny-publisher-verified-evidence.ts` (outside `supabase/`). FINAL-04/06 bridge source not live. Fix: Deno mirror under `_shared/`.
-
-**ISS-057 (Dec 5, 2026 — FINAL-07):** **CONFIRMED, mitigated in production (ledger 89), open in source.** `REVOKE … FROM PUBLIC` does not remove the platform's direct EXECUTE grants to `anon`/`authenticated` on new functions. SQL A/B/C left seven RPCs publicly callable until revoked. Older `behavior_profile_list_candidates_v1` is still visitor-executable (not changed).
-
 **ISS-051 (Dec 5, 2026):** **CLOSED on npm lockfile** — zod **4.6.7**; Lovable **bun.lock** scan remains platform-managed.
 
 **FINAL-01 roadmap (Dec 4, 2026):** **FINAL-02** activation completed per owner record → **FINAL-03** source corrections → **SEC recovery post-launch**. SEC development **frozen** (preserve PR **#306**, **1/39**, checkpoint **15**).
-
-**ISS-053 (Dec 4, 2026 — FINAL-02):** **CONFIRMED, open.** Catalyst Calendar month label shows the previous month for browsers ahead of New York time (`monthTitle` in `CatalystCalendarPage.tsx`: local-midnight date formatted in `America/New_York`). Grid and events correct.
-
-**ISS-054 (Dec 4, 2026 — FINAL-02):** **OBSERVED twice, open.** `/stocks/AAPL` rendered "$0.00 · IPO Filed — Not Yet Trading" when `market-data` returned 429; clean reload correct. Should fail closed to "unavailable".
-
-**ISS-055 (Dec 4, 2026 — FINAL-02):** **CONFIRMED, open (admin-only).** Admin overview shows fixed "vs last month" percentages and plan distribution that are not data.
 
 **ISS-052 (Dec 4, 2026 — SEC recovery dedupe lookup):** **Deferred post-launch.** Source merged PR **#306** (`main` **`a019ffdc`**); production Edge v5 still on pre-fix lookups. **OPEN** until post-FINAL-02 `recover-sec-edgar-gap` redeploy + Oct 27+ dry_run PASS. Do not reset **1/39** or replay Oct 26.
 

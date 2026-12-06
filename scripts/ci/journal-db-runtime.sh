@@ -1069,6 +1069,8 @@ if [[ "$MODE" == "clean" ]]; then
   supabase test db --local supabase/tests/database/journal_function_acl_hardening.test.sql
   echo "==> running late-session handoff list_active ACL pgTAP tests"
   supabase test db --local supabase/tests/database/late_session_handoff_function_acl.test.sql
+  supabase test db --local supabase/tests/database/final07_lovable_default_execute_remediation.test.sql
+  supabase test db --local supabase/tests/database/final07_rpc_execute_acl_v1.test.sql
   echo "==> clean-database job passed"
   exit 0
 fi

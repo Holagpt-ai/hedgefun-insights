@@ -12,7 +12,8 @@
     },
     "lovable_integration": {
       "branch": "cursor/lovable-sync-from-main-20261024",
-      "commit_sha": "3e491419ac96e6da451c352157c449157022b4e9"
+      "commit_sha": "3d01c1a0ec0e4fd3747197bd1234e0a1839f866e",
+      "note": "FINAL-07 Lovable execution tip; forward-sync to main 044d9332 updates integration after FINAL-07.2"
     }
   },
   "components": [
