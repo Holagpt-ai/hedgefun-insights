@@ -1,7 +1,7 @@
 ﻿# Session handoff — December 5, 2026 (FINAL-07.2 — forward sync + targeted Lovable prep)
 
 **Status:** Forward-sync **`main` `044d9332`** (PR **#312** merged) into Lovable integration; parity via `forward-sync.mjs`.  
-**GitHub `main`:** **`044d93324e29f1eb46b69a60298021b3eb96f33b`**. Integration tip: _(see merge commit SHA after push)_.  
+**GitHub `main`:** **`044d93324e29f1eb46b69a60298021b3eb96f33b`**. Integration tip: **`68764b6f92923b81cfdd312d2b79516f27b844d8`**.  
 **Production:** ledger **89**; Edge **10/12**; bridge **v325** until Lovable redeploy; gates **off**.  
 **Next Lovable (owner):** conditional SQL **31600** / **231400**; **`radar-worker-bridge`** deploy after editor parity; incident log review (23:01–23:06 UTC).  
 **No production SQL/Edge/Fly from Cursor.**
