@@ -1,4 +1,16 @@
-﻿# Session handoff — December 8, 2026 (Batch 1 — infrastructure, security & performance completion)
+﻿# Session handoff — December 8, 2026 (Batch 2 — bounded historical derived-data refresh, Lovable Cloud execution) — **PARTIAL**
+
+**Status:** One sequence, 16:57–17:13 UTC, execution id `batch2-derived-20261208`, bridge v327, editor `1b489204` (historical source identical to main `94d25b69`). Report: `docs/release/batch-2-historical-derived-refresh-report.md`.  
+**A — profiles:** 250 processed, **57 updated**, 193 skipped, 0 failed; stop `max_securities`; resume after `45097d4a-196c-47e5-b13e-d9fd8ea9f50c`.  
+**B — forward outcomes:** 213 securities, **86,812 records applied**, 1,700 skipped existing, **1 failed** (`bridge invalid json`); stop `failed_security`; resume after `539c1ca2-ac49-4e4e-8b49-61648115c21e`, retry `53f0b1a8-c375-469e-b299-53ee9dbd9da1`. Not restarted.  
+**C — episode links:** 500 considered, 74 with events, 205 links written by runner (**net +1 row**, 887→888); stop `max_securities`; resume after `77a2437b-801e-43c9-ac78-3276f1741866`.  
+**Inventory after:** forward outcomes 178,848 rows / 490 of 1,140 securities; stale profiles still 132 (age-only, history ends 2026-09-18); 256 profiles older than their newest outcomes; 650 securities without outcomes.  
+**Unchanged:** ledger **91**; 35 scheduled jobs; no ingestion, campaign, run #20, Fly, Edge, SQL, publish, secrets or gates.  
+**Next approved batch:** none. Remaining derived work (not authorized): finish forward outcomes, then a profile pass from the start, then remaining episode links.
+
+---
+
+# Session handoff — December 8, 2026 (Batch 1 — infrastructure, security & performance completion)
 
 **Status:** PR **`cursor/final-infrastructure-performance-completion`** (open; do not merge until reviewed).  
 **Scope:** Lovable forward-sync continuity policy (**ISS-040**), Unified Release provenance (**ISS-039**), Vercel middleware entrypoint (**ISS-018**), bundle/code-splitting, MCP disposition doc (**ISS-058** owner action unchanged).  

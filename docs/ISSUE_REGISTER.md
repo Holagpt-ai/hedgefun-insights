@@ -2,6 +2,8 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**Batch 2 execution (Dec 8, 2026 — Lovable Cloud):** PARTIAL. **Reported:** forward-outcome runner stopped on `53f0b1a8-c375-469e-b299-53ee9dbd9da1` with `bridge invalid json` (cause not determined; nothing written for it). Derived coverage still incomplete: 650 securities without outcomes, 256 profiles older than their outcomes. See `docs/release/batch-2-historical-derived-refresh-report.md`.
+
 **Batch 1 (Dec 8, 2026 — infrastructure PR pending):** Forward-sync continuity policy; provenance **MATCH/MISMATCH/UNKNOWN**; middleware entrypoint; bundle split. **ISS-058** unchanged (owner). **Batch 2 historical** untouched.
 
 **FINAL-07.5 (Dec 6, 2026):** Fly scanner worker **v51** deployed (`db14c713`); rollback **v50**. RTH acceptance pending.

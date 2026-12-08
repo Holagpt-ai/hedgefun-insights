@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-08 — Batch 2 bounded historical derived-data refresh, Lovable Cloud execution (PARTIAL)
+
+- **Landed (data only):** profiles 250 processed / 57 updated; forward outcomes 213 securities / 86,812 records applied / 1 failed (`53f0b1a8-…`, `bridge invalid json`); episode links 500 considered / 205 written by runner / net +1 row.
+- **PR / SHA:** none (execution only); editor `1b489204`, historical source identical to main `94d25b69`.
+- **Deployment state checked:** ledger 91 and 35 scheduled jobs identical before and after; bridge reachable; no deploys.
+- **Open:** Step B retry security and 650 securities without outcomes; 256 profiles older than their outcomes; 132 age-stale profiles need source history.
+- **Next approved batch:** none. Report: `docs/release/batch-2-historical-derived-refresh-report.md`.
+
 ## 2026-12-08 — Batch 1 infrastructure, security & performance completion (PR pending)
 
 - **Lovable sync (ISS-040):** `overlay-policy.mjs` — main-authoritative continuity reset, Lovable execution-report overlay allowlist, auto-resolve `docs/SESSION_HANDOFF.md`-class merge conflicts; `deno.lock` overlay; regression fixtures for FINAL-07 conflict class.
