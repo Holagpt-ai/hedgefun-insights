@@ -132,29 +132,19 @@ SELECT ok(
   'authenticated may not execute newsletter_list_dispatch_candidates_v1'
 );
 
--- Service-role controlled signup path remains writable (isolated row, rolled back).
-CREATE TEMP TABLE batch32c_signup_probe (outcome text NOT NULL);
-
-DO $$
-BEGIN
-  SET LOCAL role service_role;
-  INSERT INTO public.newsletter_subscribers (email, source, consent_at, consent_version)
-  VALUES (
-    'batch32c-probe-' || gen_random_uuid()::text || '@example.test',
-    'pgtap_probe',
-    now(),
-    'market-bullets-v1'
-  );
-  INSERT INTO batch32c_signup_probe (outcome) VALUES ('insert_ok');
-EXCEPTION
-  WHEN OTHERS THEN
-    INSERT INTO batch32c_signup_probe (outcome) VALUES ('insert_failed:' || SQLERRM);
-END;
-$$;
-
-SELECT is(
-  (SELECT outcome FROM batch32c_signup_probe LIMIT 1),
-  'insert_ok',
+-- Service-role controlled signup path remains writable (isolated row, rolled back with transaction).
+SELECT lives_ok(
+  $service_signup$
+    SET LOCAL role service_role;
+    INSERT INTO public.newsletter_subscribers (email, source, consent_at, consent_version)
+    VALUES (
+      'batch32c-probe-' || gen_random_uuid()::text || '@example.test',
+      'pgtap_probe',
+      now(),
+      'market-bullets-v1'
+    );
+    RESET ROLE;
+  $service_signup$,
   'service_role INSERT into newsletter_subscribers succeeds (controlled path)'
 );
 
