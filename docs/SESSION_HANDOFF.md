@@ -1,4 +1,15 @@
-﻿# Session handoff — December 8, 2026 (Batch 3.1 — production activation corrections)
+﻿# Session handoff — December 8, 2026 (Batch 3.2 — consolidated production Edge deployment, Lovable Cloud)
+
+**Status:** **PASS** — eight Edge Functions deployed from editor **`1f79f58c`** (integration **`dba4efe9`**, contains main **`f4d3c4e1`**, PR #316): `radar-worker-bridge`, `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`, `account-export`, `account-delete`, `newsletter-manage`, `sitemap`.  
+**Evidence:** `docs/release/batch-3.2-production-edge-deployment-report.md` (closure parity, submitted-source fingerprints, checks).  
+**Verified:** bridge reads HTTP 200; stock sitemap 13,996 → 8,224 URLs, ETF overlap 5,772 → 0; account refusals 401 (export bad token 401, was server error); preview script assembles with stale movers excluded, no writes.  
+**Unchanged:** ledger **91**; 35 jobs (same fingerprint); 18 secrets; none of the ten gates configured; derived counts; SEC recovery.  
+**Not available:** function version numbers (last recorded bridge **v327**; new number unknown).  
+**Open:** signed-in account path needs a disposable test account; Fly radar worker still **v51** (ISS-060 / worker half of ISS-061); newsletter blockers (ISS-064); Stripe functions not redeployed by instruction.
+
+---
+
+# Session handoff — December 8, 2026 (Batch 3.1 — production activation corrections)
 
 **Status:** PR **#316** `cursor/batch3-activation-corrections` (open; **do not merge** until reviewed).  
 **Scope:** ISS-060–065 source fixes from Lovable Batch 3 report @ **`8d0f8472`** (`docs/release/batch-3-production-feature-activation-report.md`). PR review fixes: ISS-062 dry-run readiness projection + persist gate; ISS-064 per-row movers freshness; ISS-065 catalog unavailable vs unknown_confirmed.  

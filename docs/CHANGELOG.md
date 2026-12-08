@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-08 — Batch 3.2 consolidated production Edge deployment (Lovable Cloud)
+
+- **Landed:** eight Edge Functions deployed with the Batch 3.1 corrections (bridge, three catalyst collectors, three account/newsletter functions, sitemap). Report: `docs/release/batch-3.2-production-edge-deployment-report.md`.
+- **Source:** main `f4d3c4e1` (PR #316); integration `dba4efe9`; editor `1f79f58c`. Closures identical to main.
+- **Deployment state checked:** all eight succeeded; bridge reads 200; sitemap ETF duplication 5,772 → 0; refusal checks intact; ledger 91, 35 jobs, 18 secrets unchanged; no gate configured.
+- **Open problems:** function version numbers not readable; signed-in account path unverified; Fly radar worker still v51; newsletter blockers remain.
+- **Next:** separate Cursor rollout of the Fly radar worker; owner secrets per Batch 3 report.
+
 ## 2026-12-08 — Batch 3.1 production activation corrections (PR #316)
 
 Lovable readiness findings @ editor **`8d0f8472`** / report `docs/release/batch-3-production-feature-activation-report.md`. Deploy intent: `docs/release/batch-3.1-production-deploy-manifest.md` (includes **`sitemap`** Edge).

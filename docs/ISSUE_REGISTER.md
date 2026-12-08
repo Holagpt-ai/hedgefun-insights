@@ -2,6 +2,8 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**Batch 3.2 (Dec 8, 2026 — Lovable Cloud):** Edge side of **ISS-061/062/063/065** deployed and checked (`docs/release/batch-3.2-production-edge-deployment-report.md`). Still open: **ISS-060** and worker half of **ISS-061** (Fly v51), **ISS-064** owner items, signed-in account acceptance, gates off.
+
 **Batch 3.1 (Dec 8, 2026 — activation corrections PR pending):** **ISS-060**–**ISS-065** source fixes on branch `cursor/batch3-activation-corrections` (Penny retention/session; catalyst readiness lifecycle; Edge anon key fallback; newsletter freshness/preview; SEO/sitemap/conversion). **Runtime activation still owner-only** — see `docs/release/batch-3-production-feature-activation-report.md` @ Lovable `8d0f8472`.
 
 | ID | Status (source) | Notes |
