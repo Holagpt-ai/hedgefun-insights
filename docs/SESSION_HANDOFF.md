@@ -2,7 +2,7 @@
 
 **Status:** PR **#316** `cursor/batch3-activation-corrections` (open; **do not merge** until reviewed).  
 **Scope:** ISS-060–065 source fixes from Lovable Batch 3 report @ **`8d0f8472`** (`docs/release/batch-3-production-feature-activation-report.md`). PR review fixes: ISS-062 dry-run readiness projection + persist gate; ISS-064 per-row movers freshness; ISS-065 catalog unavailable vs unknown_confirmed.  
-**Head SHA:** `e6ac2f9198764d6f3a850d888775bb848597ece3` (PR #316 review fixes; prior `4afde42a5044c8748442d5d1fcc5251255b38889`).  
+**Head SHA:** `e3e7d5b5d50683b58f4cd6dda2db659d0d9c2806` (review fixes `e6ac2f9198764d6f3a850d888775bb848597ece3`; prior `4afde42a5044c8748442d5d1fcc5251255b38889`).  
 **Production:** unchanged — no SQL, Edge, Fly, secrets, gates, email, or ingestion.  
 **Checks:** movers/middleware SEO Vitest; catalyst post-collector + readiness Deno; `npm run typecheck` + `build` + `integrity`.  
 **Deploy manifest:** `docs/release/batch-3.1-production-deploy-manifest.md` (Edge includes **`sitemap`** + account/newsletter + catalyst collectors; Fly worker; Vercel middleware).  
