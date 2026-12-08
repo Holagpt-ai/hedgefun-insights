@@ -1071,6 +1071,11 @@ if [[ "$MODE" == "clean" ]]; then
   supabase test db --local supabase/tests/database/late_session_handoff_function_acl.test.sql
   supabase test db --local supabase/tests/database/final07_lovable_default_execute_remediation.test.sql
   supabase test db --local supabase/tests/database/final07_rpc_execute_acl_v1.test.sql
+  supabase test db --local supabase/tests/database/final07_ledger90_behavior_profile_list_candidates_acl.test.sql
+  supabase test db --local supabase/tests/database/final073_lovable_default_execute_remediation.test.sql
+  supabase test db --local supabase/tests/database/final073_rpc_execute_acl_v1.test.sql
+  supabase test db --local supabase/tests/database/final073_finalize_copy_caller_preservation.test.sql
+  supabase test db --local supabase/tests/database/final074_reported_inventory_helpers_acl_v1.test.sql
   echo "==> clean-database job passed"
   exit 0
 fi

@@ -1,29 +1,24 @@
 ﻿# Changelog
 
-## 2026-12-06 — FINAL-07.3 Lovable Cloud execution (PASS)
+## 2026-12-08 — Batch 1 infrastructure, security & performance completion (PR pending)
 
-- **SQL:** ledger **90→91** — `20261206003500_final073_legacy_rpc_execute_containment_v1.sql`; 12 legacy RPCs now service_role-only (anon/authenticated/PUBLIC denied).
-- **Unchanged:** public calendar RPC, `has_role`, two trigger functions; ledger 89/90 permissions intact.
-- **No** Edge, Fly, frontend, cron, secret, historical or email activity.
-- **Report:** `final-07.3-lovable-cloud-deployment-report.md`.
+- **Lovable sync (ISS-040):** `overlay-policy.mjs` — main-authoritative continuity reset, Lovable execution-report overlay allowlist, auto-resolve `docs/SESSION_HANDOFF.md`-class merge conflicts; `deno.lock` overlay; regression fixtures for FINAL-07 conflict class.
+- **Release provenance (ISS-039):** `provenance-runtime.mjs`, `record-attestation.mjs`, manifest `final-075.provenance.v1.json` + attestations; runtime **MATCH/MISMATCH/UNKNOWN** vs deployment intent (FINAL-07.5 Fly v51, MCP blocked, SQL ledger 91).
+- **Middleware (ISS-018):** `middleware.ts` imports `next` from `@vercel/functions/middleware` (supported entrypoint).
+- **Bundle:** dashboard/watchlist lazy routes, vendor manual chunks — entry `index` **2418 → 1216 kB** minified (**682 → 339 kB** gzip) per local `npm run build` @ `224d2ccf` baseline vs batch branch.
+- **MCP (ISS-058):** disposition runbook `batch1-mcp-runtime-disposition-v1.md` — no production deploy/disable from Cursor.
 
-## 2026-12-06 — FINAL-07.2 Lovable Cloud execution (PASS; incident review inconclusive)
+## 2026-12-06 — FINAL-07.5 Fly scanner worker production rollout (executed)
 
-- **SQL:** ledger **89→90** (`behavior_profile_list_candidates_v1` EXECUTE hardening); `231400` skipped, column present.
-- **Edge:** `radar-worker-bridge` **v325→v327**; stale-profile inventory action verified read-only.
-- **Security:** incident-window logs unavailable; no mutation found; 16 legacy visitor-executable definer functions inventoried, unmodified.
-- **Report:** `final-07.2-lovable-cloud-deployment-report.md`.
+- **Fly:** `stocksist-radar-v22-worker` **v50 → v51** from `main` **`db14c713`**; image `deployment-01M9652AQDPDSKT69HHYQWN4A7`.
+- **Acceptance:** bridge HTTP 200; closed-market health; gates unchanged.
+- **Report:** `final-07-5-fly-scanner-worker-deployment-report.md`.
 
-## 2026-12-05 — FINAL-07.2 forward sync + targeted Lovable prep
+## 2026-12-06 — FINAL-07.4 canonical security closeout (PR #313 merged @ `db14c713`)
 
-- **Git:** Forward-sync `main` **`044d9332`** (PR **#312** merged) into `cursor/lovable-sync-from-main-20261024`.
-- **Lovable prep:** conditional SQL **31600** / **231400**; `radar-worker-bridge` redeploy after editor parity; ledger **89** not replayed.
-- **No production mutations from Cursor.**
-
-## 2026-12-05 — FINAL-07 Lovable Cloud execution (PARTIAL)
-
-- **SQL:** ledger **85→89**; Edge **10/12**; bridge + mcp blocked. Report: `final-07-lovable-cloud-deployment-report.md`.
-- **Integration execution:** **`3d01c1a0`**.
+- **SQL:** Canonical mirror of production ledger **91** (`20261206003500_final073_legacy_rpc_execute_containment_v1.sql`); Git blob `6b1a86ab713c5117b3fffe504b9c6c687ed6231a`; SHA-256 `2a9519dd09bc73cf957c419d1d05dd6f6fe9c0104c1cd3fb0cff41f081d0d488` (LF file bytes, final newline).
+- **Tests:** Twelve-RPC ACL pgTAP, ledger 90/89 regressions, finalize→copy preservation, inventory helper classification.
+- **Security:** Incident tracks A/B; legacy integrity investigation plan; Fly prep only.
 
 ## 2026-12-05 — FINAL-07.1 production deployment corrections (PR #312 merged @ `044d9332`)
 

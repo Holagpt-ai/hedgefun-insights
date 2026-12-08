@@ -1,63 +1,49 @@
-﻿# Session handoff — December 6, 2026 (FINAL-07.3 — Lovable Cloud execution) — **PASS**
+﻿# Session handoff — December 8, 2026 (Batch 1 — infrastructure, security & performance completion)
 
-**Status:** Executed ~00:35–00:37 UTC from editor `334676b3` (= approved integration).  
-**SQL (ledger 90 → 91):** `20261206003500_final073_legacy_rpc_execute_containment_v1.sql` applied once (SHA-256 `2a9519dd…d0d488`). EXECUTE revoked from PUBLIC/anon/authenticated on the 12 listed legacy RPCs (5 writers, 7 readers); service_role kept; bodies unchanged.  
-**Unchanged by design:** `public_catalyst_calendar_range_v1`, `has_role`, `archive_radar_carryover_snapshot`, `trigger_watchlist_analysis`.  
-**Preserved:** ledger 89/90 permissions, cron fingerprint (35 jobs), 1,147 profiles; no Edge/Fly/frontend/secrets/cron/historical/email activity.  
-**Open:** newsletter incident extraction unverified; `mcp` publish-only; Cursor to canonicalize the new migration file (already at its `supabase/migrations/` path).  
-**Report:** `docs/release/final-07.3-lovable-cloud-deployment-report.md`.
-
----
-
-# Session handoff — December 6, 2026 (FINAL-07.2 — Lovable Cloud execution) — **PASS; incident review inconclusive**
-
-**Status:** Executed 00:28–00:32 UTC from editor `db2510da` (= approved integration).  
-**SQL (ledger 89 → 90):** `20261205231600` applied once; `behavior_profile_list_candidates_v1` now anon/authenticated denied, service_role allowed. `231400` skipped (`unsubscribed_at` already present).  
-**Edge:** `radar-worker-bridge` only, **v325 → v327**, source SHA-256 `fb66a36a…03bd3f`; `behavior_profile_list_stale` read check HTTP 200 (5 rows).  
-**Incident 23:01–23:06 UTC:** no logs available (store returns ~10 minutes); no mutation found (0 rows / 0 writes on affected tables); extraction cannot be ruled out.  
-**Open:** 16 legacy SECURITY DEFINER functions still visitor-executable (5 writers) — owner decision; `mcp` publish-only; platform now reports scanner version 553 (source unchanged, not deployed).  
-**Preserved:** cron fingerprint, 18 secrets, gates off, SEC 1/39, historical halt, no Fly/frontend/email.  
-**Report:** `docs/release/final-07.2-lovable-cloud-deployment-report.md`.
+**Status:** PR **`cursor/final-infrastructure-performance-completion`** (open; do not merge until reviewed).  
+**Scope:** Lovable forward-sync continuity policy (**ISS-040**), Unified Release provenance (**ISS-039**), Vercel middleware entrypoint (**ISS-018**), bundle/code-splitting, MCP disposition doc (**ISS-058** owner action unchanged).  
+**Production:** unchanged — ledger **91**; bridge **v327**; scanner **v553**; Fly **v51**; **`mcp`** deploy/disable still owner-only.  
+**Checks:** `test:lovable-sync`, `test:release-control`, `typecheck`, `build`, `integrity`, focused Vitest regressions.  
+**Next approved roadmap phase:** Historical data completion (Batch 2) — **not started** in this assignment.
 
 ---
 
-# Session handoff — December 5, 2026 (FINAL-07.2 — forward sync + targeted Lovable prep)
+# Session handoff — December 6, 2026 (FINAL-07.5 — Fly scanner worker deployed)
 
-**Status:** Forward-sync **`main` `044d9332`** (PR **#312** merged) into Lovable integration; parity via `forward-sync.mjs`.  
-**GitHub `main`:** **`044d93324e29f1eb46b69a60298021b3eb96f33b`**. Integration tip: **`68764b6f92923b81cfdd312d2b79516f27b844d8`**.  
-**Production:** ledger **89**; Edge **10/12**; bridge **v325** until Lovable redeploy; gates **off**.  
-**Next Lovable (owner):** conditional SQL **31600** / **231400**; **`radar-worker-bridge`** deploy after editor parity; incident log review (23:01–23:06 UTC).  
-**No production SQL/Edge/Fly from Cursor.**
-
----
-
-# Session handoff — December 5, 2026 (FINAL-07 — Lovable Cloud execution) — **PARTIAL**
-
-**Status:** Executed 23:00–23:10 UTC from editor `a2389a87` (= integration `86b9130f` + one platform commit touching only generated `types.ts`; main `e60ef2ca` is an ancestor at time of run).  
-**SQL (ledger 85 → 89):** B → **86**, C → **87**, A → **88**, all PASS, each applied once in isolation. Corrective **89** revoked EXECUTE from `anon`/`authenticated` on seven RPCs (Lovable default grants).  
-**Edge (10 of 12):** account/newsletter/sitemap/catalyst functions deployed; **`radar-worker-bridge`** BLOCKED (bundler); **`mcp`** BLOCKED (publish-only).  
-**Preserved:** scanner v551, cron fingerprint, secrets, gates off, SEC 1/39, historical halt.  
-**Report:** `docs/release/final-07-lovable-cloud-deployment-report.md`.  
-**Source fix merged:** PR **#312** — Edge contract + canonical SQL mirrors + `unsubscribed_at` prereq.
+**Status:** Fly **`stocksist-radar-v22-worker` v51** deployed from **`db14c713`** (FINAL-07.5). Attestation: `final-07-5-fly-scanner-worker-deployment-report.md`.  
+**Production:** ledger **91**; bridge **v327**; scanner Edge **v553**; **`PENNY_CONTINUATION_PUBLISH_ENABLED` off** (no secret changes).  
+**Rollback:** **v50** `deployment-01M7QXBMQERTR1FCQZVCT4V00M`.  
+**Pending:** natural market-session Fly acceptance; MCP (**ISS-058**); incident log investigation.  
+**No further deploys from this batch.**
 
 ---
 
-# Session handoff — December 5, 2026 (FINAL-07.1 — production corrective PR) — **merged @ `044d9332`**
+# Session handoff — December 6, 2026 (FINAL-07.4 — canonical security closeout) — **merged PR #313 @ `db14c713`**
 
-**PR #312:** Radar bridge Edge packaging; ledger **89** mirror; RPC ACL tests; incident/classification docs; newsletter column prereq **55500** / backfill **231400**.
+---
+
+# Session handoff — December 5, 2026 (FINAL-07.1 — production corrective PR merged @ `044d9332`)
+
+**Status:** **PR #312** `cursor/final-07-production-corrections` @ **`481b474f`** — Radar bridge Edge packaging fix + canonical ledger **89** SQL + RPC ACL tests + incident/classification docs. **Do not merge** until reviewed.  
+**Production (Lovable, executed):** SQL ledger **85→89**; Edge **10/12** deployed; **`radar-worker-bridge`** blocked (bundler); **`mcp`** blocked (publish-only). Evidence: `docs/release/final-07-lovable-cloud-deployment-report.md` @ integration **`3d01c1a0`**.  
+**GitHub `main`:** **`e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4`**. Integration **`3d01c1a0ec0e4fd3747197bd1234e0a1839f866e`**.  
+**Remaining activation:** redeploy **`radar-worker-bridge`** after this PR; MCP owner decision; optional SQL **31600** for `behavior_profile_list_candidates_v1` when authorized.  
+**No production SQL/Edge/Fly from Cursor in this batch.**
 
 ---
 
 # Session handoff — December 5, 2026 (FINAL-07 — consolidated production release prep)
 
-**Status:** Development **FINAL-03 → FINAL-06** on **`main`**. Lovable partial activation per deployment report.  
-**Vercel Production:** deploy **`8314318720`** @ `e60ef2ca`.
+**Status:** Development **FINAL-03 → FINAL-06 merged** on GitHub **`main`** @ **`e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4`**. Lovable partial activation — see deployment report + FINAL-07.1 PR.  
+**FINAL-07:** Release intent in `docs/release/final-07-consolidated-production-release-v1.md`.  
+**Vercel Production:** deploy **`8314318720`** @ `e60ef2ca`.  
+**No further FINAL-07 git sync from Cursor unless authorized.**
 
 ---
 
 # Session handoff — December 5, 2026 (FINAL-06 — advanced market intelligence) — **merged @ `e60ef2ca`**
 
-**Status:** PR **#311** **merged**. Penny producer, catalyst distribution wiring. **PRODUCTION ACTIVATION PENDING** (bridge + flags).  
+**Status:** PR **#311** **merged**. Penny producer, catalyst distribution wiring, Dockerfile penny-evidence `COPY`. **PRODUCTION ACTIVATION PENDING** per `final-06-advanced-market-intelligence-v1.md` + FINAL-07 consolidated manifest.  
 **No production SQL, Edge deploy, Penny enablement, ISS-006 production writes from Cursor.**
 
 ---
@@ -162,4 +148,3 @@
 **Handoff:** `docs/release/batch-h2-production-activation-handoff-v1.md`.
 
 ---
-

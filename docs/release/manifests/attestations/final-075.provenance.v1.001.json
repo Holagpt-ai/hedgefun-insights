@@ -1,0 +1,18 @@
+{
+  "schema_version": "1",
+  "kind": "deployment_attestation",
+  "manifest_id": "final-075.provenance.v1",
+  "sequence": 1,
+  "component_id": "scanner_stream_worker_fly",
+  "recorded_at": "2026-12-06T17:07:00.000Z",
+  "observer": "owner",
+  "observed": {
+    "release_version": "51",
+    "image_ref": "deployment-01M9652AQDPDSKT69HHYQWN4A7",
+    "image_digest": "sha256:5ee8f961e27de43f205e038eebb425fbc9cec2dda19329121b5142e241f09f17",
+    "deploy_source_git_sha": "db14c713871304698c042814b14bf287e863f7ad",
+    "fly_app": "stocksist-radar-v22-worker"
+  },
+  "evidence_notes": "FINAL-07.5 deployment report; closed-session health only.",
+  "approval_reference": "docs/release/final-07-5-fly-scanner-worker-deployment-report.md"
+}

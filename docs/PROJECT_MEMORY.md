@@ -1,12 +1,16 @@
 # Project memory
 
-## Verified continuity checkpoint — December 5, 2026 (FINAL-07 production partial + FINAL-07.1 corrections)
+## Verified continuity checkpoint — December 6, 2026 (FINAL-07.5 Fly scanner worker rollout)
 
-- **GitHub `main`:** **`e60ef2cad9accda60db7e56b8f9d0959dd3f8dc4`** (FINAL-03–06 merged). **Lovable integration:** **`3d01c1a0ec0e4fd3747197bd1234e0a1839f866e`** (FINAL-07 activation + report).
-- **SQL ledger:** **89** (B/C/A at **86/87/88** + emergency EXECUTE revokes at **89**). Canonical mirror in git: **`20261205231500_*`** (FINAL-07.1).
-- **Edge:** account/newsletter/sitemap/catalyst **deployed**; **`radar-worker-bridge`** not on new source (**v325**); **`mcp`** not deployed (platform publish gate); **`sync-screener-data` v551** preserved.
-- **Flags:** Penny, catalyst distribution, newsletter delivery, historical execute — **off**.
-- **Fly:** **v50** (FINAL-06 producer **not** live until bridge + authorized deploy).
+- **GitHub `main`:** **`db14c713871304698c042814b14bf287e863f7ad`** (PR **#313** merged @ `5afd4f24`).
+- **Fly `stocksist-radar-v22-worker`:** **v51** — image `deployment-01M9652AQDPDSKT69HHYQWN4A7`, digest `sha256:5ee8f961…`. Deployed from `db14c713`. Rollback: **v50** `deployment-01M7QXBMQERTR1FCQZVCT4V00M`.
+- **SQL ledger 91**; bridge **v327**; scanner Edge **v553**; **`mcp`** undeployed; all optional gates **off**.
+- **Acceptance:** closed-session health OK; bridge HTTP 200; live-market acceptance **pending**.
+- Report: `docs/release/final-07-5-fly-scanner-worker-deployment-report.md`.
+
+## Verified continuity checkpoint — December 6, 2026 (FINAL-07.4 security closeout) — merged @ `db14c713`
+
+## Verified continuity checkpoint — December 5, 2026 (FINAL-07 production partial + FINAL-07.1 corrections) — superseded by ledger 91 + bridge v327
 
 ## Verified continuity checkpoint — December 5, 2026 (FINAL-06 — advanced market intelligence) — merged @ `e60ef2ca`
 

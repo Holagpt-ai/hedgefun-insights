@@ -1,0 +1,16 @@
+{
+  "schema_version": "1",
+  "kind": "deployment_attestation",
+  "manifest_id": "final-075.provenance.v1",
+  "sequence": 2,
+  "component_id": "mcp_edge",
+  "recorded_at": "2026-12-05T00:00:00.000Z",
+  "observer": "lovable_cloud",
+  "observed": {
+    "deploy_state": "blocked",
+    "function_name": "mcp",
+    "platform_note": "Lovable deploy withheld — function-only path not offered; full publish required"
+  },
+  "evidence_notes": "ISS-058 — prior runtime may still serve unpatched bundle; git closure Zod 4 is not production-attested.",
+  "approval_reference": "docs/release/final-07-lovable-cloud-deployment-report.md"
+}

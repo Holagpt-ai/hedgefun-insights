@@ -1,8 +1,10 @@
-> **2026-12-05 FINAL-07.2 (forward sync):** GitHub `main` **`044d9332`** (PR **#312** merged). Lovable integration forward-sync; application source parity with `main` except approved overlay (Drizzle, types, bun.lock, mcp bundle, `.lovable/`). `forward-sync.mjs --mode=check` may still report **CONFLICT** for continuity-doc drift — not missing application source.
+> **2026-12-06 FINAL-07.5 Fly scanner worker:** **`stocksist-radar-v22-worker` v51** — image `deployment-01M9652AQDPDSKT69HHYQWN4A7`, digest `sha256:5ee8f961e27de43f205e038eebb425fbc9cec2dda19329121b5142e241f09f17`. Source **`db14c713`**. Rollback **v50** `deployment-01M7QXBMQERTR1FCQZVCT4V00M`. Closed-session health OK; RTH acceptance pending. Report: `final-07-5-fly-scanner-worker-deployment-report.md`.
 >
-> **2026-12-05 FINAL-07 Lovable activation (PARTIAL):** SQL ledger **85→89**; Edge **10/12** (`radar-worker-bridge` **BLOCKED**, `mcp` **BLOCKED**); scanner **v551**; Fly **v50**; gates **off**. Report: `docs/release/final-07-lovable-cloud-deployment-report.md`. Execution integration **`3d01c1a0`**.
+> **2026-12-06 FINAL-07.3/07.4:** SQL ledger **91**; bridge **v327**; scanner **v553**; `main` **`db14c713`** (PR **#313** merged). MCP undeployed.
 >
-> **2026-12-05 Vercel Production:** deploy **`8314318720`** @ `e60ef2ca` (`WagQn3Ld…`).
+> **2026-12-05 FINAL-07 Lovable activation (PARTIAL, superseded):** ledger **85→89**; bridge blocked at execution time; see later v327 deploy.
+>
+> **2026-12-05 FINAL-07 (Git sync):** `main` **`e60ef2ca`**; integration tip advanced through **`86b9130f`** lineage. Vercel Production **`8314318720`** @ `e60ef2ca`.
 >
 > **2026-12-05 FINAL-06 (merged @ `e60ef2ca`):** Penny Continuation publisher + AM Inbox; catalyst intel distribution dry-run path; Fly penny producer source. **`PENNY_CONTINUATION_PUBLISH_ENABLED` off**; penny SQL **not applied**. Campaign **halted**; run **#20** unauthorized.
 

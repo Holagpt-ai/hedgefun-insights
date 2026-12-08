@@ -12,6 +12,7 @@ import {
   isApprovedLovableOverlay,
   synchronize,
 } from "./forward-sync.mjs";
+import { isLovableExecutionEvidence, isPermittedIntegrationOverlay } from "./overlay-policy.mjs";
 
 /** Local bare-repo fixture uses disposable branch names + test-mode authorization (no production activation). */
 function withTestModeAuth(fn) {
@@ -102,9 +103,48 @@ test("overlay allowlist only permits known Lovable-owned paths", () => {
   assert.equal(isApprovedLovableOverlay("drizzle/migrations/meta/_journal.json"), true);
   assert.equal(isApprovedLovableOverlay("src/integrations/supabase/types.ts"), true);
   assert.equal(isApprovedLovableOverlay("supabase/functions/mcp/index.ts"), true);
+  assert.equal(isApprovedLovableOverlay("deno.lock"), true);
+  assert.equal(isApprovedLovableOverlay("drizzle.config.ts"), true);
   assert.equal(isApprovedLovableOverlay("src/pages/Trade.tsx"), false);
   assert.equal(isApprovedLovableOverlay("supabase/migrations/20261106.sql"), false);
   assert.equal(isApprovedLovableOverlay("supabase/functions/chat/index.ts"), false);
+});
+
+test("FINAL-07 class Lovable execution reports are permitted overlay drift", () => {
+  const sample = "docs/release/final-07-lovable-cloud-deployment-report.md";
+  assert.equal(isLovableExecutionEvidence(sample), true);
+  assert.equal(isPermittedIntegrationOverlay(sample), true);
+  assert.equal(isPermittedIntegrationOverlay("docs/release/manifests/final-07.consolidated.production.v1.json"), false);
+});
+
+test("continuity document merge conflicts resolve to GitHub main", () => {
+  const f = fixture();
+  try {
+    run(f.clone, "checkout", f.integrationBranch);
+    write(f.clone, "docs/SESSION_HANDOFF.md", "# Lovable-only handoff\n");
+    write(f.clone, "docs/release/final-07-lovable-cloud-deployment-report.md", "# Lovable deploy report\n");
+    commit(f.clone, "Lovable continuity + execution report");
+    run(f.clone, "push", "origin", f.integrationBranch);
+    run(f.clone, "checkout", MAIN_BRANCH);
+    write(f.clone, "docs/SESSION_HANDOFF.md", "# GitHub main handoff\n");
+    commit(f.clone, "main continuity");
+    run(f.clone, "push", "origin", MAIN_BRANCH);
+    if (f.mainBranch !== MAIN_BRANCH) {
+      run(f.clone, "push", "origin", MAIN_BRANCH + ":refs/heads/" + f.mainBranch);
+    }
+    withTestModeAuth(() => {
+      const result = synchronize({
+        repoDir: f.clone, mode: "apply",
+        mainBranch: f.mainBranch, integrationBranch: f.integrationBranch,
+      });
+      assert.equal(result.status, "SYNCED");
+      const handoff = run(f.clone, "show", result.integration_sha_after + ":docs/SESSION_HANDOFF.md");
+      assert.match(handoff, /GitHub main handoff/);
+      const report = run(f.clone, "show",
+        result.integration_sha_after + ":docs/release/final-07-lovable-cloud-deployment-report.md");
+      assert.match(report, /Lovable deploy report/);
+    });
+  } finally { f.dispose(); }
 });
 
 test("read-only check reports BEHIND and never pushes", () => {

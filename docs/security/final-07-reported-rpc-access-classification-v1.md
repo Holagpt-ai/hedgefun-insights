@@ -1,35 +1,26 @@
-# FINAL-07 — Reported older RPC access (bounded classification)
+# FINAL-07 — Reported RPC access (bounded classification)
 
-**Source:** `docs/release/final-07-lovable-cloud-deployment-report.md` § SQL corrective follow-up.  
-**Method:** Git migration grant/revoke contracts only — **no** production catalog query or live RPC probes from Cursor.
+**Updated:** 2026-12-06 (FINAL-07.4 closeout)
 
-## Specifically named in Lovable report
+## Ledger 91 — twelve internal RPCs
 
-| Function | Source contract | Classification | Action in FINAL-07.1 |
-| --- | --- | --- | --- |
-| `behavior_profile_list_candidates_v1(uuid, integer)` | `REVOKE FROM PUBLIC`; `GRANT service_role` only (`20260922180000`) | **Service-role-only bridge RPC**; visitor/anonymous EXECUTE in production is **unauthorized** if present | Additive migration `20261205231600_*` + apply when owner authorizes |
-| “17 older SECURITY DEFINER visitor-executable functions” | Not enumerated by platform | **UNVERIFIED inventory** — likely mix of intentional public reads and legacy `PUBLIC`-only revokes | No bulk revoke in this batch |
+**Classification:** service-role-only bridge/runner RPCs. **Contained** in production (ledger **91**). Canonical mirror on `main`: `20261206003500_final073_legacy_rpc_execute_containment_v1.sql`.
 
-## Intentionally public (examples in git)
+## Ledger 90
 
-| Function | Roles granted in source | Purpose |
+`behavior_profile_list_candidates_v1(uuid, integer)` — service-role-only. Production ledger **90** applied.
+
+## Remaining four (FINAL-07.4 review — no additional SQL)
+
+| Function | Classification | Action |
 | --- | --- | --- |
-| `public_catalyst_calendar_range_v1` | `anon`, `authenticated` | Public catalyst calendar read |
+| `public_catalyst_calendar_range_v1(date, date, integer, integer)` | **Intentionally public read** | Preserve `GRANT EXECUTE TO anon, authenticated` |
+| `has_role(uuid, app_role)` | **RLS authorization helper** (SECURITY DEFINER). Used in admin/ops policies; authenticated callers need EXECUTE for policy evaluation. Not a product feature RPC. | **No revoke** — no concrete unnecessary privilege established |
+| `archive_radar_carryover_snapshot()` | **Trigger function** (radar carryover tables). Invoked by `EXECUTE FUNCTION` triggers, not PostgREST visitor API. Source intended `service_role`; platform grants do not create a separate visitor API surface. | **No revoke** in FINAL-07.4 |
+| `trigger_watchlist_analysis()` | **Trigger function** (watchlist analysis pipeline). Same trigger semantics as above. | **No revoke** in FINAL-07.4 |
 
-## Authenticated-only reads (examples)
+Regression: `supabase/tests/database/final074_reported_inventory_helpers_acl_v1.test.sql`.
 
-| Function | Roles | Purpose |
-| --- | --- | --- |
-| `late_session_handoff_list_active_v1(date)` | `authenticated`, `service_role` | AM Inbox handoffs |
-| `get_ops_scanner_diagnostics_v1(integer)` | `authenticated` | Ops diagnostics |
-| `penny_continuation_handoff_list_active_v1(date, jsonb)` | `authenticated`, `service_role` (after 89) | Penny inbox badges |
+## MCP
 
-## Service-role-only pattern (representative)
-
-Hundreds of staging, SEC, historical, and screener RPCs: explicit `GRANT … TO service_role` with `REVOKE FROM PUBLIC` **without** naming `anon`/`authenticated`. **Effective production ACL may still allow visitors** until explicitly revoked — same Lovable default-privilege class as FINAL-07.
-
-## Deferred (not in FINAL-07.1 scope)
-
-- Full inventory of the reported **17** functions (requires Lovable/pg_catalog export).
-- Production `REVOKE` for each legacy RPC without per-function product review.
-- Changes to intentionally public calendar RPCs.
+**ISS-058 OPEN** — Zod 4 bundle in git; Lovable MCP runtime not deployed without full publish.

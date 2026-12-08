@@ -2,15 +2,17 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**FINAL-07.3 (Dec 6, 2026):** Legacy RPC exposure contained — ledger **91** revoked anon/authenticated/PUBLIC EXECUTE on the 12 listed internal RPCs (5 writers, 7 readers); service_role kept. Newsletter incident extraction remains unverified. See `final-07.3-lovable-cloud-deployment-report.md`.
+**Batch 1 (Dec 8, 2026 — infrastructure PR pending):** Forward-sync continuity policy; provenance **MATCH/MISMATCH/UNKNOWN**; middleware entrypoint; bundle split. **ISS-058** unchanged (owner). **Batch 2 historical** untouched.
 
-**FINAL-07.1 (Dec 5, 2026):** Production partial activation — ledger **86–89** applied; **ISS-056** temporary RPC EXECUTE exposure (contained ledger **89**); **ISS-057** `radar-worker-bridge` bundle blocked (fix in PR); **ISS-058** `mcp` deploy blocked (Lovable publish-only). See `final-07-lovable-cloud-deployment-report.md`.
+**FINAL-07.5 (Dec 6, 2026):** Fly scanner worker **v51** deployed (`db14c713`); rollback **v50**. RTH acceptance pending.
+
+**FINAL-07.4 (Dec 6, 2026):** PR **#313** merged @ **`db14c713`**. Ledger **91** canonical mirror. Incident investigations **OPEN**.
+
+**FINAL-07.1–07.3 (Dec 5–6, 2026):** Ledger **86–91**; bridge **v327**; **ISS-056** newsletter RPC exposure (contained **89**, logs unavailable); **ISS-057** bridge packaging **FIXED**; **ISS-058** MCP **OPEN**; **ISS-059** `behavior_profile_list_candidates` **contained ledger 90**; legacy twelve-RPC **contained ledger 91**.
 
 **ISS-056 (Dec 5, 2026 — RPC EXECUTE exposure):** **CONTAINED** in production (ledger **89**). **~1–3 min** window; seven subscriber emails potentially readable via mis-ACL; unauthorized access **UNVERIFIED**. Incident: `docs/security/final-07-rpc-incident-response-v1.md`.
 
-**ISS-057 (Dec 5, 2026 — radar-worker-bridge packaging):** **FIX merged @ `044d9332` (PR #312)** — Edge contract under `_shared/radar/`. Production still on bridge **v325** until Lovable redeploy after editor parity.
-
-**ISS-059 (Dec 5, 2026 — legacy RPC ACL):** **reported** — `behavior_profile_list_candidates_v1(uuid, integer)` still visitor-executable in production per Lovable report; source hardening **`20261205231600`** — apply only when owner authorizes.
+**ISS-057 (Dec 5, 2026 — radar-worker-bridge packaging):** **RESOLVED in production** — bridge **v327** (source SHA-256 `fb66a36a…` per FINAL-07.3 report). Git fix @ **`044d9332`**.
 
 **ISS-058 (Dec 5, 2026 — MCP Zod bundle deploy):** **OPEN** — Lovable will not deploy `mcp` without full publish; no supported function-only path observed. Prior runtime remains; Zod 4 git bundle not live.
 
@@ -190,7 +192,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ISS-012 | SEC schedule edits | No new batch unless new evidence |
 | ISS-013 | Community | **209** |
 | ISS-014 | Sitemap | **FIXED in git (FINAL-05)** — ticker-filtered sitemap Edge + `/support`; activation pending Vercel/Edge |
-| ISS-018 | Middleware deprecation | **198** / **202** |
+| ISS-018 | Middleware deprecation | **FIXED in git (Batch 1)** — `@vercel/functions/middleware` entrypoint; Vercel prod acceptance not re-run from Cursor |
 
 ## Historically verified
 

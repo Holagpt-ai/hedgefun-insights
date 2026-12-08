@@ -8,6 +8,7 @@ import { edgeImportClosureSha256Sync } from "./closure-hash.mjs";
 import { collectEdgeTsClosureFromGit } from "./edge-closure.mjs";
 import { validateReleaseIntent, validateAttestation } from "./validate-release-manifest.mjs";
 import { runtimeCheck } from "./verify-release.mjs";
+import { provenanceRuntimeCheck } from "./provenance-runtime.mjs";
 import { runManifestIntegrityCheck } from "./manifest-integrity-check.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -155,14 +156,54 @@ test("NOT_APPLICABLE component has reason", () => {
   assert.ok(r.errors.some((e) => e.includes("not_applicable_reason")));
 });
 
-test("runtime: manual observed fields never yield MATCH (UNKNOWN)", () => {
-  const c = { id: "sync_screener_data_edge", applicability: "APPLICABLE" };
+test("runtime: unattested fields stay UNKNOWN", () => {
+  const c = { id: "sync_screener_data_edge", class: "supabase_edge", applicability: "APPLICABLE" };
   const att = {
     file: "docs/release/manifests/attestations/x.json",
     observed: { edge_function_version: 516 },
   };
-  const r = runtimeCheck(c, att);
+  const r = provenanceRuntimeCheck(c, { github: {} }, att);
   assert.strictEqual(r.status, "UNKNOWN");
+});
+
+test("provenance: fly_worker MATCH when deployment_target matches observed", () => {
+  const manifest = { github: { main: { approved_sha: "a".repeat(40) } } };
+  const component = {
+    id: "scanner_stream_worker_fly",
+    class: "fly_worker",
+    applicability: "APPLICABLE",
+    deployment_target: {
+      current_release_version: "51",
+      current_image: "deployment-01M9652AQDPDSKT69HHYQWN4A7",
+      expected_image_digest: "5ee8f961e27de43f205e038eebb425fbc9cec2dda19329121b5142e241f09f17",
+    },
+  };
+  const att = {
+    file: "docs/release/manifests/attestations/y.json",
+    observed: {
+      release_version: "51",
+      image_ref: "deployment-01M9652AQDPDSKT69HHYQWN4A7",
+      image_digest: "sha256:5ee8f961e27de43f205e038eebb425fbc9cec2dda19329121b5142e241f09f17",
+      github_approved_sha: "a".repeat(40),
+    },
+  };
+  const r = provenanceRuntimeCheck(component, manifest, att);
+  assert.strictEqual(r.status, "MATCH");
+});
+
+test("provenance: fly_worker MISMATCH on version drift", () => {
+  const component = {
+    id: "scanner_stream_worker_fly",
+    class: "fly_worker",
+    applicability: "APPLICABLE",
+    deployment_target: { current_release_version: "50" },
+  };
+  const att = {
+    file: "z.json",
+    observed: { release_version: "51" },
+  };
+  const r = provenanceRuntimeCheck(component, { github: {} }, att);
+  assert.strictEqual(r.status, "MISMATCH");
 });
 
 test("runtime: independent_evidence flag stays UNKNOWN in V1", () => {
