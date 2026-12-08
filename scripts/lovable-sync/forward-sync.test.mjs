@@ -104,6 +104,7 @@ test("overlay allowlist only permits known Lovable-owned paths", () => {
   assert.equal(isApprovedLovableOverlay("src/integrations/supabase/types.ts"), true);
   assert.equal(isApprovedLovableOverlay("supabase/functions/mcp/index.ts"), true);
   assert.equal(isApprovedLovableOverlay("deno.lock"), true);
+  assert.equal(isApprovedLovableOverlay("drizzle.config.ts"), true);
   assert.equal(isApprovedLovableOverlay("src/pages/Trade.tsx"), false);
   assert.equal(isApprovedLovableOverlay("supabase/migrations/20261106.sql"), false);
   assert.equal(isApprovedLovableOverlay("supabase/functions/chat/index.ts"), false);

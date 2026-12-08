@@ -21,6 +21,7 @@ import {
   isMainAuthoritativeContinuity,
   isPermittedIntegrationOverlay,
   MAIN_AUTHORITATIVE_CONTINUITY_PATHS,
+  MAIN_PINNED_INTEGRATION_SOURCES,
 } from "./overlay-policy.mjs";
 
 export { isApprovedLovableOverlay } from "./overlay-policy.mjs";
@@ -188,6 +189,38 @@ function normalizeAuthoritativeContinuity(worktree, mainSha) {
   if (paths.length) quietGit(worktree, ["add", "--", ...paths]);
   return { paths };
 }
+
+function normalizeCanonicalReleaseManifests(worktree, mainSha) {
+  let listing = [];
+  try {
+    listing = execFileSync(
+      "git",
+      ["ls-tree", "-r", "--name-only", mainSha, "docs/release/manifests/"],
+      { cwd: worktree, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    )
+      .trim()
+      .split("\n")
+      .filter(Boolean);
+  } catch {
+    listing = [];
+  }
+  if (listing.length) {
+    quietGit(worktree, ["checkout", mainSha, "--", ...listing]);
+    quietGit(worktree, ["add", "--", ...listing]);
+  }
+  return { paths: listing };
+}
+
+function normalizeMainPinnedIntegrationSources(worktree, mainSha) {
+  const paths = [];
+  for (const rel of MAIN_PINNED_INTEGRATION_SOURCES) {
+    if (!quietGit(worktree, ["cat-file", "-e", `${mainSha}:${rel}`])) continue;
+    quietGit(worktree, ["checkout", mainSha, "--", rel]);
+    paths.push(rel);
+  }
+  if (paths.length) quietGit(worktree, ["add", "--", ...paths]);
+  return { paths };
+}
 function writeReport(root, report) {
   const output = join(root, ".lovable-sync-verify");
   mkdirSync(output, { recursive: true });
@@ -301,6 +334,10 @@ export function synchronize({
         }
         const norm = normalizeAuthoritativeContinuity(worktree, main);
         report.continuity_normalized_paths = norm.paths;
+        const manifestNorm = normalizeCanonicalReleaseManifests(worktree, main);
+        report.manifest_normalized_paths = manifestNorm.paths;
+        const pinned = normalizeMainPinnedIntegrationSources(worktree, main);
+        report.main_pinned_sources = pinned.paths;
         const remainingUnmerged = listUnmergedPaths(worktree);
         if (remainingUnmerged.length) {
           report.status = "CONFLICT";

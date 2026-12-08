@@ -6,10 +6,16 @@
 const EXPLICIT_OVERLAY_PATHS = new Set([
   "bun.lock",
   "deno.lock",
+  "drizzle.config.ts",
   "src/integrations/supabase/types.ts",
   "supabase/functions/mcp/index.ts",
   "supabase/functions/sync-screener-data/handler_test.ts",
 ]);
+
+/** Generated sources that must match GitHub main on the integration branch after forward sync. */
+export const MAIN_PINNED_INTEGRATION_SOURCES = [
+  "src/integrations/supabase/previewAuthStorage.ts",
+];
 
 /** GitHub main wins on the integration branch after every forward sync. */
 export const MAIN_AUTHORITATIVE_CONTINUITY_PATHS = [
