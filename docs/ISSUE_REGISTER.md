@@ -2,6 +2,8 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**Batch 1 (Dec 8, 2026 — infrastructure PR pending):** Forward-sync continuity policy; provenance **MATCH/MISMATCH/UNKNOWN**; middleware entrypoint; bundle split. **ISS-058** unchanged (owner). **Batch 2 historical** untouched.
+
 **FINAL-07.5 (Dec 6, 2026):** Fly scanner worker **v51** deployed (`db14c713`); rollback **v50**. RTH acceptance pending.
 
 **FINAL-07.4 (Dec 6, 2026):** PR **#313** merged @ **`db14c713`**. Ledger **91** canonical mirror. Incident investigations **OPEN**.
@@ -190,7 +192,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ISS-012 | SEC schedule edits | No new batch unless new evidence |
 | ISS-013 | Community | **209** |
 | ISS-014 | Sitemap | **FIXED in git (FINAL-05)** — ticker-filtered sitemap Edge + `/support`; activation pending Vercel/Edge |
-| ISS-018 | Middleware deprecation | **198** / **202** |
+| ISS-018 | Middleware deprecation | **FIXED in git (Batch 1)** — `@vercel/functions/middleware` entrypoint; Vercel prod acceptance not re-run from Cursor |
 
 ## Historically verified
 

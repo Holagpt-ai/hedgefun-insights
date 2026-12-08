@@ -69,6 +69,11 @@ describe("seo-boundaries", () => {
     expect(STATIC_SITEMAP_PATHS.includes("/markets/heatmap" as never)).toBe(true);
   });
 
+  it("uses supported @vercel/functions middleware entrypoint", () => {
+    const middleware = readFileSync(join(process.cwd(), "middleware.ts"), "utf8");
+    expect(middleware).toMatch(/@vercel\/functions\/middleware/);
+  });
+
   it("homepage is not synthesized by middleware matcher", () => {
     const middleware = readFileSync(join(process.cwd(), "middleware.ts"), "utf8");
     expect(middleware).not.toMatch(/matcher:\s*\[[\s\S]*"\/",/);

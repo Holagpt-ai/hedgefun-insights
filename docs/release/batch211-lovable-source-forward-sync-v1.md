@@ -48,14 +48,11 @@ Statuses:
 2. Fetch latest `origin/main` and remote integration on each attempt. Fail if history is unrelated or a branch cannot be read.
 3. Merge with `git merge --no-ff` only in disposable detached worktree. No rebase, reset, force push, or history rewrite.
 4. Do not auto-resolve content conflicts. Fail closed and keep remote integration intact.
-5. Compare merged tree **to current main** and allow drift ONLY in these known Lovable-owned locations:
-   - `.lovable/**`
-   - `drizzle/migrations/**`
-   - `bun.lock`
-   - `src/integrations/supabase/types.ts`
-   - `supabase/functions/mcp/index.ts` (generator-owned; do not hand edit in main)
-   - `supabase/functions/sync-screener-data/handler_test.ts` (existing Lovable-specific test overlay)
-   Any new overlay path or production-code change not in this list stops automatic synchronization until a human reviews the ownership exception.
+5. Compare merged tree **to current main** and allow drift ONLY in permitted overlay locations (`scripts/lovable-sync/overlay-policy.mjs`):
+   - `.lovable/**`, `drizzle/migrations/**`, `bun.lock`, `deno.lock`, generated types/MCP/handler_test overlays
+   - **Lovable execution evidence** under `docs/release/*-deployment-report.md` (and related FINAL/batch reports) — not canonical manifests under `docs/release/manifests/`
+   - After merge, **GitHub main authoritative continuity** paths (`docs/PROJECT_MEMORY.md`, `docs/SESSION_HANDOFF.md`, `docs/ISSUE_REGISTER.md`, `docs/DEPLOYMENT_STATUS.md`, `docs/CHANGELOG.md`, `AGENTS.md`, …) are reset from `main`; merge conflicts on those paths auto-resolve to main.
+   Any new overlay path or production-code change outside policy stops automatic synchronization until a human reviews the ownership exception.
 6. Re-fetch main and integration immediately before push. If they change, rebuild/revalidate from the latest refs. Normal push rejects a concurrent Lovable bot push; retry boundedly. Never use `--force`.
 7. GitHub Actions concurrency serializes this controller's own executions but does not lock Lovable bot pushes; normal Git ancestry protects against overwrites.
 8. Record main SHA, integration before/after SHA, attempt count, status, and failure summary; never record secrets.
