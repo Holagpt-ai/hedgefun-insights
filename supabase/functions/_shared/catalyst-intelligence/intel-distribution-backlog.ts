@@ -78,11 +78,38 @@ export async function runIntelDistributionBacklog(input: {
     now: input.now,
     publicWriteClient: input.publicWriteClient,
   });
-  const last = page[page.length - 1]!;
   const writes = input.env(CATALYST_INTEL_DISTRIBUTION_WRITES_ENV);
   const operator = input.env(CATALYST_INTEL_DISTRIBUTION_OPERATOR_AUTHORIZED_ENV);
   const publicWrites = (writes === "1" || writes === "true") && (operator === "1" || operator === "true");
+  const distributionStop = typeof distribution?.stop_reason === "string" && distribution.stop_reason.length > 0
+    ? distribution.stop_reason
+    : null;
 
+  if (!distribution || distributionStop) {
+    const completedIds = Array.isArray(distribution?.completed_event_ids)
+      ? distribution.completed_event_ids.filter((id): id is string => typeof id === "string")
+      : [];
+    const completed = new Set(completedIds);
+    let processed = 0;
+    let continuation: IntelDistributionBacklogCursor | null = input.cursor ?? null;
+    for (const row of page) {
+      if (!completed.has(row.id)) break;
+      processed += 1;
+      continuation = { afterUpdatedAt: row.updatedAt, afterId: row.id };
+    }
+    return {
+      entrypoint: "runIntelDistributionBacklog",
+      stop_reason: distributionStop ?? "distribution_unavailable",
+      processed,
+      limit,
+      continuation,
+      readiness_persist_authorized: readinessPersistAuthorized(input.env),
+      public_writes_authorized: publicWrites,
+      distribution,
+    };
+  }
+
+  const last = page[page.length - 1]!;
   return {
     entrypoint: "runIntelDistributionBacklog",
     stop_reason: page.length < limit ? "page_complete" : "limit_reached",

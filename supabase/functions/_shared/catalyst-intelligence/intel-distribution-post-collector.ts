@@ -121,6 +121,13 @@ export async function runPostCollectorIntelDistribution(
     dry_run: 0,
   };
   const existingKeys = new Set<string>();
+  const completedEventIds: string[] = [];
+  const preparedBatches: Array<{
+    offset: number;
+    batchIds: string[];
+    bundles: NonNullable<Awaited<ReturnType<typeof loadIntelDistributionBundle>>>[];
+    prospectiveKeys: string[];
+  }> = [];
 
   for (let offset = 0; offset < unique.length; offset += INTEL_DISTRIBUTION_BATCH_SIZE) {
     const batchIds = unique.slice(offset, offset + INTEL_DISTRIBUTION_BATCH_SIZE);
@@ -151,9 +158,19 @@ export async function runPostCollectorIntelDistribution(
         prospectiveKeys.add(earningsDedupeKey(projected.row.symbol, projected.row.event_date));
       }
     }
+    preparedBatches.push({
+      offset,
+      batchIds,
+      bundles,
+      prospectiveKeys: [...prospectiveKeys],
+    });
+  }
+
+  const resolvedBatches: Array<(typeof preparedBatches)[number] & { loaded: ReadonlySet<string> }> = [];
+  for (const batch of preparedBatches) {
     const loaded = await loadIntelDistributionPublicDedupeKeys(
       input.publicWriteClient,
-      [...prospectiveKeys],
+      batch.prospectiveKeys,
     );
     if (!loaded) {
       return {
@@ -165,14 +182,25 @@ export async function runPostCollectorIntelDistribution(
         projected: aggregated.projected,
         duplicate: aggregated.duplicate,
         rejected: aggregated.rejected,
-        upserted: 0,
+        skipped_collision: aggregated.skipped_collision,
+        upserted: aggregated.upserted,
         readiness_persisted: persistReadiness,
+        partial_completion: completedEventIds.length > 0,
+        failed_batch_offset: batch.offset,
+        resume_offset: completedEventIds.length,
+        completed_event_ids: [...completedEventIds],
+        retry_event_ids: unique.slice(completedEventIds.length),
+        batches: batchSummaries,
       };
     }
-    for (const key of loaded) existingKeys.add(key);
+    resolvedBatches.push({ ...batch, loaded });
+  }
+
+  for (const batch of resolvedBatches) {
+    for (const key of batch.loaded) existingKeys.add(key);
 
     const result = await runIntelDistributionBatch({
-      bundles,
+      bundles: batch.bundles,
       now: input.now,
       authorization: {
         operatorAuthorized: operatorAuthorized(input.env),
@@ -193,9 +221,10 @@ export async function runPostCollectorIntelDistribution(
     aggregated.upserted += result.summary.upserted;
     aggregated.dry_run += result.items.filter((i) => i.status === "dry_run").length;
 
+    completedEventIds.push(...batch.batchIds);
     batchSummaries.push({
-      offset,
-      count: batchIds.length,
+      offset: batch.offset,
+      count: batch.batchIds.length,
       mode: result.mode,
       summary: result.summary,
     });

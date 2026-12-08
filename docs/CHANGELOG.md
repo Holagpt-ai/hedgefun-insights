@@ -6,7 +6,8 @@ Findings: `3a60f4d5` / `docs/release/batch-3.3-controlled-feature-activation-rep
 
 - **SEC freeze by evidence provenance:** registered `SEC_FILINGS` source on any evidence row blocks readiness promotion and public projection, including financing and M&A labels and rows already marked `ready`. Missing source catalog fails closed. Existing public rows are not deleted.
 - **Dry-run dedupe parity:** public `intel:v1:` and earnings-calendar keys load before evaluation; in-run keys carry across batches; duplicates are counted separately from new projections; lookup failure stops without writes. Dry run does not persist readiness.
-- **Bounded backlog:** `runIntelDistributionBacklog` plus `scripts/catalyst/run-intel-distribution-backlog.ts` (default limit 25, max 100, cursor continuation, gates off unless env already authorizes them).
+- **Bounded backlog:** `runIntelDistributionBacklog` plus `scripts/catalyst/run-intel-distribution-backlog.ts` (default limit 25, max 100, cursor continuation, gates off unless env already authorizes them). A blocking distribution stop leaves the cursor on the last completed candidate.
+- **Partial distribution:** public dedupe lookups for the run finish before the first upsert. A later lookup failure reports the running write count and the unwritten event ids.
 - **Continuity imported from `3a60f4d5`:** Batch 3.2 Edge report, Batch 3.2C ledger **92** / ISS-066 containment, Batch 3.3 disposition, historical derived reports. Local Fly v52 attestation kept.
 
 ## 2026-12-08 — Batch 3.2C newsletter consent security hardening (PR #317 merged)

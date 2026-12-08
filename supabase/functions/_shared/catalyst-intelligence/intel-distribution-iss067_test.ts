@@ -2,7 +2,12 @@ import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { createMemoryStore } from "./persistence.ts";
 import { assessIntelDistributionReadiness } from "./intel-distribution-readiness.ts";
 import { runIntelDistributionBatch } from "./distribution-bridge.ts";
-import { runPostCollectorIntelDistribution } from "./intel-distribution-post-collector.ts";
+import {
+  CATALYST_INTEL_DISTRIBUTION_OPERATOR_AUTHORIZED_ENV,
+  INTEL_DISTRIBUTION_BATCH_SIZE,
+  runPostCollectorIntelDistribution,
+} from "./intel-distribution-post-collector.ts";
+import { CATALYST_INTEL_DISTRIBUTION_WRITES_ENV } from "./distribution-bridge.ts";
 import { runIntelDistributionBacklog } from "./intel-distribution-backlog.ts";
 import { intelDistributionDedupeKey } from "./distribution-projection.ts";
 import type { CanonicalEvent, EvidenceRecord, SourceRecord, TickerLink } from "./types.ts";
@@ -266,4 +271,105 @@ Deno.test("ISS-067 — backlog continues from cursor and keeps write gates off",
   const distribution = second.distribution as { upserted?: number; projected?: number };
   assertEquals(distribution.upserted, 0);
   assertEquals((distribution.projected ?? 0) > 0, true);
+});
+
+Deno.test("ISS-067 — failed backlog page keeps the retry cursor", async () => {
+  const store = createMemoryStore();
+  await store.saveSource(source("ir-src", "COMPANY_IR"));
+  for (const [id, updatedAt] of [
+    ["evt-a", "2026-10-26T10:00:00.000Z"],
+    ["evt-b", "2026-10-26T11:00:00.000Z"],
+    ["evt-c", "2026-10-26T12:00:00.000Z"],
+  ] as const) {
+    const row = event({ id, eventType: "CONTRACT", updatedAt, canonicalKey: id });
+    await store.insertEvent(row);
+    await store.upsertTicker(ticker(id));
+    await store.insertEvidence(evidence(id, "ir-src"));
+  }
+  const cursor = { afterUpdatedAt: "2026-10-26T10:00:00.000Z", afterId: "evt-a" };
+  const failed = await runIntelDistributionBacklog({
+    store,
+    env: () => undefined,
+    now: NOW,
+    publicWriteClient: {
+      from: () => ({
+        select: () => ({
+          in: async () => ({ data: null, error: { message: "dedupe_down" } }),
+        }),
+        upsert: async () => ({ error: null, count: 1 }),
+      }),
+    },
+    limit: 2,
+    cursor,
+  });
+  assertEquals(failed.stop_reason, "dedupe_lookup_failed");
+  assertEquals(failed.processed, 0);
+  assertEquals(failed.continuation, cursor);
+
+  const retried = await runIntelDistributionBacklog({
+    store,
+    env: () => undefined,
+    now: NOW,
+    publicWriteClient: emptyClient(),
+    limit: 2,
+    cursor,
+  });
+  assertEquals(retried.stop_reason, "limit_reached");
+  assertEquals(retried.processed, 2);
+  assertEquals((retried.continuation as { afterId: string }).afterId, "evt-c");
+});
+
+Deno.test("ISS-067 — later dedupe failure does not drop earlier batch or its write count", async () => {
+  const store = createMemoryStore();
+  await store.saveSource(source("ir-src", "COMPANY_IR"));
+  const ids = Array.from({ length: INTEL_DISTRIBUTION_BATCH_SIZE + 1 }, (_, index) => `evt-batch-${index}`);
+  for (const id of ids) {
+    const row = event({ id, eventType: "CONTRACT", canonicalKey: id, distributionStatus: "ready" });
+    await store.insertEvent(row);
+    await store.upsertTicker(ticker(id));
+    await store.insertEvidence(evidence(id, "ir-src"));
+  }
+  let lookups = 0;
+  let upserts = 0;
+  const prevWrites = Deno.env.get(CATALYST_INTEL_DISTRIBUTION_WRITES_ENV);
+  Deno.env.set(CATALYST_INTEL_DISTRIBUTION_WRITES_ENV, "true");
+  try {
+    const out = await runPostCollectorIntelDistribution({
+      store,
+      eventIds: ids,
+      env: (key) => {
+        if (key === CATALYST_INTEL_DISTRIBUTION_WRITES_ENV) return "true";
+        if (key === CATALYST_INTEL_DISTRIBUTION_OPERATOR_AUTHORIZED_ENV) return "true";
+        return undefined;
+      },
+      now: NOW,
+      publicWriteClient: {
+        from: () => ({
+          select: () => ({
+            in: async () => {
+              lookups += 1;
+              if (lookups > 1) return { data: null, error: { message: "dedupe_down" } };
+              return { data: [], error: null };
+            },
+          }),
+          upsert: async (rows: unknown[]) => {
+            upserts += Array.isArray(rows) ? rows.length : 0;
+            return { error: null, count: Array.isArray(rows) ? rows.length : 0 };
+          },
+        }),
+      },
+    });
+    assertEquals(lookups, 2);
+    assertEquals(upserts, 0);
+    assertEquals(out?.stop_reason, "dedupe_lookup_failed");
+    assertEquals(out?.upserted, 0);
+    assertEquals(out?.failed_batch_offset, INTEL_DISTRIBUTION_BATCH_SIZE);
+    assertEquals(out?.partial_completion, false);
+    assertEquals(out?.completed_event_ids, []);
+    assertEquals((out?.retry_event_ids as string[])[0], ids[0]);
+    assertEquals((out?.retry_event_ids as string[]).at(-1), ids.at(-1));
+  } finally {
+    if (prevWrites === undefined) Deno.env.delete(CATALYST_INTEL_DISTRIBUTION_WRITES_ENV);
+    else Deno.env.set(CATALYST_INTEL_DISTRIBUTION_WRITES_ENV, prevWrites);
+  }
 });
