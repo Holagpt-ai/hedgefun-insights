@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2026-12-08 — Batch 3.3 controlled feature activation (Lovable Cloud, no production change)
+
+- Catalyst distribution dry run on stored events (local, read-only snapshot): 32 genuinely non-SEC events → 26 pass readiness, 23 project after duplicate handling; 278 non-SEC-typed events are SEC-derived. **ISS-067** recorded.
+- Penny acceptance pending next regular session; account acceptance blocked on a disposable test account; newsletter and SEO owner actions recorded.
+- Ledger 92, 35 jobs, gates and deployments unchanged. Report: `docs/release/batch-3.3-controlled-feature-activation-report.md`.
+
 ## 2026-12-08 — Batch 3.2C production apply (Lovable Cloud)
 
 - **ISS-066 contained in production:** migration `20261208163000_batch32c_newsletter_subscribers_insert_containment_v1.sql` applied once from main `07244f4d` (PR #317). **Ledger 91 → 92.**

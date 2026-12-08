@@ -1,4 +1,16 @@
-﻿# Session handoff — December 8, 2026 (Batch 3.2C — production apply, Lovable Cloud)
+﻿# Session handoff — December 8, 2026 (Batch 3.3 — controlled feature activation, Lovable Cloud)
+
+**Status:** nothing activated; no production change. Report: `docs/release/batch-3.3-controlled-feature-activation-report.md`.  
+**Catalyst dry run (local, snapshot, no writes):** 310 non-SEC-typed events, of which 278 rest on SEC-filing evidence and 32 do not. Strict set of 32: readiness would promote 26, rejected 6 (4 invalidated, 2 no primary ticker); with existing public keys 23 project, 3 earnings duplicates skipped. 0 events `ready` before and after.  
+**Open (ISS-067):** SEC freeze keys on event type / collector source, not evidence; dry-run path skips duplicate check; live runs only consider events touched in that run.  
+**Penny:** no retained v52 regular-session rows — acceptance pending 2026-12-09 regular session. Flag off.  
+**Account:** signed-in acceptance not run — needs an explicitly authorized disposable account.  
+**Newsletter / SEO:** owner actions only (see report).  
+**Unchanged:** ledger 92, 35 jobs, derived counts, SEC recovery rev 15, no gates set.
+
+---
+
+# Session handoff — December 8, 2026 (Batch 3.2C — production apply, Lovable Cloud)
 
 **Status:** **PASS.** Migration `20261208163000_batch32c_newsletter_subscribers_insert_containment_v1.sql` (blob `401c1fe3…`, main `07244f4d`, PR #317) applied once, unedited. **Ledger 91 → 92** (hash `a8698952…84f33318`).  
 **Verified (catalog, read-only):** anonymous insert rule removed; anon/authenticated INSERT denied (table and column); service_role DML intact; admin read rule, TRUNCATE denial, affiliate/contact intake and the other seven assessed rules unchanged; dispatch RPCs service-only; 7 subscriber rows identical; 35 jobs identical; no activation gate present.  

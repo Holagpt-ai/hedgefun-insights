@@ -8,6 +8,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 | ID | Status (source) | Notes |
 | --- | --- | --- |
+| **ISS-067** | **reported (Batch 3.3 dry run, 2026-12-08)** | Catalyst readiness: SEC freeze keys on `SEC_FILING` type / collector source type; SEC collector passes none, so SEC-sourced `FINANCING`/`M_AND_A` events (278 stored) are not frozen. Dry-run path does not load public dedupe keys (over-reports). Live runs evaluate only events touched in the run (no backlog). Decide before enabling readiness-persist. |
 | **ISS-066** | **CONTAINED in production (ledger 92, 2026-12-08)** | Lovable ten-table RLS assessment: anon/authenticated INSERT on `newsletter_subscribers` forged consent metadata; migration `20261208163000_batch32c_newsletter_subscribers_insert_containment_v1.sql` |
 | **ISS-060** | **FIXED in git (PR pending)** | Radar `barRetentionMs` 18m; Penny evidence windows unchanged |
 | **ISS-061** | **FIXED in git** | Publisher accepts canonical RTH `market` only |
