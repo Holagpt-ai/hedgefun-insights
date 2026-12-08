@@ -1,5 +1,6 @@
 import { earningsDedupeKey, type CatalystEventRow } from "../catalyst/contract.ts";
 import { sanitizeSummary, type CatalystSummary, makeEmptySummary } from "../catalyst/sanitize.ts";
+import type { IntelPublicWriteResult } from "./intel-distribution-public-write.ts";
 import type { DistributionEvidenceProvenance } from "./intel-distribution-sec-provenance.ts";
 import type { CatalystIntelStore } from "./persistence.ts";
 import {
@@ -36,6 +37,7 @@ export type IntelDistributionItemOutcome =
   | { status: "dry_run"; dedupe_key: string }
   | { status: "upserted"; dedupe_key: string }
   | { status: "write_failed"; dedupe_key: string; detail: string }
+  | { status: "write_uncertain"; dedupe_key: string; detail: string }
   | { status: "rejected"; code: IntelDistributionRejectCode | "missing_event_date" | "missing_ticker" | "collision" | "writes_disabled"; detail: string | null }
   | { status: "skipped_collision"; dedupe_key: string; collision: PublicFeedCollisionResult }
   | { status: "duplicate"; dedupe_key: string; detail: string };
@@ -185,7 +187,7 @@ export async function runIntelDistributionBatch(input: {
   authorization: IntelDistributionAuthorization;
   existingPublicDedupeKeys?: Set<string>;
   evidenceProvenanceFor?: (bundle: IntelDistributionBundle) => DistributionEvidenceProvenance;
-  upsert?: (rows: CatalystEventRow[]) => Promise<number>;
+  upsert?: (rows: CatalystEventRow[]) => Promise<IntelPublicWriteResult>;
 }): Promise<IntelDistributionBatchResult> {
   const writeMode = resolveIntelDistributionWriteMode(input.authorization);
   const summary = {
@@ -268,36 +270,41 @@ export async function runIntelDistributionBatch(input: {
   }
 
   if (writeMode === "write" && pendingWrites.length > 0 && input.upsert) {
+    let confirmation: IntelPublicWriteResult;
     try {
-      const rows = pendingWrites.map((entry) => entry.row);
-      const n = await input.upsert(rows);
-      const succeeded = Math.min(Math.max(0, Math.floor(n)), pendingWrites.length);
-      summary.upserted = succeeded;
-      summary.events_upserted = succeeded;
-      for (let i = 0; i < pendingWrites.length; i++) {
-        const { itemIndex, row } = pendingWrites[i]!;
-        if (i < succeeded) {
-          items[itemIndex] = { status: "upserted", dedupe_key: row.dedupe_key };
-        } else {
-          items[itemIndex] = {
-            status: "write_failed",
-            dedupe_key: row.dedupe_key,
-            detail: i >= n ? "partial_or_failed_upsert" : "write_not_applied",
-          };
-          summary.rejected += 1;
-        }
-      }
+      confirmation = await input.upsert(pendingWrites.map((entry) => entry.row));
     } catch {
-      summary.upserted = 0;
-      summary.events_upserted = 0;
-      for (const { itemIndex, row } of pendingWrites) {
+      confirmation = {
+        blocking: true,
+        rows: pendingWrites.map((entry) => ({
+          dedupeKey: entry.row.dedupe_key,
+          status: "uncertain" as const,
+          detail: "upsert_callback_threw",
+        })),
+      };
+    }
+    const byKey = new Map(confirmation.rows.map((row) => [row.dedupeKey, row]));
+    for (const { itemIndex, row } of pendingWrites) {
+      const found = byKey.get(row.dedupe_key);
+      if (found?.status === "confirmed") {
+        items[itemIndex] = { status: "upserted", dedupe_key: row.dedupe_key };
+        summary.upserted += 1;
+        continue;
+      }
+      summary.rejected += 1;
+      if (found?.status === "failed") {
         items[itemIndex] = {
           status: "write_failed",
           dedupe_key: row.dedupe_key,
-          detail: "upsert_callback_failed",
+          detail: found.detail ?? "upsert_failed",
         };
-        summary.rejected += 1;
+        continue;
       }
+      items[itemIndex] = {
+        status: "write_uncertain",
+        dedupe_key: row.dedupe_key,
+        detail: found?.detail ?? "write_confirmation_missing",
+      };
     }
   }
 

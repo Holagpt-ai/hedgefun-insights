@@ -373,3 +373,264 @@ Deno.test("ISS-067 — later dedupe failure does not drop earlier batch or its w
     else Deno.env.set(CATALYST_INTEL_DISTRIBUTION_WRITES_ENV, prevWrites);
   }
 });
+
+function writeEnv(key: string): string | undefined {
+  if (key === CATALYST_INTEL_DISTRIBUTION_WRITES_ENV) return "true";
+  if (key === CATALYST_INTEL_DISTRIBUTION_OPERATOR_AUTHORIZED_ENV) return "true";
+  return undefined;
+}
+
+async function withWrites(run: () => Promise<void>): Promise<void> {
+  const prev = Deno.env.get(CATALYST_INTEL_DISTRIBUTION_WRITES_ENV);
+  Deno.env.set(CATALYST_INTEL_DISTRIBUTION_WRITES_ENV, "true");
+  try {
+    await run();
+  } finally {
+    if (prev === undefined) Deno.env.delete(CATALYST_INTEL_DISTRIBUTION_WRITES_ENV);
+    else Deno.env.set(CATALYST_INTEL_DISTRIBUTION_WRITES_ENV, prev);
+  }
+}
+
+async function seedReady(store: ReturnType<typeof createMemoryStore>, ids: readonly string[]): Promise<void> {
+  await store.saveSource(source("ir-src", "COMPANY_IR"));
+  for (const [index, id] of ids.entries()) {
+    const updatedAt = new Date(Date.UTC(2026, 9, 26, 10, index, 0)).toISOString();
+    const row = event({
+      id,
+      eventType: "CONTRACT",
+      canonicalKey: id,
+      distributionStatus: "ready",
+      updatedAt,
+    });
+    await store.insertEvent(row);
+    await store.upsertTicker(ticker(id));
+    await store.insertEvidence(evidence(id, "ir-src"));
+  }
+}
+
+Deno.test("ISS-067 — complete upsert failure stays retryable", async () => {
+  const store = createMemoryStore();
+  const ids = ["evt-fail-a", "evt-fail-b"];
+  await seedReady(store, ids);
+  await withWrites(async () => {
+    const out = await runPostCollectorIntelDistribution({
+      store,
+      eventIds: ids,
+      env: writeEnv,
+      now: NOW,
+      publicWriteClient: {
+        from: () => ({
+          select: () => ({
+            in: async () => ({ data: [], error: null }),
+          }),
+          upsert: async () => ({ error: { message: "db_down" }, count: null }),
+        }),
+      },
+    });
+    assertEquals(out?.stop_reason, "write_failed");
+    assertEquals(out?.upserted, 0);
+    assertEquals(out?.completed_event_ids, []);
+    assertEquals(out?.retry_event_ids, ids);
+  });
+});
+
+Deno.test("ISS-067 — partial upsert confirmation does not use the aggregate count", async () => {
+  const store = createMemoryStore();
+  const ids = ["evt-first", "evt-second"];
+  await seedReady(store, ids);
+  const secondKey = intelDistributionDedupeKey("evt-second");
+  let wrote = false;
+  await withWrites(async () => {
+    const out = await runPostCollectorIntelDistribution({
+      store,
+      eventIds: ids,
+      env: writeEnv,
+      now: NOW,
+      publicWriteClient: {
+        from: () => ({
+          select: () => ({
+            in: async (_col: string, values: readonly string[]) => {
+              if (!wrote) return { data: [], error: null };
+              const confirmed = values.filter((key) => key === secondKey);
+              return { data: confirmed.map((dedupe_key) => ({ dedupe_key })), error: null };
+            },
+          }),
+          upsert: async () => {
+            wrote = true;
+            return { error: null, count: 1 };
+          },
+        }),
+      },
+    });
+    assertEquals(out?.stop_reason, "write_unconfirmed");
+    assertEquals(out?.upserted, 1);
+    assertEquals(out?.completed_event_ids, []);
+    assertEquals((out?.retry_event_ids as string[])[0], "evt-first");
+    assertEquals(out?.retry_event_ids, ids);
+  });
+});
+
+Deno.test("ISS-067 — write failure after an earlier batch keeps confirmed writes", async () => {
+  const store = createMemoryStore();
+  const ids = Array.from({ length: INTEL_DISTRIBUTION_BATCH_SIZE + 1 }, (_, index) => `evt-write-${index}`);
+  await seedReady(store, ids);
+  let reads = 0;
+  let upsertCalls = 0;
+  await withWrites(async () => {
+    const out = await runPostCollectorIntelDistribution({
+      store,
+      eventIds: ids,
+      env: writeEnv,
+      now: NOW,
+      publicWriteClient: {
+        from: () => ({
+          select: () => ({
+            in: async (_col: string, values: readonly string[]) => {
+              reads += 1;
+              if (reads <= 2) return { data: [], error: null };
+              return { data: values.map((dedupe_key) => ({ dedupe_key })), error: null };
+            },
+          }),
+          upsert: async (rows: unknown[]) => {
+            upsertCalls += 1;
+            if (upsertCalls > 1) return { error: { message: "batch2_down" }, count: null };
+            return { error: null, count: Array.isArray(rows) ? rows.length : 0 };
+          },
+        }),
+      },
+    });
+    assertEquals(upsertCalls, 2);
+    assertEquals(out?.stop_reason, "write_failed");
+    assertEquals((out?.upserted as number) > 0, true);
+    assertEquals((out?.completed_event_ids as string[]).includes(ids[INTEL_DISTRIBUTION_BATCH_SIZE]!), false);
+    assertEquals((out?.retry_event_ids as string[])[0], ids[INTEL_DISTRIBUTION_BATCH_SIZE]);
+    assertEquals((out?.completed_event_ids as string[]).length, INTEL_DISTRIBUTION_BATCH_SIZE);
+  });
+});
+
+Deno.test("ISS-067 — backlog retry stays on the unresolved candidate", async () => {
+  const store = createMemoryStore();
+  await seedReady(store, ["evt-keep", "evt-retry"]);
+  const cursor = { afterUpdatedAt: "2026-10-26T09:00:00.000Z", afterId: "evt-before" };
+  await withWrites(async () => {
+    const failed = await runIntelDistributionBacklog({
+      store,
+      env: writeEnv,
+      now: NOW,
+      limit: 2,
+      cursor,
+      publicWriteClient: {
+        from: () => ({
+          select: () => ({
+            in: async () => ({ data: [], error: null }),
+          }),
+          upsert: async () => ({ error: { message: "db_down" }, count: null }),
+        }),
+      },
+    });
+    assertEquals(failed.stop_reason, "write_failed");
+    assertEquals(failed.processed, 0);
+    assertEquals(failed.continuation, cursor);
+
+    let wrote = false;
+    const partial = await runIntelDistributionBacklog({
+      store,
+      env: writeEnv,
+      now: NOW,
+      limit: 2,
+      publicWriteClient: {
+        from: () => ({
+          select: () => ({
+            in: async (_col: string, values: readonly string[]) => {
+              if (!wrote) return { data: [], error: null };
+              const keep = values.filter((key) => key === intelDistributionDedupeKey("evt-keep"));
+              return { data: keep.map((dedupe_key) => ({ dedupe_key })), error: null };
+            },
+          }),
+          upsert: async () => {
+            wrote = true;
+            return { error: null, count: 1 };
+          },
+        }),
+      },
+    });
+    assertEquals(partial.stop_reason, "write_unconfirmed");
+    assertEquals(partial.processed, 1);
+    assertEquals((partial.continuation as { afterId: string }).afterId, "evt-keep");
+  });
+});
+
+Deno.test("ISS-067 — repeated execution does not publish a confirmed row twice", async () => {
+  const store = createMemoryStore();
+  await seedReady(store, ["evt-once"]);
+  const published = new Set<string>();
+  let upsertCalls = 0;
+  const client = {
+    from: () => ({
+      select: () => ({
+        in: async (_col: string, values: readonly string[]) => ({
+          data: values.filter((key) => published.has(key)).map((dedupe_key) => ({ dedupe_key })),
+          error: null,
+        }),
+      }),
+      upsert: async (rows: unknown[]) => {
+        upsertCalls += 1;
+        for (const row of rows) {
+          const key = (row as { dedupe_key?: string }).dedupe_key;
+          if (key) published.add(key);
+        }
+        return { error: null, count: rows.length };
+      },
+    }),
+  };
+  await withWrites(async () => {
+    const first = await runPostCollectorIntelDistribution({
+      store,
+      eventIds: ["evt-once"],
+      env: writeEnv,
+      now: NOW,
+      publicWriteClient: client,
+    });
+    const second = await runPostCollectorIntelDistribution({
+      store,
+      eventIds: ["evt-once"],
+      env: writeEnv,
+      now: NOW,
+      publicWriteClient: client,
+    });
+    assertEquals(first?.upserted, 1);
+    assertEquals(first?.stop_reason, undefined);
+    assertEquals(upsertCalls, 1);
+    assertEquals(second?.duplicate, 1);
+    assertEquals(second?.upserted, 0);
+    assertEquals(upsertCalls, 1);
+  });
+});
+
+Deno.test("ISS-067 — dry run still performs no public write", async () => {
+  const store = createMemoryStore();
+  await seedReady(store, ["evt-dry"]);
+  let upserts = 0;
+  const out = await runPostCollectorIntelDistribution({
+    store,
+    eventIds: ["evt-dry"],
+    env: (key) => key === "CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED" ? "true" : undefined,
+    now: NOW,
+    publicWriteClient: {
+      from: () => ({
+        select: () => ({
+          in: async () => ({ data: [], error: null }),
+        }),
+        upsert: async () => {
+          upserts += 1;
+          return { error: null, count: 1 };
+        },
+      }),
+    },
+  });
+  assertEquals(upserts, 0);
+  assertEquals(out?.upserted, 0);
+  assertEquals(out?.mode, "dry_run");
+  assertEquals(out?.stop_reason, undefined);
+  assertEquals((await store.getEvent("evt-dry"))?.distributionStatus, "ready");
+});

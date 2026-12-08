@@ -35,6 +35,20 @@ export type IntelDistributionPublicWriteClient = {
 
 const UPSERT_CHUNK = 50;
 
+export type IntelPublicWriteRowStatus = "confirmed" | "failed" | "uncertain";
+
+export interface IntelPublicWriteRowResult {
+  dedupeKey: string;
+  status: IntelPublicWriteRowStatus;
+  detail: string | null;
+}
+
+/** Per-row write confirmation. Row identity comes from a read-back, not from an aggregate count. */
+export interface IntelPublicWriteResult {
+  rows: IntelPublicWriteRowResult[];
+  blocking: boolean;
+}
+
 function attachIntelligenceV2Facts(rows: CatalystEventRow[]): CatalystEventRow[] {
   const fetchedAt = new Date().toISOString();
   return rows.map((row) => ({
@@ -67,21 +81,78 @@ export async function loadIntelDistributionPublicDedupeKeys(
   return out;
 }
 
+function rowResults(
+  chunk: readonly CatalystEventRow[],
+  status: IntelPublicWriteRowStatus,
+  detail: string | null,
+): IntelPublicWriteRowResult[] {
+  return chunk.map((row) => ({ dedupeKey: row.dedupe_key, status, detail }));
+}
+
 export async function upsertIntelDistributionPublicRows(
   client: IntelDistributionPublicWriteClient,
   rows: readonly CatalystEventRow[],
-): Promise<number> {
-  if (rows.length === 0) return 0;
+): Promise<IntelPublicWriteResult> {
+  if (rows.length === 0) return { rows: [], blocking: false };
   const stamped = attachIntelligenceV2Facts([...rows]);
-  let upserted = 0;
+  const results: IntelPublicWriteRowResult[] = [];
+
   for (let i = 0; i < stamped.length; i += UPSERT_CHUNK) {
     const chunk = stamped.slice(i, i + UPSERT_CHUNK);
-    const { error, count } = await client.from("catalyst_events").upsert(chunk, {
-      onConflict: "dedupe_key",
-      count: "exact",
-    });
-    if (error) continue;
-    upserted += typeof count === "number" ? count : chunk.length;
+    const rest = stamped.slice(i + chunk.length);
+    let upsertError: { message: string } | null = null;
+    try {
+      const upserted = await client.from("catalyst_events").upsert(chunk, {
+        onConflict: "dedupe_key",
+        count: "exact",
+      });
+      upsertError = upserted.error;
+    } catch {
+      results.push(...rowResults(chunk, "uncertain", "upsert_threw"));
+      results.push(...rowResults(rest, "uncertain", "not_attempted_after_blocking_write"));
+      return { rows: results, blocking: true };
+    }
+    if (upsertError) {
+      results.push(...rowResults(chunk, "failed", upsertError.message || "upsert_failed"));
+      results.push(...rowResults(rest, "uncertain", "not_attempted_after_blocking_write"));
+      return { rows: results, blocking: true };
+    }
+
+    let confirmed: ReadonlySet<string> | null = null;
+    try {
+      const read = await client.from("catalyst_events")
+        .select("dedupe_key")
+        .in("dedupe_key", chunk.map((row) => row.dedupe_key));
+      if (!read.error && read.data) {
+        confirmed = new Set(
+          read.data
+            .map((row) => row.dedupe_key)
+            .filter((key): key is string => typeof key === "string" && key.length > 0),
+        );
+      }
+    } catch {
+      confirmed = null;
+    }
+    if (!confirmed) {
+      results.push(...rowResults(chunk, "uncertain", "write_confirmation_unavailable"));
+      results.push(...rowResults(rest, "uncertain", "not_attempted_after_blocking_write"));
+      return { rows: results, blocking: true };
+    }
+
+    let unresolved = false;
+    for (const row of chunk) {
+      if (confirmed.has(row.dedupe_key)) {
+        results.push({ dedupeKey: row.dedupe_key, status: "confirmed", detail: null });
+      } else {
+        unresolved = true;
+        results.push({ dedupeKey: row.dedupe_key, status: "uncertain", detail: "write_not_confirmed" });
+      }
+    }
+    if (unresolved) {
+      results.push(...rowResults(rest, "uncertain", "not_attempted_after_blocking_write"));
+      return { rows: results, blocking: true };
+    }
   }
-  return upserted;
+
+  return { rows: results, blocking: false };
 }

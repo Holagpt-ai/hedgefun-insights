@@ -10,6 +10,8 @@ import {
   CATALYST_INTEL_DISTRIBUTION_WRITES_ENV,
   loadIntelDistributionBundle,
   runIntelDistributionBatch,
+  type IntelDistributionBundle,
+  type IntelDistributionItemOutcome,
 } from "./distribution-bridge.ts";
 import {
   loadIntelDistributionPublicDedupeKeys,
@@ -64,6 +66,45 @@ function operatorAuthorized(env: EnvReader): boolean {
 function writesRequested(env: EnvReader): boolean {
   const raw = env(CATALYST_INTEL_DISTRIBUTION_WRITES_ENV);
   return raw === "1" || raw === "true";
+}
+
+function writeStopFor(item: IntelDistributionItemOutcome): "write_failed" | "write_unconfirmed" | null {
+  if (item.status === "write_failed") return "write_failed";
+  if (item.status === "write_uncertain" || item.status === "projected") return "write_unconfirmed";
+  return null;
+}
+
+/** Completed ids are a prefix that stops at the first unresolved candidate. */
+function resolvedWritePrefix(
+  batchIds: readonly string[],
+  bundles: readonly IntelDistributionBundle[],
+  items: readonly IntelDistributionItemOutcome[],
+): {
+  completed: string[];
+  retry: string[];
+  stopReason: "write_failed" | "write_unconfirmed" | null;
+} {
+  const byEventId = new Map<string, IntelDistributionItemOutcome>();
+  for (let i = 0; i < bundles.length; i++) {
+    const item = items[i];
+    const bundle = bundles[i];
+    if (item && bundle) byEventId.set(bundle.event.id, item);
+  }
+  const completed: string[] = [];
+  for (let i = 0; i < batchIds.length; i++) {
+    const eventId = batchIds[i]!;
+    const item = byEventId.get(eventId);
+    if (!item) {
+      completed.push(eventId);
+      continue;
+    }
+    const stopReason = writeStopFor(item);
+    if (stopReason) {
+      return { completed, retry: batchIds.slice(i), stopReason };
+    }
+    completed.push(eventId);
+  }
+  return { completed, retry: [], stopReason: null };
 }
 
 export async function runPostCollectorIntelDistribution(
@@ -221,7 +262,33 @@ export async function runPostCollectorIntelDistribution(
     aggregated.upserted += result.summary.upserted;
     aggregated.dry_run += result.items.filter((i) => i.status === "dry_run").length;
 
-    completedEventIds.push(...batch.batchIds);
+    const resolved = resolvedWritePrefix(batch.batchIds, batch.bundles, result.items);
+    if (resolved.stopReason) {
+      completedEventIds.push(...resolved.completed);
+      const laterIds = resolvedBatches
+        .slice(resolvedBatches.indexOf(batch) + 1)
+        .flatMap((later) => later.batchIds);
+      return {
+        mode: "write",
+        entrypoint: "runPostCollectorIntelDistribution",
+        stop_reason: resolved.stopReason,
+        readiness,
+        eligible: aggregated.eligible,
+        projected: aggregated.projected,
+        duplicate: aggregated.duplicate,
+        rejected: aggregated.rejected,
+        skipped_collision: aggregated.skipped_collision,
+        upserted: aggregated.upserted,
+        readiness_persisted: persistReadiness,
+        partial_completion: completedEventIds.length > 0 || aggregated.upserted > 0,
+        resume_offset: completedEventIds.length,
+        completed_event_ids: [...completedEventIds],
+        retry_event_ids: [...resolved.retry, ...laterIds],
+        batches: batchSummaries,
+      };
+    }
+
+    completedEventIds.push(...resolved.completed);
     batchSummaries.push({
       offset: batch.offset,
       count: batch.batchIds.length,

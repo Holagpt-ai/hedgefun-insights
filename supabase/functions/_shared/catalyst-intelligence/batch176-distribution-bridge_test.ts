@@ -297,7 +297,14 @@ Deno.test("Batch 176 — upsert marked only after callback succeeds", async () =
       upsert: async (rows) => {
         upsertCalls += 1;
         assertEquals(rows.length, 1);
-        return 1;
+        return {
+          blocking: false,
+          rows: rows.map((row) => ({
+            dedupeKey: row.dedupe_key,
+            status: "confirmed" as const,
+            detail: null,
+          })),
+        };
       },
     });
     assertEquals(result.mode, "write");
@@ -318,7 +325,7 @@ Deno.test("Batch 176 — dry-run batch never upserts", async () => {
     authorization: { operatorAuthorized: false },
     upsert: async () => {
       writes += 1;
-      return 1;
+      return { blocking: false, rows: [] };
     },
   });
   assertEquals(result.mode, "dry_run");

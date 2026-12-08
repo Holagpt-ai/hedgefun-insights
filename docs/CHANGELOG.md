@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-08 — ISS-067 residual public-write confirmation
+
+Batch 3.4 production deployment and read-only acceptance passed (`docs/release/batch-3.4-catalyst-distribution-production-deployment-report.md`, evidence commit `d62efa78`). Public writes stay unauthorized.
+
+- **Write result:** each public upsert row is `confirmed`, `failed`, or `uncertain`. Confirmation is a dedupe-key read-back. An aggregate count does not identify which rows succeeded. A blocking result stops later batches.
+- **Backlog:** the continuation cursor stops at the first unresolved candidate. Confirmed counts and explicit retry ids are preserved. A later retry still dedupes a row that actually landed.
+- **Deploy scope (not executed):** `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`. `sync-catalyst-sec` and `sync-catalyst-reactions` share the module and do not receive a public write client.
+
 ## 2026-12-08 — Batch 3.4 catalyst distribution final correction (ISS-067, PR #318)
 
 Findings: `3a60f4d5` / `docs/release/batch-3.3-controlled-feature-activation-report.md`.
