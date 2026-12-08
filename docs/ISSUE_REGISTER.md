@@ -2,10 +2,13 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**Batch 3.2C (Dec 8, 2026 — newsletter consent SQL containment PR pending):** **ISS-066** — revoke direct `newsletter_subscribers` visitor INSERT; signup via Edge service_role only. **No production SQL from Cursor.** See `docs/release/lovable-rls-broad-access-finding-2026-11-26.md` (nine-table assessment; other dispositions unchanged).
+
 **Batch 3.1 (Dec 8, 2026 — activation corrections PR pending):** **ISS-060**–**ISS-065** source fixes on branch `cursor/batch3-activation-corrections` (Penny retention/session; catalyst readiness lifecycle; Edge anon key fallback; newsletter freshness/preview; SEO/sitemap/conversion). **Runtime activation still owner-only** — see `docs/release/batch-3-production-feature-activation-report.md` @ Lovable `8d0f8472`.
 
 | ID | Status (source) | Notes |
 | --- | --- | --- |
+| **ISS-066** | **FIXED in git (PR pending)** | Lovable ten-table RLS assessment: anon/authenticated INSERT on `newsletter_subscribers` forged consent metadata; migration `20261208163000_batch32c_newsletter_subscribers_insert_containment_v1.sql` |
 | **ISS-060** | **FIXED in git (PR pending)** | Radar `barRetentionMs` 18m; Penny evidence windows unchanged |
 | **ISS-061** | **FIXED in git** | Publisher accepts canonical RTH `market` only |
 | **ISS-062** | **FIXED in git** | `intel-distribution-readiness` observation→ready; SEC frozen |
