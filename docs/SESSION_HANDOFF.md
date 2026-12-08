@@ -1,4 +1,13 @@
-﻿# Session handoff — December 8, 2026 (Batch 3.2C — newsletter consent security hardening)
+﻿# Session handoff — December 8, 2026 (Batch 3.2C — production apply, Lovable Cloud)
+
+**Status:** **PASS.** Migration `20261208163000_batch32c_newsletter_subscribers_insert_containment_v1.sql` (blob `401c1fe3…`, main `07244f4d`, PR #317) applied once, unedited. **Ledger 91 → 92** (hash `a8698952…84f33318`).  
+**Verified (catalog, read-only):** anonymous insert rule removed; anon/authenticated INSERT denied (table and column); service_role DML intact; admin read rule, TRUNCATE denial, affiliate/contact intake and the other seven assessed rules unchanged; dispatch RPCs service-only; 7 subscriber rows identical; 35 jobs identical; no activation gate present.  
+**Not verified live:** signup through `newsletter-welcome` (no test row authorized).  
+**ISS-066:** contained in production. Report: `docs/release/batch-3.2c-newsletter-containment-production-report.md`.
+
+---
+
+# Session handoff — December 8, 2026 (Batch 3.2C — newsletter consent security hardening)
 
 **Status:** PR **`cursor/batch-32c-newsletter-consent-hardening`** (open; **do not merge** until reviewed).  
 **Base `main`:** **`f4d3c4e1ab4b33b657f16d096237c8a0f05db6be`**.  

@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2026-12-08 — Batch 3.2C production apply (Lovable Cloud)
+
+- **ISS-066 contained in production:** migration `20261208163000_batch32c_newsletter_subscribers_insert_containment_v1.sql` applied once from main `07244f4d` (PR #317). **Ledger 91 → 92.**
+- Catalog verification passed; subscribers (7), 35 jobs, gates, Edge deployments unchanged. Live signup not exercised.
+- Report: `docs/release/batch-3.2c-newsletter-containment-production-report.md`.
+
 ## 2026-12-08 — Batch 3.2C newsletter consent security hardening (PR pending)
 
 - **ISS-066:** Drop `Allow anonymous insert` on `newsletter_subscribers`; `REVOKE INSERT` from `PUBLIC` / `anon` / `authenticated`; explicit `service_role` DML grant. Controlled signup remains `newsletter-welcome` / `newsletter-manage` (service_role). **Consent ≠ verified mailbox ownership.**

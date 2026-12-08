@@ -8,7 +8,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 | ID | Status (source) | Notes |
 | --- | --- | --- |
-| **ISS-066** | **FIXED in git (PR pending)** | Lovable ten-table RLS assessment: anon/authenticated INSERT on `newsletter_subscribers` forged consent metadata; migration `20261208163000_batch32c_newsletter_subscribers_insert_containment_v1.sql` |
+| **ISS-066** | **CONTAINED in production (ledger 92, 2026-12-08)** | Lovable ten-table RLS assessment: anon/authenticated INSERT on `newsletter_subscribers` forged consent metadata; migration `20261208163000_batch32c_newsletter_subscribers_insert_containment_v1.sql` |
 | **ISS-060** | **FIXED in git (PR pending)** | Radar `barRetentionMs` 18m; Penny evidence windows unchanged |
 | **ISS-061** | **FIXED in git** | Publisher accepts canonical RTH `market` only |
 | **ISS-062** | **FIXED in git** | `intel-distribution-readiness` observation→ready; SEC frozen |
