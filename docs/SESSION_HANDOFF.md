@@ -1,6 +1,22 @@
-﻿# Session handoff — December 8, 2026 (Batch 1 — infrastructure, security & performance completion)
+﻿# Session handoff — December 8, 2026 (Batch 3.1 — production activation corrections)
 
-**Status:** PR **`cursor/final-infrastructure-performance-completion`** (open; do not merge until reviewed).  
+**Status:** PR **#316** `cursor/batch3-activation-corrections` (open; **do not merge** until reviewed).  
+**Scope:** ISS-060–065 source fixes from Lovable Batch 3 report @ **`8d0f8472`** (`docs/release/batch-3-production-feature-activation-report.md`). PR review fixes: ISS-062 dry-run readiness projection + persist gate; ISS-064 per-row movers freshness; ISS-065 catalog unavailable vs unknown_confirmed.  
+**Head SHA:** `e3e7d5b5d50683b58f4cd6dda2db659d0d9c2806` (review fixes `e6ac2f9198764d6f3a850d888775bb848597ece3`; prior `4afde42a5044c8748442d5d1fcc5251255b38889`).  
+**Production:** unchanged — no SQL, Edge, Fly, secrets, gates, email, or ingestion.  
+**Checks:** movers/middleware SEO Vitest; catalyst post-collector + readiness Deno; `npm run typecheck` + `build` + `integrity`.  
+**Deploy manifest:** `docs/release/batch-3.1-production-deploy-manifest.md` (Edge includes **`sitemap`** + account/newsletter + catalyst collectors; Fly worker; Vercel middleware).  
+**Next:** owner Lovable/Vercel/Fly deploy after merge; replace Resend key + newsletter operator secret; catalyst dry run; Penny flag after one RTH evidence session.
+
+**Batch 2C (same day):** External campaign store **missing** on this host — run **#20** still unauthorized.
+
+**Batch 2 derived (Lovable `009e2238`):** complete — do not rerun processors.
+
+---
+
+# Session handoff — December 8, 2026 (Batch 1 — infrastructure, security & performance completion)
+
+**Status:** PR **`cursor/final-infrastructure-performance-completion`** (merged).  
 **Scope:** Lovable forward-sync continuity policy (**ISS-040**), Unified Release provenance (**ISS-039**), Vercel middleware entrypoint (**ISS-018**), bundle/code-splitting, MCP disposition doc (**ISS-058** owner action unchanged).  
 **Production:** unchanged — ledger **91**; bridge **v327**; scanner **v553**; Fly **v51**; **`mcp`** deploy/disable still owner-only.  
 **Checks:** `test:lovable-sync`, `test:release-control`, `typecheck`, `build`, `integrity`, focused Vitest regressions.  

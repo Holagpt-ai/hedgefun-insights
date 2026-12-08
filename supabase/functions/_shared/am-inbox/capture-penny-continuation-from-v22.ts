@@ -27,6 +27,7 @@ import {
 } from "./penny-continuation-publisher-evidence.ts";
 import { resolvePennyDataDeliveryFromRadarFeed } from "./penny-continuation-radar-delivery-policy.ts";
 import type { PennyHandoffPersistSummary } from "./penny-continuation-handoff-persist-types.ts";
+import { isPennyContinuationPublishSessionKind } from "./penny-continuation-publish-session.ts";
 
 export type PennyContinuationHandoffLifecycle = {
   revoke: (symbol: string, sourceSessionDate: string) => Promise<boolean>;
@@ -125,7 +126,7 @@ export async function capturePennyContinuationHandoffsFromV22(input: {
     return baseSummary({ enabled: false, stop_reason: "disabled" });
   }
 
-  if (input.sessionKind !== "regular") {
+  if (!isPennyContinuationPublishSessionKind(input.sessionKind)) {
     return baseSummary({ stop_reason: "session_kind_unsupported" });
   }
 

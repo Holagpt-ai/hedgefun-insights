@@ -1,5 +1,6 @@
 import { hasValidNewsletterConsent } from "@/lib/newsletter/consent";
 import { mapNewsletterWelcomeResponse } from "@/lib/newsletter/welcome-client-outcome";
+import { trackNewsletterSubscription } from "@/lib/analytics/conversion-events";
 
 export type NewsletterSubscribeStatus =
   | "success"
@@ -49,9 +50,16 @@ export async function subscribeToNewsletter(
     );
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     const outcome = mapNewsletterWelcomeResponse(res.ok, json);
-    if (outcome === "success") return { status: "success" };
-    if (outcome === "duplicate") return { status: "duplicate" };
+    if (outcome === "success") {
+      trackNewsletterSubscription({ source, status: "success" });
+      return { status: "success" };
+    }
+    if (outcome === "duplicate") {
+      trackNewsletterSubscription({ source, status: "duplicate" });
+      return { status: "duplicate" };
+    }
     if (outcome === "subscribed_welcome_failed") {
+      trackNewsletterSubscription({ source, status: "subscribed_welcome_pending" });
       return { status: "subscribed_welcome_pending" };
     }
     return { status: "error" };

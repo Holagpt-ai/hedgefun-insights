@@ -541,12 +541,24 @@ export async function runCollectorBot(input: CollectorRunInput): Promise<RunTele
   run.completedAt = new Date().toISOString();
   run.elapsedMs = Date.now() - wallStart;
   run.status = run.errors.some((error) => error.category === "database") ? "failed" : "completed";
+  const collectorSourceType =
+    input.bot === "sec"
+      ? undefined
+      : input.bot === "news"
+      ? "NEWS_PR"
+      : input.bot === "ir"
+      ? "COMPANY_IR"
+      : input.bot === "events"
+      ? "COMPANY_EVENTS"
+      : undefined;
+
   const intelDistribution = await runPostCollectorIntelDistribution({
     store: input.store,
     eventIds: distributionEventIds,
     env,
     now: input.now,
     publicWriteClient: input.publicDistributionWriteClient ?? null,
+    sourceType: collectorSourceType,
   });
   attachRunObservability(run, {
     bot: input.bot,

@@ -62,9 +62,25 @@ serve(async (req) => {
     }
 
     if (type === "stocks") {
+      const batchSize = 1000;
+      const etfSymbols = new Set<string>();
+      let etfFrom = 0;
+      while (true) {
+        const { data: etfData, error: etfError } = await sb
+          .from("etfs")
+          .select("symbol")
+          .not("symbol", "is", null)
+          .range(etfFrom, etfFrom + batchSize - 1);
+        if (etfError || !etfData || etfData.length === 0) break;
+        for (const row of etfData) {
+          if (typeof row.symbol === "string") etfSymbols.add(row.symbol.toUpperCase());
+        }
+        if (etfData.length < batchSize) break;
+        etfFrom += batchSize;
+      }
+
       let stocks: any[] = [];
       let from = 0;
-      const batchSize = 1000;
       while (true) {
         const { data, error } = await sb
           .from("stocks")
@@ -78,6 +94,7 @@ serve(async (req) => {
       }
       const urls = stocks
         .filter((r) => typeof r.symbol === "string" && isIndexableTickerSymbol(r.symbol))
+        .filter((r) => !etfSymbols.has(String(r.symbol).toUpperCase()))
         .map((r) =>
           urlEntry(`${BASE}/stocks/${esc(String(r.symbol).toUpperCase())}`, r.updated_at?.substring(0, 10), "daily", "0.7"),
         );

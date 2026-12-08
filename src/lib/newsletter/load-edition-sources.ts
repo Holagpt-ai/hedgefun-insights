@@ -4,6 +4,10 @@ import {
   marketSessionLabelForKind,
   resolveNewsletterEditionKind,
 } from "@/lib/newsletter/edition-sources";
+import {
+  filterFreshNewsletterMovers,
+  NEWSLETTER_CALENDAR_VERIFICATION_STATES,
+} from "@/lib/newsletter/movers-freshness";
 
 export async function loadNewsletterEditionSources(
   admin: SupabaseClient,
@@ -28,18 +32,24 @@ export async function loadNewsletterEditionSources(
     .maybeSingle();
   if (pmErr) return { ok: false, error: `pm_brief:${pmErr.message}` };
 
-  const { data: movers, error: moversErr } = await admin
+  const { data: moversRaw, error: moversErr } = await admin
     .from("market_movers")
-    .select("symbol, change_percent")
+    .select("symbol, change_percent, session_date, updated_at")
+    .eq("session_date", tradingSessionIso)
     .order("change_percent", { ascending: false })
-    .limit(12);
+    .limit(24);
   if (moversErr) return { ok: false, error: `movers:${moversErr.message}` };
+
+  const moversFiltered = filterFreshNewsletterMovers(moversRaw ?? [], {
+    tradingSessionIso,
+    nowMs: input?.nowMs,
+  });
 
   const { data: calendar, error: calErr } = await admin
     .from("catalyst_events")
     .select("title, event_time")
     .eq("event_date", tradingSessionIso)
-    .in("verification_state", ["verified", "official"])
+    .in("verification_state", [...NEWSLETTER_CALENDAR_VERIFICATION_STATES])
     .order("event_time", { ascending: true })
     .limit(8);
   if (calErr) return { ok: false, error: `calendar:${calErr.message}` };
@@ -52,10 +62,17 @@ export async function loadNewsletterEditionSources(
       marketSessionLabel: marketSessionLabelForKind(editionKind),
       amBrief: amBrief ?? null,
       pmBrief: pmBrief ?? null,
-      movers: (movers ?? []).map((row) => ({
+      movers: moversFiltered.movers.map((row) => ({
         symbol: String(row.symbol),
         change_percent: row.change_percent != null ? Number(row.change_percent) : null,
       })),
+      moversFreshness: {
+        stale: moversFiltered.stale,
+        reason: moversFiltered.reason,
+      },
+      calendarFreshness: {
+        count: (calendar ?? []).length,
+      },
       calendar: (calendar ?? []).map((row) => ({
         title: String(row.title),
         event_time_et: row.event_time ? String(row.event_time).slice(0, 5) : undefined,

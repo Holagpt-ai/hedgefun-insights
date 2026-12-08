@@ -1,6 +1,18 @@
 ﻿# Changelog
 
-## 2026-12-08 — Batch 1 infrastructure, security & performance completion (PR pending)
+## 2026-12-08 — Batch 3.1 production activation corrections (PR #316)
+
+Lovable readiness findings @ editor **`8d0f8472`** / report `docs/release/batch-3-production-feature-activation-report.md`. Deploy intent: `docs/release/batch-3.1-production-deploy-manifest.md` (includes **`sitemap`** Edge).
+
+- **ISS-060:** Radar worker `barRetentionMs` **18m** (Penny three completed 5m windows to T−15m); regression tests.
+- **ISS-061:** Penny publisher accepts canonical RTH session **`market`** (`penny-continuation-publish-session.ts`).
+- **ISS-062:** Readiness promotion + `CATALYST_INTEL_DISTRIBUTION_READINESS_PERSIST_ENABLED`; post-collector dry-run projects eligibility in memory (`projectIntelDistributionBundleReadiness`) without `updateEvent` unless persist authorized; SEC frozen.
+- **ISS-063:** `resolveSupabaseUserAuthConfig` — `SUPABASE_ANON_KEY` fallback on `account-export`, `account-delete`, `newsletter-manage`; Stripe checkout/portal aligned (billing still deferred).
+- **ISS-064:** Per-row movers freshness (stale/malformed/future excluded); calendar `provider_reported`; `run-newsletter-preview-prod.ts` (no send/ledger).
+- **ISS-065:** `middleware-stock-catalog.ts` — confirmed unknown vs unavailable catalog; sitemap ETF exclusion; newsletter subscribe tracking centralized in `subscribeToNewsletter`.
+- **Protected:** historical campaign, derived counts, gates, SEC recovery, Radar Fly v51 — **no production deploy** from this batch.
+
+## 2026-12-08 — Batch 1 infrastructure, security & performance completion (merged)
 
 - **Lovable sync (ISS-040):** `overlay-policy.mjs` — main-authoritative continuity reset, Lovable execution-report overlay allowlist, auto-resolve `docs/SESSION_HANDOFF.md`-class merge conflicts; `deno.lock` overlay; regression fixtures for FINAL-07 conflict class.
 - **Release provenance (ISS-039):** `provenance-runtime.mjs`, `record-attestation.mjs`, manifest `final-075.provenance.v1.json` + attestations; runtime **MATCH/MISMATCH/UNKNOWN** vs deployment intent (FINAL-07.5 Fly v51, MCP blocked, SQL ledger 91).

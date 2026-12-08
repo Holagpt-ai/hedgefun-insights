@@ -118,8 +118,11 @@ export const RADAR_V22_CONFIG: RadarV22Config = {
   reconnectBaseDelayMs: 500,
   reconnectMaxDelayMs: 15_000,
   reconnectJitter: 0.2,
-  /** Two 5m momentum windows need ~10m of event-time tape; keep a small buffer. */
-  barRetentionMs: 12 * 60 * 1000,
+  /**
+   * Minute-bar retention for participation + Penny publisher evidence (three completed
+   * 5m windows ending at T−10m/T−5m/T → earliest open T−15m). Keep bounded late-arrival buffer.
+   */
+  barRetentionMs: 18 * 60 * 1000,
   snapshotPageCap: 50,
   snapshotTimeoutMs: 15_000,
   sentinelEnabled: false,

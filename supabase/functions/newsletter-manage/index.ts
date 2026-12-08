@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { classifySubscriberRow } from "../_shared/newsletter/subscriber-lifecycle.ts";
 import { NEWSLETTER_CONSENT_VERSION } from "../_shared/newsletter/consent.ts";
+import { resolveSupabaseUserAuthConfig } from "../_shared/supabase/user-auth-config.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,9 +26,15 @@ Deno.serve(async (req) => {
     return json({ error: "Unauthorized" }, 401);
   }
 
+  const userAuth = resolveSupabaseUserAuthConfig(Deno.env);
+  if (!userAuth.ok) {
+    console.error(JSON.stringify({ event: "newsletter_manage_config_error", error: userAuth.error }));
+    return json({ error: "Service configuration error" }, 503);
+  }
+
   const userClient = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!,
+    userAuth.url,
+    userAuth.anonKey,
     { global: { headers: { Authorization: authHeader } } },
   );
 
