@@ -1,6 +1,6 @@
 ﻿# Session handoff — December 8, 2026 (ISS-067 residual public-write confirmation)
 
-**Status:** branch `cursor/iss067-public-write-confirmation` from main `0bf34fcc13d3f65c285fc3c28de0a05873294302`. **Do not merge.**  
+**Status:** PR **#319** https://github.com/Holagpt-ai/hedgefun-insights/pull/319 (`cursor/iss067-public-write-confirmation`) from main `0bf34fcc13d3f65c285fc3c28de0a05873294302`. **Do not merge.**  
 **Scope:** confirmed, failed, and uncertain public upserts. The backlog cursor stops at the first unresolved candidate. **No production write, deploy, SQL, or gate change.**  
 **Batch 3.4 evidence:** `d62efa785de042236b0f4e4a3d155d6abe79e61a` (`docs/release/batch-3.4-catalyst-distribution-production-deployment-report.md`). Read-only acceptance passed. Public writes stay off.  
 **Affected Edge scope after merge, Lovable only:** `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`. Do not deploy `sync-catalyst-sec` or resume SEC recovery.

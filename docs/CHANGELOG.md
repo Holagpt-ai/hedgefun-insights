@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## 2026-12-08 — ISS-067 residual public-write confirmation
+## 2026-12-08 — ISS-067 residual public-write confirmation (PR #319)
 
 Batch 3.4 production deployment and read-only acceptance passed (`docs/release/batch-3.4-catalyst-distribution-production-deployment-report.md`, evidence commit `d62efa78`). Public writes stay unauthorized.
 
