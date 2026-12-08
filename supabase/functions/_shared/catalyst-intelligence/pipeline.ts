@@ -30,6 +30,10 @@ import type {
 import { verificationConfidence, verifyFromEvidence } from "./verification.ts";
 import { applyIntelDistributionReadinessPromotion } from "./intel-distribution-readiness.ts";
 import {
+  classifyEvidenceProvenance,
+  loadEvidenceSourceTypeMap,
+} from "./intel-distribution-sec-provenance.ts";
+import {
   mergedIntelPersistMetadata,
   projectIntelCatalystEventFacts,
 } from "../catalyst/intel-catalyst-event-facts-projection.ts";
@@ -282,14 +286,21 @@ export async function ingestCandidate(
     facts && typeof facts === "object" && !Array.isArray(facts)
       ? (facts as Record<string, unknown>)
       : persistMetadata;
-  applyIntelDistributionReadinessPromotion({
-    event,
-    tickers: tickersForReadiness,
-    evidence,
-    persistMetadata: readinessMetadata,
-    sourceType: ctx.source.sourceType,
-    now: ctx.now,
-  });
+  const sourceTypeById = await loadEvidenceSourceTypeMap(store);
+  const evidenceProvenance = sourceTypeById
+    ? classifyEvidenceProvenance(evidence, sourceTypeById)
+    : "unestablished";
+  if (evidenceProvenance === "non_sec") {
+    applyIntelDistributionReadinessPromotion({
+      event,
+      tickers: tickersForReadiness,
+      evidence,
+      persistMetadata: readinessMetadata,
+      sourceType: ctx.source.sourceType,
+      evidenceProvenance,
+      now: ctx.now,
+    });
+  }
   await store.updateEvent(event);
   return { event, created };
   });

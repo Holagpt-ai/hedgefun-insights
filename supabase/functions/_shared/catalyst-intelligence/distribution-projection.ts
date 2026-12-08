@@ -185,7 +185,11 @@ export function assessPublicFeedCollision(input: PublicFeedCollisionInput): Publ
   const intelKey = projected.dedupe_key;
 
   if (existingDedupeKeys.has(intelKey)) {
-    return { action: "allow_upsert", reason: "idempotent_intel_key", matchedKey: intelKey };
+    return {
+      action: "skip_intel_preserve_existing",
+      reason: "duplicate_public_dedupe_key",
+      matchedKey: intelKey,
+    };
   }
 
   if (projected.event_type === "earnings") {

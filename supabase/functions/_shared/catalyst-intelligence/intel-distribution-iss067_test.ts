@@ -1,0 +1,269 @@
+import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { createMemoryStore } from "./persistence.ts";
+import { assessIntelDistributionReadiness } from "./intel-distribution-readiness.ts";
+import { runIntelDistributionBatch } from "./distribution-bridge.ts";
+import { runPostCollectorIntelDistribution } from "./intel-distribution-post-collector.ts";
+import { runIntelDistributionBacklog } from "./intel-distribution-backlog.ts";
+import { intelDistributionDedupeKey } from "./distribution-projection.ts";
+import type { CanonicalEvent, EvidenceRecord, SourceRecord, TickerLink } from "./types.ts";
+
+const NOW = new Date("2026-10-26T14:00:00.000Z");
+
+function source(id: string, sourceType: SourceRecord["sourceType"]): SourceRecord {
+  return {
+    id,
+    sourceKey: id,
+    companyName: "Acme",
+    ticker: "ACME",
+    cik: null,
+    sourceType,
+    url: "https://example.test/feed",
+    hostname: "example.test",
+    feedFormat: "rss",
+    pollIntervalSeconds: 3600,
+    enabled: true,
+    priority: 1,
+    evidenceTier: "TIER_1_PRIMARY",
+    authorityKey: sourceType === "SEC_FILINGS" ? "sec" : "acme-ir",
+    lastSuccessAt: null,
+    lastContentHash: null,
+    lastEtag: null,
+    lastModified: null,
+    failureCount: 0,
+    backoffUntil: null,
+    lastErrorCategory: null,
+    metadata: {},
+  };
+}
+
+function event(partial: Partial<CanonicalEvent> = {}): CanonicalEvent {
+  return {
+    id: partial.id ?? "evt-1",
+    canonicalKey: partial.canonicalKey ?? "canon-1",
+    title: "Acme financing",
+    summary: null,
+    announcementSummary: "Registered direct offering.",
+    eventType: partial.eventType ?? "FINANCING",
+    eventSubtype: null,
+    lifecycle: "announced",
+    catalystState: "IMMEDIATE",
+    firstDiscoveredAt: "2026-10-26T13:00:00.000Z",
+    sourcePublishedAt: "2026-10-26T13:00:00.000Z",
+    scheduledStartAt: null,
+    scheduledEndAt: null,
+    scheduledDate: null,
+    announcementAt: "2026-10-26T13:00:00.000Z",
+    effectiveAt: null,
+    timingBucket: "regular_session",
+    verificationState: "VERIFIED_PRIMARY",
+    evidenceConfidence: 90,
+    materiality: 80,
+    timingUrgency: 70,
+    reactionScore: null,
+    priorityScore: 75,
+    attributionConfidence: 90,
+    distributionStatus: partial.distributionStatus ?? "observation",
+    lifecycleLog: [],
+    scoreComponents: {},
+    updatedAt: partial.updatedAt ?? "2026-10-26T13:00:00.000Z",
+    ...partial,
+  };
+}
+
+function ticker(eventId: string): TickerLink {
+  return {
+    id: `t-${eventId}`,
+    eventId,
+    ticker: "ACME",
+    relation: "PRIMARY",
+    confidence: 95,
+    isPrimary: true,
+    evidenceNote: null,
+  };
+}
+
+function evidence(eventId: string, sourceId: string): EvidenceRecord {
+  return {
+    id: `e-${eventId}`,
+    eventId,
+    rawItemId: `r-${eventId}`,
+    sourceId,
+    authorityKey: sourceId === "sec-src" ? "sec" : "acme-ir",
+    evidenceTier: "TIER_1_PRIMARY",
+    evidenceRole: "primary",
+    canonicalUrl: "https://ir.acme.test/news",
+    contentHash: `h-${eventId}`,
+    publishedAt: "2026-10-26T13:00:00.000Z",
+    conflict: false,
+  };
+}
+
+function emptyClient(keys: string[] = []) {
+  return {
+    from: () => ({
+      select: () => ({
+        in: async (_col: string, values: readonly string[]) => ({
+          data: values.filter((value) => keys.includes(value)).map((dedupe_key) => ({ dedupe_key })),
+          error: null,
+        }),
+      }),
+      upsert: async () => ({ error: null, count: 0 }),
+    }),
+  };
+}
+
+Deno.test("ISS-067 — SEC-sourced financing and M&A stay frozen", () => {
+  for (const eventType of ["FINANCING", "M_AND_A"] as const) {
+    const res = assessIntelDistributionReadiness({
+      event: event({ eventType }),
+      tickers: [ticker("evt-1")],
+      evidence: [evidence("evt-1", "sec-src")],
+      evidenceProvenance: "sec_derived",
+      now: NOW,
+    });
+    assertEquals(res.promote, false);
+    assertEquals(res.rejectCode, "sec_frozen");
+  }
+});
+
+Deno.test("ISS-067 — already-ready SEC-derived event is not distributable", async () => {
+  const store = createMemoryStore();
+  const row = event({ id: "evt-ready", distributionStatus: "ready", eventType: "FINANCING" });
+  await store.insertEvent(row);
+  await store.upsertTicker(ticker(row.id));
+  await store.insertEvidence(evidence(row.id, "sec-src"));
+  await store.saveSource(source("sec-src", "SEC_FILINGS"));
+  const out = await runPostCollectorIntelDistribution({
+    store,
+    eventIds: [row.id],
+    env: (key) => key === "CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED" ? "true" : undefined,
+    now: NOW,
+    publicWriteClient: emptyClient(),
+  });
+  assertEquals(out?.projected, 0);
+  assertEquals(out?.eligible, 0);
+  assertEquals((out?.rejected as number) > 0, true);
+});
+
+Deno.test("ISS-067 — missing provenance fails closed", () => {
+  const res = assessIntelDistributionReadiness({
+    event: event({ eventType: "CONTRACT" }),
+    tickers: [ticker("evt-1")],
+    evidence: [evidence("evt-1", "missing-src")],
+    evidenceProvenance: "unestablished",
+    now: NOW,
+  });
+  assertEquals(res.promote, false);
+  assertEquals(res.rejectCode, "evidence_provenance_unestablished");
+});
+
+Deno.test("ISS-067 — non-SEC company evidence can promote", () => {
+  const res = assessIntelDistributionReadiness({
+    event: event({ eventType: "CONTRACT", id: "evt-ir" }),
+    tickers: [ticker("evt-ir")],
+    evidence: [evidence("evt-ir", "ir-src")],
+    evidenceProvenance: "non_sec",
+    sourceType: "COMPANY_IR",
+    now: NOW,
+  });
+  assertEquals(res.promote, true);
+});
+
+Deno.test("ISS-067 — dry run reports duplicates and does not write", async () => {
+  const store = createMemoryStore();
+  const row = event({ id: "evt-dup", eventType: "CONTRACT", updatedAt: "2026-10-26T13:00:00.000Z" });
+  await store.insertEvent(row);
+  await store.upsertTicker(ticker(row.id));
+  await store.insertEvidence(evidence(row.id, "ir-src"));
+  await store.saveSource(source("ir-src", "COMPANY_IR"));
+  let upserts = 0;
+  const client = {
+    from: () => ({
+      select: () => ({
+        in: async () => ({ data: [{ dedupe_key: intelDistributionDedupeKey(row.id) }], error: null }),
+      }),
+      upsert: async () => {
+        upserts += 1;
+        return { error: null, count: 1 };
+      },
+    }),
+  };
+  const out = await runPostCollectorIntelDistribution({
+    store,
+    eventIds: [row.id],
+    env: (key) => key === "CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED" ? "true" : undefined,
+    now: NOW,
+    publicWriteClient: client,
+  });
+  assertEquals(upserts, 0);
+  assertEquals(out?.duplicate, 1);
+  assertEquals(out?.projected, 0);
+  assertEquals((await store.getEvent(row.id))?.distributionStatus, "observation");
+});
+
+Deno.test("ISS-067 — cross-batch dedupe carries projected keys forward", async () => {
+  const row = event({ id: "evt-cross", eventType: "CONTRACT", distributionStatus: "ready" });
+  const bundle = {
+    event: row,
+    tickers: [ticker(row.id)],
+    evidence: [evidence(row.id, "ir-src")],
+  };
+  const seen = new Set<string>();
+  const first = await runIntelDistributionBatch({
+    bundles: [bundle],
+    now: NOW,
+    authorization: { operatorAuthorized: false },
+    existingPublicDedupeKeys: seen,
+    evidenceProvenanceFor: () => "non_sec",
+  });
+  const second = await runIntelDistributionBatch({
+    bundles: [bundle],
+    now: NOW,
+    authorization: { operatorAuthorized: false },
+    existingPublicDedupeKeys: seen,
+    evidenceProvenanceFor: () => "non_sec",
+  });
+  assertEquals(first.summary.projected, 1);
+  assertEquals(second.summary.duplicate, 1);
+  assertEquals(second.summary.projected, 0);
+});
+
+Deno.test("ISS-067 — backlog continues from cursor and keeps write gates off", async () => {
+  const store = createMemoryStore();
+  await store.saveSource(source("ir-src", "COMPANY_IR"));
+  for (const [id, updatedAt] of [
+    ["evt-a", "2026-10-26T10:00:00.000Z"],
+    ["evt-b", "2026-10-26T11:00:00.000Z"],
+    ["evt-c", "2026-10-26T12:00:00.000Z"],
+  ] as const) {
+    const row = event({ id, eventType: "CONTRACT", updatedAt, canonicalKey: id });
+    await store.insertEvent(row);
+    await store.upsertTicker(ticker(id));
+    await store.insertEvidence(evidence(id, "ir-src"));
+  }
+  const first = await runIntelDistributionBacklog({
+    store,
+    env: () => undefined,
+    now: NOW,
+    publicWriteClient: emptyClient(),
+    limit: 2,
+  });
+  assertEquals(first.stop_reason, "limit_reached");
+  assertEquals(first.processed, 2);
+  assertEquals(first.public_writes_authorized, false);
+  assertEquals(first.readiness_persist_authorized, false);
+  const continuation = first.continuation as { afterUpdatedAt: string; afterId: string };
+  const second = await runIntelDistributionBacklog({
+    store,
+    env: () => undefined,
+    now: NOW,
+    publicWriteClient: emptyClient(),
+    limit: 2,
+    cursor: continuation,
+  });
+  assertEquals(second.processed, 1);
+  assertEquals(second.stop_reason, "page_complete");
+  const distribution = second.distribution as { upserted?: number; projected?: number };
+  assertEquals(distribution.upserted, 0);
+  assertEquals((distribution.projected ?? 0) > 0, true);
+});

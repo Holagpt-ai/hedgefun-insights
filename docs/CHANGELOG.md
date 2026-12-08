@@ -1,11 +1,20 @@
 ﻿# Changelog
 
-## 2026-12-08 — Batch 3.2C newsletter consent security hardening (PR pending)
+## 2026-12-08 — Batch 3.4 catalyst distribution final correction (ISS-067, PR pending)
+
+Findings: `3a60f4d5` / `docs/release/batch-3.3-controlled-feature-activation-report.md`.
+
+- **SEC freeze by evidence provenance:** registered `SEC_FILINGS` source on any evidence row blocks readiness promotion and public projection, including financing and M&A labels and rows already marked `ready`. Missing source catalog fails closed. Existing public rows are not deleted.
+- **Dry-run dedupe parity:** public `intel:v1:` and earnings-calendar keys load before evaluation; in-run keys carry across batches; duplicates are counted separately from new projections; lookup failure stops without writes. Dry run does not persist readiness.
+- **Bounded backlog:** `runIntelDistributionBacklog` plus `scripts/catalyst/run-intel-distribution-backlog.ts` (default limit 25, max 100, cursor continuation, gates off unless env already authorizes them).
+- **Continuity imported from `3a60f4d5`:** Batch 3.2 Edge report, Batch 3.2C ledger **92** / ISS-066 containment, Batch 3.3 disposition, historical derived reports. Local Fly v52 attestation kept.
+
+## 2026-12-08 — Batch 3.2C newsletter consent security hardening (PR #317 merged)
 
 - **ISS-066:** Drop `Allow anonymous insert` on `newsletter_subscribers`; `REVOKE INSERT` from `PUBLIC` / `anon` / `authenticated`; explicit `service_role` DML grant. Controlled signup remains `newsletter-welcome` / `newsletter-manage` (service_role). **Consent ≠ verified mailbox ownership.**
 - **Tests:** `batch32c_newsletter_subscribers_insert_containment_v1.test.sql`; migration contract Vitest; `truncate_remediation_privileges_v1` intake policy count updated.
 - **Deferred (assessment dispositions unchanged):** game leaderboard projection, season winner identifiers, affiliate intake, contact abuse controls — see `lovable-rls-broad-access-finding-2026-11-26.md`.
-- **Production:** migration **not applied**; dispatch gates **unchanged**.
+- **Production:** applied after merge as SQL ledger **92**. Evidence: `docs/release/batch-3.2c-newsletter-containment-production-report.md`. Dispatch gates unchanged.
 
 ## 2026-12-08 — Batch 3.1 production activation corrections (PR #316)
 

@@ -2,14 +2,17 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Batch 3.2C (Dec 8, 2026 — newsletter consent SQL containment PR pending):** **ISS-066** — revoke direct `newsletter_subscribers` visitor INSERT; signup via Edge service_role only. **No production SQL from Cursor.** See `docs/release/lovable-rls-broad-access-finding-2026-11-26.md` (nine-table assessment; other dispositions unchanged).
+**Batch 3.4 (Dec 8, 2026 — ISS-067 PR pending):** Evidence-based SEC distribution freeze, dry-run dedupe parity, bounded backlog. No production deploy. Findings `3a60f4d5`.
 
-**Batch 3.1 (Dec 8, 2026 — activation corrections PR pending):** **ISS-060**–**ISS-065** source fixes on branch `cursor/batch3-activation-corrections` (Penny retention/session; catalyst readiness lifecycle; Edge anon key fallback; newsletter freshness/preview; SEO/sitemap/conversion). **Runtime activation still owner-only** — see `docs/release/batch-3-production-feature-activation-report.md` @ Lovable `8d0f8472`.
+**Batch 3.2C (Dec 8, 2026 — contained):** **ISS-066** production containment ledger **92** (PR **#317** merged). See `docs/release/batch-3.2c-newsletter-containment-production-report.md`.
+
+**Batch 3.1 (Dec 8, 2026 — merged PR #316; Edge deploy recorded in Batch 3.2):** **ISS-060**–**ISS-065**. Fly worker later **v52** (`docs/release/batch-3.2b-fly-radar-worker-rollout-report.md`). Batch 3.3 did not activate features.
 
 | ID | Status (source) | Notes |
 | --- | --- | --- |
-| **ISS-066** | **FIXED in git (PR pending)** | Lovable ten-table RLS assessment: anon/authenticated INSERT on `newsletter_subscribers` forged consent metadata; migration `20261208163000_batch32c_newsletter_subscribers_insert_containment_v1.sql` |
-| **ISS-060** | **FIXED in git (PR pending)** | Radar `barRetentionMs` 18m; Penny evidence windows unchanged |
+| **ISS-067** | **FIXED in git (PR pending)** | SEC-derived financing/M&A freeze; dry-run public dedupe parity; bounded backlog runner |
+| **ISS-066** | **CONTAINED (ledger 92)** | Visitor INSERT on `newsletter_subscribers` revoked in production |
+| **ISS-060** | **DEPLOYED (Fly v52)** | `barRetentionMs` 18m on `stocksist-radar-v22-worker` v52; rollback v51 |
 | **ISS-061** | **FIXED in git** | Publisher accepts canonical RTH `market` only |
 | **ISS-062** | **FIXED in git** | `intel-distribution-readiness` observation→ready; SEC frozen |
 | **ISS-063** | **FIXED in git** | `resolveSupabaseUserAuthConfig` on account/newsletter-manage |

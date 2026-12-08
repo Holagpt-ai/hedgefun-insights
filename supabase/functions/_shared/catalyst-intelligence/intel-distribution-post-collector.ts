@@ -17,10 +17,16 @@ import {
   type IntelDistributionPublicWriteClient,
 } from "./intel-distribution-public-write.ts";
 import {
+  classifyEvidenceProvenance,
+  loadEvidenceSourceTypeMap,
+} from "./intel-distribution-sec-provenance.ts";
+import {
   projectIntelDistributionBundleReadiness,
   readinessPersistAuthorized,
   runIntelDistributionReadinessBatch,
 } from "./intel-distribution-readiness.ts";
+import { intelDistributionDedupeKey, projectIntelToPublicCatalystRow } from "./distribution-projection.ts";
+import { earningsDedupeKey } from "../catalyst/contract.ts";
 import type { CatalystSourceType } from "./types.ts";
 
 export const CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED_ENV =
@@ -82,12 +88,27 @@ export async function runPostCollectorIntelDistribution(
 
   const enableWrites = operatorAuthorized(input.env) && writesRequested(input.env);
   const persistReadiness = readinessPersistAuthorized(input.env);
+  const sourceTypeById = await loadEvidenceSourceTypeMap(input.store);
+  if (!input.publicWriteClient || !sourceTypeById) {
+    return {
+      mode: "dry_run",
+      entrypoint: "runPostCollectorIntelDistribution",
+      stop_reason: !sourceTypeById ? "evidence_provenance_unavailable" : "dedupe_unavailable",
+      eligible: 0,
+      projected: 0,
+      duplicate: 0,
+      rejected: 0,
+      upserted: 0,
+      readiness_persisted: false,
+    };
+  }
   const readiness = await runIntelDistributionReadinessBatch({
     store: input.store,
     eventIds: unique,
     now: input.now,
     sourceType: input.sourceType,
     dryRun: !persistReadiness,
+    sourceTypeById,
   });
   const batchSummaries: Record<string, unknown>[] = [];
   const aggregated = {
@@ -95,10 +116,11 @@ export async function runPostCollectorIntelDistribution(
     projected: 0,
     rejected: 0,
     skipped_collision: 0,
+    duplicate: 0,
     upserted: 0,
     dry_run: 0,
   };
-  let existingKeys: ReadonlySet<string> = new Set<string>();
+  const existingKeys = new Set<string>();
 
   for (let offset = 0; offset < unique.length; offset += INTEL_DISTRIBUTION_BATCH_SIZE) {
     const batchIds = unique.slice(offset, offset + INTEL_DISTRIBUTION_BATCH_SIZE);
@@ -106,13 +128,48 @@ export async function runPostCollectorIntelDistribution(
     for (const eventId of batchIds) {
       const bundle = await loadIntelDistributionBundle(input.store, eventId);
       if (!bundle) continue;
+      const evidenceProvenance = classifyEvidenceProvenance(bundle.evidence, sourceTypeById);
       bundles.push(
         projectIntelDistributionBundleReadiness(bundle, {
           sourceType: input.sourceType,
           now: input.now,
+          evidenceProvenance,
         }),
       );
     }
+
+    const prospectiveKeys = new Set<string>();
+    for (const bundle of bundles) {
+      prospectiveKeys.add(intelDistributionDedupeKey(bundle.event.id));
+      const projected = projectIntelToPublicCatalystRow({
+        event: bundle.event,
+        tickers: bundle.tickers,
+        evidence: bundle.evidence,
+        persistMetadata: bundle.persistMetadata,
+      });
+      if (projected.row?.event_type === "earnings") {
+        prospectiveKeys.add(earningsDedupeKey(projected.row.symbol, projected.row.event_date));
+      }
+    }
+    const loaded = await loadIntelDistributionPublicDedupeKeys(
+      input.publicWriteClient,
+      [...prospectiveKeys],
+    );
+    if (!loaded) {
+      return {
+        mode: enableWrites ? "write" : "dry_run",
+        entrypoint: "runPostCollectorIntelDistribution",
+        stop_reason: "dedupe_lookup_failed",
+        readiness,
+        eligible: aggregated.eligible,
+        projected: aggregated.projected,
+        duplicate: aggregated.duplicate,
+        rejected: aggregated.rejected,
+        upserted: 0,
+        readiness_persisted: persistReadiness,
+      };
+    }
+    for (const key of loaded) existingKeys.add(key);
 
     const result = await runIntelDistributionBatch({
       bundles,
@@ -122,27 +179,17 @@ export async function runPostCollectorIntelDistribution(
         enableWrites,
       },
       existingPublicDedupeKeys: existingKeys,
-      upsert: enableWrites && input.publicWriteClient
-        ? async (rows) =>
-          upsertIntelDistributionPublicRows(input.publicWriteClient!, rows)
+      evidenceProvenanceFor: (bundle) => classifyEvidenceProvenance(bundle.evidence, sourceTypeById),
+      upsert: enableWrites
+        ? async (rows) => upsertIntelDistributionPublicRows(input.publicWriteClient!, rows)
         : undefined,
     });
-
-    if (enableWrites && input.publicWriteClient) {
-      const projectedKeys = result.items
-        .map((item) => ("dedupe_key" in item ? item.dedupe_key : null))
-        .filter((k): k is string => typeof k === "string" && k.length > 0);
-      const loaded = await loadIntelDistributionPublicDedupeKeys(
-        input.publicWriteClient,
-        projectedKeys,
-      );
-      existingKeys = new Set([...existingKeys, ...loaded]);
-    }
 
     aggregated.eligible += result.summary.eligible;
     aggregated.projected += result.summary.projected;
     aggregated.rejected += result.summary.rejected;
     aggregated.skipped_collision += result.summary.skipped_collision;
+    aggregated.duplicate += result.summary.duplicate ?? 0;
     aggregated.upserted += result.summary.upserted;
     aggregated.dry_run += result.items.filter((i) => i.status === "dry_run").length;
 
@@ -166,7 +213,7 @@ export async function runPostCollectorIntelDistribution(
     batches: batchSummaries,
     ...aggregated,
     event_ids_processed: unique.length,
-    deferred_event_ids: [],
+    readiness_persisted: persistReadiness,
   };
 }
 
