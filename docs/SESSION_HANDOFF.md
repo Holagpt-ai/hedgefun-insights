@@ -1,10 +1,12 @@
 ﻿# Session handoff — December 8, 2026 (Batch 3.1 — production activation corrections)
 
-**Status:** PR **`cursor/batch3-activation-corrections`** (open; **do not merge** until reviewed).  
-**Scope:** ISS-060–065 source fixes from Lovable Batch 3 report @ **`8d0f8472`** (`docs/release/batch-3-production-feature-activation-report.md`).  
+**Status:** PR **#316** `cursor/batch3-activation-corrections` (open; **do not merge** until reviewed).  
+**Scope:** ISS-060–065 source fixes from Lovable Batch 3 report @ **`8d0f8472`** (`docs/release/batch-3-production-feature-activation-report.md`). PR review fixes: ISS-062 dry-run readiness projection + persist gate; ISS-064 per-row movers freshness; ISS-065 catalog unavailable vs unknown_confirmed.  
+**Head SHA:** `b736b05b829d26717896554675be370061b8570e` (PR #316 review fixes; prior `4afde42a5044c8748442d5d1fcc5251255b38889`).  
 **Production:** unchanged — no SQL, Edge, Fly, secrets, gates, email, or ingestion.  
-**Checks:** focused Vitest + Deno + `npm run typecheck` + `npm run build`.  
-**Next:** owner deploy manifest after merge (bridge, account/newsletter functions, catalyst collectors, Fly worker, Vercel); replace Resend key + newsletter operator secret; catalyst dry run; Penny flag after one RTH evidence session.
+**Checks:** movers/middleware SEO Vitest; catalyst post-collector + readiness Deno; `npm run typecheck` + `build` + `integrity`.  
+**Deploy manifest:** `docs/release/batch-3.1-production-deploy-manifest.md` (Edge includes **`sitemap`** + account/newsletter + catalyst collectors; Fly worker; Vercel middleware).  
+**Next:** owner Lovable/Vercel/Fly deploy after merge; replace Resend key + newsletter operator secret; catalyst dry run; Penny flag after one RTH evidence session.
 
 **Batch 2C (same day):** External campaign store **missing** on this host — run **#20** still unauthorized.
 

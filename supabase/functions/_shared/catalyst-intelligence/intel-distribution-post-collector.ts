@@ -16,7 +16,11 @@ import {
   upsertIntelDistributionPublicRows,
   type IntelDistributionPublicWriteClient,
 } from "./intel-distribution-public-write.ts";
-import { runIntelDistributionReadinessBatch } from "./intel-distribution-readiness.ts";
+import {
+  projectIntelDistributionBundleReadiness,
+  readinessPersistAuthorized,
+  runIntelDistributionReadinessBatch,
+} from "./intel-distribution-readiness.ts";
 import type { CatalystSourceType } from "./types.ts";
 
 export const CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED_ENV =
@@ -77,12 +81,13 @@ export async function runPostCollectorIntelDistribution(
   }
 
   const enableWrites = operatorAuthorized(input.env) && writesRequested(input.env);
+  const persistReadiness = readinessPersistAuthorized(input.env);
   const readiness = await runIntelDistributionReadinessBatch({
     store: input.store,
     eventIds: unique,
     now: input.now,
     sourceType: input.sourceType,
-    dryRun: false,
+    dryRun: !persistReadiness,
   });
   const batchSummaries: Record<string, unknown>[] = [];
   const aggregated = {
@@ -100,7 +105,13 @@ export async function runPostCollectorIntelDistribution(
     const bundles = [];
     for (const eventId of batchIds) {
       const bundle = await loadIntelDistributionBundle(input.store, eventId);
-      if (bundle) bundles.push(bundle);
+      if (!bundle) continue;
+      bundles.push(
+        projectIntelDistributionBundleReadiness(bundle, {
+          sourceType: input.sourceType,
+          now: input.now,
+        }),
+      );
     }
 
     const result = await runIntelDistributionBatch({

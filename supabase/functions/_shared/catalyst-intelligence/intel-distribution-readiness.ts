@@ -3,13 +3,23 @@
  * SEC events are frozen in this path; promotion never weakens attribution.
  */
 
+import type { IntelDistributionBundle } from "./distribution-bridge.ts";
 import type { CatalystSourceType } from "./types.ts";
 import {
   assessIntelDistributionEligibility,
   type IntelDistributionEligibilityInput,
 } from "./distribution-eligibility.ts";
+import type { EnvReader } from "./http.ts";
 import type { CatalystIntelStore } from "./persistence.ts";
 import type { CanonicalEvent, EvidenceRecord, TickerLink } from "./types.ts";
+
+export const CATALYST_INTEL_DISTRIBUTION_READINESS_PERSIST_ENV =
+  "CATALYST_INTEL_DISTRIBUTION_READINESS_PERSIST_ENABLED";
+
+export function readinessPersistAuthorized(env: EnvReader): boolean {
+  const raw = env(CATALYST_INTEL_DISTRIBUTION_READINESS_PERSIST_ENV);
+  return raw === "1" || raw === "true";
+}
 
 export const INTEL_DISTRIBUTION_READINESS_LOG_KEY = "distribution_readiness_v1";
 
@@ -161,4 +171,34 @@ export async function runIntelDistributionReadinessBatch(input: {
   }
 
   return { evaluated, promoted, rejected, rejections };
+}
+
+/** In-memory readiness projection for distribution dry runs (no store mutation). */
+export function projectIntelDistributionBundleReadiness(
+  bundle: IntelDistributionBundle,
+  input: { sourceType?: CatalystSourceType; now: Date },
+): IntelDistributionBundle {
+  if (bundle.event.distributionStatus === "ready") return bundle;
+
+  const facts = bundle.event.scoreComponents?.distribution_catalyst_facts;
+  const persistMetadata =
+    facts && typeof facts === "object" && !Array.isArray(facts)
+      ? (facts as Record<string, unknown>)
+      : bundle.persistMetadata;
+
+  const assessment = assessIntelDistributionReadiness({
+    event: bundle.event,
+    tickers: bundle.tickers,
+    evidence: bundle.evidence,
+    persistMetadata,
+    sourceType: input.sourceType,
+    now: input.now,
+  });
+
+  if (!assessment.promote) return bundle;
+
+  return {
+    ...bundle,
+    event: { ...bundle.event, distributionStatus: "ready" },
+  };
 }

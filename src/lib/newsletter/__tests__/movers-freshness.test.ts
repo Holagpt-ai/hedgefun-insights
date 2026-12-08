@@ -11,6 +11,35 @@ describe("newsletter movers freshness", () => {
     expect(result.stale).toBe(true);
   });
 
+  it("keeps only fresh rows when the same session mixes fresh and stale", () => {
+    const now = Date.parse("2026-12-08T15:00:00Z");
+    const result = filterFreshNewsletterMovers(
+      [
+        {
+          symbol: "FRESH",
+          change_percent: 12,
+          session_date: "2026-12-08",
+          updated_at: new Date(now - 60_000).toISOString(),
+        },
+        {
+          symbol: "STALE",
+          change_percent: 99,
+          session_date: "2026-12-08",
+          updated_at: "2026-08-22T12:00:00.000Z",
+        },
+        {
+          symbol: "BAD",
+          change_percent: 50,
+          session_date: "2026-12-08",
+          updated_at: "not-a-date",
+        },
+      ],
+      { tradingSessionIso: "2026-12-08", nowMs: now },
+    );
+    expect(result.stale).toBe(false);
+    expect(result.movers.map((m) => m.symbol)).toEqual(["FRESH"]);
+  });
+
   it("accepts current-session movers with recent updated_at", () => {
     const now = Date.parse("2026-12-08T15:00:00Z");
     const result = filterFreshNewsletterMovers(

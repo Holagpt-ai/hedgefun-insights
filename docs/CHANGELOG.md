@@ -1,15 +1,15 @@
 ﻿# Changelog
 
-## 2026-12-08 — Batch 3.1 production activation corrections (PR pending)
+## 2026-12-08 — Batch 3.1 production activation corrections (PR #316)
 
-Lovable readiness findings @ editor **`8d0f8472`** / report `docs/release/batch-3-production-feature-activation-report.md`.
+Lovable readiness findings @ editor **`8d0f8472`** / report `docs/release/batch-3-production-feature-activation-report.md`. Deploy intent: `docs/release/batch-3.1-production-deploy-manifest.md` (includes **`sitemap`** Edge).
 
 - **ISS-060:** Radar worker `barRetentionMs` **18m** (Penny three completed 5m windows to T−15m); regression tests.
 - **ISS-061:** Penny publisher accepts canonical RTH session **`market`** (`penny-continuation-publish-session.ts`).
-- **ISS-062:** `intel-distribution-readiness.ts` — deterministic observation→`ready` on ingest/post-collector; SEC frozen.
+- **ISS-062:** Readiness promotion + `CATALYST_INTEL_DISTRIBUTION_READINESS_PERSIST_ENABLED`; post-collector dry-run projects eligibility in memory (`projectIntelDistributionBundleReadiness`) without `updateEvent` unless persist authorized; SEC frozen.
 - **ISS-063:** `resolveSupabaseUserAuthConfig` — `SUPABASE_ANON_KEY` fallback on `account-export`, `account-delete`, `newsletter-manage`; Stripe checkout/portal aligned (billing still deferred).
-- **ISS-064:** Newsletter movers session/freshness guard; calendar `provider_reported`; `run-newsletter-preview-prod.ts` (no send/ledger).
-- **ISS-065:** Middleware unknown-ticker noindex; stock sitemap excludes ETF symbols; newsletter subscribe tracking centralized in `subscribeToNewsletter`.
+- **ISS-064:** Per-row movers freshness (stale/malformed/future excluded); calendar `provider_reported`; `run-newsletter-preview-prod.ts` (no send/ledger).
+- **ISS-065:** `middleware-stock-catalog.ts` — confirmed unknown vs unavailable catalog; sitemap ETF exclusion; newsletter subscribe tracking centralized in `subscribeToNewsletter`.
 - **Protected:** historical campaign, derived counts, gates, SEC recovery, Radar Fly v51 — **no production deploy** from this batch.
 
 ## 2026-12-08 — Batch 1 infrastructure, security & performance completion (merged)

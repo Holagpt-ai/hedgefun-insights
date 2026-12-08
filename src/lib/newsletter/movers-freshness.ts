@@ -6,12 +6,34 @@ export const NEWSLETTER_CALENDAR_VERIFICATION_STATES = [CATALYST_FEED_VERIFICATI
 /** Reject movers rows older than this for newsletter presentation (delayed data; no provider refetch). */
 export const NEWSLETTER_MOVERS_MAX_AGE_MS = 36 * 60 * 60 * 1000;
 
+/** Allow modest clock skew before treating `updated_at` as materially in the future. */
+export const NEWSLETTER_MOVERS_FUTURE_SKEW_MS = 5 * 60 * 1000;
+
 export type MarketMoverRow = {
   symbol: string;
   change_percent: number | null;
   session_date?: string | null;
   updated_at?: string | null;
 };
+
+export function parseMoverUpdatedAtMs(updatedAt: string | null | undefined): number | null {
+  if (updatedAt == null || typeof updatedAt !== "string" || !updatedAt.trim()) return null;
+  const ms = Date.parse(updatedAt.trim());
+  return Number.isFinite(ms) ? ms : null;
+}
+
+export function isFreshNewsletterMoverRow(
+  row: MarketMoverRow,
+  input: { nowMs: number; maxAgeMs?: number; futureSkewMs?: number },
+): boolean {
+  const updatedMs = parseMoverUpdatedAtMs(row.updated_at);
+  if (updatedMs === null) return false;
+  const maxAge = input.maxAgeMs ?? NEWSLETTER_MOVERS_MAX_AGE_MS;
+  const futureSkew = input.futureSkewMs ?? NEWSLETTER_MOVERS_FUTURE_SKEW_MS;
+  if (updatedMs > input.nowMs + futureSkew) return false;
+  if (input.nowMs - updatedMs > maxAge) return false;
+  return true;
+}
 
 export function filterFreshNewsletterMovers(
   rows: readonly MarketMoverRow[],
@@ -24,18 +46,13 @@ export function filterFreshNewsletterMovers(
     return { movers: [], stale: true, reason: "no_movers_for_session" };
   }
 
-  const freshest = sessionRows.reduce<number | null>((max, row) => {
-    const ms = row.updated_at ? Date.parse(row.updated_at) : NaN;
-    if (!Number.isFinite(ms)) return max;
-    return max == null ? ms : Math.max(max, ms);
-  }, null);
-
-  if (freshest == null || nowMs - freshest > NEWSLETTER_MOVERS_MAX_AGE_MS) {
+  const freshRows = sessionRows.filter((row) => isFreshNewsletterMoverRow(row, { nowMs }));
+  if (freshRows.length === 0) {
     return { movers: [], stale: true, reason: "movers_stale" };
   }
 
   return {
-    movers: sessionRows
+    movers: freshRows
       .slice()
       .sort((a, b) => (Number(b.change_percent) || 0) - (Number(a.change_percent) || 0))
       .slice(0, 12),

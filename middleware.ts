@@ -6,6 +6,10 @@ import {
   isNoindexPath,
   stockDetailSymbolFromPath,
 } from "./seo-boundaries.js";
+import {
+  classifyStockCatalogLookup,
+  stockDetailCanonicalFromCatalog,
+} from "./middleware-stock-catalog.js";
 
 export const config = {
   matcher: [
@@ -125,11 +129,15 @@ async function getCompanyName(ticker: string): Promise<string | null> {
   }
 }
 
-type StockCatalogKind = "stock" | "etf" | "unknown";
-
-async function resolveStockCatalogKind(ticker: string): Promise<StockCatalogKind> {
+async function resolveStockCatalogResolution(ticker: string) {
   const supabaseKey = resolveMiddlewareSupabaseKey();
-  if (!supabaseKey) return "unknown";
+  if (!supabaseKey) {
+    return classifyStockCatalogLookup({
+      credentialsPresent: false,
+      etf: { ok: false, rowCount: 0 },
+      stock: { ok: false, rowCount: 0 },
+    });
+  }
 
   const headers = {
     apikey: supabaseKey,
@@ -147,17 +155,20 @@ async function resolveStockCatalogKind(ticker: string): Promise<StockCatalogKind
         signal: AbortSignal.timeout(2000),
       }),
     ]);
-    if (etfRes.ok) {
-      const etfRows = await etfRes.json() as { symbol: string }[];
-      if (etfRows.length > 0) return "etf";
-    }
-    if (stockRes.ok) {
-      const stockRows = await stockRes.json() as { symbol: string }[];
-      if (stockRows.length > 0) return "stock";
-    }
-    return "unknown";
+    const etfRows = etfRes.ok ? ((await etfRes.json()) as { symbol: string }[]) : [];
+    const stockRows = stockRes.ok ? ((await stockRes.json()) as { symbol: string }[]) : [];
+    return classifyStockCatalogLookup({
+      credentialsPresent: true,
+      etf: { ok: etfRes.ok, rowCount: etfRows.length },
+      stock: { ok: stockRes.ok, rowCount: stockRows.length },
+    });
   } catch {
-    return "unknown";
+    return classifyStockCatalogLookup({
+      credentialsPresent: true,
+      fetchError: true,
+      etf: { ok: false, rowCount: 0 },
+      stock: { ok: false, rowCount: 0 },
+    });
   }
 }
 
@@ -217,12 +228,18 @@ function buildHtml(options: {
 </html>`;
 }
 
-function htmlResponse(html: string, extraHeaders: Record<string, string> = {}): Response {
+function htmlResponse(
+  html: string,
+  extraHeaders: Record<string, string> = {},
+  cachePolicy: "default" | "no-store" = "default",
+): Response {
   return new Response(html, {
     status: 200,
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": "public, max-age=3600, s-maxage=3600",
+      "cache-control": cachePolicy === "no-store"
+        ? "private, no-cache, no-store, max-age=0, s-maxage=0"
+        : "public, max-age=3600, s-maxage=3600",
       ...extraHeaders,
     },
   });
@@ -247,35 +264,26 @@ export default async function middleware(request: Request): Promise<Response> {
 
   const stockSymbol = stockDetailSymbolFromPath(pathname);
   if (stockSymbol) {
-    const [{ js, css }, companyName, catalogKind] = await Promise.all([
+    const [{ js, css }, companyName, catalogResolution] = await Promise.all([
       getAssets(url.origin),
       getCompanyName(stockSymbol),
-      resolveStockCatalogKind(stockSymbol),
+      resolveStockCatalogResolution(stockSymbol),
     ]);
     const meta = buildStockMeta(stockSymbol, companyName);
-    if (catalogKind === "unknown") {
-      return htmlResponse(
-        buildHtml({
-          ...meta,
-          canonicalUrl: null,
-          robotsNoindex: true,
-          js,
-          css,
-        }),
-        { "X-Robots-Tag": "noindex, nofollow" },
-      );
-    }
-    const canonicalUrl = catalogKind === "etf"
-      ? `${SITE_URL}/etf/${stockSymbol}`
-      : `${SITE_URL}/stocks/${stockSymbol}`;
+    const catalogMeta = stockDetailCanonicalFromCatalog(stockSymbol, catalogResolution, SITE_URL);
+    const extraHeaders = catalogMeta.robotsNoindex
+      ? { "X-Robots-Tag": "noindex, nofollow" }
+      : {};
     return htmlResponse(
       buildHtml({
         ...meta,
-        canonicalUrl,
-        robotsNoindex: false,
+        canonicalUrl: catalogMeta.canonicalUrl,
+        robotsNoindex: catalogMeta.robotsNoindex,
         js,
         css,
       }),
+      extraHeaders,
+      catalogMeta.cachePolicy,
     );
   }
 
