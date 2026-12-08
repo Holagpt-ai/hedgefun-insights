@@ -157,6 +157,33 @@ export function createSupabaseIntelStore(supabase: Sb): CatalystIntelStore & {
       if (error) throw new DatabaseReadError();
       return ((data ?? []) as Record<string, unknown>[]).map(mapEvent);
     },
+    async listDistributionCandidateIds(input) {
+      const limit = Math.max(1, Math.min(input.limit, 100));
+      let request = supabase
+        .from("catalyst_intel_events")
+        .select("id, updated_at")
+        .order("updated_at", { ascending: true })
+        .order("id", { ascending: true })
+        .limit(limit);
+      if (input.afterUpdatedAt && input.afterId) {
+        const updated = `"${input.afterUpdatedAt.replaceAll('"', "")}"`;
+        const id = `"${input.afterId.replaceAll('"', "")}"`;
+        request = request.or(
+          `updated_at.gt.${updated},and(updated_at.eq.${updated},id.gt.${id})`,
+        );
+      } else if (input.afterUpdatedAt) {
+        request = request.gt("updated_at", input.afterUpdatedAt);
+      }
+      const { data, error } = await request;
+      if (error) throw new DatabaseReadError();
+      const rows = ((data ?? []) as { id: string; updated_at: string }[])
+        .map((row) => ({ id: row.id, updatedAt: row.updated_at }))
+        .filter((row) => {
+          if (!input.afterUpdatedAt || !input.afterId) return true;
+          return !(row.updatedAt === input.afterUpdatedAt && row.id === input.afterId);
+        });
+      return rows.slice(0, limit);
+    },
     async insertEvent(event) {
       const { error } = await supabase.from("catalyst_intel_events").insert(unmapEvent(event));
       const mapped = mapDatabaseError(error);

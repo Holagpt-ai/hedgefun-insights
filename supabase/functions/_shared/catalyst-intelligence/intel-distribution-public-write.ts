@@ -49,7 +49,7 @@ function attachIntelligenceV2Facts(rows: CatalystEventRow[]): CatalystEventRow[]
 export async function loadIntelDistributionPublicDedupeKeys(
   client: IntelDistributionPublicWriteClient,
   dedupeKeys: readonly string[],
-): Promise<ReadonlySet<string>> {
+): Promise<ReadonlySet<string> | null> {
   const out = new Set<string>();
   const unique = [...new Set(dedupeKeys.filter((k) => typeof k === "string" && k.length > 0))];
   if (unique.length === 0) return out;
@@ -59,7 +59,7 @@ export async function loadIntelDistributionPublicDedupeKeys(
     const { data, error } = await client.from("catalyst_events")
       .select("dedupe_key")
       .in("dedupe_key", slice);
-    if (error || !data) continue;
+    if (error || !data) return null;
     for (const row of data) {
       if (typeof row.dedupe_key === "string" && row.dedupe_key) out.add(row.dedupe_key);
     }

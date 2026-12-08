@@ -3,14 +3,18 @@
  * SEC events are frozen in this path; promotion never weakens attribution.
  */
 
+import type { DistributionEvidenceProvenance } from "./intel-distribution-sec-provenance.ts";
 import type { IntelDistributionBundle } from "./distribution-bridge.ts";
 import type { CatalystSourceType } from "./types.ts";
 import {
   assessIntelDistributionEligibility,
-  type IntelDistributionEligibilityInput,
 } from "./distribution-eligibility.ts";
 import type { EnvReader } from "./http.ts";
 import type { CatalystIntelStore } from "./persistence.ts";
+import {
+  classifyEvidenceProvenance,
+  loadEvidenceSourceTypeMap,
+} from "./intel-distribution-sec-provenance.ts";
 import type { CanonicalEvent, EvidenceRecord, TickerLink } from "./types.ts";
 
 export const CATALYST_INTEL_DISTRIBUTION_READINESS_PERSIST_ENV =
@@ -26,6 +30,7 @@ export const INTEL_DISTRIBUTION_READINESS_LOG_KEY = "distribution_readiness_v1";
 export type IntelDistributionReadinessRejectCode =
   | "already_ready"
   | "sec_frozen"
+  | "evidence_provenance_unestablished"
   | "blocked_verification"
   | "distribution_ineligible"
   | "observation_only";
@@ -36,6 +41,7 @@ export interface IntelDistributionReadinessInput {
   evidence: readonly EvidenceRecord[];
   persistMetadata?: Record<string, unknown>;
   sourceType?: CatalystSourceType;
+  evidenceProvenance?: DistributionEvidenceProvenance;
   now: Date;
 }
 
@@ -52,6 +58,7 @@ const PROMOTABLE_VERIFICATION = new Set<CanonicalEvent["verificationState"]>([
 ]);
 
 function secFrozen(input: IntelDistributionReadinessInput): boolean {
+  if (input.evidenceProvenance === "sec_derived") return true;
   if (input.sourceType === "SEC_FILINGS") return true;
   return input.event.eventType === "SEC_FILING";
 }
@@ -59,11 +66,18 @@ function secFrozen(input: IntelDistributionReadinessInput): boolean {
 export function assessIntelDistributionReadiness(
   input: IntelDistributionReadinessInput,
 ): IntelDistributionReadinessAssessment {
-  if (input.event.distributionStatus === "ready") {
-    return { promote: false, rejectCode: "already_ready", detail: null };
+  if (input.evidenceProvenance === "unestablished" || input.evidenceProvenance == null) {
+    return {
+      promote: false,
+      rejectCode: "evidence_provenance_unestablished",
+      detail: "evidence_source_unresolved",
+    };
   }
   if (secFrozen(input)) {
     return { promote: false, rejectCode: "sec_frozen", detail: "sec_recovery_frozen" };
+  }
+  if (input.event.distributionStatus === "ready") {
+    return { promote: false, rejectCode: "already_ready", detail: null };
   }
   if (!PROMOTABLE_VERIFICATION.has(input.event.verificationState)) {
     return {
@@ -79,6 +93,7 @@ export function assessIntelDistributionReadiness(
     tickers: input.tickers,
     evidence: input.evidence,
     persistMetadata: input.persistMetadata,
+    evidenceProvenance: input.evidenceProvenance,
     now: input.now,
   });
 
@@ -119,6 +134,7 @@ export async function runIntelDistributionReadinessBatch(input: {
   now: Date;
   sourceType?: CatalystSourceType;
   dryRun?: boolean;
+  sourceTypeById?: ReadonlyMap<string, CatalystSourceType> | null;
 }): Promise<{
   evaluated: number;
   promoted: number;
@@ -129,6 +145,9 @@ export async function runIntelDistributionReadinessBatch(input: {
   let promoted = 0;
   let rejected = 0;
   let evaluated = 0;
+  const sourceTypeById = input.sourceTypeById === undefined
+    ? await loadEvidenceSourceTypeMap(input.store)
+    : input.sourceTypeById;
 
   for (const eventId of input.eventIds) {
     const event = await input.store.getEvent(eventId);
@@ -150,6 +169,9 @@ export async function runIntelDistributionReadinessBatch(input: {
       evidence,
       persistMetadata,
       sourceType: input.sourceType,
+      evidenceProvenance: sourceTypeById
+        ? classifyEvidenceProvenance(evidence, sourceTypeById)
+        : "unestablished",
       now: input.now,
     };
 
@@ -176,9 +198,16 @@ export async function runIntelDistributionReadinessBatch(input: {
 /** In-memory readiness projection for distribution dry runs (no store mutation). */
 export function projectIntelDistributionBundleReadiness(
   bundle: IntelDistributionBundle,
-  input: { sourceType?: CatalystSourceType; now: Date },
+  input: {
+    sourceType?: CatalystSourceType;
+    now: Date;
+    evidenceProvenance?: DistributionEvidenceProvenance;
+  },
 ): IntelDistributionBundle {
-  if (bundle.event.distributionStatus === "ready") return bundle;
+  const evidenceProvenance = input.evidenceProvenance ?? "unestablished";
+  if (bundle.event.distributionStatus === "ready" && evidenceProvenance === "non_sec") {
+    return bundle;
+  }
 
   const facts = bundle.event.scoreComponents?.distribution_catalyst_facts;
   const persistMetadata =
@@ -192,6 +221,7 @@ export function projectIntelDistributionBundleReadiness(
     evidence: bundle.evidence,
     persistMetadata,
     sourceType: input.sourceType,
+    evidenceProvenance,
     now: input.now,
   });
 

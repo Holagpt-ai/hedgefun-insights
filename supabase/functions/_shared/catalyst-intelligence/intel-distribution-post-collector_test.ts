@@ -6,7 +6,45 @@ import {
   runPostCollectorIntelDistribution,
 } from "./intel-distribution-post-collector.ts";
 import { createMemoryStore } from "./persistence.ts";
-import type { CanonicalEvent, EvidenceRecord, TickerLink } from "./types.ts";
+import type { CanonicalEvent, EvidenceRecord, SourceRecord, TickerLink } from "./types.ts";
+
+function emptyPublicClient() {
+  return {
+    from: () => ({
+      select: () => ({
+        in: async () => ({ data: [] as Array<{ dedupe_key: string }>, error: null }),
+      }),
+      upsert: async () => ({ error: null, count: 0 }),
+    }),
+  };
+}
+
+function companySource(id: string): SourceRecord {
+  return {
+    id,
+    sourceKey: id,
+    companyName: "Acme",
+    ticker: "ACME",
+    cik: null,
+    sourceType: "COMPANY_IR",
+    url: "https://ir.acme.test/feed",
+    hostname: "ir.acme.test",
+    feedFormat: "rss",
+    pollIntervalSeconds: 3600,
+    enabled: true,
+    priority: 1,
+    evidenceTier: "TIER_1_PRIMARY",
+    authorityKey: "acme-ir",
+    lastSuccessAt: null,
+    lastContentHash: null,
+    lastEtag: null,
+    lastModified: null,
+    failureCount: 0,
+    backoffUntil: null,
+    lastErrorCategory: null,
+    metadata: {},
+  };
+}
 
 const NOW = new Date("2026-10-26T14:00:00.000Z");
 
@@ -82,6 +120,7 @@ Deno.test("post-collector distribution processes more than one batch window", as
     eventIds: ids,
     env: (key) => key === CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED_ENV ? "true" : undefined,
     now: new Date("2026-12-05T15:00:00.000Z"),
+    publicWriteClient: emptyPublicClient(),
   });
   assertEquals(out?.total_event_ids, ids.length);
   assertEquals((out?.batches as unknown[])?.length, 2);
@@ -94,6 +133,7 @@ Deno.test("post-collector dry run projects readiness without updateEvent", async
   await inner.insertEvent(event);
   await inner.upsertTicker(ticker);
   await inner.insertEvidence(evidence);
+  await inner.saveSource(companySource("s1"));
 
   let updateCalls = 0;
   const store = {
@@ -110,6 +150,7 @@ Deno.test("post-collector dry run projects readiness without updateEvent", async
     env: (key) => key === CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED_ENV ? "true" : undefined,
     now: NOW,
     sourceType: "COMPANY_IR",
+    publicWriteClient: emptyPublicClient(),
   });
 
   assertEquals(updateCalls, 0);
