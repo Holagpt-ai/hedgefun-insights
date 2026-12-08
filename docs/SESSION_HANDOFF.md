@@ -1,4 +1,14 @@
-﻿# Session handoff — December 8, 2026 (Batch 3.4 — ISS-067 catalyst distribution correction)
+﻿# Session handoff — December 8, 2026 (Batch 3.4 production deployment — Lovable Cloud)
+
+**Status:** PASS. Three catalyst collectors deployed from main `0bf34fcc` (PR #318 merged); `sync-catalyst-sec` deferred. Editor HEAD at execution `0182ac1a`.  
+**Acceptance:** one read-only backlog page of 100 — 79 SEC-derived frozen, 13 projected, 0 written; cursor `2026-10-05T16:30:02.067397+00:00` / `2a687282-f9f3-4ff6-a19a-72ed0fb26c32` (2,368 events remain, not evaluated).  
+**Unchanged:** ledger 92, 35 jobs, all gates off, 0 events `ready`, 0 public intel rows.  
+**Open:** ISS-067 residual (upsert failures may advance backlog accounting) — public writes not authorized. News and company-events collectors not yet executed since deploy.  
+**Report:** `docs/release/batch-3.4-catalyst-distribution-production-deployment-report.md`. **Next approved batch:** none.
+
+---
+
+# Session handoff — December 8, 2026 (Batch 3.4 — ISS-067 catalyst distribution correction)
 
 **Status:** PR **#318** https://github.com/Holagpt-ai/hedgefun-insights/pull/318 (`cursor/batch34-catalyst-distribution-completion`). **Do not merge.**  
 **Initial correction:** `dc537557a0ef5187de58642a36ce79d570c7f76b`. Execution-defect fix is the later commit on this branch.  

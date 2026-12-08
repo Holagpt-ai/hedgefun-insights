@@ -10,7 +10,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 | ID | Status (source) | Notes |
 | --- | --- | --- |
-| **ISS-067** | **FIXED in git (PR #318)** | SEC-derived financing/M&A freeze; dry-run public dedupe parity; bounded backlog runner |
+| **ISS-067** | **FIXED in git (PR #318); deployed to three collectors Dec 8 (Batch 3.4, `sync-catalyst-sec` deferred). OPEN residual: public upsert failures may still advance backlog completion accounting — not reproduced, public writes not authorized** | SEC-derived financing/M&A freeze; dry-run public dedupe parity; bounded backlog runner |
 | **ISS-066** | **CONTAINED (ledger 92)** | Visitor INSERT on `newsletter_subscribers` revoked in production |
 | **ISS-060** | **DEPLOYED (Fly v52)** | `barRetentionMs` 18m on `stocksist-radar-v22-worker` v52; rollback v51 |
 | **ISS-061** | **FIXED in git** | Publisher accepts canonical RTH `market` only |

@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-08 — Batch 3.4 production deployment (Lovable Cloud)
+
+- Deployed `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events` from main `0bf34fcc` (PR #318); closures byte-identical to main. `sync-catalyst-sec` deferred, not deployed.
+- Bounded read-only backlog page (limit 100): 79 SEC-derived frozen (incl. 6 financing, 5 M&A), 4 invalidated, 2 no ticker, 2 earnings collisions, 13 projected, 0 upserted. Cursor `2026-10-05T16:30:02.067397+00:00` / `2a687282-f9f3-4ff6-a19a-72ed0fb26c32`.
+- Checked: 0 events `ready`, 0 public intel rows, ledger 92, 35 jobs, no gate set. `ir` ran naturally at 23:30 UTC on the new deployment.
+- Open: ISS-067 residual (upsert-failure accounting); missing-provenance rejection not exercised on live data; runtime versions unavailable.
+- Report: `docs/release/batch-3.4-catalyst-distribution-production-deployment-report.md`. Next approved batch: none.
+
 ## 2026-12-08 — Batch 3.4 catalyst distribution final correction (ISS-067, PR #318)
 
 Findings: `3a60f4d5` / `docs/release/batch-3.3-controlled-feature-activation-report.md`.
