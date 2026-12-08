@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-08 — Batch 3 consolidated production feature activation, Lovable Cloud readiness (BLOCKED, nothing activated)
+
+- **Landed:** read-only readiness evidence for Penny Continuation, Catalyst distribution, newsletter, account deletion/export, SEO/conversion; six new issues ISS-060–ISS-065.
+- **PR / SHA:** none (execution only); editor `009e2238`.
+- **Deployment state checked:** ledger 91 and 35 scheduled jobs identical before and after; `newsletter-dispatch` returns `disabled`; `account-export` returns 500 for any bearer token; sitemap 200.
+- **Open:** ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065.
+- **Next approved batch:** none. Report: `docs/release/batch-3-production-feature-activation-report.md`.
+
 ## 2026-12-08 — Batch 2 continuation, final derived-data refresh, Lovable Cloud execution (PASS)
 
 - **Landed (data only):** forward outcomes 681 securities / 258,480 records / 0 failed (failed security retried once, 300 records); episode links 625 candidates / 678 writes / net +6 (888→894); profiles 1,147 processed / 937 updated / 0 failed. All three `exhausted`.

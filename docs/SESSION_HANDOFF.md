@@ -1,4 +1,17 @@
-﻿# Session handoff — December 8, 2026 (Batch 2 continuation — final derived-data refresh, Lovable Cloud execution) — **PASS**
+﻿# Session handoff — December 8, 2026 (Batch 3 — consolidated production feature activation, Lovable Cloud readiness) — **BLOCKED, nothing activated**
+
+**Status:** 18:58–19:10 UTC, read-only. Report: `docs/release/batch-3-production-feature-activation-report.md`.  
+**Penny:** 0 of 10 penny rows carry verified evidence (all `deferred_incomplete_five_minute_windows`); ISS-060 retention 12 min vs 15 min needed; ISS-061 publisher expects `regular`, production sends `market`. Flag stays off.  
+**Catalyst distribution:** real dry run 0 eligible of 250; ISS-062 nothing sets `distribution_status = ready`. Flags stay off.  
+**Newsletter:** email key rejected by Resend; movers source stale since 2026-08-22; calendar filter matches 0 rows; 0 consenting subscribers (ISS-064). Preview built, not stored, not sent.  
+**Account:** `account-export` 500 `supabaseKey is required`; same line in `account-delete`, `newsletter-manage` (ISS-063).  
+**SEO:** sitemap/canonical/robots OK; unknown tickers 200 indexable, 5,772 ETF symbols duplicated as stock pages, signup event on one of five forms (ISS-065).  
+**Unchanged:** ledger **91**; 35 scheduled jobs (same fingerprint); no deploys, secrets, flags, publish, emails, deletions.  
+**Next approved batch:** none. Authorization package: report section 6.
+
+---
+
+# Session handoff — December 8, 2026 (Batch 2 continuation — final derived-data refresh, Lovable Cloud execution) — **PASS**
 
 **Status:** 17:45–18:32 UTC, execution id `batch2-continuation-20261208`, bridge v327, source identical to main `94d25b69`. Report: `docs/release/batch-2-continuation-derived-refresh-report.md`.  
 **Forward outcomes:** retry of `53f0b1a8-…` succeeded (300 records); 3 passes, 681 securities, **258,480 records applied**, 0 failed; `exhausted`.  
