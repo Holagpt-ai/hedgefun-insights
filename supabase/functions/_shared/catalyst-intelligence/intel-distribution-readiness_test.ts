@@ -68,6 +68,7 @@ Deno.test("readiness — observation with verified evidence can promote", () => 
     evidence,
     now: NOW,
     sourceType: "COMPANY_IR",
+    evidenceProvenance: "non_sec",
   });
   assertEquals(res.promote, true);
 });
@@ -79,6 +80,7 @@ Deno.test("readiness — SEC filing frozen", () => {
     evidence,
     now: NOW,
     sourceType: "SEC_FILINGS",
+    evidenceProvenance: "sec_derived",
   });
   assertEquals(res.promote, false);
   assertEquals(res.rejectCode, "sec_frozen");
@@ -91,6 +93,7 @@ Deno.test("readiness — unverified stays observation", () => {
     evidence,
     now: NOW,
     sourceType: "NEWS_PR",
+    evidenceProvenance: "non_sec",
   });
   assertEquals(res.promote, false);
   assertEquals(res.rejectCode, "blocked_verification");

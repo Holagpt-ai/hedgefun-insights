@@ -53,6 +53,12 @@ export interface CatalystIntelStore {
   getEventByCanonicalKey(key: string): Promise<CanonicalEvent | null>;
   listEventsForTicker(ticker: string): Promise<CanonicalEvent[]>;
   listReactionCandidates(limit: number): Promise<CanonicalEvent[]>;
+  /** Deterministic backlog page. Ordered by updatedAt then id. */
+  listDistributionCandidateIds(input: {
+    limit: number;
+    afterUpdatedAt?: string | null;
+    afterId?: string | null;
+  }): Promise<Array<{ id: string; updatedAt: string }>>;
   insertEvent(event: CanonicalEvent): Promise<void>;
   updateEvent(event: CanonicalEvent): Promise<void>;
   /** Updates the row only when `updated_at` still matches (returns false on conflict). */
@@ -180,6 +186,21 @@ export function createMemoryStore(): CatalystIntelStore & {
         .sort((a, b) => b.priorityScore - a.priorityScore)
         .slice(0, limit)
         .map((row) => structuredClone(row));
+    },
+    async listDistributionCandidateIds(input) {
+      const rows = events
+        .map((row) => ({
+          id: row.id,
+          updatedAt: row.updatedAt ?? row.firstDiscoveredAt,
+        }))
+        .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt) || a.id.localeCompare(b.id));
+      const filtered = rows.filter((row) => {
+        if (!input.afterUpdatedAt || !input.afterId) return true;
+        if (row.updatedAt > input.afterUpdatedAt) return true;
+        if (row.updatedAt === input.afterUpdatedAt && row.id > input.afterId) return true;
+        return false;
+      });
+      return filtered.slice(0, Math.max(0, input.limit));
     },
     async insertEvent(event) {
       if (events.some((row) => row.id === event.id || row.canonicalKey === event.canonicalKey)) {

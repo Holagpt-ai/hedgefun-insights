@@ -270,13 +270,13 @@ Deno.test("Batch 176 — secondary-only ticker list rejected", () => {
   assertEquals(result.rejectCode, "unresolved_ticker");
 });
 
-Deno.test("Batch 176 — repeated idempotent intel key allows upsert path", () => {
+Deno.test("Batch 176 — repeated idempotent intel key is a duplicate, not a new projection", () => {
   const b = bundle();
   const first = evaluateIntelDistributionBundle(b, { now: NOW, existingPublicDedupeKeys: new Set() });
   const key = intelDistributionDedupeKey("evt-primary-1");
   const second = evaluateIntelDistributionBundle(b, { now: NOW, existingPublicDedupeKeys: new Set([key]) });
   assertEquals(first.status, "projected");
-  assertEquals(second.status, "projected");
+  assertEquals(second.status, "duplicate");
 });
 
 Deno.test("Batch 176 — default-disabled write mode", () => {

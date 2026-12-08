@@ -1,3 +1,4 @@
+import type { DistributionEvidenceProvenance } from "./intel-distribution-sec-provenance.ts";
 import type {
   CanonicalEvent,
   EvidenceRecord,
@@ -17,6 +18,8 @@ export const INTEL_DISTRIBUTION_REJECT_CODES = [
   "unverified_insufficient",
   "evidence_conflict",
   "no_provenance",
+  "sec_evidence_frozen",
+  "evidence_provenance_unestablished",
   "schedule_only_calendar",
   "future_schedule_not_announced",
   "routine_observation",
@@ -31,6 +34,8 @@ export interface IntelDistributionEligibilityInput {
   evidence: readonly EvidenceRecord[];
   /** Persisted adapter metadata (earnings_disposition, calendar_only, etc.). */
   persistMetadata?: Record<string, unknown>;
+  /** Required on distribution paths. Omitted only by legacy unit callers. */
+  evidenceProvenance?: DistributionEvidenceProvenance;
   now: Date;
 }
 
@@ -98,6 +103,21 @@ export function assessIntelDistributionEligibility(
   input: IntelDistributionEligibilityInput,
 ): IntelDistributionEligibility {
   const { event, evidence } = input;
+
+  if (input.evidenceProvenance === "sec_derived" || event.eventType === "SEC_FILING") {
+    return {
+      eligible: false,
+      rejectCode: "sec_evidence_frozen",
+      detail: "sec_recovery_frozen",
+    };
+  }
+  if (input.evidenceProvenance === "unestablished") {
+    return {
+      eligible: false,
+      rejectCode: "evidence_provenance_unestablished",
+      detail: "evidence_source_unresolved",
+    };
+  }
 
   if (event.distributionStatus !== "ready") {
     return {

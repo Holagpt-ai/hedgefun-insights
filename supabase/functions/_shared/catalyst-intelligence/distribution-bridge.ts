@@ -1,5 +1,6 @@
-import type { CatalystEventRow } from "../catalyst/contract.ts";
+import { earningsDedupeKey, type CatalystEventRow } from "../catalyst/contract.ts";
 import { sanitizeSummary, type CatalystSummary, makeEmptySummary } from "../catalyst/sanitize.ts";
+import type { DistributionEvidenceProvenance } from "./intel-distribution-sec-provenance.ts";
 import type { CatalystIntelStore } from "./persistence.ts";
 import {
   assessIntelDistributionEligibility,
@@ -36,7 +37,8 @@ export type IntelDistributionItemOutcome =
   | { status: "upserted"; dedupe_key: string }
   | { status: "write_failed"; dedupe_key: string; detail: string }
   | { status: "rejected"; code: IntelDistributionRejectCode | "missing_event_date" | "missing_ticker" | "collision" | "writes_disabled"; detail: string | null }
-  | { status: "skipped_collision"; dedupe_key: string; collision: PublicFeedCollisionResult };
+  | { status: "skipped_collision"; dedupe_key: string; collision: PublicFeedCollisionResult }
+  | { status: "duplicate"; dedupe_key: string; detail: string };
 
 export interface IntelDistributionBatchResult {
   mode: "dry_run" | "write";
@@ -45,6 +47,7 @@ export interface IntelDistributionBatchResult {
     projected: number;
     rejected: number;
     skipped_collision: number;
+    duplicate: number;
     upserted: number;
   };
   items: IntelDistributionItemOutcome[];
@@ -90,6 +93,7 @@ export function evaluateIntelDistributionBundle(
   ctx: {
     now: Date;
     existingPublicDedupeKeys?: ReadonlySet<string>;
+    evidenceProvenance?: DistributionEvidenceProvenance;
   },
 ): IntelDistributionItemOutcome {
   const eligibilityInput: IntelDistributionEligibilityInput = {
@@ -97,6 +101,7 @@ export function evaluateIntelDistributionBundle(
     tickers: bundle.tickers,
     evidence: bundle.evidence,
     persistMetadata: bundle.persistMetadata,
+    evidenceProvenance: ctx.evidenceProvenance,
     now: ctx.now,
   };
 
@@ -139,6 +144,14 @@ export function evaluateIntelDistributionBundle(
     };
   }
 
+  if (collision.action === "skip_intel_preserve_existing" && collision.reason === "duplicate_public_dedupe_key") {
+    return {
+      status: "duplicate",
+      dedupe_key: projected.row.dedupe_key,
+      detail: collision.reason,
+    };
+  }
+
   if (collision.action === "skip_intel_preserve_existing") {
     return {
       status: "skipped_collision",
@@ -170,7 +183,8 @@ export async function runIntelDistributionBatch(input: {
   bundles: readonly IntelDistributionBundle[];
   now: Date;
   authorization: IntelDistributionAuthorization;
-  existingPublicDedupeKeys?: ReadonlySet<string>;
+  existingPublicDedupeKeys?: Set<string>;
+  evidenceProvenanceFor?: (bundle: IntelDistributionBundle) => DistributionEvidenceProvenance;
   upsert?: (rows: CatalystEventRow[]) => Promise<number>;
 }): Promise<IntelDistributionBatchResult> {
   const writeMode = resolveIntelDistributionWriteMode(input.authorization);
@@ -180,19 +194,28 @@ export async function runIntelDistributionBatch(input: {
     projected: 0,
     rejected: 0,
     skipped_collision: 0,
+    duplicate: 0,
     upserted: 0,
   };
   const items: IntelDistributionItemOutcome[] = [];
   const pendingWrites: { row: CatalystEventRow; itemIndex: number }[] = [];
 
+  const seenKeys = input.existingPublicDedupeKeys ?? new Set<string>();
+
   for (const bundle of input.bundles) {
     const outcome = evaluateIntelDistributionBundle(bundle, {
       now: input.now,
-      existingPublicDedupeKeys: input.existingPublicDedupeKeys,
+      existingPublicDedupeKeys: seenKeys,
+      evidenceProvenance: input.evidenceProvenanceFor?.(bundle),
     });
 
     if (outcome.status === "rejected") {
       summary.rejected += 1;
+      items.push(outcome);
+      continue;
+    }
+    if (outcome.status === "duplicate") {
+      summary.duplicate += 1;
       items.push(outcome);
       continue;
     }
@@ -211,6 +234,10 @@ export async function runIntelDistributionBatch(input: {
       summary.projected -= 1;
       items.push({ status: "rejected", code: "missing_event_date", detail: "projection_failed" });
       continue;
+    }
+    seenKeys.add(row.dedupe_key);
+    if (row.event_type === "earnings") {
+      seenKeys.add(earningsDedupeKey(row.symbol, row.event_date));
     }
 
     if (writeMode === "write") {
@@ -288,6 +315,7 @@ export async function runIntelDistributionBatch(input: {
       projected: summary.projected,
       rejected: summary.rejected,
       skipped_collision: summary.skipped_collision,
+      duplicate: summary.duplicate,
       upserted: summary.upserted,
     },
     items,

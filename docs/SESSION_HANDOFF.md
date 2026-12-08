@@ -1,20 +1,26 @@
-﻿# Session handoff — December 8, 2026 (Batch 3.2C — newsletter consent security hardening)
+﻿# Session handoff — December 8, 2026 (Batch 3.4 — ISS-067 catalyst distribution correction)
 
-**Status:** PR **`cursor/batch-32c-newsletter-consent-hardening`** (open; **do not merge** until reviewed).  
-**Base `main`:** **`f4d3c4e1ab4b33b657f16d096237c8a0f05db6be`**.  
-**Scope:** **ISS-066** — SQL containment for direct `newsletter_subscribers` visitor INSERT (Lovable ten-table RLS assessment).  
-**Migration file:** `supabase/migrations/20261208163000_batch32c_newsletter_subscribers_insert_containment_v1.sql` (**not applied** to production).  
-**Checks:** Vitest migration contract; pgTAP `batch32c_newsletter_subscribers_insert_containment_v1.test.sql` (Journal DB runtime); `npm run typecheck`.  
-**Preserved:** Edge signup (`newsletter-welcome`, `newsletter-manage`, `newsletter-unsubscribe`), account-delete newsletter anonymization, service-role dispatch RPCs, delivery gates **off**, existing subscriber rows untouched.  
-**Production authorization:** Owner/Lovable **isolated apply** after PR merge — record new ledger index; **no** chain replay; **no** Lovable Fix All.
+**Status:** PR **#318** https://github.com/Holagpt-ai/hedgefun-insights/pull/318 (`cursor/batch34-catalyst-distribution-completion`). **Do not merge.**  
+**Initial correction:** `dc537557a0ef5187de58642a36ce79d570c7f76b`. Execution-defect fix is the later commit on this branch.  
+**Base `main`:** `07244f4d810c4b174d0d8a5a54b8f4b7862d2b02`.  
+**Findings commit:** `3a60f4d5c7ed33c910fd44a2a1a69dacdbcb2eee` (`docs/release/batch-3.3-controlled-feature-activation-report.md`).  
+**Scope:** evidence-based SEC freeze, dry-run/write dedupe parity, bounded backlog. Backlog continuation stops on a blocking distribution failure. Dedupe lookups finish before upserts, and a later lookup failure keeps the running write count plus the unwritten ids. **No production deploy, SQL, or gate changes.**  
+**Deploy manifest (after merge, Lovable only):** `docs/release/batch-3.4-iss067-edge-deploy-manifest.md` — `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`, `sync-catalyst-sec` (SEC recovery stays frozen).
 
-**Signup surfaces (all `subscribeToNewsletter` → `newsletter-welcome`, not PostgREST):** newsletter page, footer, news sidebar, all-stocks sidebar, community waitlist, game waitlist.
+**Reconciled production evidence (not re-executed here):**
+- PR **#317** merged; SQL ledger **92**; **ISS-066** contained (`batch-3.2c-newsletter-containment-production-report.md` @ `3a60f4d5`).
+- Batch 3.2 eight Edge deploys (`batch-3.2-production-edge-deployment-report.md`).
+- Fly Radar **v52** from `f4d3c4e1`; rollback **v51** (`batch-3.2b-fly-radar-worker-rollout-report.md`).
+- Historical derived processing complete; source ingestion parked (Batch 2 reports imported from `3a60f4d5`).
+- Batch 3.3: nothing activated; 23 non-SEC projections were a snapshot, not an acceptance quota.
+
+**ISS-066 preserved:** visitor INSERT on `newsletter_subscribers` stays revoked (ledger **92**). Signup remains `newsletter-welcome` / `newsletter-manage`. Dispatch gates stay off.
 
 ---
 
 # Session handoff — December 8, 2026 (Batch 3.1 — production activation corrections)
 
-**Status:** PR **#316** `cursor/batch3-activation-corrections` (open; **do not merge** until reviewed).  
+**Status:** PR **#316** merged. Fly worker later **v52** (rollback **v51**).  
 **Scope:** ISS-060–065 source fixes from Lovable Batch 3 report @ **`8d0f8472`** (`docs/release/batch-3-production-feature-activation-report.md`). PR review fixes: ISS-062 dry-run readiness projection + persist gate; ISS-064 per-row movers freshness; ISS-065 catalog unavailable vs unknown_confirmed.  
 **Head SHA:** `e3e7d5b5d50683b58f4cd6dda2db659d0d9c2806` (review fixes `e6ac2f9198764d6f3a850d888775bb848597ece3`; prior `4afde42a5044c8748442d5d1fcc5251255b38889`).  
 **Production:** unchanged — no SQL, Edge, Fly, secrets, gates, email, or ingestion.  
