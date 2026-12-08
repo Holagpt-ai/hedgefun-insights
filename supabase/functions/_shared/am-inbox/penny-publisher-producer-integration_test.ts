@@ -89,7 +89,7 @@ Deno.test("producer → promotion_reason → publisher qualifies and persists", 
   const summary = await capturePennyContinuationHandoffsFromV22({
     env: () => "true",
     tradingDate: SESSION,
-    sessionKind: "regular",
+    sessionKind: "market",
     syncedAt: new Date(END_MS).toISOString(),
     generationId: "gen-producer",
     candidates: [producerRow],

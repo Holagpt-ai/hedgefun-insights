@@ -6,6 +6,10 @@ import {
   isNoindexPath,
   stockDetailSymbolFromPath,
 } from "./seo-boundaries.js";
+import {
+  classifyStockCatalogLookup,
+  stockDetailCanonicalFromCatalog,
+} from "./middleware-stock-catalog.js";
 
 export const config = {
   matcher: [
@@ -93,15 +97,22 @@ async function getAssets(origin: string): Promise<{ js: string; css: string }> {
   };
 }
 
+const SUPABASE_REST_ORIGIN = "https://zcjptaolpumhtlwhlemq.supabase.co";
+
+function resolveMiddlewareSupabaseKey(): string | null {
+  return process.env.SUPABASE_ANON_KEY
+    ?? process.env.VITE_SUPABASE_ANON_KEY
+    ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+    ?? null;
+}
+
 async function getCompanyName(ticker: string): Promise<string | null> {
-  const supabaseKey = process.env.SUPABASE_ANON_KEY ??
-    process.env.VITE_SUPABASE_ANON_KEY ??
-    process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const supabaseKey = resolveMiddlewareSupabaseKey();
   if (!supabaseKey) return null;
 
   try {
     const res = await fetch(
-      `https://zcjptaolpumhtlwhlemq.supabase.co/rest/v1/ticker_search?select=name&symbol=eq.${encodeURIComponent(ticker)}&limit=1`,
+      `${SUPABASE_REST_ORIGIN}/rest/v1/ticker_search?select=name&symbol=eq.${encodeURIComponent(ticker)}&limit=1`,
       {
         headers: {
           apikey: supabaseKey,
@@ -115,6 +126,49 @@ async function getCompanyName(ticker: string): Promise<string | null> {
     return rows?.[0]?.name ?? null;
   } catch {
     return null;
+  }
+}
+
+async function resolveStockCatalogResolution(ticker: string) {
+  const supabaseKey = resolveMiddlewareSupabaseKey();
+  if (!supabaseKey) {
+    return classifyStockCatalogLookup({
+      credentialsPresent: false,
+      etf: { ok: false, rowCount: 0 },
+      stock: { ok: false, rowCount: 0 },
+    });
+  }
+
+  const headers = {
+    apikey: supabaseKey,
+    Authorization: `Bearer ${supabaseKey}`,
+  };
+  const encoded = encodeURIComponent(ticker);
+  try {
+    const [etfRes, stockRes] = await Promise.all([
+      fetch(`${SUPABASE_REST_ORIGIN}/rest/v1/etfs?select=symbol&symbol=eq.${encoded}&limit=1`, {
+        headers,
+        signal: AbortSignal.timeout(2000),
+      }),
+      fetch(`${SUPABASE_REST_ORIGIN}/rest/v1/stocks?select=symbol&symbol=eq.${encoded}&limit=1`, {
+        headers,
+        signal: AbortSignal.timeout(2000),
+      }),
+    ]);
+    const etfRows = etfRes.ok ? ((await etfRes.json()) as { symbol: string }[]) : [];
+    const stockRows = stockRes.ok ? ((await stockRes.json()) as { symbol: string }[]) : [];
+    return classifyStockCatalogLookup({
+      credentialsPresent: true,
+      etf: { ok: etfRes.ok, rowCount: etfRows.length },
+      stock: { ok: stockRes.ok, rowCount: stockRows.length },
+    });
+  } catch {
+    return classifyStockCatalogLookup({
+      credentialsPresent: true,
+      fetchError: true,
+      etf: { ok: false, rowCount: 0 },
+      stock: { ok: false, rowCount: 0 },
+    });
   }
 }
 
@@ -174,12 +228,18 @@ function buildHtml(options: {
 </html>`;
 }
 
-function htmlResponse(html: string, extraHeaders: Record<string, string> = {}): Response {
+function htmlResponse(
+  html: string,
+  extraHeaders: Record<string, string> = {},
+  cachePolicy: "default" | "no-store" = "default",
+): Response {
   return new Response(html, {
     status: 200,
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": "public, max-age=3600, s-maxage=3600",
+      "cache-control": cachePolicy === "no-store"
+        ? "private, no-cache, no-store, max-age=0, s-maxage=0"
+        : "public, max-age=3600, s-maxage=3600",
       ...extraHeaders,
     },
   });
@@ -204,19 +264,26 @@ export default async function middleware(request: Request): Promise<Response> {
 
   const stockSymbol = stockDetailSymbolFromPath(pathname);
   if (stockSymbol) {
-    const canonicalUrl = `${SITE_URL}/stocks/${stockSymbol}`;
-    const [{ js, css }, companyName] = await Promise.all([
+    const [{ js, css }, companyName, catalogResolution] = await Promise.all([
       getAssets(url.origin),
       getCompanyName(stockSymbol),
+      resolveStockCatalogResolution(stockSymbol),
     ]);
     const meta = buildStockMeta(stockSymbol, companyName);
+    const catalogMeta = stockDetailCanonicalFromCatalog(stockSymbol, catalogResolution, SITE_URL);
+    const extraHeaders = catalogMeta.robotsNoindex
+      ? { "X-Robots-Tag": "noindex, nofollow" }
+      : {};
     return htmlResponse(
       buildHtml({
         ...meta,
-        canonicalUrl,
+        canonicalUrl: catalogMeta.canonicalUrl,
+        robotsNoindex: catalogMeta.robotsNoindex,
         js,
         css,
       }),
+      extraHeaders,
+      catalogMeta.cachePolicy,
     );
   }
 

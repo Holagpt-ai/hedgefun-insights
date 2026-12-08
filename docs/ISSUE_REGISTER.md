@@ -2,11 +2,18 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Batch 2 execution (Dec 8, 2026 — Lovable Cloud):** PARTIAL. **Reported:** forward-outcome runner stopped on `53f0b1a8-c375-469e-b299-53ee9dbd9da1` with `bridge invalid json` (cause not determined; nothing written for it). Derived coverage still incomplete: 650 securities without outcomes, 256 profiles older than their outcomes. See `docs/release/batch-2-historical-derived-refresh-report.md`.
+**Batch 3.1 (Dec 8, 2026 — activation corrections PR pending):** **ISS-060**–**ISS-065** source fixes on branch `cursor/batch3-activation-corrections` (Penny retention/session; catalyst readiness lifecycle; Edge anon key fallback; newsletter freshness/preview; SEO/sitemap/conversion). **Runtime activation still owner-only** — see `docs/release/batch-3-production-feature-activation-report.md` @ Lovable `8d0f8472`.
 
-**Batch 3 (Dec 8, 2026 — activation readiness, all OPEN):** **ISS-060** Penny evidence producer needs 15 min of bars, worker keeps 12 — evidence never completes (10 of 10 penny rows deferred). **ISS-061** Penny publisher requires session label `regular`; production label is `market`. **ISS-062** Catalyst distribution: no code path sets `distribution_status = ready` (2,468 of 2,468 `observation`; dry run 0 eligible). **ISS-063** `account-export`, `account-delete`, `newsletter-manage` read `SUPABASE_PUBLISHABLE_KEY`, absent in the function environment — `supabaseKey is required` (HTTP 500); same pattern in `stripe-checkout`, `stripe-portal`. **ISS-064** Newsletter: stored email key rejected by Resend; `market_movers` stale since 2026-08-22 with no freshness guard; calendar filter `verified/official` matches no production value; 0 consenting subscribers. **ISS-065** SEO: unknown tickers return 200 indexable; 5,772 ETF symbols also in the stock sitemap; `newsletter_subscribe` event only on the newsletter page. Report: `docs/release/batch-3-production-feature-activation-report.md`.
+| ID | Status (source) | Notes |
+| --- | --- | --- |
+| **ISS-060** | **FIXED in git (PR pending)** | Radar `barRetentionMs` 18m; Penny evidence windows unchanged |
+| **ISS-061** | **FIXED in git** | Publisher accepts canonical RTH `market` only |
+| **ISS-062** | **FIXED in git** | `intel-distribution-readiness` observation→ready; SEC frozen |
+| **ISS-063** | **FIXED in git** | `resolveSupabaseUserAuthConfig` on account/newsletter-manage |
+| **ISS-064** | **PARTIAL code** | Movers freshness + calendar `provider_reported` + preview script; **Resend/consent/operator secret not fixed in code** |
+| **ISS-065** | **FIXED in git** | Unknown ticker noindex middleware; ETF dedupe sitemap; central newsletter tracking |
 
-**Batch 1 (Dec 8, 2026 — infrastructure PR pending):** Forward-sync continuity policy; provenance **MATCH/MISMATCH/UNKNOWN**; middleware entrypoint; bundle split. **ISS-058** unchanged (owner). **Batch 2 historical** untouched.
+**Batch 1 (Dec 8, 2026 — merged):** Forward-sync continuity policy; provenance **MATCH/MISMATCH/UNKNOWN**; middleware entrypoint; bundle split. **ISS-058** unchanged (owner). **Batch 2 historical** untouched.
 
 **FINAL-07.5 (Dec 6, 2026):** Fly scanner worker **v51** deployed (`db14c713`); rollback **v50**. RTH acceptance pending.
 

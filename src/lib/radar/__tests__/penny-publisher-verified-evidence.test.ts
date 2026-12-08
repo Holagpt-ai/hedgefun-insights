@@ -39,6 +39,23 @@ describe("penny publisher verified evidence producer", () => {
     expect(merged?.[PENNY_PUBLISHER_VERIFIED_EVIDENCE_BLOCK]).toBeTruthy();
   });
 
+  it("defers when retention covers only twelve minutes but windows need fifteen", () => {
+    const bars: MinuteBarSlice[] = [];
+    for (let i = 12; i >= 0; i--) {
+      bars.push({
+        startMs: END_MS - i * MINUTE_MS,
+        volume: 50_000,
+        dollarVolume: 50_000,
+      });
+    }
+    const { limitation } = buildPennyPublisherVerifiedEvidenceFromMinuteBars({
+      sessionDate: SESSION,
+      eventNowMs: END_MS,
+      bars,
+    });
+    expect(limitation).toBe("deferred_incomplete_five_minute_windows");
+  });
+
   it("defers when minute history is insufficient", () => {
     const { evidence, limitation } = buildPennyPublisherVerifiedEvidenceFromMinuteBars({
       sessionDate: SESSION,

@@ -27,6 +27,24 @@ export const VOLUME_ACCEL_MIN_OBSERVATION_SPAN_MINUTES = 4;
  */
 export const VOLUME_ACCEL_MAX_LEADING_SILENCE_MS = 60_000;
 
+const MINUTE_MS = 60_000;
+
+/**
+ * Penny publisher evidence needs three completed 5m windows ending at T−10m, T−5m, and T,
+ * so the earliest window opens at T−15m. Retention must cover that span plus leading-silence
+ * tolerance and a small late-bar buffer (bounded per promoted symbol in RadarBook).
+ */
+export const PENNY_PUBLISHER_MAX_WINDOW_END_OFFSET_MS = 10 * MINUTE_MS;
+export const PENNY_PUBLISHER_FIVE_MINUTE_WINDOW_MS = 5 * MINUTE_MS;
+export const PENNY_PUBLISHER_TEN_MINUTE_WINDOW_MS = 10 * MINUTE_MS;
+export const PENNY_PUBLISHER_BAR_LATE_ARRIVAL_BUFFER_MS = 2 * MINUTE_MS;
+
+export const PENNY_PUBLISHER_MIN_BAR_RETENTION_MS =
+  PENNY_PUBLISHER_MAX_WINDOW_END_OFFSET_MS
+  + PENNY_PUBLISHER_FIVE_MINUTE_WINDOW_MS
+  + VOLUME_ACCEL_MAX_LEADING_SILENCE_MS
+  + PENNY_PUBLISHER_BAR_LATE_ARRIVAL_BUFFER_MS;
+
 /**
  * Minimum total share volume in the prior 5m window before acceleration % is shown.
  * Guards two-point / near-zero priors (not intermittent trading with meaningful baseline).

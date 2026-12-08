@@ -1,30 +1,18 @@
 ﻿# Changelog
 
-## 2026-12-08 — Batch 3 consolidated production feature activation, Lovable Cloud readiness (BLOCKED, nothing activated)
+## 2026-12-08 — Batch 3.1 production activation corrections (PR #316)
 
-- **Landed:** read-only readiness evidence for Penny Continuation, Catalyst distribution, newsletter, account deletion/export, SEO/conversion; six new issues ISS-060–ISS-065.
-- **PR / SHA:** none (execution only); editor `009e2238`.
-- **Deployment state checked:** ledger 91 and 35 scheduled jobs identical before and after; `newsletter-dispatch` returns `disabled`; `account-export` returns 500 for any bearer token; sitemap 200.
-- **Open:** ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065.
-- **Next approved batch:** none. Report: `docs/release/batch-3-production-feature-activation-report.md`.
+Lovable readiness findings @ editor **`8d0f8472`** / report `docs/release/batch-3-production-feature-activation-report.md`. Deploy intent: `docs/release/batch-3.1-production-deploy-manifest.md` (includes **`sitemap`** Edge).
 
-## 2026-12-08 — Batch 2 continuation, final derived-data refresh, Lovable Cloud execution (PASS)
+- **ISS-060:** Radar worker `barRetentionMs` **18m** (Penny three completed 5m windows to T−15m); regression tests.
+- **ISS-061:** Penny publisher accepts canonical RTH session **`market`** (`penny-continuation-publish-session.ts`).
+- **ISS-062:** Readiness promotion + `CATALYST_INTEL_DISTRIBUTION_READINESS_PERSIST_ENABLED`; post-collector dry-run projects eligibility in memory (`projectIntelDistributionBundleReadiness`) without `updateEvent` unless persist authorized; SEC frozen.
+- **ISS-063:** `resolveSupabaseUserAuthConfig` — `SUPABASE_ANON_KEY` fallback on `account-export`, `account-delete`, `newsletter-manage`; Stripe checkout/portal aligned (billing still deferred).
+- **ISS-064:** Per-row movers freshness (stale/malformed/future excluded); calendar `provider_reported`; `run-newsletter-preview-prod.ts` (no send/ledger).
+- **ISS-065:** `middleware-stock-catalog.ts` — confirmed unknown vs unavailable catalog; sitemap ETF exclusion; newsletter subscribe tracking centralized in `subscribeToNewsletter`.
+- **Protected:** historical campaign, derived counts, gates, SEC recovery, Radar Fly v51 — **no production deploy** from this batch.
 
-- **Landed (data only):** forward outcomes 681 securities / 258,480 records / 0 failed (failed security retried once, 300 records); episode links 625 candidates / 678 writes / net +6 (888→894); profiles 1,147 processed / 937 updated / 0 failed. All three `exhausted`.
-- **PR / SHA:** none (execution only); source identical to main `94d25b69`.
-- **Deployment state checked:** ledger 91 and 35 scheduled jobs identical before and after; bridge v327 reachable; no deploys.
-- **Open:** source history gaps (nothing after 2026-11-25; 161 securities ending earlier; 132 age-stale profiles); candidate listing ran 10.1 s cold against an 8 s limit once.
-- **Next approved batch:** none. Report: `docs/release/batch-2-continuation-derived-refresh-report.md`.
-
-## 2026-12-08 — Batch 2 bounded historical derived-data refresh, Lovable Cloud execution (PARTIAL)
-
-- **Landed (data only):** profiles 250 processed / 57 updated; forward outcomes 213 securities / 86,812 records applied / 1 failed (`53f0b1a8-…`, `bridge invalid json`); episode links 500 considered / 205 written by runner / net +1 row.
-- **PR / SHA:** none (execution only); editor `1b489204`, historical source identical to main `94d25b69`.
-- **Deployment state checked:** ledger 91 and 35 scheduled jobs identical before and after; bridge reachable; no deploys.
-- **Open:** Step B retry security and 650 securities without outcomes; 256 profiles older than their outcomes; 132 age-stale profiles need source history.
-- **Next approved batch:** none. Report: `docs/release/batch-2-historical-derived-refresh-report.md`.
-
-## 2026-12-08 — Batch 1 infrastructure, security & performance completion (PR pending)
+## 2026-12-08 — Batch 1 infrastructure, security & performance completion (merged)
 
 - **Lovable sync (ISS-040):** `overlay-policy.mjs` — main-authoritative continuity reset, Lovable execution-report overlay allowlist, auto-resolve `docs/SESSION_HANDOFF.md`-class merge conflicts; `deno.lock` overlay; regression fixtures for FINAL-07 conflict class.
 - **Release provenance (ISS-039):** `provenance-runtime.mjs`, `record-attestation.mjs`, manifest `final-075.provenance.v1.json` + attestations; runtime **MATCH/MISMATCH/UNKNOWN** vs deployment intent (FINAL-07.5 Fly v51, MCP blocked, SQL ledger 91).

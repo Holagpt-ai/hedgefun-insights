@@ -1,44 +1,22 @@
-﻿# Session handoff — December 8, 2026 (Batch 3 — consolidated production feature activation, Lovable Cloud readiness) — **BLOCKED, nothing activated**
+﻿# Session handoff — December 8, 2026 (Batch 3.1 — production activation corrections)
 
-**Status:** 18:58–19:10 UTC, read-only. Report: `docs/release/batch-3-production-feature-activation-report.md`.  
-**Penny:** 0 of 10 penny rows carry verified evidence (all `deferred_incomplete_five_minute_windows`); ISS-060 retention 12 min vs 15 min needed; ISS-061 publisher expects `regular`, production sends `market`. Flag stays off.  
-**Catalyst distribution:** real dry run 0 eligible of 250; ISS-062 nothing sets `distribution_status = ready`. Flags stay off.  
-**Newsletter:** email key rejected by Resend; movers source stale since 2026-08-22; calendar filter matches 0 rows; 0 consenting subscribers (ISS-064). Preview built, not stored, not sent.  
-**Account:** `account-export` 500 `supabaseKey is required`; same line in `account-delete`, `newsletter-manage` (ISS-063).  
-**SEO:** sitemap/canonical/robots OK; unknown tickers 200 indexable, 5,772 ETF symbols duplicated as stock pages, signup event on one of five forms (ISS-065).  
-**Unchanged:** ledger **91**; 35 scheduled jobs (same fingerprint); no deploys, secrets, flags, publish, emails, deletions.  
-**Next approved batch:** none. Authorization package: report section 6.
+**Status:** PR **#316** `cursor/batch3-activation-corrections` (open; **do not merge** until reviewed).  
+**Scope:** ISS-060–065 source fixes from Lovable Batch 3 report @ **`8d0f8472`** (`docs/release/batch-3-production-feature-activation-report.md`). PR review fixes: ISS-062 dry-run readiness projection + persist gate; ISS-064 per-row movers freshness; ISS-065 catalog unavailable vs unknown_confirmed.  
+**Head SHA:** `e3e7d5b5d50683b58f4cd6dda2db659d0d9c2806` (review fixes `e6ac2f9198764d6f3a850d888775bb848597ece3`; prior `4afde42a5044c8748442d5d1fcc5251255b38889`).  
+**Production:** unchanged — no SQL, Edge, Fly, secrets, gates, email, or ingestion.  
+**Checks:** movers/middleware SEO Vitest; catalyst post-collector + readiness Deno; `npm run typecheck` + `build` + `integrity`.  
+**Deploy manifest:** `docs/release/batch-3.1-production-deploy-manifest.md` (Edge includes **`sitemap`** + account/newsletter + catalyst collectors; Fly worker; Vercel middleware).  
+**Next:** owner Lovable/Vercel/Fly deploy after merge; replace Resend key + newsletter operator secret; catalyst dry run; Penny flag after one RTH evidence session.
 
----
+**Batch 2C (same day):** External campaign store **missing** on this host — run **#20** still unauthorized.
 
-# Session handoff — December 8, 2026 (Batch 2 continuation — final derived-data refresh, Lovable Cloud execution) — **PASS**
-
-**Status:** 17:45–18:32 UTC, execution id `batch2-continuation-20261208`, bridge v327, source identical to main `94d25b69`. Report: `docs/release/batch-2-continuation-derived-refresh-report.md`.  
-**Forward outcomes:** retry of `53f0b1a8-…` succeeded (300 records); 3 passes, 681 securities, **258,480 records applied**, 0 failed; `exhausted`.  
-**Episode links:** one read-only candidate-listing timeout (10.1 s cold vs 8 s limit, 0 writes), resumed once; 2 passes, 625 candidates, 678 writes, **net +6** (888→894); `exhausted`.  
-**Profiles:** 5 passes from start, 1,147 processed, **937 updated**, 210 skipped current, 0 failed; `exhausted`.  
-**Inventory after:** outcomes 437,328 / 1,140 of 1,140 securities / 109,332 of 109,332 episodes; 0 profiles behind their outcomes; 132 age-stale profiles (history ends 2026-09-18) remain.  
-**Unchanged:** ledger **91**; 35 scheduled jobs; no ingestion, campaign, run #20, Fly, Edge, SQL, publish, secrets or gates.  
-**Open (source ingestion, not authorized):** no observations after 2026-11-25; 161 securities ending earlier; 2,195 outcome horizons not loaded.  
-**Next approved batch:** none.
-
----
-
-# Session handoff — December 8, 2026 (Batch 2 — bounded historical derived-data refresh, Lovable Cloud execution) — **PARTIAL**
-
-**Status:** One sequence, 16:57–17:13 UTC, execution id `batch2-derived-20261208`, bridge v327, editor `1b489204` (historical source identical to main `94d25b69`). Report: `docs/release/batch-2-historical-derived-refresh-report.md`.  
-**A — profiles:** 250 processed, **57 updated**, 193 skipped, 0 failed; stop `max_securities`; resume after `45097d4a-196c-47e5-b13e-d9fd8ea9f50c`.  
-**B — forward outcomes:** 213 securities, **86,812 records applied**, 1,700 skipped existing, **1 failed** (`bridge invalid json`); stop `failed_security`; resume after `539c1ca2-ac49-4e4e-8b49-61648115c21e`, retry `53f0b1a8-c375-469e-b299-53ee9dbd9da1`. Not restarted.  
-**C — episode links:** 500 considered, 74 with events, 205 links written by runner (**net +1 row**, 887→888); stop `max_securities`; resume after `77a2437b-801e-43c9-ac78-3276f1741866`.  
-**Inventory after:** forward outcomes 178,848 rows / 490 of 1,140 securities; stale profiles still 132 (age-only, history ends 2026-09-18); 256 profiles older than their newest outcomes; 650 securities without outcomes.  
-**Unchanged:** ledger **91**; 35 scheduled jobs; no ingestion, campaign, run #20, Fly, Edge, SQL, publish, secrets or gates.  
-**Next approved batch:** none. Remaining derived work (not authorized): finish forward outcomes, then a profile pass from the start, then remaining episode links.
+**Batch 2 derived (Lovable `009e2238`):** complete — do not rerun processors.
 
 ---
 
 # Session handoff — December 8, 2026 (Batch 1 — infrastructure, security & performance completion)
 
-**Status:** PR **`cursor/final-infrastructure-performance-completion`** (open; do not merge until reviewed).  
+**Status:** PR **`cursor/final-infrastructure-performance-completion`** (merged).  
 **Scope:** Lovable forward-sync continuity policy (**ISS-040**), Unified Release provenance (**ISS-039**), Vercel middleware entrypoint (**ISS-018**), bundle/code-splitting, MCP disposition doc (**ISS-058** owner action unchanged).  
 **Production:** unchanged — ledger **91**; bridge **v327**; scanner **v553**; Fly **v51**; **`mcp`** deploy/disable still owner-only.  
 **Checks:** `test:lovable-sync`, `test:release-control`, `typecheck`, `build`, `integrity`, focused Vitest regressions.  

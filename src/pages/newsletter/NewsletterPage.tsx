@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { subscribeToNewsletter } from "@/lib/newsletter";
-import { trackNewsletterSubscription } from "@/lib/analytics/conversion-events";
 import { NewsletterConsentField } from "@/components/newsletter/NewsletterConsentField";
 import { AuthModals } from "@/components/auth/AuthModals";
 import { AdBanner } from "@/components/layout/AdBanner";
@@ -62,7 +61,6 @@ export default function NewsletterPage() {
     const result = await subscribeToNewsletter(email, "newsletter_page", { consent });
     setLoading(false);
     setStatus(result.status);
-    trackNewsletterSubscription({ source: "newsletter_page", status: result.status });
   };
 
   useEffect(() => {

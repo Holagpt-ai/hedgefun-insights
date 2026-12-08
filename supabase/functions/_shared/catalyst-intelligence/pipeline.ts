@@ -28,6 +28,7 @@ import type {
   SourceRecord,
 } from "./types.ts";
 import { verificationConfidence, verifyFromEvidence } from "./verification.ts";
+import { applyIntelDistributionReadinessPromotion } from "./intel-distribution-readiness.ts";
 import {
   mergedIntelPersistMetadata,
   projectIntelCatalystEventFacts,
@@ -275,6 +276,20 @@ export async function ingestCandidate(
       ingestedAt: candidate.raw.discoveredAt,
     }),
   };
+  const tickersForReadiness = await store.listTickers(event.id);
+  const facts = event.scoreComponents?.distribution_catalyst_facts;
+  const readinessMetadata =
+    facts && typeof facts === "object" && !Array.isArray(facts)
+      ? (facts as Record<string, unknown>)
+      : persistMetadata;
+  applyIntelDistributionReadinessPromotion({
+    event,
+    tickers: tickersForReadiness,
+    evidence,
+    persistMetadata: readinessMetadata,
+    sourceType: ctx.source.sourceType,
+    now: ctx.now,
+  });
   await store.updateEvent(event);
   return { event, created };
   });

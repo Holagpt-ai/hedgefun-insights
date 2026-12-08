@@ -26,6 +26,8 @@ export type LoadedEditionSources = {
   pmBrief: EditionSourceBriefRow;
   movers: EditionSourceMoverRow[];
   calendar: EditionSourceCalendarRow[];
+  moversFreshness?: { stale: boolean; reason: string | null };
+  calendarFreshness?: { count: number };
 };
 
 const MIN_VERIFIED_SECTIONS = 1;
@@ -61,7 +63,7 @@ export function buildNewsletterContentFromSources(sources: LoadedEditionSources)
   if (am) sections.push(am);
   if (pm && sources.editionKind === "market-bullets-pm") sections.push(pm);
 
-  if (sources.movers.length > 0) {
+  if (sources.movers.length > 0 && !sources.moversFreshness?.stale) {
     sections.push({
       kind: "movers",
       title: "Notable movers (delayed)",
@@ -69,6 +71,12 @@ export function buildNewsletterContentFromSources(sources: LoadedEditionSources)
         symbol: m.symbol,
         change_pct: m.change_percent,
       })),
+    });
+  } else if (sources.moversFreshness?.stale) {
+    sections.push({
+      kind: "unavailable",
+      title: "Market movers",
+      reason: sources.moversFreshness.reason ?? "movers_stale",
     });
   }
 
