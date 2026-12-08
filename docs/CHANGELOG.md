@@ -1,12 +1,11 @@
 ﻿# Changelog
 
-## 2026-12-08 — Batch 3.2 consolidated production Edge deployment (Lovable Cloud)
+## 2026-12-08 — Batch 3.2C newsletter consent security hardening (PR pending)
 
-- **Landed:** eight Edge Functions deployed with the Batch 3.1 corrections (bridge, three catalyst collectors, three account/newsletter functions, sitemap). Report: `docs/release/batch-3.2-production-edge-deployment-report.md`.
-- **Source:** main `f4d3c4e1` (PR #316); integration `dba4efe9`; editor `1f79f58c`. Closures identical to main.
-- **Deployment state checked:** all eight succeeded; bridge reads 200; sitemap ETF duplication 5,772 → 0; refusal checks intact; ledger 91, 35 jobs, 18 secrets unchanged; no gate configured.
-- **Open problems:** function version numbers not readable; signed-in account path unverified; Fly radar worker still v51; newsletter blockers remain.
-- **Next:** separate Cursor rollout of the Fly radar worker; owner secrets per Batch 3 report.
+- **ISS-066:** Drop `Allow anonymous insert` on `newsletter_subscribers`; `REVOKE INSERT` from `PUBLIC` / `anon` / `authenticated`; explicit `service_role` DML grant. Controlled signup remains `newsletter-welcome` / `newsletter-manage` (service_role). **Consent ≠ verified mailbox ownership.**
+- **Tests:** `batch32c_newsletter_subscribers_insert_containment_v1.test.sql`; migration contract Vitest; `truncate_remediation_privileges_v1` intake policy count updated.
+- **Deferred (assessment dispositions unchanged):** game leaderboard projection, season winner identifiers, affiliate intake, contact abuse controls — see `lovable-rls-broad-access-finding-2026-11-26.md`.
+- **Production:** migration **not applied**; dispatch gates **unchanged**.
 
 ## 2026-12-08 — Batch 3.1 production activation corrections (PR #316)
 

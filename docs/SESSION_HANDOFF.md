@@ -1,11 +1,14 @@
-﻿# Session handoff — December 8, 2026 (Batch 3.2 — consolidated production Edge deployment, Lovable Cloud)
+﻿# Session handoff — December 8, 2026 (Batch 3.2C — newsletter consent security hardening)
 
-**Status:** **PASS** — eight Edge Functions deployed from editor **`1f79f58c`** (integration **`dba4efe9`**, contains main **`f4d3c4e1`**, PR #316): `radar-worker-bridge`, `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`, `account-export`, `account-delete`, `newsletter-manage`, `sitemap`.  
-**Evidence:** `docs/release/batch-3.2-production-edge-deployment-report.md` (closure parity, submitted-source fingerprints, checks).  
-**Verified:** bridge reads HTTP 200; stock sitemap 13,996 → 8,224 URLs, ETF overlap 5,772 → 0; account refusals 401 (export bad token 401, was server error); preview script assembles with stale movers excluded, no writes.  
-**Unchanged:** ledger **91**; 35 jobs (same fingerprint); 18 secrets; none of the ten gates configured; derived counts; SEC recovery.  
-**Not available:** function version numbers (last recorded bridge **v327**; new number unknown).  
-**Open:** signed-in account path needs a disposable test account; Fly radar worker still **v51** (ISS-060 / worker half of ISS-061); newsletter blockers (ISS-064); Stripe functions not redeployed by instruction.
+**Status:** PR **`cursor/batch-32c-newsletter-consent-hardening`** (open; **do not merge** until reviewed).  
+**Base `main`:** **`f4d3c4e1ab4b33b657f16d096237c8a0f05db6be`**.  
+**Scope:** **ISS-066** — SQL containment for direct `newsletter_subscribers` visitor INSERT (Lovable ten-table RLS assessment).  
+**Migration file:** `supabase/migrations/20261208163000_batch32c_newsletter_subscribers_insert_containment_v1.sql` (**not applied** to production).  
+**Checks:** Vitest migration contract; pgTAP `batch32c_newsletter_subscribers_insert_containment_v1.test.sql` (Journal DB runtime); `npm run typecheck`.  
+**Preserved:** Edge signup (`newsletter-welcome`, `newsletter-manage`, `newsletter-unsubscribe`), account-delete newsletter anonymization, service-role dispatch RPCs, delivery gates **off**, existing subscriber rows untouched.  
+**Production authorization:** Owner/Lovable **isolated apply** after PR merge — record new ledger index; **no** chain replay; **no** Lovable Fix All.
+
+**Signup surfaces (all `subscribeToNewsletter` → `newsletter-welcome`, not PostgREST):** newsletter page, footer, news sidebar, all-stocks sidebar, community waitlist, game waitlist.
 
 ---
 

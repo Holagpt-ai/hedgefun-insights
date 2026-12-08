@@ -94,7 +94,7 @@ SELECT ok(
   'anon direct SELECT on catalyst_events denied'
 );
 
--- Three INSERT RLS policies (intake) must remain defined (not deduplicated by TRUNCATE fix)
+-- Remaining INSERT RLS intake policies (newsletter direct insert removed in batch 3.2c / ISS-066)
 SELECT is(
   (
     SELECT count(*)::integer
@@ -103,12 +103,11 @@ SELECT is(
       AND p.cmd = 'INSERT'
       AND p.tablename IN (
         'affiliate_applications',
-        'newsletter_subscribers',
         'contact_submissions'
       )
   ),
-  3,
-  'three anonymous intake INSERT policies still present'
+  2,
+  'affiliate and contact anonymous intake INSERT policies still present'
 );
 
 SELECT * FROM finish();
