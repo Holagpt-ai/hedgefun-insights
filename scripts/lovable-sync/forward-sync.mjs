@@ -11,10 +11,19 @@
  *   STOCKSIST_LOVABLE_SYNC_ACTIVATED so CI can prove remote sync without touching production branches.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import {
+  isApprovedLovableOverlay,
+  isLovableExecutionEvidence,
+  isMainAuthoritativeContinuity,
+  isPermittedIntegrationOverlay,
+  MAIN_AUTHORITATIVE_CONTINUITY_PATHS,
+} from "./overlay-policy.mjs";
+
+export { isApprovedLovableOverlay } from "./overlay-policy.mjs";
 
 export const MAIN_BRANCH = "main";
 export const INTEGRATION_BRANCH = "cursor/lovable-sync-from-main-20261024";
@@ -27,19 +36,6 @@ export const E2E_MAIN_BRANCH = "cursor/_batch211_e2e_main";
 export const E2E_INTEGRATION_BRANCH = "cursor/_batch211_e2e_integration";
 
 const MAX_ATTEMPTS = 3;
-
-const EXPLICIT_OVERLAY_PATHS = new Set([
-  "bun.lock",
-  "src/integrations/supabase/types.ts",
-  "supabase/functions/mcp/index.ts",
-  "supabase/functions/sync-screener-data/handler_test.ts",
-]);
-
-export function isApprovedLovableOverlay(path) {
-  return path.startsWith(".lovable/") ||
-    path.startsWith("drizzle/migrations/") ||
-    EXPLICIT_OVERLAY_PATHS.has(path);
-}
 
 export function isAllowlistedDisposableBranch(name) {
   return typeof name === "string" &&
@@ -112,8 +108,85 @@ function fetchRefs(root, mainBranch, integrationBranch) {
 }
 function overlayCheck(root, mainSha, integrationSha) {
   const diff = getChangedPaths(root, mainSha, integrationSha);
-  const unexpected = diff.filter((path) => !isApprovedLovableOverlay(path));
-  return { overlayFiles: diff, unexpected };
+  const unexpected = diff.filter((path) => !isPermittedIntegrationOverlay(path));
+  const executionEvidence = diff.filter(isLovableExecutionEvidence);
+  return { overlayFiles: diff, unexpected, executionEvidence };
+}
+
+function listUnmergedPaths(cwd) {
+  try {
+    const raw = execFileSync("git", ["diff", "--name-only", "--diff-filter=U"], {
+      cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
+    });
+    return raw.trim().split("\n").filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function isMergeInProgress(cwd) {
+  return existsSync(join(cwd, ".git", "MERGE_HEAD"));
+}
+
+function mergeResultNeedsCommit(worktree) {
+  if (isMergeInProgress(worktree)) return true;
+  try {
+    execFileSync("git", ["diff-index", "--quiet", "HEAD", "--"], {
+      cwd: worktree, stdio: ["ignore", "pipe", "pipe"],
+    });
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+function resolveContinuityMergeConflicts(worktree, mainSha) {
+  const unmerged = listUnmergedPaths(worktree);
+  if (!unmerged.length) return { ok: true, resolved: [], blocked: [] };
+  const resolved = [];
+  const blocked = [];
+  for (const path of unmerged) {
+    if (isMainAuthoritativeContinuity(path)) {
+      quietGit(worktree, ["checkout", "--theirs", "--", path]);
+      quietGit(worktree, ["add", "--", path]);
+      resolved.push({ path, strategy: "main_authoritative" });
+      continue;
+    }
+    if (isLovableExecutionEvidence(path)) {
+      quietGit(worktree, ["checkout", "--ours", "--", path]);
+      quietGit(worktree, ["add", "--", path]);
+      resolved.push({ path, strategy: "lovable_execution_evidence" });
+      continue;
+    }
+    if (isApprovedLovableOverlay(path)) {
+      quietGit(worktree, ["checkout", "--ours", "--", path]);
+      quietGit(worktree, ["add", "--", path]);
+      resolved.push({ path, strategy: "lovable_overlay" });
+      continue;
+    }
+    blocked.push(path);
+  }
+  if (blocked.length) {
+    return {
+      ok: false,
+      resolved,
+      blocked,
+      message:
+        "Unresolved merge outside continuity policy: " + blocked.slice(0, 8).join(", "),
+    };
+  }
+  return { ok: true, resolved, blocked: [] };
+}
+
+function normalizeAuthoritativeContinuity(worktree, mainSha) {
+  const paths = [];
+  for (const rel of MAIN_AUTHORITATIVE_CONTINUITY_PATHS) {
+    if (!quietGit(worktree, ["cat-file", "-e", `${mainSha}:${rel}`])) continue;
+    quietGit(worktree, ["checkout", mainSha, "--", rel]);
+    paths.push(rel);
+  }
+  if (paths.length) quietGit(worktree, ["add", "--", ...paths]);
+  return { paths };
 }
 function writeReport(root, report) {
   const output = join(root, ".lovable-sync-verify");
@@ -128,7 +201,8 @@ function writeReport(root, report) {
     "",
     "- Lovable editor parity: **UNKNOWN** (Git branch status is not editor state).",
     "- Live Edge, Fly and Vercel runtime parity: **UNKNOWN** (no deployments performed).",
-    "- Files changed outside approved Lovable overlay: " + (report.unexpected_paths?.length ?? 0),
+    "- Files changed outside permitted integration overlay: " + (report.unexpected_paths?.length ?? 0),
+    "- Continuity paths normalized from main: " + (report.continuity_normalized_paths?.length ?? 0),
   ];
   writeFileSync(join(output, "status.md"), lines.join("\n") + "\n");
 }
@@ -205,15 +279,39 @@ export function synchronize({
       try {
         git(root, ["worktree", "add", "--detach", worktree, integration]);
         added = true;
+        const mergeMessage = "chore(sync): forward approved main into Lovable integration";
         try {
           git(worktree, ["-c", "user.name=stocksist-release-bot", "-c",
             "user.email=stocksist-release-bot@users.noreply.github.com",
-            "merge", "--no-ff", "--no-edit", "-m",
-            "chore(sync): forward approved main into Lovable integration", main]);
+            "merge", "--no-ff", "--no-commit", main]);
         } catch (error) {
+          const unmerged = listUnmergedPaths(worktree);
+          if (!unmerged.length) {
+            report.status = "CONFLICT";
+            report.message = "Git merge failed: " + shortError(error);
+            break;
+          }
+          const resolution = resolveContinuityMergeConflicts(worktree, main);
+          report.continuity_conflict_resolution = resolution;
+          if (!resolution.ok) {
+            report.status = "CONFLICT";
+            report.message = resolution.message ?? "Git merge conflict outside continuity policy";
+            break;
+          }
+        }
+        const norm = normalizeAuthoritativeContinuity(worktree, main);
+        report.continuity_normalized_paths = norm.paths;
+        const remainingUnmerged = listUnmergedPaths(worktree);
+        if (remainingUnmerged.length) {
           report.status = "CONFLICT";
-          report.message = "Git merge conflict; requires human resolution: " + shortError(error);
+          report.message =
+            "Unresolved paths after continuity normalization: " + remainingUnmerged.slice(0, 8).join(", ");
           break;
+        }
+        if (mergeResultNeedsCommit(worktree)) {
+          git(worktree, ["-c", "user.name=stocksist-release-bot", "-c",
+            "user.email=stocksist-release-bot@users.noreply.github.com",
+            "commit", "-m", mergeMessage]);
         }
         const candidate = git(worktree, ["rev-parse", "HEAD"]);
         const diff = overlayCheck(worktree, main, candidate);

@@ -1,4 +1,14 @@
-﻿# Session handoff — December 6, 2026 (FINAL-07.5 — Fly scanner worker deployed)
+﻿# Session handoff — December 8, 2026 (Batch 1 — infrastructure, security & performance completion)
+
+**Status:** PR **`cursor/final-infrastructure-performance-completion`** (open; do not merge until reviewed).  
+**Scope:** Lovable forward-sync continuity policy (**ISS-040**), Unified Release provenance (**ISS-039**), Vercel middleware entrypoint (**ISS-018**), bundle/code-splitting, MCP disposition doc (**ISS-058** owner action unchanged).  
+**Production:** unchanged — ledger **91**; bridge **v327**; scanner **v553**; Fly **v51**; **`mcp`** deploy/disable still owner-only.  
+**Checks:** `test:lovable-sync`, `test:release-control`, `typecheck`, `build`, `integrity`, focused Vitest regressions.  
+**Next approved roadmap phase:** Historical data completion (Batch 2) — **not started** in this assignment.
+
+---
+
+# Session handoff — December 6, 2026 (FINAL-07.5 — Fly scanner worker deployed)
 
 **Status:** Fly **`stocksist-radar-v22-worker` v51** deployed from **`db14c713`** (FINAL-07.5). Attestation: `final-07-5-fly-scanner-worker-deployment-report.md`.  
 **Production:** ledger **91**; bridge **v327**; scanner Edge **v553**; **`PENNY_CONTINUATION_PUBLISH_ENABLED` off** (no secret changes).  

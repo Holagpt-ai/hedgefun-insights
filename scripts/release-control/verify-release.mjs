@@ -12,6 +12,7 @@ import crypto from "node:crypto";
 import { edgeImportClosureSha256Sync } from "./closure-hash.mjs";
 import { validateReleaseIntent } from "./validate-release-manifest.mjs";
 import { REPO_ROOT } from "./hashes.mjs";
+import { provenanceRuntimeCheck } from "./provenance-runtime.mjs";
 
 const repoRoot = REPO_ROOT;
 
@@ -173,41 +174,9 @@ function loadAttestations(manifestId) {
     .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
 }
 
-/**
- * Runtime: manual numbers agree → still UNKNOWN (not independent platform evidence).
- */
-export function runtimeCheck(applicableComponent, att) {
-  if (applicableComponent.applicability !== "APPLICABLE") {
-    return {
-      component_id: applicableComponent.id,
-      status: "NOT_APPLICABLE",
-      detail: "no runtime verification for NOT_APPLICABLE component",
-    };
-  }
-  if (!att) {
-    return {
-      component_id: applicableComponent.id,
-      status: "UNKNOWN",
-      detail: "no append-only attestation file for this component",
-    };
-  }
-  const obs = att.observed;
-  if (obs?.independent_evidence === true) {
-    return {
-      component_id: applicableComponent.id,
-      status: "UNKNOWN",
-      detail:
-        "independent_evidence flag reserved for future API-backed attestations — not implemented in V1",
-      attestation_file: att.file,
-    };
-  }
-  return {
-    component_id: applicableComponent.id,
-    status: "UNKNOWN",
-    detail:
-      "manual attestation only (no platform API / digest in V1); repeating expected vs observed does not prove live deployment",
-    attestation_file: att.file,
-  };
+/** @deprecated Use provenanceRuntimeCheck(component, manifest, attestation) in new code. */
+export function runtimeCheck(applicableComponent, att, manifest = { github: {} }) {
+  return provenanceRuntimeCheck(applicableComponent, manifest, att);
 }
 
 function main() {
@@ -241,7 +210,7 @@ function main() {
     }
     const relevant = attestations.filter((a) => a.component_id === c.id);
     const last = relevant.length ? relevant[relevant.length - 1] : null;
-    runtime_components.push(runtimeCheck(c, last));
+    runtime_components.push(provenanceRuntimeCheck(c, manifest, last));
   }
 
   const report = {
@@ -259,7 +228,8 @@ function main() {
     },
     runtime_verification: {
       components: runtime_components,
-      note: "Runtime MATCH/DRIFT requires independent platform evidence (API, signed export, reproducible digest). V1 stays UNKNOWN for manual attestations.",
+      note:
+        "Runtime MATCH/MISMATCH/UNKNOWN compares attestations to release intent. Missing evidence or independent_evidence without API backing stays UNKNOWN.",
     },
     deployment_attestations_loaded: attestations.map((a) => ({
       file: a.file,

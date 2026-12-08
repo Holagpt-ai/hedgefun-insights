@@ -50,6 +50,11 @@ import {
   LazyNewsPage,
   LazyEarningsPage,
   LazyCatalystCalendarPage,
+  LazyDashboardHome,
+  LazyPriceAlertsPage,
+  LazyDashboardNewsPage,
+  LazyCommunityWaitlistPage,
+  LazyAiTraderPage,
 } from "@/lazyPages";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -61,12 +66,6 @@ import PublicLayout from "@/layouts/PublicLayout";
 import AdminLayout from "@/layouts/AdminLayout";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import SmartLayout from "@/layouts/SmartLayout";
-import DashboardHome from "@/pages/dashboard/DashboardHome";
-import DashboardWatchlistPage from "@/pages/dashboard/DashboardWatchlistPage";
-import PriceAlertsPage from "@/pages/dashboard/PriceAlertsPage";
-import DashboardNewsPage from "@/pages/dashboard/DashboardNewsPage";
-import CommunityWaitlistPage from "@/pages/dashboard/CommunityWaitlistPage";
-import AiTraderPage from "@/pages/dashboard/AiTraderPage";
 import { AI_TRADER_DASHBOARD_PATH, AI_TRADER_LEGACY_GAME_PATH } from "@/lib/ai-trader/operating-mode";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
@@ -233,14 +232,14 @@ const App = () => (
 
                 {/* Dashboard routes */}
                 <Route element={<DashboardLayout />}>
-                  <Route path="/dashboard" element={<DashboardHome />} />
+                  <Route path="/dashboard" element={<LazyDashboardHome />} />
                   <Route path="/dashboard/pre-market" element={<LazyAMInbox />} />
                   <Route path="/dashboard/after-hours" element={<LazyPMInbox />} />
                   <Route path="/dashboard/am" element={<Navigate to="/dashboard/pre-market" replace />} />
                   <Route path="/dashboard/pm" element={<Navigate to="/dashboard/after-hours" replace />} />
                   <Route path="/dashboard/screeners" element={<LazyScreeners />} />
                   <Route path="/dashboard/ai" element={<LazyAIAnalyst />} />
-                  <Route path="/dashboard/watchlist" element={<DashboardWatchlistPage />} />
+                  <Route path="/dashboard/watchlist" element={<LazyWatchlistPage />} />
                   <Route path="/dashboard/journal" element={<LazyJournalShell />}>
                     <Route index element={<LazyJournalOverview />} />
                     <Route path="onboarding" element={<LazyJournalOnboarding />} />
@@ -264,13 +263,13 @@ const App = () => (
                     <Route path="coach" element={<LazyJournalCoach />} />
                     <Route path="settings" element={<LazyJournalSettings />} />
                   </Route>
-                  <Route path={AI_TRADER_DASHBOARD_PATH} element={<AiTraderPage />} />
+                  <Route path={AI_TRADER_DASHBOARD_PATH} element={<LazyAiTraderPage />} />
                   <Route path={AI_TRADER_LEGACY_GAME_PATH} element={<Navigate to={AI_TRADER_DASHBOARD_PATH} replace />} />
                   <Route path="/dashboard/action-center" element={<LazyActionCenter />} />
                   <Route path="/dashboard/catalyst" element={<LazyCatalyst />} />
-                  <Route path="/dashboard/alerts" element={<PriceAlertsPage />} />
-                  <Route path="/dashboard/news" element={<DashboardNewsPage />} />
-                  <Route path="/dashboard/community" element={<CommunityWaitlistPage />} />
+                  <Route path="/dashboard/alerts" element={<LazyPriceAlertsPage />} />
+                  <Route path="/dashboard/news" element={<LazyDashboardNewsPage />} />
+                  <Route path="/dashboard/community" element={<LazyCommunityWaitlistPage />} />
                 </Route>
 
                 {/* Smart routes — dashboard chrome if authed, public chrome if not */}

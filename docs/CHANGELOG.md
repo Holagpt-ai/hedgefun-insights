@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-08 — Batch 1 infrastructure, security & performance completion (PR pending)
+
+- **Lovable sync (ISS-040):** `overlay-policy.mjs` — main-authoritative continuity reset, Lovable execution-report overlay allowlist, auto-resolve `docs/SESSION_HANDOFF.md`-class merge conflicts; `deno.lock` overlay; regression fixtures for FINAL-07 conflict class.
+- **Release provenance (ISS-039):** `provenance-runtime.mjs`, `record-attestation.mjs`, manifest `final-075.provenance.v1.json` + attestations; runtime **MATCH/MISMATCH/UNKNOWN** vs deployment intent (FINAL-07.5 Fly v51, MCP blocked, SQL ledger 91).
+- **Middleware (ISS-018):** `middleware.ts` imports `next` from `@vercel/functions/middleware` (supported entrypoint).
+- **Bundle:** dashboard/watchlist lazy routes, vendor manual chunks — entry `index` **2418 → 1216 kB** minified (**682 → 339 kB** gzip) per local `npm run build` @ `224d2ccf` baseline vs batch branch.
+- **MCP (ISS-058):** disposition runbook `batch1-mcp-runtime-disposition-v1.md` — no production deploy/disable from Cursor.
+
 ## 2026-12-06 — FINAL-07.5 Fly scanner worker production rollout (executed)
 
 - **Fly:** `stocksist-radar-v22-worker` **v50 → v51** from `main` **`db14c713`**; image `deployment-01M9652AQDPDSKT69HHYQWN4A7`.

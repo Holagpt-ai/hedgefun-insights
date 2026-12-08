@@ -1,0 +1,92 @@
+{
+  "schema_version": "1",
+  "batch_id": "FINAL-075",
+  "manifest_id": "final-075.provenance.v1",
+  "kind": "release_intent",
+  "title": "FINAL-07.5 — provenance verification (Fly v51, MCP disposition, SQL ledger 91)",
+  "summary": "Release intent for GitHub main 224d2ccf (FINAL-07.5 attestation). Provenance compares owner-reported platform observations to this manifest — not live API proof.",
+  "recorded_at": "2026-12-08T14:00:00.000Z",
+  "github": {
+    "main": {
+      "approved_sha": "224d2ccfa1d4c0ef0cec31ca391ff7690dfa8d12"
+    },
+    "lovable_integration": {
+      "branch": "cursor/lovable-sync-from-main-20261024",
+      "commit_sha": "224d2ccfa1d4c0ef0cec31ca391ff7690dfa8d12"
+    }
+  },
+  "components": [
+    {
+      "id": "scanner_stream_worker_fly",
+      "class": "fly_worker",
+      "name": "stocksist-radar-v22-worker",
+      "applicability": "APPLICABLE",
+      "source": {
+        "config_paths": [
+          "services/scanner-stream-worker/Dockerfile",
+          "fly.radar.toml"
+        ],
+        "expected_sha256": "a6b528ec6dc924bd3bf8a45726d67bc852c7ca40f49d441a7a2a1f6d41d1f06e"
+      },
+      "deployment_target": {
+        "platform": "fly_io",
+        "app": "stocksist-radar-v22-worker",
+        "current_release_version": "51",
+        "current_image": "deployment-01M9652AQDPDSKT69HHYQWN4A7",
+        "expected_image_digest": "5ee8f961e27de43f205e038eebb425fbc9cec2dda19329121b5142e241f09f17",
+        "rollback_release_version": "50",
+        "rollback_image": "deployment-01M7QXBMQERTR1FCQZVCT4V00M"
+      }
+    },
+    {
+      "id": "mcp_edge",
+      "class": "supabase_edge",
+      "name": "mcp",
+      "applicability": "APPLICABLE",
+      "source": {
+        "closure": {
+          "algorithm": "repo_edge_import_closure_v1",
+          "entry": "mcp/index.ts",
+          "expected_sha256": "1e715dfee5c4e03d53b72b514e41ac66a828c7df1e94d32e7cb129914d6ed24a"
+        }
+      },
+      "deployment_target": {
+        "platform": "lovable_cloud_supabase_edge",
+        "function_name": "mcp",
+        "expect_deployed": false
+      }
+    },
+    {
+      "id": "production_sql_ledger",
+      "class": "integration_branch_only",
+      "name": "Lovable SQL migration ledger index",
+      "applicability": "APPLICABLE",
+      "deployment_target": {
+        "sql_ledger_index": 91,
+        "note": "Owner-reported applied index; not inferred from git migrations folder"
+      }
+    }
+  ],
+  "rollback": {
+    "primary_git_sha": "db14c713871304698c042814b14bf287e863f7ad",
+    "batch_reference": "FINAL-07.5 Fly v51 (rollback v50 image deployment-01M7QXBMQERTR1FCQZVCT4V00M)",
+    "constraints": [
+      "Do not replay SQL ledger 91 or downgrade bridge v327 without owner authorization.",
+      "MCP Zod 4 bundle in git is not live until separate Lovable deploy/publish decision."
+    ]
+  },
+  "approvals": [
+    {
+      "role": "maintainer",
+      "description": "FINAL-07.5 Fly scanner worker v51 deployed from db14c713; PR #314 merged at 224d2ccf",
+      "reference": "docs/release/final-07-5-fly-scanner-worker-deployment-report.md"
+    }
+  ],
+  "historical_evidence": {
+    "protected_state_preserve": {
+      "historical_campaign": "halted — cursor DTCX — run 20 unauthorized",
+      "sec_recovery": "frozen 1/39 — checkpoint revision 15",
+      "mcp_runtime": "git bundle Zod 4 — production deploy blocked (ISS-058)"
+    }
+  }
+}

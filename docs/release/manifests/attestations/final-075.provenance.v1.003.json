@@ -1,0 +1,16 @@
+{
+  "schema_version": "1",
+  "kind": "deployment_attestation",
+  "manifest_id": "final-075.provenance.v1",
+  "sequence": 3,
+  "component_id": "production_sql_ledger",
+  "recorded_at": "2026-12-06T12:00:00.000Z",
+  "observer": "owner",
+  "observed": {
+    "sql_ledger_index": 91,
+    "bridge_edge_version": 327,
+    "scanner_edge_version": 553
+  },
+  "evidence_notes": "Owner-reported production checkpoint post ledger 91; not verified via personal Supabase dashboard from Cursor.",
+  "approval_reference": "docs/DEPLOYMENT_STATUS.md"
+}

@@ -116,3 +116,10 @@ export const LazyArticleDetailPage = lazy(() => import("@/pages/articles/Article
 export const LazyNewsPage = lazy(() => import("@/pages/news/NewsPage"));
 export const LazyEarningsPage = lazy(() => import("@/pages/earnings/EarningsPage"));
 export const LazyCatalystCalendarPage = lazy(() => import("@/pages/calendar/CatalystCalendarPage"));
+
+/** Dashboard shell routes (keep off the public entry bundle). */
+export const LazyDashboardHome = lazy(() => import("@/pages/dashboard/DashboardHome"));
+export const LazyPriceAlertsPage = lazy(() => import("@/pages/dashboard/PriceAlertsPage"));
+export const LazyDashboardNewsPage = lazy(() => import("@/pages/dashboard/DashboardNewsPage"));
+export const LazyCommunityWaitlistPage = lazy(() => import("@/pages/dashboard/CommunityWaitlistPage"));
+export const LazyAiTraderPage = lazy(() => import("@/pages/dashboard/AiTraderPage"));
