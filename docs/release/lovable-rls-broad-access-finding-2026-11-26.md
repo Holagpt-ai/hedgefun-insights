@@ -31,10 +31,22 @@
 
 - Public market-data reads; public scanner projections.
 - Authenticated market intelligence (including Catalyst authenticated read boundary — guest uses RPC only after calendar migrations).
-- Game data access; anonymous affiliate / newsletter / contact intake.
+- Game data access; anonymous affiliate / contact intake (newsletter intake **remediated** — see ISS-066 / `20261208163000_batch32c_newsletter_subscribers_insert_containment_v1.sql`).
 - Private/admin-only submission reads.
 
 **Not in scope:** `ticker_search` policy deduplication; leaderboard identity projection review.
+
+## Batch 3.2C remediation (Dec 8, 2026 — ISS-066)
+
+| Item | Disposition |
+| --- | --- |
+| `newsletter_subscribers` anon/authenticated **INSERT** | **Confirmed defect** — forged `consent_at` / `consent_version` via PostgREST; **fixed in git** (policy drop + `REVOKE INSERT`); production apply owner-only |
+| Controlled signup (`newsletter-welcome` / `newsletter-manage`) | **Preserved** — service_role Edge only; UI requires `consent: true` before invoke |
+| Mailbox ownership verification | **Distinct** from marketing consent — submitting an email is **not** verified mailbox proof |
+| Game leaderboard / season winner identifiers | **Deferred** hardening (intentional-access review; not in 3.2C) |
+| Affiliate applications intake | **Deferred** (intentional anonymous INSERT policy retained) |
+| Contact form intake | **Deferred** (validation/abuse controls separate batch) |
+| Other eight assessed tables (no change in 3.2C) | **Preserve** Nov 28 dispositions |
 
 ## Relationship to calendar activation
 

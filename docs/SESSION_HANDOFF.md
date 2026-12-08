@@ -1,4 +1,18 @@
-﻿# Session handoff — December 8, 2026 (Batch 3.1 — production activation corrections)
+﻿# Session handoff — December 8, 2026 (Batch 3.2C — newsletter consent security hardening)
+
+**Status:** PR **`cursor/batch-32c-newsletter-consent-hardening`** (open; **do not merge** until reviewed).  
+**Base `main`:** **`f4d3c4e1ab4b33b657f16d096237c8a0f05db6be`**.  
+**Scope:** **ISS-066** — SQL containment for direct `newsletter_subscribers` visitor INSERT (Lovable ten-table RLS assessment).  
+**Migration file:** `supabase/migrations/20261208163000_batch32c_newsletter_subscribers_insert_containment_v1.sql` (**not applied** to production).  
+**Checks:** Vitest migration contract; pgTAP `batch32c_newsletter_subscribers_insert_containment_v1.test.sql` (Journal DB runtime); `npm run typecheck`.  
+**Preserved:** Edge signup (`newsletter-welcome`, `newsletter-manage`, `newsletter-unsubscribe`), account-delete newsletter anonymization, service-role dispatch RPCs, delivery gates **off**, existing subscriber rows untouched.  
+**Production authorization:** Owner/Lovable **isolated apply** after PR merge — record new ledger index; **no** chain replay; **no** Lovable Fix All.
+
+**Signup surfaces (all `subscribeToNewsletter` → `newsletter-welcome`, not PostgREST):** newsletter page, footer, news sidebar, all-stocks sidebar, community waitlist, game waitlist.
+
+---
+
+# Session handoff — December 8, 2026 (Batch 3.1 — production activation corrections)
 
 **Status:** PR **#316** `cursor/batch3-activation-corrections` (open; **do not merge** until reviewed).  
 **Scope:** ISS-060–065 source fixes from Lovable Batch 3 report @ **`8d0f8472`** (`docs/release/batch-3-production-feature-activation-report.md`). PR review fixes: ISS-062 dry-run readiness projection + persist gate; ISS-064 per-row movers freshness; ISS-065 catalog unavailable vs unknown_confirmed.  

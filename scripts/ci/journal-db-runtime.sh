@@ -1076,6 +1076,8 @@ if [[ "$MODE" == "clean" ]]; then
   supabase test db --local supabase/tests/database/final073_rpc_execute_acl_v1.test.sql
   supabase test db --local supabase/tests/database/final073_finalize_copy_caller_preservation.test.sql
   supabase test db --local supabase/tests/database/final074_reported_inventory_helpers_acl_v1.test.sql
+  echo "==> running batch 3.2c newsletter_subscribers INSERT containment pgTAP tests"
+  supabase test db --local supabase/tests/database/batch32c_newsletter_subscribers_insert_containment_v1.test.sql
   echo "==> clean-database job passed"
   exit 0
 fi

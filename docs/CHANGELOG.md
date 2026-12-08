@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-08 — Batch 3.2C newsletter consent security hardening (PR pending)
+
+- **ISS-066:** Drop `Allow anonymous insert` on `newsletter_subscribers`; `REVOKE INSERT` from `PUBLIC` / `anon` / `authenticated`; explicit `service_role` DML grant. Controlled signup remains `newsletter-welcome` / `newsletter-manage` (service_role). **Consent ≠ verified mailbox ownership.**
+- **Tests:** `batch32c_newsletter_subscribers_insert_containment_v1.test.sql`; migration contract Vitest; `truncate_remediation_privileges_v1` intake policy count updated.
+- **Deferred (assessment dispositions unchanged):** game leaderboard projection, season winner identifiers, affiliate intake, contact abuse controls — see `lovable-rls-broad-access-finding-2026-11-26.md`.
+- **Production:** migration **not applied**; dispatch gates **unchanged**.
+
 ## 2026-12-08 — Batch 3.1 production activation corrections (PR #316)
 
 Lovable readiness findings @ editor **`8d0f8472`** / report `docs/release/batch-3-production-feature-activation-report.md`. Deploy intent: `docs/release/batch-3.1-production-deploy-manifest.md` (includes **`sitemap`** Edge).
