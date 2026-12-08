@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## 2026-12-08 — Batch 3.4 catalyst distribution final correction (ISS-067, PR pending)
+## 2026-12-08 — Batch 3.4 catalyst distribution final correction (ISS-067, PR #318)
 
 Findings: `3a60f4d5` / `docs/release/batch-3.3-controlled-feature-activation-report.md`.
 

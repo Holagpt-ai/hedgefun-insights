@@ -1,6 +1,7 @@
 ﻿# Session handoff — December 8, 2026 (Batch 3.4 — ISS-067 catalyst distribution correction)
 
-**Status:** branch `cursor/batch34-catalyst-distribution-completion` (open PR; **do not merge** until reviewed).  
+**Status:** PR **#318** https://github.com/Holagpt-ai/hedgefun-insights/pull/318 (`cursor/batch34-catalyst-distribution-completion`). **Do not merge.**  
+**Correction commit:** `dc537557a0ef5187de58642a36ce79d570c7f76b`.  
 **Base `main`:** `07244f4d810c4b174d0d8a5a54b8f4b7862d2b02`.  
 **Findings commit:** `3a60f4d5c7ed33c910fd44a2a1a69dacdbcb2eee` (`docs/release/batch-3.3-controlled-feature-activation-report.md`).  
 **Scope:** evidence-based SEC freeze, dry-run/write dedupe parity, bounded backlog. **No production deploy, SQL, or gate changes.**  
