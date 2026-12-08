@@ -2,7 +2,18 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Batch 1 (Dec 8, 2026 — infrastructure PR pending):** Forward-sync continuity policy; provenance **MATCH/MISMATCH/UNKNOWN**; middleware entrypoint; bundle split. **ISS-058** unchanged (owner). **Batch 2 historical** untouched.
+**Batch 3.1 (Dec 8, 2026 — activation corrections PR pending):** **ISS-060**–**ISS-065** source fixes on branch `cursor/batch3-activation-corrections` (Penny retention/session; catalyst readiness lifecycle; Edge anon key fallback; newsletter freshness/preview; SEO/sitemap/conversion). **Runtime activation still owner-only** — see `docs/release/batch-3-production-feature-activation-report.md` @ Lovable `8d0f8472`.
+
+| ID | Status (source) | Notes |
+| --- | --- | --- |
+| **ISS-060** | **FIXED in git (PR pending)** | Radar `barRetentionMs` 18m; Penny evidence windows unchanged |
+| **ISS-061** | **FIXED in git** | Publisher accepts canonical RTH `market` only |
+| **ISS-062** | **FIXED in git** | `intel-distribution-readiness` observation→ready; SEC frozen |
+| **ISS-063** | **FIXED in git** | `resolveSupabaseUserAuthConfig` on account/newsletter-manage |
+| **ISS-064** | **PARTIAL code** | Movers freshness + calendar `provider_reported` + preview script; **Resend/consent/operator secret not fixed in code** |
+| **ISS-065** | **FIXED in git** | Unknown ticker noindex middleware; ETF dedupe sitemap; central newsletter tracking |
+
+**Batch 1 (Dec 8, 2026 — merged):** Forward-sync continuity policy; provenance **MATCH/MISMATCH/UNKNOWN**; middleware entrypoint; bundle split. **ISS-058** unchanged (owner). **Batch 2 historical** untouched.
 
 **FINAL-07.5 (Dec 6, 2026):** Fly scanner worker **v51** deployed (`db14c713`); rollback **v50**. RTH acceptance pending.
 

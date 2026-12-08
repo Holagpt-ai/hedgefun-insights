@@ -16,6 +16,8 @@ import {
   upsertIntelDistributionPublicRows,
   type IntelDistributionPublicWriteClient,
 } from "./intel-distribution-public-write.ts";
+import { runIntelDistributionReadinessBatch } from "./intel-distribution-readiness.ts";
+import type { CatalystSourceType } from "./types.ts";
 
 export const CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED_ENV =
   "CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED";
@@ -32,6 +34,8 @@ export type IntelDistributionPostCollectorDeps = {
   env: EnvReader;
   now: Date;
   publicWriteClient?: IntelDistributionPublicWriteClient | null;
+  /** Collector source type — SEC promotions are frozen. */
+  sourceType?: CatalystSourceType;
 };
 
 function integrationEnabled(env: EnvReader): boolean {
@@ -73,6 +77,13 @@ export async function runPostCollectorIntelDistribution(
   }
 
   const enableWrites = operatorAuthorized(input.env) && writesRequested(input.env);
+  const readiness = await runIntelDistributionReadinessBatch({
+    store: input.store,
+    eventIds: unique,
+    now: input.now,
+    sourceType: input.sourceType,
+    dryRun: false,
+  });
   const batchSummaries: Record<string, unknown>[] = [];
   const aggregated = {
     eligible: 0,
@@ -135,6 +146,7 @@ export async function runPostCollectorIntelDistribution(
   return {
     mode: enableWrites ? "write" : "dry_run",
     entrypoint: "runPostCollectorIntelDistribution",
+    readiness,
     bridge: "distribution-bridge.ts#runIntelDistributionBatch",
     write_gate_env: CATALYST_INTEL_DISTRIBUTION_WRITES_ENV,
     operator_authorization_env: CATALYST_INTEL_DISTRIBUTION_OPERATOR_AUTHORIZED_ENV,

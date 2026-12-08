@@ -104,7 +104,7 @@ Deno.test("penny capture disabled by default", async () => {
   const summary = await capturePennyContinuationHandoffsFromV22({
     env: () => undefined,
     tradingDate: SESSION,
-    sessionKind: "regular",
+    sessionKind: "market",
     syncedAt: new Date(NOW).toISOString(),
     generationId: "gen-1",
     candidates: [radarRow()],
@@ -156,7 +156,7 @@ Deno.test("penny capture — missing verified publisher evidence stays non-quali
   const summary = await capturePennyContinuationHandoffsFromV22({
     env: () => "true",
     tradingDate: SESSION,
-    sessionKind: "regular",
+    sessionKind: "market",
     syncedAt: new Date(NOW).toISOString(),
     generationId: "gen-1",
     candidates: [radarRow({ promotion_reason: null })],
@@ -183,7 +183,7 @@ Deno.test("penny capture — verified evidence can qualify and persist", async (
   const summary = await capturePennyContinuationHandoffsFromV22({
     env: () => "true",
     tradingDate: SESSION,
-    sessionKind: "regular",
+    sessionKind: "market",
     syncedAt: new Date(NOW).toISOString(),
     generationId: "gen-1",
     candidates: [qualifyingRadarRow()],
@@ -217,7 +217,7 @@ Deno.test("penny capture — HTTP 200 RPC rejection is not counted as persisted"
   const summary = await capturePennyContinuationHandoffsFromV22({
     env: () => "true",
     tradingDate: SESSION,
-    sessionKind: "regular",
+    sessionKind: "market",
     syncedAt: new Date(NOW).toISOString(),
     generationId: "gen-1",
     candidates: [qualifyingRadarRow()],

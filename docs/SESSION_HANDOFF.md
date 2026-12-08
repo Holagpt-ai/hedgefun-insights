@@ -1,6 +1,20 @@
-﻿# Session handoff — December 8, 2026 (Batch 1 — infrastructure, security & performance completion)
+﻿# Session handoff — December 8, 2026 (Batch 3.1 — production activation corrections)
 
-**Status:** PR **`cursor/final-infrastructure-performance-completion`** (open; do not merge until reviewed).  
+**Status:** PR **`cursor/batch3-activation-corrections`** (open; **do not merge** until reviewed).  
+**Scope:** ISS-060–065 source fixes from Lovable Batch 3 report @ **`8d0f8472`** (`docs/release/batch-3-production-feature-activation-report.md`).  
+**Production:** unchanged — no SQL, Edge, Fly, secrets, gates, email, or ingestion.  
+**Checks:** focused Vitest + Deno + `npm run typecheck` + `npm run build`.  
+**Next:** owner deploy manifest after merge (bridge, account/newsletter functions, catalyst collectors, Fly worker, Vercel); replace Resend key + newsletter operator secret; catalyst dry run; Penny flag after one RTH evidence session.
+
+**Batch 2C (same day):** External campaign store **missing** on this host — run **#20** still unauthorized.
+
+**Batch 2 derived (Lovable `009e2238`):** complete — do not rerun processors.
+
+---
+
+# Session handoff — December 8, 2026 (Batch 1 — infrastructure, security & performance completion)
+
+**Status:** PR **`cursor/final-infrastructure-performance-completion`** (merged).  
 **Scope:** Lovable forward-sync continuity policy (**ISS-040**), Unified Release provenance (**ISS-039**), Vercel middleware entrypoint (**ISS-018**), bundle/code-splitting, MCP disposition doc (**ISS-058** owner action unchanged).  
 **Production:** unchanged — ledger **91**; bridge **v327**; scanner **v553**; Fly **v51**; **`mcp`** deploy/disable still owner-only.  
 **Checks:** `test:lovable-sync`, `test:release-control`, `typecheck`, `build`, `integrity`, focused Vitest regressions.  

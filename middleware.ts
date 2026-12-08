@@ -93,15 +93,22 @@ async function getAssets(origin: string): Promise<{ js: string; css: string }> {
   };
 }
 
+const SUPABASE_REST_ORIGIN = "https://zcjptaolpumhtlwhlemq.supabase.co";
+
+function resolveMiddlewareSupabaseKey(): string | null {
+  return process.env.SUPABASE_ANON_KEY
+    ?? process.env.VITE_SUPABASE_ANON_KEY
+    ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+    ?? null;
+}
+
 async function getCompanyName(ticker: string): Promise<string | null> {
-  const supabaseKey = process.env.SUPABASE_ANON_KEY ??
-    process.env.VITE_SUPABASE_ANON_KEY ??
-    process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const supabaseKey = resolveMiddlewareSupabaseKey();
   if (!supabaseKey) return null;
 
   try {
     const res = await fetch(
-      `https://zcjptaolpumhtlwhlemq.supabase.co/rest/v1/ticker_search?select=name&symbol=eq.${encodeURIComponent(ticker)}&limit=1`,
+      `${SUPABASE_REST_ORIGIN}/rest/v1/ticker_search?select=name&symbol=eq.${encodeURIComponent(ticker)}&limit=1`,
       {
         headers: {
           apikey: supabaseKey,
@@ -115,6 +122,42 @@ async function getCompanyName(ticker: string): Promise<string | null> {
     return rows?.[0]?.name ?? null;
   } catch {
     return null;
+  }
+}
+
+type StockCatalogKind = "stock" | "etf" | "unknown";
+
+async function resolveStockCatalogKind(ticker: string): Promise<StockCatalogKind> {
+  const supabaseKey = resolveMiddlewareSupabaseKey();
+  if (!supabaseKey) return "unknown";
+
+  const headers = {
+    apikey: supabaseKey,
+    Authorization: `Bearer ${supabaseKey}`,
+  };
+  const encoded = encodeURIComponent(ticker);
+  try {
+    const [etfRes, stockRes] = await Promise.all([
+      fetch(`${SUPABASE_REST_ORIGIN}/rest/v1/etfs?select=symbol&symbol=eq.${encoded}&limit=1`, {
+        headers,
+        signal: AbortSignal.timeout(2000),
+      }),
+      fetch(`${SUPABASE_REST_ORIGIN}/rest/v1/stocks?select=symbol&symbol=eq.${encoded}&limit=1`, {
+        headers,
+        signal: AbortSignal.timeout(2000),
+      }),
+    ]);
+    if (etfRes.ok) {
+      const etfRows = await etfRes.json() as { symbol: string }[];
+      if (etfRows.length > 0) return "etf";
+    }
+    if (stockRes.ok) {
+      const stockRows = await stockRes.json() as { symbol: string }[];
+      if (stockRows.length > 0) return "stock";
+    }
+    return "unknown";
+  } catch {
+    return "unknown";
   }
 }
 
@@ -204,16 +247,32 @@ export default async function middleware(request: Request): Promise<Response> {
 
   const stockSymbol = stockDetailSymbolFromPath(pathname);
   if (stockSymbol) {
-    const canonicalUrl = `${SITE_URL}/stocks/${stockSymbol}`;
-    const [{ js, css }, companyName] = await Promise.all([
+    const [{ js, css }, companyName, catalogKind] = await Promise.all([
       getAssets(url.origin),
       getCompanyName(stockSymbol),
+      resolveStockCatalogKind(stockSymbol),
     ]);
     const meta = buildStockMeta(stockSymbol, companyName);
+    if (catalogKind === "unknown") {
+      return htmlResponse(
+        buildHtml({
+          ...meta,
+          canonicalUrl: null,
+          robotsNoindex: true,
+          js,
+          css,
+        }),
+        { "X-Robots-Tag": "noindex, nofollow" },
+      );
+    }
+    const canonicalUrl = catalogKind === "etf"
+      ? `${SITE_URL}/etf/${stockSymbol}`
+      : `${SITE_URL}/stocks/${stockSymbol}`;
     return htmlResponse(
       buildHtml({
         ...meta,
         canonicalUrl,
+        robotsNoindex: false,
         js,
         css,
       }),
