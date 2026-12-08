@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-08 — Batch 2 continuation, final derived-data refresh, Lovable Cloud execution (PASS)
+
+- **Landed (data only):** forward outcomes 681 securities / 258,480 records / 0 failed (failed security retried once, 300 records); episode links 625 candidates / 678 writes / net +6 (888→894); profiles 1,147 processed / 937 updated / 0 failed. All three `exhausted`.
+- **PR / SHA:** none (execution only); source identical to main `94d25b69`.
+- **Deployment state checked:** ledger 91 and 35 scheduled jobs identical before and after; bridge v327 reachable; no deploys.
+- **Open:** source history gaps (nothing after 2026-11-25; 161 securities ending earlier; 132 age-stale profiles); candidate listing ran 10.1 s cold against an 8 s limit once.
+- **Next approved batch:** none. Report: `docs/release/batch-2-continuation-derived-refresh-report.md`.
+
 ## 2026-12-08 — Batch 2 bounded historical derived-data refresh, Lovable Cloud execution (PARTIAL)
 
 - **Landed (data only):** profiles 250 processed / 57 updated; forward outcomes 213 securities / 86,812 records applied / 1 failed (`53f0b1a8-…`, `bridge invalid json`); episode links 500 considered / 205 written by runner / net +1 row.

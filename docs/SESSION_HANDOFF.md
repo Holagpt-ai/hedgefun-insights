@@ -1,4 +1,17 @@
-﻿# Session handoff — December 8, 2026 (Batch 2 — bounded historical derived-data refresh, Lovable Cloud execution) — **PARTIAL**
+﻿# Session handoff — December 8, 2026 (Batch 2 continuation — final derived-data refresh, Lovable Cloud execution) — **PASS**
+
+**Status:** 17:45–18:32 UTC, execution id `batch2-continuation-20261208`, bridge v327, source identical to main `94d25b69`. Report: `docs/release/batch-2-continuation-derived-refresh-report.md`.  
+**Forward outcomes:** retry of `53f0b1a8-…` succeeded (300 records); 3 passes, 681 securities, **258,480 records applied**, 0 failed; `exhausted`.  
+**Episode links:** one read-only candidate-listing timeout (10.1 s cold vs 8 s limit, 0 writes), resumed once; 2 passes, 625 candidates, 678 writes, **net +6** (888→894); `exhausted`.  
+**Profiles:** 5 passes from start, 1,147 processed, **937 updated**, 210 skipped current, 0 failed; `exhausted`.  
+**Inventory after:** outcomes 437,328 / 1,140 of 1,140 securities / 109,332 of 109,332 episodes; 0 profiles behind their outcomes; 132 age-stale profiles (history ends 2026-09-18) remain.  
+**Unchanged:** ledger **91**; 35 scheduled jobs; no ingestion, campaign, run #20, Fly, Edge, SQL, publish, secrets or gates.  
+**Open (source ingestion, not authorized):** no observations after 2026-11-25; 161 securities ending earlier; 2,195 outcome horizons not loaded.  
+**Next approved batch:** none.
+
+---
+
+# Session handoff — December 8, 2026 (Batch 2 — bounded historical derived-data refresh, Lovable Cloud execution) — **PARTIAL**
 
 **Status:** One sequence, 16:57–17:13 UTC, execution id `batch2-derived-20261208`, bridge v327, editor `1b489204` (historical source identical to main `94d25b69`). Report: `docs/release/batch-2-historical-derived-refresh-report.md`.  
 **A — profiles:** 250 processed, **57 updated**, 193 skipped, 0 failed; stop `max_securities`; resume after `45097d4a-196c-47e5-b13e-d9fd8ea9f50c`.  
