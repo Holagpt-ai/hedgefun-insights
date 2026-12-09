@@ -10,7 +10,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 | ID | Status (source) | Notes |
 | --- | --- | --- |
-| **ISS-067** | **RESIDUAL in git (PR #319)** | Batch 3.4 deployed and read-only acceptance passed. Public upsert confirmation now stops the backlog on failed or unconfirmed rows |
+| **ISS-067** | **DEPLOYED Dec 9 (PR #319 @ `23ab00da`; `iss067-final-production-deployment-report.md`) — unexercised in production, writes off** | Batch 3.4 deployed and read-only acceptance passed. Public upsert confirmation now stops the backlog on failed or unconfirmed rows |
 | **ISS-066** | **CONTAINED (ledger 92)** | Visitor INSERT on `newsletter_subscribers` revoked in production |
 | **ISS-060** | **DEPLOYED (Fly v52)** | `barRetentionMs` 18m on `stocksist-radar-v22-worker` v52; rollback v51 |
 | **ISS-061** | **FIXED in git** | Publisher accepts canonical RTH `market` only |

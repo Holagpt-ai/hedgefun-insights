@@ -1,4 +1,14 @@
-﻿# Session handoff — December 8, 2026 (ISS-067 residual public-write confirmation)
+﻿# Session handoff — December 9, 2026 (ISS-067 final — public-write confirmation deployed)
+
+**Status:** PR **#319** merged (`23ab00da789b7339645c6b0c3465665208fa7ee3`) and deployed from Lovable Cloud: `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`. **PASS.**  
+**Evidence:** `docs/release/iss067-final-production-deployment-report.md`. Closures byte-identical to main; regression tests 32 passed; natural `ir` run at 00:15 UTC clean.  
+**Production otherwise unchanged:** ledger **92**, 35 jobs, 18 secrets, no gate set, 0 public intel rows. Runtime version numbers unavailable from Lovable tooling.  
+**Open:** write confirmation not exercised in production (writes off); news/company-events not executed since deploy; 2,368 backlog events unevaluated.  
+**Next:** owner decision on catalyst gates (dry run first). No further deploys from this batch.
+
+---
+
+# Session handoff — December 8, 2026 (ISS-067 residual public-write confirmation)
 
 **Status:** PR **#319** https://github.com/Holagpt-ai/hedgefun-insights/pull/319 (`cursor/iss067-public-write-confirmation`) from main `0bf34fcc13d3f65c285fc3c28de0a05873294302`. **Do not merge.**  
 **Scope:** confirmed, failed, and uncertain public upserts. The backlog cursor stops at the first unresolved candidate. **No production write, deploy, SQL, or gate change.**  

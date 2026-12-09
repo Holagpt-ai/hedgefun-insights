@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-09 — ISS-067 final production deployment (PR #319 @ `23ab00da`)
+
+- **Landed:** Lovable Cloud deployed `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events` with per-row public-write confirmation. `sync-catalyst-sec` / `sync-catalyst-reactions` not deployed.
+- **Checked:** closures (83 files each) byte-identical to main; submitted source SHA-256 recorded; 32 regression tests passed locally; natural `ir` run 00:15 UTC completed with 0 errors; ledger 92, 35 jobs, 18 secrets, 0 public intel rows before and after.
+- **Open:** runtime versions unreadable; write paths unexercised in production; gates unset.
+- **Evidence:** `docs/release/iss067-final-production-deployment-report.md`.
+- **Next approved batch:** none; owner decision on catalyst gates.
+
 ## 2026-12-08 — ISS-067 residual public-write confirmation (PR #319)
 
 Batch 3.4 production deployment and read-only acceptance passed (`docs/release/batch-3.4-catalyst-distribution-production-deployment-report.md`, evidence commit `d62efa78`). Public writes stay unauthorized.
