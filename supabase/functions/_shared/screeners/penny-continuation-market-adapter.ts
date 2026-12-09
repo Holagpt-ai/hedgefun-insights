@@ -358,6 +358,8 @@ export function adaptDiscoveredCandidateToPennyInput(
     : null;
 
   const radar = radarRaw;
+  const radarPublisherCarry =
+    radarRaw?.sessionKind === "market" || ctx.publisherCarryToNextAmSession === true;
 
   const input: PennyContinuationInput = {
     symbol,
@@ -401,6 +403,9 @@ export function adaptDiscoveredCandidateToPennyInput(
       dataDeliveryPolicy: ctx.dataDeliveryPolicy,
     },
     observationGenerationId: ctx.observationGenerationId ?? null,
+    ...(radarPublisherCarry
+      ? { lateDayContinuation: true, nextSessionCarry: true }
+      : {}),
   };
 
   return {

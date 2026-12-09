@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 2026-12-09 — Final development & public platform closeout (Assignment 3, PR pending)
+
+Single implementation package from main `3c9b99d0`. **Not merged. Not deployed.**
+
+- **Catalyst earnings integrity:** `resolveDistributionEarningsDisposition` blocks schedule announcements (including INTU “to Announce … Results on …” without persisted `earnings_disposition`). Public `earnings` requires `results_reported`. Calendar collision checks scheduled earnings dates. Remediation procedure documented; production row `intel:v1:701edd3e…` unchanged until owner action.
+- **Penny observability:** `radar-worker-bridge` emits bounded `penny_continuation_capture` logs. Radar **market** publisher sets `next_session_carry` for next-AM visibility.
+- **Public platform:** Newsletter/calendar “provider-reported schedule” copy; owner checklists for newsletter (ISS-064) and Search Console sitemap (ISS-065).
+- **Continuity:** Assignment 2 managed activation report imported (`f290439e`). Protected state preserved (ledger 92, Radar v52, SEC frozen).
+
 ## 2026-12-09 — Operations runtime reliability (Assignment 1, PR #320)
 
 Source correction only. Production acceptance is not claimed.

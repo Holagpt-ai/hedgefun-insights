@@ -83,7 +83,7 @@ export function buildNewsletterContentFromSources(sources: LoadedEditionSources)
   if (sources.calendar.length > 0) {
     sections.push({
       kind: "calendar",
-      title: "Economic calendar (verified schedule)",
+      title: "Economic calendar (provider-reported schedule)",
       items: sources.calendar.slice(0, 6).map((c) => ({
         label: c.title,
         time_et: c.event_time_et,

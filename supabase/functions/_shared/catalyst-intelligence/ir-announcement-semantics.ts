@@ -4,13 +4,18 @@ const EARNINGS_RESULTS =
   /\b(reports (its )?(first|second|third|fourth|q[1-4]|quarterly|annual|fiscal|full[- ]year).{0,25}(results|earnings)\b|\b(quarterly|annual|fiscal|q[1-4]|fourth quarter|full[- ]year).{0,20}(results|earnings)\b|\bearnings results\b|\bfinancial results for\b|\bannounced (its )?(q[1-4]|fourth quarter|full[- ]year|fiscal year).{0,20}(results|earnings)\b)/i;
 
 const EARNINGS_SCHEDULE =
-  /\b(announces date for|to report (its )?(q[1-4]|fourth quarter|results|earnings)|will report (its )?(q[1-4]|results|earnings)|scheduled to report (its )?(results|earnings|q[1-4]))\b/i;
+  /\b(announces date for|to (report|announce) (its )?(q[1-4]|fourth quarter|results|earnings)|will (report|announce) (its )?(q[1-4]|results|earnings)|scheduled to report (its )?(results|earnings|q[1-4]))\b/i;
 
 export type IrEarningsDisposition = "results_reported" | "schedule_announced" | null;
 
 /** Distinguish reported earnings from a schedule-only or date-announcement disclosure. */
 export function classifyIrEarningsDisposition(text: string): IrEarningsDisposition {
-  if (/\bannounces date for\b/i.test(text) || /\bwill report\b/i.test(text) || /\bscheduled to report\b/i.test(text)) {
+  if (
+    /\bannounces date for\b/i.test(text) ||
+    /\bwill (report|announce)\b/i.test(text) ||
+    /\bto announce\b.{0,48}\b(results|earnings)\b/i.test(text) ||
+    /\bscheduled to report\b/i.test(text)
+  ) {
     return "schedule_announced";
   }
   if (EARNINGS_RESULTS.test(text)) return "results_reported";
