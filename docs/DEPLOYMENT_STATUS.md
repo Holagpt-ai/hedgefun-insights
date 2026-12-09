@@ -1,3 +1,5 @@
+> **2026-12-09 Assignment 1 (source only, not deployed):** Operations provenance, scanner freshness classification, and Radar publication diagnosis. Required after approval: **Vercel** frontend. Not required: Scanner Edge, Fly, SQL. Production already at SQL ledger **92**, Radar Fly **v52** (rollback **v51**), ISS-067 three publisher functions deployed (`iss067-final-production-deployment-report.md` @ `6d48739e`). Ten activation gates disabled. OPS production acceptance is open.
+>
 > **2026-12-06 FINAL-07.5 Fly scanner worker:** **`stocksist-radar-v22-worker` v51** — image `deployment-01M9652AQDPDSKT69HHYQWN4A7`, digest `sha256:5ee8f961e27de43f205e038eebb425fbc9cec2dda19329121b5142e241f09f17`. Source **`db14c713`**. Rollback **v50** `deployment-01M7QXBMQERTR1FCQZVCT4V00M`. Closed-session health OK; RTH acceptance pending. Report: `final-07-5-fly-scanner-worker-deployment-report.md`.
 >
 > **2026-12-06 FINAL-07.3/07.4:** SQL ledger **91**; bridge **v327**; scanner **v553**; `main` **`db14c713`** (PR **#313** merged). MCP undeployed.

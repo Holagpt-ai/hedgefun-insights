@@ -82,6 +82,13 @@ export interface AttestationRecord {
   edgeFunctionVersion: number | null;
   imageDigest: string | null;
   deployedAt: string | null;
+  releaseVersion: string | null;
+  sourceSha: string | null;
+  imageRef: string | null;
+  machineId: string | null;
+  region: string | null;
+  rollbackRelease: string | null;
+  evidenceSource: string | null;
   notes: string | null;
   file: string;
 }
@@ -106,9 +113,31 @@ export function parseAttestation(file: string, raw: unknown): AttestationRecord 
     edgeFunctionVersion: typeof observed.edge_function_version === "number" ? observed.edge_function_version : null,
     imageDigest: str(observed.image_digest),
     deployedAt: str(observed.deployed_at),
+    releaseVersion: str(observed.release_version),
+    sourceSha: str(observed.deploy_source_git_sha) ?? str(observed.source_sha),
+    imageRef: str(observed.image_ref),
+    machineId: str(observed.machine_id) ?? str(observed.machine),
+    region: str(observed.region),
+    rollbackRelease: str(observed.rollback_release_version),
+    evidenceSource: str(obj.approval_reference),
     notes: safeDisplayText(obj.evidence_notes, 300),
     file,
   };
+}
+
+export type RuntimeIdentityClass =
+  | "last_attested"
+  | "current_observed"
+  | "runtime_match"
+  | "runtime_mismatch"
+  | "unverified";
+
+/** A live platform observation. Callers must not invent one. */
+export interface CurrentRuntimeObservation {
+  imageDigest?: string | null;
+  releaseVersion?: string | null;
+  sourceSha?: string | null;
+  observedAt?: string | null;
 }
 
 export interface RuntimeIdentityView {
@@ -118,45 +147,126 @@ export interface RuntimeIdentityView {
   explanation: string;
   observedAt: string | null;
   sourceLabel: string;
+  identity: RuntimeIdentityClass;
+  releaseVersion: string | null;
+  sourceSha: string | null;
+  imageDigest: string | null;
+  attestedAt: string | null;
+  evidenceSource: string | null;
+}
+
+function normalizeDigest(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim().toLowerCase().replace(/^sha256:/, "");
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function attestedFacts(latest: AttestationRecord) {
+  return {
+    releaseVersion: latest.releaseVersion,
+    sourceSha: latest.sourceSha,
+    imageDigest: latest.imageDigest,
+    attestedAt: latest.recordedAt,
+    evidenceSource: latest.evidenceSource,
+  };
 }
 
 /**
- * Runtime identity is "healthy" (verified) only when a platform digest is
- * attested. Owner-reported versions are shown but stay UNKNOWN.
+ * A historical image digest records the last attested deployment. It does
+ * not prove the process that is running now. Current runtime is healthy
+ * only when a separate observation digest matches that attestation.
  */
 export function classifyAttestedRuntime(
   component: string,
   attestations: AttestationRecord[],
+  current: CurrentRuntimeObservation | null = null,
 ): RuntimeIdentityView {
   const latest = [...attestations].sort((a, b) => (b.recordedAt ?? "").localeCompare(a.recordedAt ?? ""))[0];
+  const superseded = attestations.filter((a) => a !== latest && a.recordedAt && latest?.recordedAt && a.recordedAt < latest.recordedAt);
   if (!latest) {
+    if (current?.imageDigest) {
+      return {
+        component,
+        status: "unknown",
+        reported: current.imageDigest,
+        explanation: "A runtime digest was supplied, but no deployment attestation is recorded to compare it with.",
+        observedAt: current.observedAt ?? null,
+        sourceLabel: "Caller-supplied runtime observation",
+        identity: "current_observed",
+        releaseVersion: current.releaseVersion ?? null,
+        sourceSha: current.sourceSha ?? null,
+        imageDigest: current.imageDigest,
+        attestedAt: null,
+        evidenceSource: null,
+      };
+    }
     return {
       component,
       status: "unknown",
       reported: null,
-      explanation: "No deployment attestation recorded in git (docs/release/manifests/attestations/).",
+      explanation: "No deployment attestation recorded in git (docs/release/manifests/attestations/). Current runtime identity is unverified.",
       observedAt: null,
       sourceLabel: "Batch 210 attestations",
+      identity: "unverified",
+      releaseVersion: null,
+      sourceSha: null,
+      imageDigest: null,
+      attestedAt: null,
+      evidenceSource: null,
     };
   }
-  const reported = latest.edgeFunctionVersion !== null ? `v${latest.edgeFunctionVersion}` : latest.imageDigest;
-  if (latest.imageDigest) {
+
+  const facts = attestedFacts(latest);
+  const releaseLabel = latest.releaseVersion ? `v${latest.releaseVersion}` : null;
+  const reported = latest.edgeFunctionVersion !== null
+    ? `v${latest.edgeFunctionVersion}`
+    : releaseLabel ?? latest.imageDigest;
+  const supersededNote = superseded.length > 0
+    ? ` Supersedes ${superseded.length} earlier attestation${superseded.length === 1 ? "" : "s"}.`
+    : "";
+  const attestedDetail = [
+    releaseLabel ? `release ${releaseLabel}` : null,
+    latest.sourceSha ? `source ${latest.sourceSha.slice(0, 12)}` : null,
+    latest.imageDigest ? `digest ${latest.imageDigest.slice(0, 19)}` : null,
+    latest.observer ? `recorded by ${latest.observer}` : null,
+  ].filter(Boolean).join(", ");
+
+  const observedDigest = normalizeDigest(current?.imageDigest);
+  const attestedDigest = normalizeDigest(latest.imageDigest);
+  if (observedDigest && attestedDigest && observedDigest === attestedDigest) {
     return {
       component,
       status: "healthy",
       reported,
-      explanation: `Platform digest attested (${latest.observer ?? "unknown observer"}).`,
-      observedAt: latest.recordedAt,
+      explanation: `Current runtime digest matches the last attested deployment (${attestedDetail}).${supersededNote}`,
+      observedAt: current?.observedAt ?? latest.recordedAt,
       sourceLabel: latest.file,
+      identity: "runtime_match",
+      ...facts,
     };
   }
+  if (observedDigest && attestedDigest && observedDigest !== attestedDigest) {
+    return {
+      component,
+      status: "degraded",
+      reported,
+      explanation: `Current runtime digest does not match the last attested deployment (${attestedDetail}).${supersededNote}`,
+      observedAt: current?.observedAt ?? latest.recordedAt,
+      sourceLabel: latest.file,
+      identity: "runtime_mismatch",
+      ...facts,
+    };
+  }
+
   return {
     component,
     status: "unknown",
     reported,
-    explanation: `Reported ${reported ?? "version"} by ${latest.observer ?? "unknown observer"}; no platform digest — runtime identity UNKNOWN. This is a historical record, not a current observation.`,
+    explanation: `Last attested deployment (${attestedDetail || "record present"}).${supersededNote} Current runtime identity is unverified. A historical digest is not proof of the process that is running now.`,
     observedAt: latest.recordedAt,
     sourceLabel: latest.file,
+    identity: "last_attested",
+    ...facts,
   };
 }
 
@@ -178,6 +288,12 @@ export function classifyFrontendBuild(
       explanation: "This bundle carries no build commit (VITE_VERCEL_GIT_COMMIT_SHA not exposed). Runtime identity UNKNOWN.",
       observedAt: null,
       sourceLabel: "Bundle build environment",
+      identity: "unverified",
+      releaseVersion: null,
+      sourceSha: null,
+      imageDigest: null,
+      attestedAt: null,
+      evidenceSource: null,
     };
   }
   if (!mainSha) {
@@ -188,6 +304,12 @@ export function classifyFrontendBuild(
       explanation: "Bundle reports its build commit; GitHub main could not be read to compare.",
       observedAt: null,
       sourceLabel: "Bundle build environment",
+      identity: "current_observed",
+      releaseVersion: null,
+      sourceSha: sha,
+      imageDigest: null,
+      attestedAt: null,
+      evidenceSource: null,
     };
   }
   const matches = mainSha.toLowerCase().startsWith(sha.toLowerCase()) || sha.toLowerCase().startsWith(mainSha.toLowerCase());
@@ -200,5 +322,11 @@ export function classifyFrontendBuild(
       : "The bundle you are running was built from a commit other than current GitHub main — a newer deploy may be pending or the tab is stale.",
     observedAt: null,
     sourceLabel: "Bundle build environment",
+    identity: matches ? "runtime_match" : "runtime_mismatch",
+    releaseVersion: null,
+    sourceSha: sha,
+    imageDigest: null,
+    attestedAt: null,
+    evidenceSource: null,
   };
 }

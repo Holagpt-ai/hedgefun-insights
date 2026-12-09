@@ -38,7 +38,7 @@ Fly stocksist-ai-trader-shadow-worker
 - Catalyst UI: `src/pages/dashboard/Catalyst.tsx` and `src/lib/catalyst/`.
 - AI Analyst UI: `src/pages/dashboard/AIAnalyst.tsx`. Chat execution is the `chat` Edge Function.
 - Journal UI: `src/journal/` mounted at `/dashboard/journal`.
-- Operations Control Center (Batch 212): `/admin/operations`, `src/pages/admin/AdminOperationsPage.tsx`, read-only adapters and classifiers in `src/lib/ops/`. Reads `screener_feed_state`, `radar_v22_feed_state` (existing SELECT grants), public GitHub REST, and bundled Batch 210 attestations; no writes. Service-role-only job rows and Edge logs show as Unknown.
+- Operations Control Center (Batch 212): `/admin/operations`, `src/pages/admin/AdminOperationsPage.tsx`, read-only adapters and classifiers in `src/lib/ops/`. Reads `screener_feed_state`, `radar_v22_feed_state` (existing SELECT grants), public GitHub REST, and bundled attestations; no writes. Service-role-only job rows and Edge logs show as Unknown. Publication freshness (`synced_at`) is independent of provider freshness. Persisted `provider_as_of` is Polygon snapshot `updated`; during an extended session that clock alone is unverified quote age. Radar diagnosis keeps checkpoint age, provider-event age, `last_receive_at`, and `v2_synced_at` separate, and treats `feed_stale` as the only stored evidence of an intentional V2 pause. A Fly attestation digest is the last attested deployment, not proof of the process running now.
 - MCP tool source: `src/lib/mcp/`. The deployed handler is the generated file `supabase/functions/mcp/index.ts`.
 
 ## Backend

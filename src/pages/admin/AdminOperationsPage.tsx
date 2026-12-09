@@ -226,6 +226,12 @@ function WorkerPanel({ s }: { s: OpsSnapshot }) {
               ["Feed connection state", w.connectionState ?? "not reported"],
               ["Feed mode / provider", `${w.feedMode ?? "not reported"} / ${w.provider ?? "not reported"}`],
               ["Last provider event", <Timestamp iso={w.lastProviderEventAt} nowMs={now} />],
+              ["Provider event age", formatAge(w.providerEventAgeMs)],
+              ["Last receive", <Timestamp iso={w.receiveAt} nowMs={now} />],
+              ["Receive age", formatAge(w.receiveAgeMs)],
+              ["V2 publication age", formatAge(w.v2AgeMs)],
+              ["V2 publication", <span><StatusPill status={w.v2PublicationStatus} /> {w.v2PublicationExplanation}</span>],
+              ["Publication diagnosis", w.publicationDiagnosisExplanation],
               ["Last feed message", <Timestamp iso={w.lastMessageAt} nowMs={now} />],
               ["Reported latency", w.latencyMs === null ? "not reported" : formatAge(w.latencyMs)],
               ["Worker session kind", w.sessionKind ?? "not reported"],
@@ -311,10 +317,21 @@ function ReleasePanel({ s }: { s: OpsSnapshot }) {
                 <p className="mt-1 text-xs" style={{ color: "#334155" }}>
                   {r.reported ? <span className="font-mono">{r.reported}</span> : null} {r.explanation}
                 </p>
-                {r.observedAt && (
+                <p className="text-[11px]" style={{ color: "#64748b" }}>
+                  Identity: {r.identity.replace(/_/g, " ")}
+                  {r.releaseVersion ? ` · release v${r.releaseVersion}` : ""}
+                  {r.sourceSha ? ` · source ${r.sourceSha.slice(0, 12)}` : ""}
+                </p>
+                {r.imageDigest && (
+                  <p className="break-all font-mono text-[11px]" style={{ color: "#64748b" }}>{r.imageDigest}</p>
+                )}
+                {r.attestedAt && (
                   <p className="text-[11px]" style={{ color: "#64748b" }}>
-                    Recorded: <Timestamp iso={r.observedAt} nowMs={now} />
+                    Attestation recorded: <Timestamp iso={r.attestedAt} nowMs={now} />
                   </p>
+                )}
+                {r.evidenceSource && (
+                  <p className="text-[11px]" style={{ color: "#64748b" }}>Evidence: {r.evidenceSource}</p>
                 )}
                 <SourceRef source={{ label: r.sourceLabel }} />
               </div>

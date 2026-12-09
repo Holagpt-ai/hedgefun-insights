@@ -1,6 +1,17 @@
-﻿# Session handoff — December 8, 2026 (ISS-067 residual public-write confirmation)
+﻿# Session handoff — December 9, 2026 (Assignment 1 — operations runtime reliability)
 
-**Status:** PR **#319** https://github.com/Holagpt-ai/hedgefun-insights/pull/319 (`cursor/iss067-public-write-confirmation`) from main `0bf34fcc13d3f65c285fc3c28de0a05873294302`. **Do not merge.**  
+**Status:** Source correction on `cursor/operations-runtime-reliability-v1` from main `23ab00da789b7339645c6b0c3465665208fa7ee3`. **Do not merge. Do not deploy.**
+**Landed in source:** OPS-03 registers Fly v52 and stops treating a historical digest as the current runtime. OPS-01 classifies extended-session snapshot `updated` as unverified quote age and keeps known stale, previous-day, regular-session, and closed-session results. OPS-02 separates checkpoint, provider-event, receive, and V2 ages, and names an intentional pause only when `feed_stale` is set.
+**Not landed:** scanner `provider_as_of` still comes from snapshot `updated`. December 8 customer price impact is unresolved. No Fly, SQL, or Edge change.
+**Production already true, not changed here:** PR **#319** merged and deployed (`docs/release/iss067-final-production-deployment-report.md` @ `6d48739eee5aff66df0b739536a6932b6f235365`). SQL ledger **92**. Radar **v52**, rollback **v51**. Historical derived processing complete. All ten activation gates disabled. SEC recovery frozen **1/39**. Historical worker **v102**. Campaign halted at **DTCX**. Run **#20** unauthorized.
+**Deploy after approval:** Vercel frontend only. No Scanner Edge, Fly, or SQL migration.
+**Next approved batch:** Assignment 2 — Penny, Catalyst, account, and connected trader workflows. Not started.
+
+---
+
+# Session handoff — December 8, 2026 (ISS-067 residual public-write confirmation)
+
+**Status (historical, pre-merge):** PR **#319** https://github.com/Holagpt-ai/hedgefun-insights/pull/319 later merged as `23ab00da` and was deployed. See the December 9 handoff.
 **Scope:** confirmed, failed, and uncertain public upserts. The backlog cursor stops at the first unresolved candidate. **No production write, deploy, SQL, or gate change.**  
 **Batch 3.4 evidence:** `d62efa785de042236b0f4e4a3d155d6abe79e61a` (`docs/release/batch-3.4-catalyst-distribution-production-deployment-report.md`). Read-only acceptance passed. Public writes stay off.  
 **Affected Edge scope after merge, Lovable only:** `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`. Do not deploy `sync-catalyst-sec` or resume SEC recovery.

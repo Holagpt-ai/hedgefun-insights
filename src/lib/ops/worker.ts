@@ -77,7 +77,24 @@ export interface WorkerOpsView {
   providerExplanation: string;
   v2PublicationStatus: OpsStatus;
   v2PublicationExplanation: string;
+  receiveAt: string | null;
+  receiveAgeMs: number | null;
+  providerEventAgeMs: number | null;
+  v2AgeMs: number | null;
+  publicationDiagnosis: RadarPublicationDiagnosis;
+  publicationDiagnosisExplanation: string;
 }
+
+export type RadarPublicationDiagnosis =
+  | "none"
+  | "recent_activity_publication_lag"
+  | "quiet_feed_possible"
+  | "disconnected_or_stale_feed"
+  | "intentional_pause"
+  | "missing_telemetry"
+  | "missing_v2_publication"
+  | "session_mismatch"
+  | "closed";
 
 /** V2 publication lag must not be masked by V1 checkpoint / feed telemetry alone. */
 export function assessV2PublicationFreshness(
@@ -152,6 +169,83 @@ export function assessV2PublicationFreshness(
   };
 }
 
+function ageMsOf(iso: string | null | undefined, nowMs: number): number | null {
+  const ms = parseTimestampMs(iso ?? null);
+  return ms === null ? null : nowMs - ms;
+}
+
+/**
+ * Separates receive age from V2 publication age. An intentional pause is
+ * reported only when the worker's own feed_stale flag is set. A quiet feed
+ * is named as a possible contributor, not as the confirmed cause.
+ * Persistence failure is not claimed: the feed row has no persist-error field.
+ */
+export function classifyRadarPublicationDiagnosis(
+  row: RadarFeedOpsRow,
+  context: SessionContext,
+  v2: { status: OpsStatus; explanation: string },
+): { kind: RadarPublicationDiagnosis; explanation: string } {
+  if (context.session === "closed" || v2.status === "not_applicable") {
+    return { kind: "closed", explanation: "Session closed; V2 publication cadence is not required." };
+  }
+  if (v2.explanation.includes("session_kind") || v2.explanation.includes("session_date")) {
+    return {
+      kind: "session_mismatch",
+      explanation: "V2 session does not match the current market session. Feed quietness is not the finding.",
+    };
+  }
+  const conn = (row.feed_connection_state ?? "").toLowerCase();
+  if (conn === "disconnected" || conn === "idle") {
+    return {
+      kind: "disconnected_or_stale_feed",
+      explanation: `Feed connection is ${conn}. This is a disconnected feed, not a quiet-feed pause.`,
+    };
+  }
+  if (!row.v2_synced_at) {
+    return {
+      kind: "missing_v2_publication",
+      explanation: "V2 publication timestamp is missing. The cause is not established from this row.",
+    };
+  }
+  if (v2.status === "healthy") {
+    return { kind: "none", explanation: "V2 publication is within its cadence." };
+  }
+
+  const receiveAge = ageMsOf(row.last_receive_at, context.nowMs);
+  const receiveRecent = receiveAge !== null && receiveAge >= -5 * 60_000 && receiveAge <= V2_PUBLICATION_STALE_AFTER_MS;
+  const receiveOld = receiveAge !== null && receiveAge > V2_PUBLICATION_STALE_AFTER_MS;
+  const quietNote = receiveOld
+    ? " A quiet feed is a possible contributor and is not confirmed as the cause."
+    : receiveRecent
+      ? " Receive activity is recent, so a quiet feed is not the explanation."
+      : " last_receive_at is missing, so feed quietness cannot be assessed.";
+
+  if (row.feed_stale) {
+    return {
+      kind: "intentional_pause",
+      explanation: `Worker reports feed_stale, which suppresses V2 publication. That flag supports an intentional pause.${quietNote}`,
+    };
+  }
+  if (receiveAge === null) {
+    return {
+      kind: "missing_telemetry",
+      explanation: "last_receive_at is missing while V2 publication is old. An intentional pause and a quiet feed are both unconfirmed.",
+    };
+  }
+  if (receiveRecent) {
+    return {
+      kind: "recent_activity_publication_lag",
+      explanation:
+        "Receive activity is recent while V2 publication is older. This is publication lag. A persistence failure is not confirmed; this row stores no persist-error code.",
+    };
+  }
+  return {
+    kind: "quiet_feed_possible",
+    explanation:
+      "Receive age is high and V2 publication is older. A quiet feed is a possible contributor. It is not confirmed as the cause, and the worker has not reported feed_stale.",
+  };
+}
+
 export function buildWorkerOpsView(row: RadarFeedOpsRow, context: SessionContext): WorkerOpsView {
   const checkpointMs = parseTimestampMs(row.updated_at);
   const checkpointAgeMs = checkpointMs === null ? null : context.nowMs - checkpointMs;
@@ -168,6 +262,11 @@ export function buildWorkerOpsView(row: RadarFeedOpsRow, context: SessionContext
       ? `${provider.explanation} Feed mode not reported; delayed allowance applied.`
       : provider.explanation;
   const v2Pub = assessV2PublicationFreshness(row, context);
+  const diagnosis = classifyRadarPublicationDiagnosis(row, context, v2Pub);
+  const v2Explanation = diagnosis.kind === "none" || diagnosis.kind === "closed"
+    ? v2Pub.explanation
+    : `${v2Pub.explanation} ${diagnosis.explanation}`;
+  const v2ForMerge = { ...v2Pub, explanation: v2Explanation };
 
   const base = {
     checkpointAt: row.updated_at,
@@ -184,17 +283,23 @@ export function buildWorkerOpsView(row: RadarFeedOpsRow, context: SessionContext
     providerStatus: provider.status,
     providerExplanation,
     v2PublicationStatus: v2Pub.status,
-    v2PublicationExplanation: v2Pub.explanation,
+    v2PublicationExplanation: v2Explanation,
+    receiveAt: row.last_receive_at,
+    receiveAgeMs: ageMsOf(row.last_receive_at, context.nowMs),
+    providerEventAgeMs: ageMsOf(row.last_provider_event_at, context.nowMs),
+    v2AgeMs: v2Pub.ageMs,
+    publicationDiagnosis: diagnosis.kind,
+    publicationDiagnosisExplanation: diagnosis.explanation,
   };
 
   const mergeStatus = (
     status: OpsStatus,
     explanation: string,
   ): { status: OpsStatus; explanation: string } => {
-    const combined = worstStatus([status, v2Pub.status]);
+    const combined = worstStatus([status, v2ForMerge.status]);
     if (combined === status) return { status, explanation };
-    const v2Note = v2Pub.status !== "healthy" && v2Pub.status !== "not_applicable"
-      ? ` ${v2Pub.explanation}`
+    const v2Note = v2ForMerge.status !== "healthy" && v2ForMerge.status !== "not_applicable"
+      ? ` ${v2ForMerge.explanation}`
       : "";
     return { status: combined, explanation: `${explanation}${v2Note}` };
   };
