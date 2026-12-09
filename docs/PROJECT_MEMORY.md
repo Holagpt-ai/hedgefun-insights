@@ -1,8 +1,15 @@
 # Project memory
 
-## Verified continuity checkpoint — December 9, 2026 (Assignment 1 source; production acceptance open)
+## Verified continuity checkpoint — December 9, 2026 (Assignment 3 source; production checkpoint from managed activation)
 
-- **GitHub `main` at assignment start:** `23ab00da789b7339645c6b0c3465665208fa7ee3` (PR **#319** merged).
+- **GitHub `main` at Assignment 3 start:** `3c9b99d0f866c55a762e41a923de96bcc6380ec5` (PR **#320** merged).
+- **Assignment 2 managed activation** (`docs/release/assignment-2-penny-catalyst-managed-activation-report.md` @ `f290439e`): Penny **`PENNY_CONTINUATION_PUBLISH_ENABLED` ON** (only intentional optional gate); Catalyst trial **13** confirmed writes / **15** promotions / **0** failures; backlog cursor `2026-10-02T22:25:07.483108+00:00` / `994f8c1c-67cf-40ce-93cb-bdb9d4761de7`; four persistent Catalyst write gates absent; collisions `earnings:INTU:2026-08-25`, `earnings:AYI:2026-10-01`.
+- **Known production defect (remediation documented, not executed in Cursor):** `intel:v1:701edd3e-fb61-45f9-ab15-b00fbf1852eb` — INTU schedule announcement published as `earnings` on announcement date. Source fix in Assignment 3; public row requires owner DELETE/republish per `assignment-3-catalyst-remediation-procedure.md`.
+- **Nine optional gates** remain disabled except Penny publisher. Ledger **92**. Radar **v52** / rollback **v51**. SEC **1/39** frozen. Historical worker **v102** suspended. Campaign halted **DTCX**. Run **#20** unauthorized.
+
+## Verified continuity checkpoint — December 9, 2026 (Assignment 1 merged @ `3c9b99d0`)
+
+- **GitHub `main`:** `3c9b99d0f866c55a762e41a923de96bcc6380ec5` (PR **#320**). Ops runtime reliability source.
 - **ISS-067 deployed.** Lovable Cloud deployed `sync-catalyst-news`, `sync-catalyst-ir`, and `sync-catalyst-company-events` from that main. Evidence: `docs/release/iss067-final-production-deployment-report.md` (commit `6d48739eee5aff66df0b739536a6932b6f235365`). Public writes stayed off. `sync-catalyst-sec` was not deployed. SEC recovery stays frozen at **1/39**.
 - **SQL ledger 92.** Radar Fly **v52** (`deployment-01M9BT6RYNTHGG83QNRR859TT5`, digest `sha256:dd098e89da1d3a1246102cea1b5939ea20aba582e94a226c67971a1cd668ba9c`, machine `8e4192a73d09e8`, region `iad`). Rollback **v51**. Structured attestation: `docs/release/manifests/attestations/batch-32b.fly-radar-v52.provenance.v1.001.json`. That record is the last attested deployment. It is not a live observation of the running process.
 - **Historical derived processing** is complete. Historical worker stays suspended at **v102**. Campaign stays halted at **DTCX**. Run **#20** stays unauthorized.

@@ -7,6 +7,10 @@ import type {
   TickerLink,
   VerificationState,
 } from "./types.ts";
+import {
+  distributionEventUsesEarningsDisposition,
+  resolveDistributionEarningsDisposition,
+} from "./earnings-distribution-semantics.ts";
 import { resolvePrimaryDistributionTicker } from "./distribution-ticker.ts";
 
 export const INTEL_DISTRIBUTION_REJECT_CODES = [
@@ -177,12 +181,22 @@ export function assessIntelDistributionEligibility(
     return { eligible: false, rejectCode: "schedule_only_calendar", detail: "calendar_only" };
   }
 
-  const earningsDisposition = metadataString(meta, "earnings_disposition");
+  const earningsDisposition = distributionEventUsesEarningsDisposition(event.eventType, meta)
+    ? resolveDistributionEarningsDisposition(event, meta)
+    : null;
   if (earningsDisposition === "schedule_announced") {
     return {
       eligible: false,
       rejectCode: "schedule_only_calendar",
       detail: "earnings_schedule_announced",
+    };
+  }
+
+  if (event.eventType === "EARNINGS" && earningsDisposition !== "results_reported") {
+    return {
+      eligible: false,
+      rejectCode: "schedule_only_calendar",
+      detail: "earnings_not_results_reported",
     };
   }
 

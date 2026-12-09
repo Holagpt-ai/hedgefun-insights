@@ -1,17 +1,17 @@
-﻿# Session handoff — December 9, 2026 (Assignment 2 — Penny activation + bounded Catalyst write trial, Lovable Cloud)
+﻿# Session handoff — December 9, 2026 (Assignment 3 — final development & public platform closeout)
 
-**Status:** executed in production from main `3c9b99d0` (PR #320), editor `4d7fb92a`. Report `docs/release/assignment-2-penny-catalyst-managed-activation-report.md`. **PASS.**
-**Penny:** `PENNY_CONTINUATION_PUBLISH_ENABLED=true` set and retained. Handoffs stored from natural publications (JEM, RKTO, session 2026-12-09). No capture or RPC errors. The bridge does not log the publisher summary; fields were reconstructed. Next-morning AM Inbox visibility not verified (validity window is same-day).
-**Catalyst:** one 25-candidate page, fresh cursor, process-local gates. 4 SEC-derived excluded, 0 missing provenance, 15 promoted to `ready`, 2 earnings-calendar collisions, **13 confirmed public writes**, 0 failed, 0 uncertain. Cursor `2026-10-02T22:25:07.483108+00:00` / `994f8c1c-67cf-40ce-93cb-bdb9d4761de7`. No retry candidates. All four Catalyst gates absent from persistent configuration.
-**Unchanged:** ledger **92**; 35 scheduled jobs; SEC recovery **1/39** revision 15; newsletter containment. No deploy, migration, publish or provider ingestion. Fly and historical campaign state not inspectable from Lovable Cloud.
-**Open:** bridge summary logging; Penny validity window check; owner decision on announcement-dated `earnings` rows (`intel:v1:701edd3e…`). Automatic Catalyst distribution is not authorized.
-**Next approved batch:** none started.
+**Status:** PR **#321** https://github.com/Holagpt-ai/hedgefun-insights/pull/321 on branch `cursor/final-development-public-platform-closeout-v1`. Head **`6aa2a7e8164612f4c50504ee9031d130ee3bd68d`** (integration round 2). CI: Critical screener tests + Vercel preview **pass** @ push. **Do not merge. Do not deploy.**
+**Landed in source:** Catalyst earnings distribution semantics (`earnings-distribution-semantics.ts`); earnings disposition scoped to `EARNINGS` / persisted metadata (non-earnings “to announce” no longer rejected); Penny late-session carry uses `assessPennySymbolFreshness` with verified 900s delay; Penny bridge `penny_continuation_capture` logging; Radar market-session `next_session_carry`; newsletter/calendar provider-reported copy; Assignment 2 activation report + runbooks.
+**Production remediation still owner-only:** DELETE or corrected republish for `intel:v1:701edd3e-fb61-45f9-ab15-b00fbf1852eb` per `docs/release/assignment-3-catalyst-remediation-procedure.md`.
+**Deploy after approval:** Lovable Edge — `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`, `radar-worker-bridge`; Vercel — frontend copy. No SQL.
+**Authenticated acceptance:** UNVERIFIED (no test session). Owner action block unchanged.
+**Next:** Owner merge/deploy Assignment 3 PR; run Catalyst remediation; re-upsert Penny handoffs after bridge deploy if next-AM window desired for 2026-12-09 JEM/RKTO.
 
 ---
 
-# Session handoff — December 9, 2026 (Assignment 1 — operations runtime reliability)
+# Session handoff — December 9, 2026 (Assignment 1 — operations runtime reliability) — merged
 
-**Status:** PR **#320** https://github.com/Holagpt-ai/hedgefun-insights/pull/320 (`cursor/operations-runtime-reliability-v1`) from main `23ab00da789b7339645c6b0c3465665208fa7ee3`. **Do not merge. Do not deploy.**
+**Status:** PR **#320** merged as `3c9b99d0f866c55a762e41a923de96bcc6380ec5`. Vercel deployed per assignment evidence.
 **Landed in source:** OPS-03 registers Fly v52 and stops treating a historical digest as the current runtime. OPS-01 classifies extended-session snapshot `updated` as unverified quote age and keeps known stale, previous-day, regular-session, and closed-session results. OPS-02 separates checkpoint, provider-event, receive, and V2 ages, and names an intentional pause only when `feed_stale` is set.
 **Not landed:** scanner `provider_as_of` still comes from snapshot `updated`. December 8 customer price impact is unresolved. No Fly, SQL, or Edge change.
 **Production already true, not changed here:** PR **#319** merged and deployed (`docs/release/iss067-final-production-deployment-report.md` @ `6d48739eee5aff66df0b739536a6932b6f235365`). SQL ledger **92**. Radar **v52**, rollback **v51**. Historical derived processing complete. All ten activation gates disabled. SEC recovery frozen **1/39**. Historical worker **v102**. Campaign halted at **DTCX**. Run **#20** unauthorized.

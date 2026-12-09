@@ -20,6 +20,6 @@ export const CALENDAR_AI_BRIEF = {
   cachedTitle: "Calendar intelligence",
   factualTitle: "Today's schedule",
   cachedBadge: "Cached analysis",
-  factualBadge: "Verified schedule",
+  factualBadge: "Provider-reported schedule",
   noCached: "No cached AI analysis is available for these symbols yet. Event details below are from verified sources only.",
 } as const;

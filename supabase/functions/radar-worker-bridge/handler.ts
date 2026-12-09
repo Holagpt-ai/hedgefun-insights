@@ -21,6 +21,10 @@ import { handleCorporateEventAction } from "./corporate-event-handlers.ts";
 import { handleIntradayReconstructionAction } from "./intraday-reconstruction-handlers.ts";
 import { buildLateSessionHandoffUpsertsFromV22Candidates } from "../_shared/am-inbox/capture-late-session-handoffs.ts";
 import { capturePennyContinuationHandoffsFromV22 } from "../_shared/am-inbox/capture-penny-continuation-from-v22.ts";
+import {
+  pennyContinuationBridgeLogFields,
+  shouldLogPennyContinuationCaptureSummary,
+} from "../_shared/am-inbox/penny-continuation-bridge-logging.ts";
 import { persistPennyContinuationHandoffRows } from "./penny-continuation-handoff-persist.ts";
 import { createPennyContinuationHandoffLifecycle } from "./penny-continuation-handoff-lifecycle.ts";
 import { loadSymbolFreeFloatBySymbols } from "../_shared/market-data/symbol-free-float-store.ts";
@@ -479,7 +483,7 @@ async function handleAction(
           const env = (key: string) => Deno.env.get(key) ?? undefined;
           const pennyRpc = (name: string, args: Record<string, unknown>) =>
             rpcResult(db, name, args, rpcMeta);
-          await capturePennyContinuationHandoffsFromV22({
+          const pennySummary = await capturePennyContinuationHandoffsFromV22({
             env,
             tradingDate,
             sessionKind,
@@ -498,6 +502,13 @@ async function handleAction(
             handoffLifecycle: createPennyContinuationHandoffLifecycle(pennyRpc),
             persistRows: (rows) => persistPennyContinuationHandoffRows(rows, pennyRpc),
           });
+          if (shouldLogPennyContinuationCaptureSummary(pennySummary)) {
+            bridgeLog("penny_continuation_capture", {
+              request_id: requestId,
+              action: "publish_candidates_v2",
+              ...pennyContinuationBridgeLogFields(pennySummary),
+            });
+          }
         } catch {
           bridgeLog("penny_continuation_capture_failed", {
             request_id: requestId,

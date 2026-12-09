@@ -42,6 +42,7 @@ import {
   type ObservationSessionKind,
 } from "./session-sync-context.ts";
 import { computeSignedMovePercentVsPriorClose } from "./penny-continuation-eligibility.ts";
+import { resolvePennyPublisherLateSessionCarry } from "../am-inbox/penny-publisher-late-session-carry.ts";
 
 const PRIOR_CLOSE_RELATIVE_TOLERANCE = 0.02;
 /** Radar structure evidence must align with Polygon observation within Penny slack. */
@@ -358,6 +359,18 @@ export function adaptDiscoveredCandidateToPennyInput(
     : null;
 
   const radar = radarRaw;
+  const publisherCarry = resolvePennyPublisherLateSessionCarry({
+    radarRow: candidate.radarRow ?? null,
+    sessionDate: ctx.sessionDate,
+    observedAtIso: observedAt,
+    symbolObservationMs,
+    evaluationClockMs: ctx.evaluationClockMs,
+    generationSyncMs: ctx.generationSyncMs,
+    generationSyncIso: ctx.generationSyncIso,
+    verifiedExpectedProviderDelayMs: ctx.verifiedExpectedProviderDelayMs,
+    dataDeliveryPolicy: ctx.dataDeliveryPolicy,
+    publisherCarryEvalEnabled: ctx.publisherCarryToNextAmSession === true,
+  });
 
   const input: PennyContinuationInput = {
     symbol,
@@ -401,6 +414,12 @@ export function adaptDiscoveredCandidateToPennyInput(
       dataDeliveryPolicy: ctx.dataDeliveryPolicy,
     },
     observationGenerationId: ctx.observationGenerationId ?? null,
+    ...(publisherCarry.lateDayContinuation
+      ? {
+        lateDayContinuation: publisherCarry.lateDayContinuation,
+        nextSessionCarry: publisherCarry.nextSessionCarry,
+      }
+      : {}),
   };
 
   return {

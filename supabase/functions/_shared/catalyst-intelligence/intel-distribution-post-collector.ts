@@ -27,8 +27,7 @@ import {
   readinessPersistAuthorized,
   runIntelDistributionReadinessBatch,
 } from "./intel-distribution-readiness.ts";
-import { intelDistributionDedupeKey, projectIntelToPublicCatalystRow } from "./distribution-projection.ts";
-import { earningsDedupeKey } from "../catalyst/contract.ts";
+import { collectIntelDistributionProspectiveDedupeKeys } from "./intel-distribution-prospective-dedupe.ts";
 import type { CatalystSourceType } from "./types.ts";
 
 export const CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED_ENV =
@@ -188,15 +187,8 @@ export async function runPostCollectorIntelDistribution(
 
     const prospectiveKeys = new Set<string>();
     for (const bundle of bundles) {
-      prospectiveKeys.add(intelDistributionDedupeKey(bundle.event.id));
-      const projected = projectIntelToPublicCatalystRow({
-        event: bundle.event,
-        tickers: bundle.tickers,
-        evidence: bundle.evidence,
-        persistMetadata: bundle.persistMetadata,
-      });
-      if (projected.row?.event_type === "earnings") {
-        prospectiveKeys.add(earningsDedupeKey(projected.row.symbol, projected.row.event_date));
+      for (const key of collectIntelDistributionProspectiveDedupeKeys(bundle)) {
+        prospectiveKeys.add(key);
       }
     }
     preparedBatches.push({

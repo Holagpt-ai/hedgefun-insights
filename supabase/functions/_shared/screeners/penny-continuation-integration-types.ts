@@ -53,6 +53,8 @@ export interface PennyContinuationIntegrationContext {
    * provider-derived observation session (cannot mask overnight or cross-session).
    */
   observationSessionKind?: ObservationSessionKind;
+  /** Radar market-session publisher: carry qualified handoffs to the next AM session. */
+  publisherCarryToNextAmSession?: boolean;
 }
 
 export interface PennyContinuationDiscoveredCandidate {

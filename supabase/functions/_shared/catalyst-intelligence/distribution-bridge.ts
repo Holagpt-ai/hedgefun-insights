@@ -8,6 +8,7 @@ import {
   type IntelDistributionEligibilityInput,
   type IntelDistributionRejectCode,
 } from "./distribution-eligibility.ts";
+import { earningsCalendarCollisionDates } from "./earnings-distribution-semantics.ts";
 import {
   assessPublicFeedCollision,
   projectIntelToPublicCatalystRow,
@@ -136,6 +137,12 @@ export function evaluateIntelDistributionBundle(
     projected: projected.row,
     existingDedupeKeys: ctx.existingPublicDedupeKeys ?? new Set<string>(),
     persistMetadata: bundle.persistMetadata,
+    earningsCalendarDates: bundle.event.eventType === "EARNINGS"
+      ? earningsCalendarCollisionDates({
+        projectedEventDate: projected.row.event_date,
+        event: bundle.event,
+      })
+      : undefined,
   });
 
   if (collision.action === "reject_intel_ambiguous_sec") {

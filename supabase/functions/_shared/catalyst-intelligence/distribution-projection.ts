@@ -7,6 +7,11 @@ import {
 import { sanitizeFacts } from "../catalyst/sanitize.ts";
 import { projectIntelCatalystEventFacts } from "../catalyst/intel-catalyst-event-facts-projection.ts";
 import { secDedupeKey } from "../sec-edgar/ingest.ts";
+import {
+  earningsCalendarCollisionDates,
+  earningsPublicationMayUsePublicEarningsType,
+  resolveDistributionEarningsDisposition,
+} from "./earnings-distribution-semantics.ts";
 import { resolvePrimaryDistributionTicker } from "./distribution-ticker.ts";
 import type {
   CanonicalEvent,
@@ -127,11 +132,20 @@ export function projectIntelToPublicCatalystRow(
   const title = nonEmptyTrimmed(input.event.title) ?? `${symbol} catalyst`;
   const description = nonEmptyTrimmed(input.event.announcementSummary ?? input.event.summary);
 
+  const earningsDisposition = input.event.eventType === "EARNINGS"
+    ? resolveDistributionEarningsDisposition(input.event, input.persistMetadata ?? {})
+    : null;
+  const publicEventType =
+    input.event.eventType === "EARNINGS" &&
+      !earningsPublicationMayUsePublicEarningsType(earningsDisposition)
+      ? "company_news"
+      : mapIntelEventTypeToPublic(input.event.eventType);
+
   const row: CatalystEventRow = {
     dedupe_key: intelDistributionDedupeKey(input.event.id),
     symbol,
     company_name: input.companyName?.trim() || null,
-    event_type: mapIntelEventTypeToPublic(input.event.eventType),
+    event_type: publicEventType,
     verification_state: "provider_reported",
     event_date: eventDate,
     event_time: publishedAt,
@@ -162,6 +176,8 @@ export interface PublicFeedCollisionInput {
   >;
   existingDedupeKeys: ReadonlySet<string>;
   persistMetadata?: Record<string, unknown>;
+  /** Additional YYYY-MM-DD earnings calendar dates to preserve (e.g. scheduled earnings date). */
+  earningsCalendarDates?: readonly string[];
 }
 
 function readSecAccession(metadata: Record<string, unknown> | undefined): string | null {
@@ -193,13 +209,19 @@ export function assessPublicFeedCollision(input: PublicFeedCollisionInput): Publ
   }
 
   if (projected.event_type === "earnings") {
-    const earningsKey = earningsDedupeKey(projected.symbol, projected.event_date);
-    if (existingDedupeKeys.has(earningsKey)) {
-      return {
-        action: "skip_intel_preserve_existing",
-        reason: "earnings_calendar_row_present",
-        matchedKey: earningsKey,
-      };
+    const calendarDates = new Set<string>([projected.event_date]);
+    for (const ymd of input.earningsCalendarDates ?? []) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) calendarDates.add(ymd);
+    }
+    for (const ymd of calendarDates) {
+      const earningsKey = earningsDedupeKey(projected.symbol, ymd);
+      if (existingDedupeKeys.has(earningsKey)) {
+        return {
+          action: "skip_intel_preserve_existing",
+          reason: "earnings_calendar_row_present",
+          matchedKey: earningsKey,
+        };
+      }
     }
   }
 

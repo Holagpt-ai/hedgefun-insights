@@ -2,9 +2,9 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Assignment 1 (Dec 9, 2026 — source only):** OPS-01, OPS-02, and OPS-03 / ISS-039 are corrected in git. Production acceptance is open. December 8 scanner quote timestamps were not retained. Fly v52 attestation does not prove the process running now.
+**Assignment 3 (Dec 9, 2026 — source only):** Catalyst earnings schedule-vs-results semantics fixed in git. Production row `intel:v1:701edd3e…` (INTU) still incorrect until owner remediation. Penny bridge logging + market-session AM carry in source; JEM/RKTO same-day rows unchanged in DB.
 
-**Assignment 2 (Dec 9, 2026 — production):** Penny gate **ON**; handoffs stored. Catalyst first bounded write trial: 13 confirmed public writes, no failure. Reported, open: bridge discards the Penny publisher summary; Penny handoff validity window is same-day (next-morning read unverified); announcement-dated `earnings` projection (`intel:v1:701edd3e…`). See `docs/release/assignment-2-penny-catalyst-managed-activation-report.md`.
+**Assignment 1 (Dec 9, 2026 — merged @ `3c9b99d0`):** OPS-01, OPS-02, and OPS-03 / ISS-039 corrected. December 8 scanner quote timestamps were not retained. Fly v52 attestation does not prove the process running now.
 
 **ISS-067 (Dec 9, 2026 — deployed):** PR **#319** is on main `23ab00da` and Lovable deployed the three publisher functions. Evidence `6d48739eee5aff66df0b739536a6932b6f235365`. Public writes stayed off.
 
@@ -22,6 +22,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 | **ISS-063** | **FIXED in git** | `resolveSupabaseUserAuthConfig` on account/newsletter-manage |
 | **ISS-064** | **PARTIAL code** | Movers freshness + calendar `provider_reported` + preview script; **Resend/consent/operator secret not fixed in code** |
 | **ISS-065** | **FIXED in git** | Unknown ticker noindex middleware; ETF dedupe sitemap; central newsletter tracking |
+| **Catalyst earnings schedule misclassification** | **FIXED in git; production row open** | Trial write `intel:v1:701edd3e…` — schedule announcement as `earnings` on announcement date. Remediation: `assignment-3-catalyst-remediation-procedure.md` |
 
 **Batch 1 (Dec 8, 2026 — merged):** Forward-sync continuity policy; provenance **MATCH/MISMATCH/UNKNOWN**; middleware entrypoint; bundle split. **ISS-058** unchanged (owner). **Batch 2 historical** untouched.
 
