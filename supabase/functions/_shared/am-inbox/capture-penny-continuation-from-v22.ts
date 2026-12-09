@@ -174,6 +174,7 @@ export async function capturePennyContinuationHandoffsFromV22(input: {
       verifiedExpectedProviderDelayMs: delivery.verifiedExpectedProviderDelayMs,
       dataDeliveryPolicy: delivery.dataDeliveryPolicy,
       observationGenerationId: input.generationId,
+      publisherCarryToNextAmSession: input.sessionKind === "market",
     },
     { includeBadges: true },
   );

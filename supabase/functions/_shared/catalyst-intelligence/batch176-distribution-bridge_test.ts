@@ -232,7 +232,13 @@ Deno.test("Batch 176 — SEC without accession fails closed", () => {
 });
 
 Deno.test("Batch 176 — earnings calendar collision only for earnings rows", () => {
-  const projected = projectIntelToPublicCatalystRow(bundle({ event: { eventType: "EARNINGS" } }));
+  const projected = projectIntelToPublicCatalystRow(bundle({
+    event: {
+      eventType: "EARNINGS",
+      title: "Acme reports Q3 earnings results",
+    },
+    persistMetadata: { earnings_disposition: "results_reported" },
+  }));
   const key = earningsDedupeKey("ACME", projected.row!.event_date);
   const collision = assessPublicFeedCollision({
     projected: projected.row!,

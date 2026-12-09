@@ -66,6 +66,16 @@ Deno.test("batch226 penny valid window live same session", () => {
   assertEquals(w.validThroughSessionDate, SESSION);
 });
 
+Deno.test("batch226 penny valid window radar market publisher carry", () => {
+  const w = computePennyHandoffValidWindow({
+    sourceSessionDate: SESSION,
+    qualificationEvidenceKind: "live_market",
+    supplementalLabels: ["late_day", "next_session_carry"],
+  });
+  assertEquals(w.validFromSessionDate, NEXT);
+  assertEquals(w.validThroughSessionDate, NEXT);
+});
+
 Deno.test("batch226 penny valid window next session carry", () => {
   const w = computePennyHandoffValidWindow({
     sourceSessionDate: SESSION,

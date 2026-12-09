@@ -1,5 +1,16 @@
 ﻿# Changelog
 
+## 2026-12-09 — Final development & public platform closeout (Assignment 3, PR #321)
+
+Single implementation package from main `3c9b99d0`. Head `6aa2a7e8` (review round 2). **Not merged. Not deployed.**
+
+- **Catalyst earnings integrity:** `resolveDistributionEarningsDisposition` blocks schedule announcements (including INTU “to Announce … Results on …” without persisted `earnings_disposition`). Public `earnings` requires `results_reported`. Earnings schedule inference applies only to `EARNINGS` (or rows with persisted `earnings_disposition`); product launches / partnerships with generic “to announce” stay eligible. Calendar collision checks scheduled earnings dates. Remediation procedure documented; production row `intel:v1:701edd3e…` unchanged until owner action.
+- **Penny delayed-feed carry:** Late-session `next_session_carry` reuses `assessPennySymbolFreshness` (`verifiedExpectedProviderDelayMs` + `dataDeliveryPolicy`, 900s + 120s slack); no global weakening of observation-age caps.
+- **Penny observability:** `radar-worker-bridge` emits bounded `penny_continuation_capture` logs. Radar **market** publisher sets `next_session_carry` only after Continuation V1 late-window + category qualification (not all RTH rows).
+- **Catalyst dedupe preload:** `collectIntelDistributionProspectiveDedupeKeys` aligns post-collector lookup with collision scheduled earnings dates.
+- **Public platform:** Newsletter/calendar “provider-reported schedule” copy; owner checklists for newsletter (ISS-064) and Search Console sitemap (ISS-065).
+- **Continuity:** Assignment 2 managed activation report imported (`f290439e`). Protected state preserved (ledger 92, Radar v52, SEC frozen).
+
 ## 2026-12-09 — Operations runtime reliability (Assignment 1, PR #320)
 
 Source correction only. Production acceptance is not claimed.
