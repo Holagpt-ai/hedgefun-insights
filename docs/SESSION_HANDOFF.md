@@ -1,6 +1,6 @@
 ﻿# Session handoff — December 9, 2026 (Assignment 1 — operations runtime reliability)
 
-**Status:** Source correction on `cursor/operations-runtime-reliability-v1` from main `23ab00da789b7339645c6b0c3465665208fa7ee3`. **Do not merge. Do not deploy.**
+**Status:** PR **#320** https://github.com/Holagpt-ai/hedgefun-insights/pull/320 (`cursor/operations-runtime-reliability-v1`) from main `23ab00da789b7339645c6b0c3465665208fa7ee3`. **Do not merge. Do not deploy.**
 **Landed in source:** OPS-03 registers Fly v52 and stops treating a historical digest as the current runtime. OPS-01 classifies extended-session snapshot `updated` as unverified quote age and keeps known stale, previous-day, regular-session, and closed-session results. OPS-02 separates checkpoint, provider-event, receive, and V2 ages, and names an intentional pause only when `feed_stale` is set.
 **Not landed:** scanner `provider_as_of` still comes from snapshot `updated`. December 8 customer price impact is unresolved. No Fly, SQL, or Edge change.
 **Production already true, not changed here:** PR **#319** merged and deployed (`docs/release/iss067-final-production-deployment-report.md` @ `6d48739eee5aff66df0b739536a6932b6f235365`). SQL ledger **92**. Radar **v52**, rollback **v51**. Historical derived processing complete. All ten activation gates disabled. SEC recovery frozen **1/39**. Historical worker **v102**. Campaign halted at **DTCX**. Run **#20** unauthorized.

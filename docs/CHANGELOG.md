@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## 2026-12-09 — Operations runtime reliability (Assignment 1)
+## 2026-12-09 — Operations runtime reliability (Assignment 1, PR #320)
 
 Source correction only. Production acceptance is not claimed.
 
