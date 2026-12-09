@@ -2,7 +2,9 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**ISS-067 residual (Dec 8, 2026 — PR #319):** Public-write failures no longer count as completed backlog candidates. Batch 3.4 deployment evidence is `d62efa78`. No production write.
+**Assignment 1 (Dec 9, 2026 — source only):** OPS-01, OPS-02, and OPS-03 / ISS-039 are corrected in git. Production acceptance is open. December 8 scanner quote timestamps were not retained. Fly v52 attestation does not prove the process running now.
+
+**ISS-067 (Dec 9, 2026 — deployed):** PR **#319** is on main `23ab00da` and Lovable deployed the three publisher functions. Evidence `6d48739eee5aff66df0b739536a6932b6f235365`. Public writes stayed off.
 
 **Batch 3.2C (Dec 8, 2026 — contained):** **ISS-066** production containment ledger **92** (PR **#317** merged). See `docs/release/batch-3.2c-newsletter-containment-production-report.md`.
 
@@ -10,7 +12,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 | ID | Status (source) | Notes |
 | --- | --- | --- |
-| **ISS-067** | **RESIDUAL in git (PR #319)** | Batch 3.4 deployed and read-only acceptance passed. Public upsert confirmation now stops the backlog on failed or unconfirmed rows |
+| **ISS-067** | **DEPLOYED, writes off** | PR #319 @ `23ab00da` deployed to `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`. Report `iss067-final-production-deployment-report.md` @ `6d48739e`. Public writes stayed off. Production write-failure behavior is still unproven |
 | **ISS-066** | **CONTAINED (ledger 92)** | Visitor INSERT on `newsletter_subscribers` revoked in production |
 | **ISS-060** | **DEPLOYED (Fly v52)** | `barRetentionMs` 18m on `stocksist-radar-v22-worker` v52; rollback v51 |
 | **ISS-061** | **FIXED in git** | Publisher accepts canonical RTH `market` only |
@@ -160,11 +162,11 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ISS-030 | P2 | Carryover mobile cards | Fixed on `main` (Batch **188**) → **Batch 193**. |
 | ISS-031 | P1 | Homepage movers vs Radar tabs | Explained — different universes. **Nov 5 reported:** homepage pricing copy read as **real-time** while delayed-feed disclosures apply elsewhere — see **ISS-038**. |
 | **ISS-038** | P2 | Homepage delayed-data copy vs real-time wording | **FIXED in git (Batch 202 + Group 4 billing/disclaimer/admin plan bullets).** `SUBSCRIPTION_MARKET_DATA_FEATURE` in `public-market-copy.ts`; Billing, Disclaimer, Admin Subscriptions aligned to **15-minute delayed** policy. **OPEN** until **Vercel production** visual/sign-off. Runbook `batch202-public-launch-readiness-v1.md`. |
-| **ISS-039** | P2 | Cross-platform release provenance vs live deployment identity | **CONFIRMED OPEN.** Git **Batch 210** adds immutable release manifests and read-only verification; **MATCH** on git ancestry and source closure hashes does **not** prove Edge/Vercel/Fly runtime binaries without platform-attested digests. Populate append-only attestations under `docs/release/manifests/attestations/`; authenticated platform API batches stay deferred. |
+| **ISS-039** | P2 | Cross-platform release provenance vs live deployment identity | **SOURCE CORRECTED, ACCEPTANCE OPEN.** Fly v52 is registered in `batch-32b.fly-radar-v52.provenance.v1.001.json` (observer `manual_import`, rollback v51). A historical digest is last-attested deployment evidence and is not classified Healthy as the current runtime. No live Fly observation is invented. Vercel deploy of the Operations page is still required. |
 | **ISS-040** | P2 | GitHub main → Lovable integration automated source sync | **Guarded apply run `43319836884` succeeded** (Nov **12** after #251; check + integration-sync jobs). That does **not** attest Lovable **editor** SHA or live Edge/Vercel/Fly identity. **OPEN** for independent editor-parity check; never interpret source sync as Edge/DB deploy. |
 | **ISS-043** | P1 | Scanner cron starts closed-session generations | **CLOSED (Nov 23–25).** Generations within **04:00–19:55 ET**; no cron change. |
 | **ISS-042** | P1 | Admin access gate, role verification and diagnostic dashboard | Batch 214 PR #226 **MERGED**. Authenticated owner role/UI **NOT VERIFIED**. Batch 213 RPC is present in production with expected EXECUTE ACL and empty search_path, but migration ledger provenance **NOT VERIFIED**; do not reapply blindly. Verify admin and non-admin behavior; no unsolicited role grants. |
-| **ISS-044** | **P0** | Radar V2 closed-session park empty; feed can remain after-hours | **FLY FIX DEPLOYED, 20:00 ET ACCEPTANCE OPEN.** ISS-044 closed-park retry PR #257 present in v49 and retained in v50; v50 deployed Nov 18. Read-only Nov 22 radar_v22_closed_snapshot count=0 (does not alone identify cause). Need naturally observed 20:00 ET parked snapshot when candidates exist, correct session state and no AH replay. v49 is current rollback reference, not v47; no redeploy/rollback without owner authorization. |
+| **ISS-044** | **P0** | Radar V2 closed-session park empty; feed can remain after-hours | **FLY FIX DEPLOYED, 20:00 ET ACCEPTANCE OPEN.** Closed-park retry shipped in v49 and was retained through later releases. Current production release is **v52**; rollback reference is **v51**, not v49. Read-only Nov 22 radar_v22_closed_snapshot count=0 (does not alone identify cause). Need a naturally observed 20:00 ET parked snapshot when candidates exist. No redeploy or rollback without owner authorization. |
 | **ISS-045** | P1 | NHL UI shows baseline unavailable while feed reports baseline available | **CONFIRMED (code, Nov 11).** **219.3B** on `main`. Feed reports NHL **`available`** @ Nov **12 ~11:00 AM** (Layer B). **Vercel production deployment identity NOT VERIFIED** — do not infer from PR preview. **OPEN** until verified prod deploy + owner authenticated NHL tab acceptance. |
 | **ISS-041** | P2 | Client `resolveMarketSessionAt(ms)` without a schedule treats weekends as open | **FIXED in git** (PR **#255** merged `90ddda12`): `scheduleOrFallback` → `resolveSessionSchedule(date, null)`. **User-visible impact NOT VERIFIED.** |
 | **ISS-037** | P2 | Screener free-float missing or unreliable | **H.3 corrects publish path** (PR pending): durable `symbol_free_float_observations`, market-data persist, publish overlay + RPC `float_shares`; handoff `float_turnover`. Client display path unchanged (`useRadarFloatForSymbols`). **OPEN** until owner SQL/Edge deploy + post-deploy scanner/handoff sampling (was **0/118** scanner, **0/292** handoffs). |

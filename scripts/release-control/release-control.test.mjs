@@ -10,6 +10,7 @@ import { validateReleaseIntent, validateAttestation } from "./validate-release-m
 import { runtimeCheck } from "./verify-release.mjs";
 import { provenanceRuntimeCheck } from "./provenance-runtime.mjs";
 import { runManifestIntegrityCheck } from "./manifest-integrity-check.mjs";
+import { findFlyV52Attestations, flyV52EvidenceErrors } from "./fly-v52-evidence.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "../..");
@@ -246,4 +247,15 @@ test("ci-verify rejects unsafe or disallowed manifest paths", () => {
 test("manifest integrity check passes on repo manifests", () => {
   const { ok, errors } = runManifestIntegrityCheck();
   assert.strictEqual(ok, true, errors?.join("; "));
+});
+
+test("approved Fly v52 rollout has matching structured attestation evidence", () => {
+  const dir = path.join(root, "docs/release/manifests/attestations");
+  const matches = findFlyV52Attestations(dir);
+  assert.strictEqual(matches.length, 1, "expected exactly one v52 attestation");
+  assert.deepStrictEqual(flyV52EvidenceErrors(matches[0]), []);
+  const v51 = JSON.parse(
+    fs.readFileSync(path.join(dir, "final-075.provenance.v1.001.json"), "utf8"),
+  );
+  assert.ok(flyV52EvidenceErrors(v51).length > 0, "v51 must not satisfy the v52 requirement");
 });

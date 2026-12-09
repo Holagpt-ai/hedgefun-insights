@@ -20,6 +20,7 @@ import {
 import {
   DELAYED_FEED_ALLOWANCE_MS,
   assessFreshness,
+  assessScannerProviderFreshness,
   type FreshnessAssessment,
   type SessionContext,
 } from "@/lib/ops/freshness";
@@ -192,11 +193,12 @@ export function buildPublicationOpsView(
     observedAtIso: row.synced_at,
     staleAfterMs: SCREENER_STALE_AFTER_MS,
   });
-  const providerData = assessFreshness({
+  const providerData = assessScannerProviderFreshness({
     context,
     observedAtIso: row.provider_as_of_max,
     staleAfterMs: SCREENER_STALE_AFTER_MS,
     providerDelayMs: DELAYED_FEED_ALLOWANCE_MS,
+    priceSource: "snapshot_updated",
   });
 
   const evidence = parseTabEvaluationEvidencePartial(row.tab_evaluation_evidence);

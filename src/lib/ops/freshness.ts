@@ -15,6 +15,17 @@ import { easternParts, resolveMarketSessionAt } from "@/lib/market-session";
 import { parseTimestampMs } from "@/lib/screeners/contract";
 import type { OpsStatus } from "@/lib/ops/status";
 
+/**
+ * Which clock the provider timestamp represents.
+ * Production `provider_as_of` is Polygon snapshot `updated`, not the clock
+ * of the price that was selected (`lastTrade.t` or `min.t`).
+ */
+export type ProviderPriceTimestampSource =
+  | "snapshot_updated"
+  | "selected_trade"
+  | "minute_close"
+  | "regular_close";
+
 /** Polygon Stocks delayed tier (current development feed). */
 export const DELAYED_FEED_ALLOWANCE_MS = 15 * 60_000;
 
@@ -148,5 +159,73 @@ export function assessFreshness(input: FreshnessInput): FreshnessAssessment {
     status: "failing",
     ageMs,
     explanation: `${formatAge(ageMs)} old during ${sessionLabel}; beyond ${formatAge(failingAfter)} — data is genuinely stale.`,
+  };
+}
+
+function etDateKey(ms: number): string | null {
+  const parts = easternParts(ms);
+  if (!parts) return null;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`;
+}
+
+export interface ScannerProviderFreshnessInput extends FreshnessInput {
+  /**
+   * Clock of the price that was actually selected. Absent when that clock
+   * was not retained. Never filled with publication time.
+   */
+  selectedPriceAtIso?: string | null;
+  priceSource?: ProviderPriceTimestampSource;
+}
+
+/**
+ * Provider observation freshness for the scanner publication.
+ *
+ * Publication freshness stays on `synced_at` and is not decided here.
+ * During an extended session, snapshot `updated` alone does not prove the
+ * selected quote is fresh or stale, so that case is unverified. A retained
+ * selected-price timestamp is classified on its own age. A previous trading
+ * day is not excused.
+ */
+export function assessScannerProviderFreshness(input: ScannerProviderFreshnessInput): FreshnessAssessment {
+  const source = input.priceSource ?? "snapshot_updated";
+  const selected = input.selectedPriceAtIso ?? null;
+  if (source === "selected_trade" || source === "minute_close" || source === "regular_close") {
+    if (!selected) {
+      return {
+        status: "unknown",
+        ageMs: null,
+        explanation:
+          "Selected price timestamp is missing. Quote age is unverified. Publication time was not used in its place.",
+      };
+    }
+    const quote = assessFreshness({ ...input, observedAtIso: selected });
+    const label =
+      source === "selected_trade"
+        ? "Selected last-trade time"
+        : source === "minute_close"
+          ? "Selected minute-close time"
+          : "Regular-close fallback time";
+    return { ...quote, explanation: `${label}: ${quote.explanation}` };
+  }
+
+  const snap = assessFreshness(input);
+  if (snap.status === "unknown" || input.context.session === "closed") return snap;
+  if (snap.ageMs !== null && snap.ageMs < -5 * 60_000) return snap;
+  if (input.context.session === "market") {
+    return { ...snap, explanation: `Regular-session observation: ${snap.explanation}` };
+  }
+
+  const observedMs = parseTimestampMs(input.observedAtIso ?? null);
+  const observedDay = observedMs === null ? null : etDateKey(observedMs);
+  const today = etDateKey(input.context.nowMs);
+  if (observedDay && today && observedDay < today) {
+    return { ...snap, explanation: `Previous-trading-day observation: ${snap.explanation}` };
+  }
+
+  return {
+    status: "unknown",
+    ageMs: snap.ageMs,
+    explanation: `Snapshot metadata is ${formatAge(snap.ageMs)} old. The persisted provider timestamp is Polygon snapshot updated, not the selected last-trade or minute-close time. Extended-session quote age is unverified.`,
   };
 }

@@ -1,5 +1,14 @@
 # Project memory
 
+## Verified continuity checkpoint — December 9, 2026 (Assignment 1 source; production acceptance open)
+
+- **GitHub `main` at assignment start:** `23ab00da789b7339645c6b0c3465665208fa7ee3` (PR **#319** merged).
+- **ISS-067 deployed.** Lovable Cloud deployed `sync-catalyst-news`, `sync-catalyst-ir`, and `sync-catalyst-company-events` from that main. Evidence: `docs/release/iss067-final-production-deployment-report.md` (commit `6d48739eee5aff66df0b739536a6932b6f235365`). Public writes stayed off. `sync-catalyst-sec` was not deployed. SEC recovery stays frozen at **1/39**.
+- **SQL ledger 92.** Radar Fly **v52** (`deployment-01M9BT6RYNTHGG83QNRR859TT5`, digest `sha256:dd098e89da1d3a1246102cea1b5939ea20aba582e94a226c67971a1cd668ba9c`, machine `8e4192a73d09e8`, region `iad`). Rollback **v51**. Structured attestation: `docs/release/manifests/attestations/batch-32b.fly-radar-v52.provenance.v1.001.json`. That record is the last attested deployment. It is not a live observation of the running process.
+- **Historical derived processing** is complete. Historical worker stays suspended at **v102**. Campaign stays halted at **DTCX**. Run **#20** stays unauthorized.
+- **All ten optional activation gates** were absent after the ISS-067 deploy. Newsletter INSERT containment stays in place. Delayed-data policy unchanged.
+- **OPS-01 / OPS-02 / OPS-03** are source corrections in this assignment. Production acceptance is not complete until the Operations frontend is deployed and checked. Customer price impact for the December 8 scanner generation remains unresolved: published rows never stored `lastTrade.t` or `min.t`.
+
 ## Verified continuity checkpoint — December 6, 2026 (FINAL-07.5 Fly scanner worker rollout)
 
 - **GitHub `main`:** **`db14c713871304698c042814b14bf287e863f7ad`** (PR **#313** merged @ `5afd4f24`).
