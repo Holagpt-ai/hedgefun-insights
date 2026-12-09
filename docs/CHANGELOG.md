@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 2026-12-09 — Assignment 2 managed activation (Lovable Cloud, main `3c9b99d0`)
+
+- **Landed:** Penny publisher gate enabled and retained (`PENNY_CONTINUATION_PUBLISH_ENABLED=true`); handoffs JEM and RKTO stored from natural Radar publications. One bounded Catalyst distribution write trial: 25 candidates, 13 confirmed public writes (`intel:v1:` keys), 0 failed, 0 uncertain; 15 intel events promoted to `ready`.
+- **PR / SHA:** no PR. Canonical main `3c9b99d0f866c55a762e41a923de96bcc6380ec5`; editor `4d7fb92addc798f52ad5ce27855d38e84dd163a3`.
+- **Deployment state checked:** ledger 92; 35 scheduled jobs; 19 backend configuration entries (Penny gate added, no Catalyst gate); SEC recovery unchanged; newsletter containment intact. Nothing deployed.
+- **Open problems:** bridge does not log the Penny publisher summary; Penny validity window is same-day and next-morning display is unverified; one announcement-dated `earnings` row for owner review.
+- **Next approved batch:** none.
+- **Report:** `docs/release/assignment-2-penny-catalyst-managed-activation-report.md`.
+
 ## 2026-12-09 — Operations runtime reliability (Assignment 1, PR #320)
 
 Source correction only. Production acceptance is not claimed.

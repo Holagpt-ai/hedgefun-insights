@@ -4,6 +4,8 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **Assignment 1 (Dec 9, 2026 — source only):** OPS-01, OPS-02, and OPS-03 / ISS-039 are corrected in git. Production acceptance is open. December 8 scanner quote timestamps were not retained. Fly v52 attestation does not prove the process running now.
 
+**Assignment 2 (Dec 9, 2026 — production):** Penny gate **ON**; handoffs stored. Catalyst first bounded write trial: 13 confirmed public writes, no failure. Reported, open: bridge discards the Penny publisher summary; Penny handoff validity window is same-day (next-morning read unverified); announcement-dated `earnings` projection (`intel:v1:701edd3e…`). See `docs/release/assignment-2-penny-catalyst-managed-activation-report.md`.
+
 **ISS-067 (Dec 9, 2026 — deployed):** PR **#319** is on main `23ab00da` and Lovable deployed the three publisher functions. Evidence `6d48739eee5aff66df0b739536a6932b6f235365`. Public writes stayed off.
 
 **Batch 3.2C (Dec 8, 2026 — contained):** **ISS-066** production containment ledger **92** (PR **#317** merged). See `docs/release/batch-3.2c-newsletter-containment-production-report.md`.

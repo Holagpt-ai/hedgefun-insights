@@ -1,4 +1,15 @@
-﻿# Session handoff — December 9, 2026 (Assignment 1 — operations runtime reliability)
+﻿# Session handoff — December 9, 2026 (Assignment 2 — Penny activation + bounded Catalyst write trial, Lovable Cloud)
+
+**Status:** executed in production from main `3c9b99d0` (PR #320), editor `4d7fb92a`. Report `docs/release/assignment-2-penny-catalyst-managed-activation-report.md`. **PASS.**
+**Penny:** `PENNY_CONTINUATION_PUBLISH_ENABLED=true` set and retained. Handoffs stored from natural publications (JEM, RKTO, session 2026-12-09). No capture or RPC errors. The bridge does not log the publisher summary; fields were reconstructed. Next-morning AM Inbox visibility not verified (validity window is same-day).
+**Catalyst:** one 25-candidate page, fresh cursor, process-local gates. 4 SEC-derived excluded, 0 missing provenance, 15 promoted to `ready`, 2 earnings-calendar collisions, **13 confirmed public writes**, 0 failed, 0 uncertain. Cursor `2026-10-02T22:25:07.483108+00:00` / `994f8c1c-67cf-40ce-93cb-bdb9d4761de7`. No retry candidates. All four Catalyst gates absent from persistent configuration.
+**Unchanged:** ledger **92**; 35 scheduled jobs; SEC recovery **1/39** revision 15; newsletter containment. No deploy, migration, publish or provider ingestion. Fly and historical campaign state not inspectable from Lovable Cloud.
+**Open:** bridge summary logging; Penny validity window check; owner decision on announcement-dated `earnings` rows (`intel:v1:701edd3e…`). Automatic Catalyst distribution is not authorized.
+**Next approved batch:** none started.
+
+---
+
+# Session handoff — December 9, 2026 (Assignment 1 — operations runtime reliability)
 
 **Status:** PR **#320** https://github.com/Holagpt-ai/hedgefun-insights/pull/320 (`cursor/operations-runtime-reliability-v1`) from main `23ab00da789b7339645c6b0c3465665208fa7ee3`. **Do not merge. Do not deploy.**
 **Landed in source:** OPS-03 registers Fly v52 and stops treating a historical digest as the current runtime. OPS-01 classifies extended-session snapshot `updated` as unverified quote age and keeps known stale, previous-day, regular-session, and closed-session results. OPS-02 separates checkpoint, provider-event, receive, and V2 ages, and names an intentional pause only when `feed_stale` is set.
