@@ -1,0 +1,23 @@
+{
+  "component_id": "scanner_stream_worker_fly",
+  "recorded_at": "2026-12-08T21:52:00.000Z",
+  "observer": "manual_import",
+  "observed": {
+    "platform": "fly_io",
+    "fly_app": "stocksist-radar-v22-worker",
+    "release_version": "52",
+    "deploy_source_git_sha": "f4d3c4e1ab4b33b657f16d096237c8a0f05db6be",
+    "image_ref": "deployment-01M9BT6RYNTHGG83QNRR859TT5",
+    "image_digest": "sha256:dd098e89da1d3a1246102cea1b5939ea20aba582e94a226c67971a1cd668ba9c",
+    "machine_id": "8e4192a73d09e8",
+    "region": "iad",
+    "deployed_at": "2026-12-08T21:52:00.000Z",
+    "rollback_release_version": "51"
+  },
+  "evidence_notes": "Imported from the December 8 rollout report. This is the last attested deployment, not a live observation of the process running now.",
+  "approval_reference": "docs/release/batch-3.2b-fly-radar-worker-rollout-report.md",
+  "schema_version": "1",
+  "kind": "deployment_attestation",
+  "manifest_id": "batch-32b.fly-radar-v52.provenance.v1",
+  "sequence": 1
+}

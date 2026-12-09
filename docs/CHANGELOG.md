@@ -1,12 +1,14 @@
 ﻿# Changelog
 
-## 2026-12-09 — ISS-067 final production deployment (PR #319 @ `23ab00da`)
+## 2026-12-09 — Operations runtime reliability (Assignment 1, PR #320)
 
-- **Landed:** Lovable Cloud deployed `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events` with per-row public-write confirmation. `sync-catalyst-sec` / `sync-catalyst-reactions` not deployed.
-- **Checked:** closures (83 files each) byte-identical to main; submitted source SHA-256 recorded; 32 regression tests passed locally; natural `ir` run 00:15 UTC completed with 0 errors; ledger 92, 35 jobs, 18 secrets, 0 public intel rows before and after.
-- **Open:** runtime versions unreadable; write paths unexercised in production; gates unset.
-- **Evidence:** `docs/release/iss067-final-production-deployment-report.md`.
-- **Next approved batch:** none; owner decision on catalyst gates.
+Source correction only. Production acceptance is not claimed.
+
+- **OPS-03 / ISS-039:** Fly v52 attestation recorded from the December 8 rollout report (`batch-32b.fly-radar-v52.provenance.v1.001.json`, observer `manual_import`). The Operations page shows release, source SHA, digest, attestation time, and evidence source. A historical digest is the last attested deployment. Current runtime stays unverified unless a separate observation matches it.
+- **OPS-01:** Extended-session provider freshness uses the selected-price clock when one is supplied. Snapshot `updated` alone is unverified, not healthy and not a confirmed failure. Previous-day, regular-session, missing, future, and closed-session rules stay in place. Scanner `provider_as_of` is unchanged because the December 8 generation did not retain `lastTrade.t` or `min.t`.
+- **OPS-02:** Checkpoint age, provider-event age, receive age, and V2 publication age stay separate. An intentional pause is shown only when the worker reports `feed_stale`. A quiet feed is a possible contributor, not a confirmed cause. The 15-second worker threshold and the V2 publication window are unchanged. No Fly worker change.
+- **Continuity:** PR #319 merged and deployed (`iss067-final-production-deployment-report.md` @ `6d48739e`). Ledger **92**. Radar **v52**, rollback **v51**. Historical derived processing complete. All ten activation gates disabled.
+- **Deploy after approval:** Vercel. No Scanner Edge, Fly, or SQL.
 
 ## 2026-12-08 — ISS-067 residual public-write confirmation (PR #319)
 
