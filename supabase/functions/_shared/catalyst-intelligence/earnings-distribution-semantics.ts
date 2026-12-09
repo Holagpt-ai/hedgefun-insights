@@ -1,5 +1,5 @@
 import {
-  classifyIrEarningsDisposition,
+  classifyIrEarningsDispositionFromFields,
   type IrEarningsDisposition,
 } from "./ir-announcement-semantics.ts";
 import type { CanonicalEvent } from "./types.ts";
@@ -34,12 +34,6 @@ function scheduledEarningsYmd(event: Pick<CanonicalEvent, "scheduledDate" | "sch
   return ymdFromIso(event.scheduledStartAt);
 }
 
-function eventNarrativeText(
-  event: Pick<CanonicalEvent, "title" | "announcementSummary" | "summary">,
-): string {
-  return `${event.title ?? ""} ${event.announcementSummary ?? event.summary ?? ""}`.trim();
-}
-
 /**
  * Resolve earnings disposition for public distribution using persisted metadata first,
  * then IR text classifiers, then a conservative announcement-vs-scheduled-date heuristic.
@@ -52,12 +46,14 @@ export function resolveDistributionEarningsDisposition(
   persistMetadata?: Record<string, unknown>,
 ): IrEarningsDisposition {
   const fromMeta = metadataString(persistMetadata, "earnings_disposition");
-  if (fromMeta === "results_reported" || fromMeta === "schedule_announced") {
-    return fromMeta;
-  }
+  const title = event.title?.trim() ?? "";
+  const body = `${event.announcementSummary ?? ""} ${event.summary ?? ""}`.trim();
+  const inferred = classifyIrEarningsDispositionFromFields({ title, body });
 
-  const inferred = classifyIrEarningsDisposition(eventNarrativeText(event));
-  if (inferred) return inferred;
+  if (fromMeta === "schedule_announced") return "schedule_announced";
+  if (inferred === "schedule_announced") return "schedule_announced";
+  if (inferred === "results_reported") return "results_reported";
+  if (fromMeta === "results_reported") return "results_reported";
 
   const announcementYmd = announcementPublicationYmd(event);
   const scheduledYmd = scheduledEarningsYmd(event);

@@ -1,10 +1,16 @@
-import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { earningsDedupeKey } from "../catalyst/contract.ts";
 import {
   CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED_ENV,
   CATALYST_INTEL_DISTRIBUTION_OPERATOR_AUTHORIZED_ENV,
   INTEL_DISTRIBUTION_BATCH_SIZE,
   runPostCollectorIntelDistribution,
 } from "./intel-distribution-post-collector.ts";
+import {
+  evaluateIntelDistributionBundle,
+  loadIntelDistributionBundle,
+} from "./distribution-bridge.ts";
+import { projectIntelDistributionBundleReadiness } from "./intel-distribution-readiness.ts";
 import { createMemoryStore } from "./persistence.ts";
 import type { CanonicalEvent, EvidenceRecord, SourceRecord, TickerLink } from "./types.ts";
 
@@ -160,6 +166,106 @@ Deno.test("post-collector dry run projects readiness without updateEvent", async
   assertEquals(readiness?.promoted, 1);
   assertEquals(out?.eligible, 1);
   assertEquals(out?.mode, "dry_run");
+});
+
+Deno.test("post-collector preloads scheduled earnings calendar keys before collision", async () => {
+  const store = createMemoryStore();
+  const eventId = "evt-earn-preload";
+  const row: CanonicalEvent = {
+    id: eventId,
+    canonicalKey: "canon-earn-preload",
+    title: "Acme reports fourth quarter results",
+    summary: null,
+    announcementSummary: "Acme posted Q4 results.",
+    eventType: "EARNINGS",
+    eventSubtype: null,
+    lifecycle: "announced",
+    catalystState: "IMMEDIATE",
+    firstDiscoveredAt: "2026-07-30T20:00:00.000Z",
+    sourcePublishedAt: "2026-07-30T20:00:00.000Z",
+    scheduledStartAt: null,
+    scheduledEndAt: null,
+    scheduledDate: "2026-08-25",
+    announcementAt: "2026-07-30T20:00:00.000Z",
+    effectiveAt: null,
+    timingBucket: "regular_session",
+    verificationState: "VERIFIED_PRIMARY",
+    evidenceConfidence: 90,
+    materiality: 80,
+    timingUrgency: 70,
+    reactionScore: null,
+    priorityScore: 75,
+    attributionConfidence: 90,
+    distributionStatus: "ready",
+    lifecycleLog: [],
+    scoreComponents: {
+      distribution_catalyst_facts: { earnings_disposition: "results_reported" },
+    },
+  };
+  const ticker: TickerLink = {
+    id: "t-earn",
+    eventId,
+    ticker: "ACME",
+    relation: "PRIMARY",
+    confidence: 95,
+    isPrimary: true,
+    evidenceNote: null,
+  };
+  const evidence: EvidenceRecord = {
+    id: "e-earn",
+    eventId,
+    rawItemId: "r-earn",
+    sourceId: "s1",
+    authorityKey: "acme-ir",
+    evidenceTier: "TIER_1_PRIMARY",
+    evidenceRole: "primary",
+    canonicalUrl: "https://ir.acme.test/news/q4",
+    contentHash: "hash-earn",
+    publishedAt: "2026-07-30T20:00:00.000Z",
+    conflict: false,
+  };
+  await store.saveSource(companySource("s1"));
+  await store.insertEvent(row);
+  await store.upsertTicker(ticker);
+  await store.insertEvidence(evidence);
+
+  const scheduledKey = earningsDedupeKey("ACME", "2026-08-25");
+  let lookupKeys: string[] = [];
+  const trackingClient = {
+    from: () => ({
+      select: () => ({
+        in: async (_col: string, values: readonly string[]) => {
+          lookupKeys = [...values];
+          return { data: [{ dedupe_key: scheduledKey }], error: null };
+        },
+      }),
+      upsert: async () => ({ error: null, count: 0 }),
+    }),
+  };
+
+  const out = await runPostCollectorIntelDistribution({
+    store,
+    eventIds: [eventId],
+    env: (key) => key === CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED_ENV ? "true" : undefined,
+    now: NOW,
+    sourceType: "COMPANY_IR",
+    publicWriteClient: trackingClient,
+  });
+
+  assert(lookupKeys.includes(scheduledKey));
+
+  const promotedBundle = projectIntelDistributionBundleReadiness(
+    (await loadIntelDistributionBundle(store, eventId))!,
+    { sourceType: "COMPANY_IR", now: NOW, evidenceProvenance: "non_sec" },
+  );
+  const collisionOutcome = evaluateIntelDistributionBundle(promotedBundle, {
+    now: NOW,
+    existingPublicDedupeKeys: new Set([scheduledKey]),
+    evidenceProvenance: "non_sec",
+  });
+  assertEquals(collisionOutcome.status, "skipped_collision");
+
+  assertEquals(out?.skipped_collision, 1);
 });
 
 Deno.test("post-collector writes remain blocked without operator authorization", async () => {

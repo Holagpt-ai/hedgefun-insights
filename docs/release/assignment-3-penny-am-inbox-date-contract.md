@@ -14,9 +14,15 @@ Client matcher (`penny-continuation-badge-match.ts`) mirrors the RPC `penny_cont
 
 JEM and RKTO on `2026-12-09` had `valid_from = valid_through = 2026-12-09` with `live_market` evidence — correct for **same-day** AM reads, not for **next-morning** continuation unless `next_session_carry` is set.
 
-## Assignment 3 correction
+## Assignment 3 correction (PR #321 review)
 
-Radar **market**-session publisher now sets `lateDayContinuation` + `next_session_carry` on qualified results so end-of-RTH handoffs target the **next AM session** (`firstAmSessionDateAfterSource`), matching late-session continuation semantics without extending stale validity.
+Radar **market**-session publisher sets `late_day` + `next_session_carry` only when:
+
+1. Observation time falls in the Continuation V1 late-session window (Power Hour / near close for `market`, after-hours window for `after-hours`).
+2. `evaluateContinuation` qualifies at least one of `POWER_HOUR_MOMENTUM`, `STRONG_CLOSE_NEAR_HOD`, or `AFTER_HOURS_CONTINUATION`.
+3. Symbol observation is not stale relative to generation sync (`PENNY_MAX_OBSERVATION_AGE_MS`).
+
+Morning and midday qualifications remain **same-day** (`valid_from = valid_through = source_session_date`). If continuation evidence is insufficient, the publisher preserves same-day behavior and does not manufacture next-AM eligibility.
 
 ## Existing production rows
 

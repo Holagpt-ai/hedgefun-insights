@@ -8,19 +8,51 @@ const EARNINGS_SCHEDULE =
 
 export type IrEarningsDisposition = "results_reported" | "schedule_announced" | null;
 
-/** Distinguish reported earnings from a schedule-only or date-announcement disclosure. */
-export function classifyIrEarningsDisposition(text: string): IrEarningsDisposition {
-  if (
-    /\bannounces date for\b/i.test(text) ||
-    /\bwill (report|announce)\b/i.test(text) ||
-    /\bto announce\b.{0,48}\b(results|earnings)\b/i.test(text) ||
-    /\bscheduled to report\b/i.test(text)
-  ) {
+export function isIrEarningsScheduleAnnouncementHeadline(text: string): boolean {
+  const t = text.trim();
+  if (!t) return false;
+  if (/\bannounces date for\b/i.test(t)) return true;
+  if (/\bwill (report|announce)\b/i.test(t)) return true;
+  if (/\bto (report|announce)\b/i.test(t)) return true;
+  if (/\bscheduled to report\b/i.test(t)) return true;
+  if (/\bto announce\b.{0,56}\b(results|earnings|financial results)\b/i.test(t)) return true;
+  return false;
+}
+
+export function isIrEarningsResultsReportedHeadline(text: string): boolean {
+  if (isIrEarningsScheduleAnnouncementHeadline(text)) return false;
+  return EARNINGS_RESULTS.test(text.trim());
+}
+
+export function classifyIrEarningsDispositionFromFields(input: {
+  title: string;
+  body?: string;
+}): IrEarningsDisposition {
+  const title = input.title.trim();
+  if (title && isIrEarningsScheduleAnnouncementHeadline(title)) {
     return "schedule_announced";
   }
-  if (EARNINGS_RESULTS.test(text)) return "results_reported";
-  if (EARNINGS_SCHEDULE.test(text)) return "schedule_announced";
+  if (title && isIrEarningsResultsReportedHeadline(title)) {
+    return "results_reported";
+  }
+
+  const body = (input.body ?? "").trim();
+  if (body) {
+    if (isIrEarningsScheduleAnnouncementHeadline(body)) return "schedule_announced";
+    if (isIrEarningsResultsReportedHeadline(body)) return "results_reported";
+  }
+
+  const combined = `${title} ${body}`.trim();
+  if (!combined) return null;
+  if (EARNINGS_SCHEDULE.test(combined) && !isIrEarningsResultsReportedHeadline(combined)) {
+    return "schedule_announced";
+  }
   return null;
+}
+
+/** Distinguish reported earnings from a schedule-only or date-announcement disclosure. */
+export function classifyIrEarningsDisposition(text: string): IrEarningsDisposition {
+  return classifyIrEarningsDispositionFromFields({ title: text, body: "" });
 }
 
 const ANNOUNCEMENT_VERBS =

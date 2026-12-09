@@ -31,7 +31,9 @@ Other trial `earnings` rows (`NAMM`, `MKZR`) were not reclassified in source fro
 
 ## Dedupe constraint
 
-Existing `intel:v1:701edd3e-fb61-45f9-ab15-b00fbf1852eb` blocks in-place upsert replacement (`duplicate_public_dedupe_key`). Correction requires DELETE (or dedupe-key migration with explicit owner approval), not UPDATE-in-place.
+Existing `intel:v1:701edd3e-fb61-45f9-ab15-b00fbf1852eb` blocks **normal Catalyst distribution** from replacing the row in place (`duplicate_public_dedupe_key` on the intel namespace). That guard does **not** prove that an explicitly authorized, targeted SQL `UPDATE` on `catalyst_events` is technically impossible—only that the automated distribution pipeline will not overwrite it without clearing the dedupe key first.
+
+**Preferred remediation** remains export → **remove the incorrect public representation** (owner-approved `DELETE` or equivalent archive) while preserving canonical intel evidence and the correct `earnings:INTU:2026-08-25` calendar row, then optional controlled republish under corrected semantics.
 
 ## Verification
 
