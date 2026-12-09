@@ -363,7 +363,12 @@ export function adaptDiscoveredCandidateToPennyInput(
     radarRow: candidate.radarRow ?? null,
     sessionDate: ctx.sessionDate,
     observedAtIso: observedAt,
+    symbolObservationMs,
     evaluationClockMs: ctx.evaluationClockMs,
+    generationSyncMs: ctx.generationSyncMs,
+    generationSyncIso: ctx.generationSyncIso,
+    verifiedExpectedProviderDelayMs: ctx.verifiedExpectedProviderDelayMs,
+    dataDeliveryPolicy: ctx.dataDeliveryPolicy,
     publisherCarryEvalEnabled: ctx.publisherCarryToNextAmSession === true,
   });
 

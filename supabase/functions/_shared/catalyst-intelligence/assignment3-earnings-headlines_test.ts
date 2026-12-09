@@ -6,6 +6,7 @@ import {
 import { resolveDistributionEarningsDisposition } from "./earnings-distribution-semantics.ts";
 
 const BASE_EVENT = {
+  eventType: "EARNINGS" as const,
   title: "",
   announcementSummary: null as string | null,
   summary: null as string | null,

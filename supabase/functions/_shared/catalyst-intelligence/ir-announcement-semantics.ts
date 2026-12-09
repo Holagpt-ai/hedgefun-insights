@@ -8,15 +8,19 @@ const EARNINGS_SCHEDULE =
 
 export type IrEarningsDisposition = "results_reported" | "schedule_announced" | null;
 
+function earningsSchedulingPhrase(text: string): boolean {
+  return EARNINGS_SCHEDULE.test(text) ||
+    /\bannounces date for\b/i.test(text) ||
+    /\bscheduled to report\b/i.test(text) ||
+    /\bto announce\b.{0,56}\b(results|earnings|financial results)\b/i.test(text) ||
+    /\bwill report\b.{0,40}\b(earnings|results|financial results|q[1-4]|fourth quarter)\b/i.test(text) ||
+    /\bto report\b.{0,40}\b(earnings|results|financial results|q[1-4]|fourth quarter)\b/i.test(text);
+}
+
 export function isIrEarningsScheduleAnnouncementHeadline(text: string): boolean {
   const t = text.trim();
   if (!t) return false;
-  if (/\bannounces date for\b/i.test(t)) return true;
-  if (/\bwill (report|announce)\b/i.test(t)) return true;
-  if (/\bto (report|announce)\b/i.test(t)) return true;
-  if (/\bscheduled to report\b/i.test(t)) return true;
-  if (/\bto announce\b.{0,56}\b(results|earnings|financial results)\b/i.test(t)) return true;
-  return false;
+  return earningsSchedulingPhrase(t);
 }
 
 export function isIrEarningsResultsReportedHeadline(text: string): boolean {

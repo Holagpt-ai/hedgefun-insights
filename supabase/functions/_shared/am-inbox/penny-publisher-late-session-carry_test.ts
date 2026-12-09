@@ -1,5 +1,9 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import type { RadarV22CandidateRow } from "../radar-v22/persistence-v2.ts";
+import {
+  PENNY_DOCUMENTED_PROVIDER_DELAY_MS,
+  PENNY_MAX_OBSERVATION_AGE_MS,
+} from "../config/penny-continuation.config.ts";
 import { PENNY_PUBLISHER_VERIFIED_EVIDENCE_BLOCK } from "./penny-continuation-publisher-evidence.ts";
 import { resolvePennyPublisherLateSessionCarry } from "./penny-publisher-late-session-carry.ts";
 import { firstAmSessionDateAfterSource } from "./late-session-expiry.ts";
@@ -7,6 +11,40 @@ import { computePennyHandoffValidWindow } from "./penny-continuation-workflow-ex
 import { adaptDiscoveredCandidateToPennyInput } from "../screeners/penny-continuation-market-adapter.ts";
 
 const SESSION = "2026-11-11";
+
+type CarryInput = Parameters<typeof resolvePennyPublisherLateSessionCarry>[0];
+
+function carryInput(
+  iso: string,
+  extra: Partial<CarryInput> & { radarOverrides?: Partial<RadarV22CandidateRow> } = {},
+): CarryInput {
+  const obsMs = extra.symbolObservationMs ?? Date.parse(iso);
+  const evalMs = extra.evaluationClockMs ?? obsMs + 3_000;
+  const sessionDate = extra.sessionDate ?? SESSION;
+  const { radarOverrides, radarRow, ...rest } = extra;
+  return {
+    ...rest,
+    sessionDate,
+    observedAtIso: iso,
+    symbolObservationMs: obsMs,
+    evaluationClockMs: evalMs,
+    generationSyncMs: rest.generationSyncMs ?? evalMs,
+    generationSyncIso: rest.generationSyncIso ?? new Date(evalMs).toISOString(),
+    verifiedExpectedProviderDelayMs: "verifiedExpectedProviderDelayMs" in extra
+      ? extra.verifiedExpectedProviderDelayMs ?? null
+      : 0,
+    dataDeliveryPolicy: "dataDeliveryPolicy" in extra
+      ? extra.dataDeliveryPolicy ?? null
+      : "near_real_time",
+    publisherCarryEvalEnabled: rest.publisherCarryEvalEnabled ?? true,
+    radarRow: radarRow === null
+      ? null
+      : (radarRow ?? radarRowAtUtcIso(iso, {
+        ...(radarOverrides ?? {}),
+        ...(sessionDate !== SESSION ? { trading_date: sessionDate } : {}),
+      })),
+  };
+}
 
 function verifiedWindows(sessionDate: string, endMs: number) {
   return [
@@ -96,37 +134,19 @@ function radarRowAtUtcIso(iso: string, over: Partial<RadarV22CandidateRow> = {})
 
 Deno.test("penny carry — morning observation stays same-day", () => {
   const iso = "2026-11-11T15:00:00.000Z";
-  const carry = resolvePennyPublisherLateSessionCarry({
-    radarRow: radarRowAtUtcIso(iso),
-    sessionDate: SESSION,
-    observedAtIso: iso,
-    evaluationClockMs: Date.parse(iso) + 3_000,
-    publisherCarryEvalEnabled: true,
-  });
+  const carry = resolvePennyPublisherLateSessionCarry(carryInput(iso));
   assertEquals(carry.nextSessionCarry, false);
 });
 
 Deno.test("penny carry — midday observation stays same-day", () => {
   const iso = "2026-11-11T17:30:00.000Z";
-  const carry = resolvePennyPublisherLateSessionCarry({
-    radarRow: radarRowAtUtcIso(iso),
-    sessionDate: SESSION,
-    observedAtIso: iso,
-    evaluationClockMs: Date.parse(iso) + 3_000,
-    publisherCarryEvalEnabled: true,
-  });
+  const carry = resolvePennyPublisherLateSessionCarry(carryInput(iso));
   assertEquals(carry.nextSessionCarry, false);
 });
 
 Deno.test("penny carry — qualified power hour enables next session", () => {
   const iso = "2026-11-11T20:35:00.000Z";
-  const carry = resolvePennyPublisherLateSessionCarry({
-    radarRow: radarRowAtUtcIso(iso),
-    sessionDate: SESSION,
-    observedAtIso: iso,
-    evaluationClockMs: Date.parse(iso) + 3_000,
-    publisherCarryEvalEnabled: true,
-  });
+  const carry = resolvePennyPublisherLateSessionCarry(carryInput(iso));
   assertEquals(carry.nextSessionCarry, true);
   const next = firstAmSessionDateAfterSource(SESSION);
   const window = computePennyHandoffValidWindow({
@@ -139,8 +159,8 @@ Deno.test("penny carry — qualified power hour enables next session", () => {
 
 Deno.test("penny carry — late window without continuation qualification rejected", () => {
   const iso = "2026-11-11T20:35:00.000Z";
-  const carry = resolvePennyPublisherLateSessionCarry({
-    radarRow: radarRowAtUtcIso(iso, {
+  const carry = resolvePennyPublisherLateSessionCarry(carryInput(iso, {
+    radarOverrides: {
       session_volume: 50_000,
       participation_state: "FALLING",
       volume_velocity_5m: 2_000,
@@ -148,38 +168,69 @@ Deno.test("penny carry — late window without continuation qualification reject
       time_adjusted_rvol: 0.5,
       primary_scanner_event: null,
       radar_engine_events: [],
-    }),
-    sessionDate: SESSION,
-    observedAtIso: iso,
-    evaluationClockMs: Date.parse(iso) + 3_000,
-    publisherCarryEvalEnabled: true,
-  });
+    },
+  }));
   assertEquals(carry.nextSessionCarry, false);
+});
+
+Deno.test("penny carry — documented 15-minute delayed feed allows qualified power hour", () => {
+  const iso = "2026-11-11T20:35:00.000Z";
+  const obsMs = Date.parse(iso);
+  const carry = resolvePennyPublisherLateSessionCarry(carryInput(iso, {
+    evaluationClockMs: obsMs + 600_000,
+    verifiedExpectedProviderDelayMs: PENNY_DOCUMENTED_PROVIDER_DELAY_MS,
+    dataDeliveryPolicy: "documented_delayed",
+  }));
+  assertEquals(carry.nextSessionCarry, true);
+});
+
+Deno.test("penny carry — observation beyond verified delay allowance rejected", () => {
+  const iso = "2026-11-11T20:35:00.000Z";
+  const obsMs = Date.parse(iso);
+  const carry = resolvePennyPublisherLateSessionCarry(carryInput(iso, {
+    evaluationClockMs: obsMs + PENNY_DOCUMENTED_PROVIDER_DELAY_MS +
+      PENNY_MAX_OBSERVATION_AGE_MS + 1,
+    verifiedExpectedProviderDelayMs: PENNY_DOCUMENTED_PROVIDER_DELAY_MS,
+    dataDeliveryPolicy: "documented_delayed",
+  }));
+  assertEquals(carry.nextSessionCarry, false);
+});
+
+Deno.test("penny carry — missing verified delay information rejected", () => {
+  const iso = "2026-11-11T20:35:00.000Z";
+  const carry = resolvePennyPublisherLateSessionCarry(carryInput(iso, {
+    verifiedExpectedProviderDelayMs: null,
+    dataDeliveryPolicy: null,
+  }));
+  assertEquals(carry.nextSessionCarry, false);
+});
+
+Deno.test("penny carry — near-real-time fresh observation qualifies", () => {
+  const iso = "2026-11-11T20:35:00.000Z";
+  const obsMs = Date.parse(iso);
+  const carry = resolvePennyPublisherLateSessionCarry(carryInput(iso, {
+    evaluationClockMs: obsMs + 5_000,
+    verifiedExpectedProviderDelayMs: 0,
+    dataDeliveryPolicy: "near_real_time",
+  }));
+  assertEquals(carry.nextSessionCarry, true);
 });
 
 Deno.test("penny carry — stale observation vs generation does not carry", () => {
   const iso = "2026-11-11T20:35:00.000Z";
   const obsMs = Date.parse(iso);
-  const carry = resolvePennyPublisherLateSessionCarry({
-    radarRow: radarRowAtUtcIso(iso),
-    sessionDate: SESSION,
-    observedAtIso: iso,
+  const carry = resolvePennyPublisherLateSessionCarry(carryInput(iso, {
     evaluationClockMs: obsMs + 600_000,
-    publisherCarryEvalEnabled: true,
-  });
+    verifiedExpectedProviderDelayMs: 0,
+    dataDeliveryPolicy: "near_real_time",
+  }));
   assertEquals(carry.nextSessionCarry, false);
 });
 
 Deno.test("penny carry — Friday qualified late session targets Monday AM window", () => {
   const friday = "2026-11-13";
   const iso = "2026-11-13T20:40:00.000Z";
-  const carry = resolvePennyPublisherLateSessionCarry({
-    radarRow: radarRowAtUtcIso(iso, { trading_date: friday }),
-    sessionDate: friday,
-    observedAtIso: iso,
-    evaluationClockMs: Date.parse(iso) + 3_000,
-    publisherCarryEvalEnabled: true,
-  });
+  const carry = resolvePennyPublisherLateSessionCarry(carryInput(iso, { sessionDate: friday }));
   assertEquals(carry.nextSessionCarry, true);
   const nextAm = firstAmSessionDateAfterSource(friday);
   const window = computePennyHandoffValidWindow({

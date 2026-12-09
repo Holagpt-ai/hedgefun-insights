@@ -3,9 +3,10 @@
  * and category qualification (same engine as late-session handoff capture).
  */
 
+import type { PennyDataDeliveryPolicy } from "../config/penny-continuation.config.ts";
 import type { RadarV22CandidateRow } from "../radar-v22/persistence-v2.ts";
 import { isLateSessionSourceCategory } from "../config/late-session-source-categories.ts";
-import { PENNY_MAX_OBSERVATION_AGE_MS } from "../config/penny-continuation.config.ts";
+import { assessPennySymbolFreshness } from "../screeners/penny-continuation-freshness.ts";
 import { evaluateContinuation, resolveContinuationSessionWindow } from "../screeners/continuation-v1.ts";
 import { v22CandidateToContinuationInput } from "./v22-to-continuation-input.ts";
 
@@ -29,7 +30,12 @@ export function resolvePennyPublisherLateSessionCarry(input: {
   radarRow: RadarV22CandidateRow | null | undefined;
   sessionDate: string;
   observedAtIso: string;
+  symbolObservationMs: number;
   evaluationClockMs: number;
+  generationSyncMs: number;
+  generationSyncIso: string;
+  verifiedExpectedProviderDelayMs: number | null;
+  dataDeliveryPolicy: PennyDataDeliveryPolicy | null;
   /** True when invoked from the gated Radar market publisher path. */
   publisherCarryEvalEnabled: boolean;
 }): PennyPublisherLateSessionCarry {
@@ -39,10 +45,16 @@ export function resolvePennyPublisherLateSessionCarry(input: {
     return NONE;
   }
 
-  const observedMs = Date.parse(input.observedAtIso);
-  if (!Number.isFinite(observedMs)) return NONE;
-  if (input.evaluationClockMs < observedMs) return NONE;
-  if (input.evaluationClockMs - observedMs > PENNY_MAX_OBSERVATION_AGE_MS) return NONE;
+  const freshness = assessPennySymbolFreshness({
+    evaluationClockMs: input.evaluationClockMs,
+    symbolObservationMs: input.symbolObservationMs,
+    verifiedExpectedProviderDelayMs: input.verifiedExpectedProviderDelayMs,
+    dataDeliveryPolicy: input.dataDeliveryPolicy,
+    generationSyncMs: input.generationSyncMs,
+    generationSyncIso: input.generationSyncIso,
+    enforceLiveSessionGuards: false,
+  });
+  if (freshness.hardFail) return NONE;
 
   const window = resolveContinuationSessionWindow(input.observedAtIso);
   if (!window || window.etDate !== input.sessionDate) return NONE;

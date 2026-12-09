@@ -7,7 +7,10 @@ import type {
   TickerLink,
   VerificationState,
 } from "./types.ts";
-import { resolveDistributionEarningsDisposition } from "./earnings-distribution-semantics.ts";
+import {
+  distributionEventUsesEarningsDisposition,
+  resolveDistributionEarningsDisposition,
+} from "./earnings-distribution-semantics.ts";
 import { resolvePrimaryDistributionTicker } from "./distribution-ticker.ts";
 
 export const INTEL_DISTRIBUTION_REJECT_CODES = [
@@ -178,7 +181,9 @@ export function assessIntelDistributionEligibility(
     return { eligible: false, rejectCode: "schedule_only_calendar", detail: "calendar_only" };
   }
 
-  const earningsDisposition = resolveDistributionEarningsDisposition(event, meta);
+  const earningsDisposition = distributionEventUsesEarningsDisposition(event.eventType, meta)
+    ? resolveDistributionEarningsDisposition(event, meta)
+    : null;
   if (earningsDisposition === "schedule_announced") {
     return {
       eligible: false,

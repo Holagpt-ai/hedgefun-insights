@@ -2,7 +2,7 @@ import {
   classifyIrEarningsDispositionFromFields,
   type IrEarningsDisposition,
 } from "./ir-announcement-semantics.ts";
-import type { CanonicalEvent } from "./types.ts";
+import type { CanonicalEvent, IntelEventType } from "./types.ts";
 
 function metadataString(metadata: Record<string, unknown> | undefined, key: string): string | null {
   const raw = metadata?.[key];
@@ -34,6 +34,14 @@ function scheduledEarningsYmd(event: Pick<CanonicalEvent, "scheduledDate" | "sch
   return ymdFromIso(event.scheduledStartAt);
 }
 
+export function distributionEventUsesEarningsDisposition(
+  eventType: IntelEventType,
+  persistMetadata?: Record<string, unknown>,
+): boolean {
+  if (eventType === "EARNINGS") return true;
+  return metadataString(persistMetadata, "earnings_disposition") !== null;
+}
+
 /**
  * Resolve earnings disposition for public distribution using persisted metadata first,
  * then IR text classifiers, then a conservative announcement-vs-scheduled-date heuristic.
@@ -41,10 +49,14 @@ function scheduledEarningsYmd(event: Pick<CanonicalEvent, "scheduledDate" | "sch
 export function resolveDistributionEarningsDisposition(
   event: Pick<
     CanonicalEvent,
-    "title" | "announcementSummary" | "summary" | "scheduledDate" | "scheduledStartAt" | "announcementAt" | "sourcePublishedAt"
+    "eventType" | "title" | "announcementSummary" | "summary" | "scheduledDate" | "scheduledStartAt" | "announcementAt" | "sourcePublishedAt"
   >,
   persistMetadata?: Record<string, unknown>,
 ): IrEarningsDisposition {
+  if (!distributionEventUsesEarningsDisposition(event.eventType, persistMetadata)) {
+    return null;
+  }
+
   const fromMeta = metadataString(persistMetadata, "earnings_disposition");
   const title = event.title?.trim() ?? "";
   const body = `${event.announcementSummary ?? ""} ${event.summary ?? ""}`.trim();
@@ -55,10 +67,12 @@ export function resolveDistributionEarningsDisposition(
   if (inferred === "results_reported") return "results_reported";
   if (fromMeta === "results_reported") return "results_reported";
 
-  const announcementYmd = announcementPublicationYmd(event);
-  const scheduledYmd = scheduledEarningsYmd(event);
-  if (announcementYmd && scheduledYmd && scheduledYmd > announcementYmd) {
-    return "schedule_announced";
+  if (event.eventType === "EARNINGS") {
+    const announcementYmd = announcementPublicationYmd(event);
+    const scheduledYmd = scheduledEarningsYmd(event);
+    if (announcementYmd && scheduledYmd && scheduledYmd > announcementYmd) {
+      return "schedule_announced";
+    }
   }
 
   return null;
