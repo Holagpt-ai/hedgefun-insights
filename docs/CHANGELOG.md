@@ -1,12 +1,12 @@
 ﻿# Changelog
 
-## 2026-12-08 — Batch 3.4 production deployment (Lovable Cloud)
+## 2026-12-08 — ISS-067 residual public-write confirmation (PR #319)
 
-- Deployed `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events` from main `0bf34fcc` (PR #318); closures byte-identical to main. `sync-catalyst-sec` deferred, not deployed.
-- Bounded read-only backlog page (limit 100): 79 SEC-derived frozen (incl. 6 financing, 5 M&A), 4 invalidated, 2 no ticker, 2 earnings collisions, 13 projected, 0 upserted. Cursor `2026-10-05T16:30:02.067397+00:00` / `2a687282-f9f3-4ff6-a19a-72ed0fb26c32`.
-- Checked: 0 events `ready`, 0 public intel rows, ledger 92, 35 jobs, no gate set. `ir` ran naturally at 23:30 UTC on the new deployment.
-- Open: ISS-067 residual (upsert-failure accounting); missing-provenance rejection not exercised on live data; runtime versions unavailable.
-- Report: `docs/release/batch-3.4-catalyst-distribution-production-deployment-report.md`. Next approved batch: none.
+Batch 3.4 production deployment and read-only acceptance passed (`docs/release/batch-3.4-catalyst-distribution-production-deployment-report.md`, evidence commit `d62efa78`). Public writes stay unauthorized.
+
+- **Write result:** each public upsert row is `confirmed`, `failed`, or `uncertain`. Confirmation is a dedupe-key read-back. An aggregate count does not identify which rows succeeded. A blocking result stops later batches.
+- **Backlog:** the continuation cursor stops at the first unresolved candidate. Confirmed counts and explicit retry ids are preserved. A later retry still dedupes a row that actually landed.
+- **Deploy scope (not executed):** `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`. `sync-catalyst-sec` and `sync-catalyst-reactions` share the module and do not receive a public write client.
 
 ## 2026-12-08 — Batch 3.4 catalyst distribution final correction (ISS-067, PR #318)
 

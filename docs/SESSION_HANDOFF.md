@@ -1,20 +1,19 @@
-﻿# Session handoff — December 8, 2026 (Batch 3.4 production deployment — Lovable Cloud)
+﻿# Session handoff — December 8, 2026 (ISS-067 residual public-write confirmation)
 
-**Status:** PASS. Three catalyst collectors deployed from main `0bf34fcc` (PR #318 merged); `sync-catalyst-sec` deferred. Editor HEAD at execution `0182ac1a`.  
-**Acceptance:** one read-only backlog page of 100 — 79 SEC-derived frozen, 13 projected, 0 written; cursor `2026-10-05T16:30:02.067397+00:00` / `2a687282-f9f3-4ff6-a19a-72ed0fb26c32` (2,368 events remain, not evaluated).  
-**Unchanged:** ledger 92, 35 jobs, all gates off, 0 events `ready`, 0 public intel rows.  
-**Open:** ISS-067 residual (upsert failures may advance backlog accounting) — public writes not authorized. News and company-events collectors not yet executed since deploy.  
-**Report:** `docs/release/batch-3.4-catalyst-distribution-production-deployment-report.md`. **Next approved batch:** none.
+**Status:** PR **#319** https://github.com/Holagpt-ai/hedgefun-insights/pull/319 (`cursor/iss067-public-write-confirmation`) from main `0bf34fcc13d3f65c285fc3c28de0a05873294302`. **Do not merge.**  
+**Scope:** confirmed, failed, and uncertain public upserts. The backlog cursor stops at the first unresolved candidate. **No production write, deploy, SQL, or gate change.**  
+**Batch 3.4 evidence:** `d62efa785de042236b0f4e4a3d155d6abe79e61a` (`docs/release/batch-3.4-catalyst-distribution-production-deployment-report.md`). Read-only acceptance passed. Public writes stay off.  
+**Affected Edge scope after merge, Lovable only:** `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`. Do not deploy `sync-catalyst-sec` or resume SEC recovery.
 
 ---
 
 # Session handoff — December 8, 2026 (Batch 3.4 — ISS-067 catalyst distribution correction)
 
-**Status:** PR **#318** https://github.com/Holagpt-ai/hedgefun-insights/pull/318 (`cursor/batch34-catalyst-distribution-completion`). **Do not merge.**  
+**Status:** PR **#318** merged and deployed. Read-only backlog acceptance passed. Public writes were not authorized.  
 **Initial correction:** `dc537557a0ef5187de58642a36ce79d570c7f76b`. Execution-defect fix is the later commit on this branch.  
 **Base `main`:** `07244f4d810c4b174d0d8a5a54b8f4b7862d2b02`.  
 **Findings commit:** `3a60f4d5c7ed33c910fd44a2a1a69dacdbcb2eee` (`docs/release/batch-3.3-controlled-feature-activation-report.md`).  
-**Scope:** evidence-based SEC freeze, dry-run/write dedupe parity, bounded backlog. Backlog continuation stops on a blocking distribution failure. Dedupe lookups finish before upserts, and a later lookup failure keeps the running write count plus the unwritten ids. **No production deploy, SQL, or gate changes.**  
+**Scope:** evidence-based SEC freeze, dry-run/write dedupe parity, bounded backlog. Backlog continuation stops on a blocking distribution failure. Dedupe lookups finish before upserts. Production later deployed the three publisher functions and passed read-only acceptance. Public writes were not turned on.  
 **Deploy manifest (after merge, Lovable only):** `docs/release/batch-3.4-iss067-edge-deploy-manifest.md` — `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`, `sync-catalyst-sec` (SEC recovery stays frozen).
 
 **Reconciled production evidence (not re-executed here):**

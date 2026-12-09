@@ -2,7 +2,7 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Batch 3.4 (Dec 8, 2026 — ISS-067 PR #318):** Evidence-based SEC distribution freeze, dry-run dedupe parity, bounded backlog. No production deploy. Findings `3a60f4d5`. Correction commit `dc537557`.
+**ISS-067 residual (Dec 8, 2026 — PR #319):** Public-write failures no longer count as completed backlog candidates. Batch 3.4 deployment evidence is `d62efa78`. No production write.
 
 **Batch 3.2C (Dec 8, 2026 — contained):** **ISS-066** production containment ledger **92** (PR **#317** merged). See `docs/release/batch-3.2c-newsletter-containment-production-report.md`.
 
@@ -10,7 +10,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 | ID | Status (source) | Notes |
 | --- | --- | --- |
-| **ISS-067** | **FIXED in git (PR #318); deployed to three collectors Dec 8 (Batch 3.4, `sync-catalyst-sec` deferred). OPEN residual: public upsert failures may still advance backlog completion accounting — not reproduced, public writes not authorized** | SEC-derived financing/M&A freeze; dry-run public dedupe parity; bounded backlog runner |
+| **ISS-067** | **RESIDUAL in git (PR #319)** | Batch 3.4 deployed and read-only acceptance passed. Public upsert confirmation now stops the backlog on failed or unconfirmed rows |
 | **ISS-066** | **CONTAINED (ledger 92)** | Visitor INSERT on `newsletter_subscribers` revoked in production |
 | **ISS-060** | **DEPLOYED (Fly v52)** | `barRetentionMs` 18m on `stocksist-radar-v22-worker` v52; rollback v51 |
 | **ISS-061** | **FIXED in git** | Publisher accepts canonical RTH `market` only |
