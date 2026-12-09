@@ -1,7 +1,7 @@
 ﻿# Session handoff — December 9, 2026 (Assignment 3 — final development & public platform closeout)
 
-**Status:** PR pending on branch `cursor/final-development-public-platform-closeout-v1` from main `3c9b99d0f866c55a762e41a923de96bcc6380ec5`. **Do not merge. Do not deploy.**
-**Landed in source:** Catalyst earnings distribution semantics (`earnings-distribution-semantics.ts`); Penny bridge `penny_continuation_capture` logging; Radar market-session `next_session_carry`; newsletter/calendar provider-reported copy; Assignment 2 activation report + runbooks.
+**Status:** PR **#321** https://github.com/Holagpt-ai/hedgefun-insights/pull/321 on branch `cursor/final-development-public-platform-closeout-v1`. Head **`6aa2a7e8164612f4c50504ee9031d130ee3bd68d`** (integration round 2). CI: Critical screener tests + Vercel preview **pass** @ push. **Do not merge. Do not deploy.**
+**Landed in source:** Catalyst earnings distribution semantics (`earnings-distribution-semantics.ts`); earnings disposition scoped to `EARNINGS` / persisted metadata (non-earnings “to announce” no longer rejected); Penny late-session carry uses `assessPennySymbolFreshness` with verified 900s delay; Penny bridge `penny_continuation_capture` logging; Radar market-session `next_session_carry`; newsletter/calendar provider-reported copy; Assignment 2 activation report + runbooks.
 **Production remediation still owner-only:** DELETE or corrected republish for `intel:v1:701edd3e-fb61-45f9-ab15-b00fbf1852eb` per `docs/release/assignment-3-catalyst-remediation-procedure.md`.
 **Deploy after approval:** Lovable Edge — `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`, `radar-worker-bridge`; Vercel — frontend copy. No SQL.
 **Authenticated acceptance:** UNVERIFIED (no test session). Owner action block unchanged.
