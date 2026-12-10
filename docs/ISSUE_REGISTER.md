@@ -2,11 +2,11 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Closeout Assignment 2 (Dec 10, 2026 — executed):** bounded Catalyst campaign, 250 evaluations, 0 writes (all `sec_frozen`). Cursor `2026-10-06T17:45:03.831217+00:00` / `d0a51705…`. **Reported:** while SEC recovery is frozen only 11 non-SEC `observation` events remain publishable, the first 787 evaluations past the cursor; the runner has no id filter. Report `docs/release/closeout-assignment-2-catalyst-activation-report.md`.
+**Closeout Assignment 3 (Dec 10, 2026 — launch readiness):** Development freeze @ `d976c7ca`. Verdict **CONDITIONAL GO**. Report `closeout-assignment-3-final-production-acceptance-report.md`. Authenticated UI, ISS-064, GSC/GA4, scanner matrix, security disposition, superseded PRs — owner-dependent.
 
-**Closeout Assignment 1 (Dec 10, 2026 — deployed):** Assignment 3 Edge package live from main `d976c7ca`. INTU public row `intel:v1:701edd3e…` removed in production (1 row); calendar row and intel evidence intact. NAMM/MKZR verified correct. Open: `sync-catalyst-news` and `sync-catalyst-company-events` have no schedule and no runtime acceptance; Penny next-AM carry pending. See `docs/release/closeout-assignment-1-managed-production-release-report.md`.
+**Closeout Assignment 2 (Dec 10, 2026 — executed @ Lovable `0cf6c5fb`):** Catalyst campaign **PASS** — 250 evaluations, 0 writes, cursor `2026-10-06T17:45:03.831217+00:00` / `d0a51705…`. Park backlog until SEC reopened. Report `closeout-assignment-2-catalyst-activation-report.md`.
 
-**Assignment 3 (Dec 9, 2026 — source only):** Catalyst earnings schedule-vs-results semantics fixed in git. Production row `intel:v1:701edd3e…` (INTU) still incorrect until owner remediation. Penny bridge logging + market-session AM carry in source; JEM/RKTO same-day rows unchanged in DB.
+**Closeout Assignment 1 (Dec 10, 2026 — executed @ Lovable `516c354c`):** Four Edge functions @ `d976c7ca`; INTU public row **removed**; NAMM/MKZR verified. Report `closeout-assignment-1-managed-production-release-report.md`.
 
 **Assignment 1 (Dec 9, 2026 — merged @ `3c9b99d0`):** OPS-01, OPS-02, and OPS-03 / ISS-039 corrected. December 8 scanner quote timestamps were not retained. Fly v52 attestation does not prove the process running now.
 
@@ -18,7 +18,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 | ID | Status (source) | Notes |
 | --- | --- | --- |
-| **ISS-067** | **DEPLOYED, writes off** | PR #319 @ `23ab00da` deployed to `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`. Report `iss067-final-production-deployment-report.md` @ `6d48739e`. Public writes stayed off. Production write-failure behavior is still unproven |
+| **ISS-067** | **DEPLOYED; trial writes proven; auto off** | Publishers deployed; Assignment 2 trial 13/0 failures; Closeout 2 campaign 0 writes (SEC-frozen). Permanent automatic distribution **disabled**. Production write-failure on eligible rows proven only at trial scale |
 | **ISS-066** | **CONTAINED (ledger 92)** | Visitor INSERT on `newsletter_subscribers` revoked in production |
 | **ISS-060** | **DEPLOYED (Fly v52)** | `barRetentionMs` 18m on `stocksist-radar-v22-worker` v52; rollback v51 |
 | **ISS-061** | **FIXED in git** | Publisher accepts canonical RTH `market` only |
@@ -26,7 +26,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 | **ISS-063** | **FIXED in git** | `resolveSupabaseUserAuthConfig` on account/newsletter-manage |
 | **ISS-064** | **PARTIAL code** | Movers freshness + calendar `provider_reported` + preview script; **Resend/consent/operator secret not fixed in code** |
 | **ISS-065** | **FIXED in git** | Unknown ticker noindex middleware; ETF dedupe sitemap; central newsletter tracking |
-| **Catalyst earnings schedule misclassification** | **FIXED in git; production row open** | Trial write `intel:v1:701edd3e…` — schedule announcement as `earnings` on announcement date. Remediation: `assignment-3-catalyst-remediation-procedure.md` |
+| **Catalyst earnings schedule misclassification** | **REMEDIATED in production** | Incorrect public row removed Closeout 1 (2026-12-10); canonical intel preserved; `earnings:INTU:2026-08-25` unchanged. Intel `701edd3e…` stays `ready` — rules reject earnings republication. |
 
 **Batch 1 (Dec 8, 2026 — merged):** Forward-sync continuity policy; provenance **MATCH/MISMATCH/UNKNOWN**; middleware entrypoint; bundle split. **ISS-058** unchanged (owner). **Batch 2 historical** untouched.
 

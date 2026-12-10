@@ -1,5 +1,17 @@
 # Project memory
 
+## Verified continuity checkpoint — December 10, 2026 (Closeout Assignment 3 — launch readiness; development freeze)
+
+- **GitHub `main`:** `d976c7ca4c2921625f7655fadb509b65b2352246` (PR **#321**). **Vercel** @ `d976c7ca` (`index-uhCp0-U8.js`). **Core roadmap source: complete** — no further dev batches without material defect or explicit post-launch approval.
+- **Lovable evidence:** Closeout 1 **`516c354c`** (four Edge deploy + INTU remediation); Closeout 2 **`0cf6c5fb`** (Catalyst campaign **PASS**, 250 evaluations, 0 writes). Reports + `closeout-assignment-2-evidence/` imported; **no** reverse-merge of integration into `main`.
+- **Catalyst disposition:** Durable cursor `2026-10-06T17:45:03.831217+00:00` / `d0a51705-c118-4824-968a-b8c383bdf669`. **2,208** remaining (**2,182** SEC-backed). **Park** further distribution until SEC recovery reopened; `sec_frozen` ≠ permanent eligibility consumption. Automatic distribution **off**.
+- **Collectors:** `sync-catalyst-ir` runtime accepted (Closeout 1). `sync-catalyst-news` / `sync-catalyst-company-events`: **auth smoke only** (OPTIONS/403) — **not** ingestion acceptance.
+- **Public SEO:** Page meta **PASS**; ETF sitemap exact **SPY** `<loc>` count **UNVERIFIED** (curl **28** @ 60 s / 180 s) → GSC coverage.
+- **Penny:** publisher **ON**; logging + handoffs established; next-AM / AM Inbox **pending** natural session.
+- **Newsletter:** ISS-064 **owner configuration**; delivery **off**; 7 legacy subs / 0 delivery consent.
+- **Launch verdict (Closeout 3):** **CONDITIONAL GO** — `closeout-assignment-3-final-production-acceptance-report.md`.
+- **Protected:** ledger **92**, jobs **35**, Radar **v52** attested / rollback **v51**, SEC **1/39** rev **15**, historical **v102** / **DTCX** / run **#20** unauthorized.
+
 ## Verified continuity checkpoint — December 9, 2026 (Assignment 3 source; production checkpoint from managed activation)
 
 - **GitHub `main` at Assignment 3 start:** `3c9b99d0f866c55a762e41a923de96bcc6380ec5` (PR **#320** merged).

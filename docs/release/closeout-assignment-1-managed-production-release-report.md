@@ -1,4 +1,4 @@
-# Closeout Assignment 1 — managed production release (Lovable Cloud)
+﻿# Closeout Assignment 1 — managed production release (Lovable Cloud)
 
 **Date:** 2026-12-10 (17:56–18:02 UTC) · **Verdict: PARTIAL PASS**
 

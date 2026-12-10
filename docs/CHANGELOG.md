@@ -1,20 +1,22 @@
 ﻿# Changelog
 
-## 2026-12-10 — Closeout Assignment 2 authorized Catalyst campaign (Lovable Cloud, no deploy)
+## 2026-12-10 — Closeout Assignment 3 (final production acceptance & launch readiness)
 
-- **Landed:** ran `scripts/catalyst/run-intel-distribution-backlog.ts` for ten sequential 25-candidate pages with process-local gates. 250 unique events evaluated, all `sec_frozen`; 0 promotions, 0 public writes, 0 failed/uncertain. Final cursor `2026-10-06T17:45:03.831217+00:00` / `d0a51705-c118-4824-968a-b8c383bdf669`.
-- **PR / SHA:** none (no source change). Source `d976c7ca`; report `docs/release/closeout-assignment-2-catalyst-activation-report.md` with evidence folder.
-- **Checked:** INTU `intel:v1:701edd3e…` absent, calendar row present, corrected rules reject the scheduling announcement (`schedule_only_calendar`); `sync-catalyst-news` and `sync-catalyst-company-events` return OPTIONS 200 / unauthenticated POST 403; ledger 92; 35 jobs identical; 19 secrets with no Catalyst gate; SEC recovery rev 15.
-- **Open:** 2,208 events remain with at most 11 publishable (non-SEC) candidates deep in the order; Fly and historical state not inspectable from Lovable Cloud.
-- **Next:** none approved.
+- Imported Lovable evidence **`0cf6c5fb`**: `closeout-assignment-2-catalyst-activation-report.md` + `closeout-assignment-2-evidence/` (250-eval campaign PASS, 0 writes).
+- Final report `closeout-assignment-3-final-production-acceptance-report.md`; authenticated checklist; continuity sync (`PROJECT_MEMORY`, `SESSION_HANDOFF`, `ISSUE_REGISTER`, `DEPLOYMENT_STATUS`).
+- **Launch verdict: CONDITIONAL GO.** Development freeze on core roadmap @ `d976c7ca`. Catalyst backlog **parked** until SEC policy. No application code changes.
 
-## 2026-12-10 — Closeout Assignment 1 managed production release (Lovable Cloud, main `d976c7ca`)
+## 2026-12-10 — Closeout Assignment 2 (remaining activation preflight + catalyst execution)
 
-- **Landed:** deployed `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`, then `radar-worker-bridge`; closure fingerprints equal the approved manifest. Removed exactly one public row `intel:v1:701edd3e-fb61-45f9-ab15-b00fbf1852eb` (INTU); `earnings:INTU:2026-08-25` and canonical intel evidence unchanged. NAMM and MKZR trial earnings rows: VERIFIED CORRECT (read-only).
-- **PR / SHA:** PR #321 merged as `d976c7ca4c2921625f7655fadb509b65b2352246`; integration `e86f380a`. Report `docs/release/closeout-assignment-1-managed-production-release-report.md`.
-- **Checked:** bridge emits structured `penny_continuation_capture` (3 natural publications, 0 rejected, 0 transport failures); `sync-catalyst-ir` natural run 18:00 UTC clean; ledger 92; 35 jobs identical; 19 secrets, no Catalyst/newsletter/historical gate; SEC recovery 1/39 rev 15.
-- **Open:** `sync-catalyst-news` and `sync-catalyst-company-events` have no schedule, so no runtime acceptance; Penny next-AM carry pending; runtime versions unreadable; Fly state not inspectable.
-- **Next approved batch:** none recorded.
+- **Evidence import:** `closeout-assignment-1-managed-production-release-report.md` from Lovable integration **`516c354c`**; distinguishes repo closure fingerprints from Lovable submitted-source hashes.
+- **Operational prep:** Bounded Catalyst distribution campaign (≤250 evaluations) with copy-ready Lovable instruction; preserved checkpoint `2026-10-02T22:25:07.483108+00:00` / `994f8c1c-67cf-40ce-93cb-bdb9d4761de7`; INTU `701edd3e…` re-evaluation rules documented (no canonical intel mutation).
+- **Collectors:** `sync-catalyst-news` / `sync-catalyst-company-events` invocation contracts + non-ingestion smoke procedures (`sync-catalyst-ir` not re-verified).
+- **ISS-064 / ISS-065:** Consolidated newsletter owner checklist; production SEO spot-check (`/stocks/AAPL`, `/etf/SPY` canonical **VERIFIED**, `/stocks/ZZZZQ`, sitemap index); ETF sitemap exact **SPY** `<loc>` count **UNVERIFIED** (curl exit **28** at 60 s / 180 s) — accepted limitation; **S1** GSC sitemap fetch + URL inspection (indexability ≠ sitemap occurrence count). No sitemap retries or SEO dev batch.
+- **Continuity:** `PROJECT_MEMORY`, `SESSION_HANDOFF`, `ISSUE_REGISTER`, `DEPLOYMENT_STATUS` updated. **No** production campaign, credentials, or delivery executed in Cursor.
+
+## 2026-12-10 — Closeout Assignment 1 (managed production release, Lovable)
+
+Recorded from integration evidence **`516c354c`** (not executed in Cursor): deploy four Edge functions @ `d976c7ca`; INTU public remediation Option A; NAMM/MKZR verified; Penny structured logging and 14 handoffs; protected state preserved (ledger 92, jobs 35). PARTIAL PASS: news/events collectors unscheduled; Penny next-AM pending.
 
 ## 2026-12-09 — Final development & public platform closeout (Assignment 3, PR #321)
 
