@@ -1,4 +1,8 @@
-﻿> **2026-12-09 Assignment 3 (source only, not deployed):** Catalyst earnings classification fix, Penny bridge observability, Radar market-session AM carry, newsletter copy, continuity. **Production checkpoint:** main `3c9b99d0`; Penny gate **ON**; 13 Catalyst trial writes; INTU `701edd3e` misclassification fixed in source — **public remediation pending** (`assignment-3-catalyst-remediation-procedure.md`). **Deploy after approval:** Lovable Edge `sync-catalyst-*` (three publishers), `radar-worker-bridge`; **Vercel** for newsletter/calendar copy. No SQL apply from this batch.
+﻿> **2026-12-10 Closeout Assignment 3 (launch readiness, Cursor):** Final acceptance report + authenticated checklist; **CONDITIONAL GO**; development freeze @ `d976c7ca`. See `closeout-assignment-3-final-production-acceptance-report.md`.
+>
+> **2026-12-10 Closeout Assignment 2 (executed @ Lovable `0cf6c5fb`):** Catalyst campaign **PASS** — 250 evaluations, 0 public writes, cursor `2026-10-06T17:45:03.831217+00:00` / `d0a51705-c118-4824-968a-b8c383bdf669`. Evidence `closeout-assignment-2-catalyst-activation-report.md` + `closeout-assignment-2-evidence/`.
+>
+> **2026-12-10 Closeout Assignment 1 (Lovable executed, evidence `516c354c`):** Four Edge functions @ main `d976c7ca` deployed; repo closures matched; INTU `intel:v1:701edd3e…` **deleted** (1 row); **12** public `intel:v1:` rows remain; IR runtime accepted; news/events unscheduled. Report `closeout-assignment-1-managed-production-release-report.md`. Runtime version ids unavailable (rollback by git source). **Vercel** @ `d976c7ca` (`index-uhCp0-U8.js`).
 >
 > **2026-12-09 Assignment 1 (merged @ `3c9b99d0`, Vercel deployed):** Operations provenance, scanner freshness classification, and Radar publication diagnosis. SQL ledger **92**, Radar Fly **v52** (rollback **v51**). Penny publisher **enabled** (Assignment 2); other nine optional gates remain off.
 >

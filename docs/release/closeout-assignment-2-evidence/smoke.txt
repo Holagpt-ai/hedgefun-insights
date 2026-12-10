@@ -1,0 +1,9 @@
+sync-catalyst-news OPTIONS -> 200 body=ok methods=access-control-allow-methods: POST, OPTIONS
+sync-catalyst-news POST no credentials -> 403 body={"error":"AUTH_FAILED"}
+sync-catalyst-news POST wrong bearer -> 403 body={"error":"AUTH_FAILED"}
+sync-catalyst-news GET -> 405 body={"error":"METHOD_NOT_ALLOWED"}
+sync-catalyst-company-events OPTIONS -> 200 body=ok methods=access-control-allow-methods: POST, OPTIONS
+sync-catalyst-company-events POST no credentials -> 403 body={"error":"AUTH_FAILED"}
+sync-catalyst-company-events POST wrong bearer -> 403 body={"error":"AUTH_FAILED"}
+sync-catalyst-company-events GET -> 405 body={"error":"METHOD_NOT_ALLOWED"}
+Thu Dec 10 22:35:35 UTC 2026

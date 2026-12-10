@@ -1,0 +1,530 @@
+[
+ {
+  "page": 1,
+  "cursor_in": [
+   "2026-10-02T22:25:07.483108+00:00",
+   "994f8c1c-67cf-40ce-93cb-bdb9d4761de7"
+  ],
+  "start": "2026-12-10T22:32:20Z",
+  "end": "2026-12-10T22:32:33Z",
+  "stop_reason": "limit_reached",
+  "processed": 25,
+  "evaluated": 25,
+  "promoted": 0,
+  "rejected": 25,
+  "reject_codes": {
+   "sec_frozen": 25
+  },
+  "eligible": 0,
+  "projected": 0,
+  "upserted": 0,
+  "duplicate": 0,
+  "skipped_collision": 0,
+  "dist_keys": [
+   "batch_size",
+   "batches",
+   "bridge",
+   "dry_run",
+   "duplicate",
+   "eligible",
+   "entrypoint",
+   "event_ids_processed",
+   "mode",
+   "operator_authorization_env",
+   "projected",
+   "readiness",
+   "readiness_persisted",
+   "rejected",
+   "skipped_collision",
+   "total_event_ids",
+   "upserted",
+   "write_gate_env"
+  ],
+  "cursor_out": [
+   "2026-10-05T11:50:02.061461+00:00",
+   "50861fa7-04b5-4b8c-91f5-7021307bc750"
+  ],
+  "intel_types": {
+   "SEC_FILING": 21,
+   "M_AND_A": 2,
+   "FINANCING": 2
+  },
+  "state_after": "2468 ready=15 fp=d26a0b455e604d49106fb95a3bfb281e | intel_public=12 fp=37c815400117ad62048cb04e58590e85 | provider_rows=12",
+  "failed_checks": [],
+  "note": "Initial 'exit' check failed only because the process-still-running probe matched the operator shell's own command text; no runner process existed and the runner exit code was 0. Probe corrected before page 2."
+ },
+ {
+  "page": 2,
+  "cursor_in": [
+   "2026-10-05T11:50:02.061461+00:00",
+   "50861fa7-04b5-4b8c-91f5-7021307bc750"
+  ],
+  "start": "2026-12-10T22:32:44Z",
+  "end": "2026-12-10T22:32:58Z",
+  "stop_reason": "limit_reached",
+  "processed": 25,
+  "evaluated": 25,
+  "promoted": 0,
+  "rejected": 25,
+  "reject_codes": {
+   "sec_frozen": 25
+  },
+  "eligible": 0,
+  "projected": 0,
+  "upserted": 0,
+  "duplicate": 0,
+  "skipped_collision": 0,
+  "dist_keys": [
+   "batch_size",
+   "batches",
+   "bridge",
+   "dry_run",
+   "duplicate",
+   "eligible",
+   "entrypoint",
+   "event_ids_processed",
+   "mode",
+   "operator_authorization_env",
+   "projected",
+   "readiness",
+   "readiness_persisted",
+   "rejected",
+   "skipped_collision",
+   "total_event_ids",
+   "upserted",
+   "write_gate_env"
+  ],
+  "cursor_out": [
+   "2026-10-05T12:40:06.647915+00:00",
+   "1b663673-041e-42d6-a00d-0cbca1f96978"
+  ],
+  "intel_types": {
+   "SEC_FILING": 23,
+   "M_AND_A": 2
+  },
+  "state_after": "2468 ready=15 fp=d26a0b455e604d49106fb95a3bfb281e | intel_public=12 fp=37c815400117ad62048cb04e58590e85 | provider_rows=12",
+  "failed_checks": []
+ },
+ {
+  "page": 3,
+  "cursor_in": [
+   "2026-10-05T12:40:06.647915+00:00",
+   "1b663673-041e-42d6-a00d-0cbca1f96978"
+  ],
+  "start": "2026-12-10T22:33:00Z",
+  "end": "2026-12-10T22:33:14Z",
+  "stop_reason": "limit_reached",
+  "processed": 25,
+  "evaluated": 25,
+  "promoted": 0,
+  "rejected": 25,
+  "reject_codes": {
+   "sec_frozen": 25
+  },
+  "eligible": 0,
+  "projected": 0,
+  "upserted": 0,
+  "duplicate": 0,
+  "skipped_collision": 0,
+  "dist_keys": [
+   "batch_size",
+   "batches",
+   "bridge",
+   "dry_run",
+   "duplicate",
+   "eligible",
+   "entrypoint",
+   "event_ids_processed",
+   "mode",
+   "operator_authorization_env",
+   "projected",
+   "readiness",
+   "readiness_persisted",
+   "rejected",
+   "skipped_collision",
+   "total_event_ids",
+   "upserted",
+   "write_gate_env"
+  ],
+  "cursor_out": [
+   "2026-10-05T16:30:02.067397+00:00",
+   "2a687282-f9f3-4ff6-a19a-72ed0fb26c32"
+  ],
+  "intel_types": {
+   "SEC_FILING": 21,
+   "M_AND_A": 1,
+   "FINANCING": 3
+  },
+  "state_after": "2468 ready=15 fp=d26a0b455e604d49106fb95a3bfb281e | intel_public=12 fp=37c815400117ad62048cb04e58590e85 | provider_rows=12",
+  "failed_checks": []
+ },
+ {
+  "page": 4,
+  "cursor_in": [
+   "2026-10-05T16:30:02.067397+00:00",
+   "2a687282-f9f3-4ff6-a19a-72ed0fb26c32"
+  ],
+  "start": "2026-12-10T22:33:16Z",
+  "end": "2026-12-10T22:33:30Z",
+  "stop_reason": "limit_reached",
+  "processed": 25,
+  "evaluated": 25,
+  "promoted": 0,
+  "rejected": 25,
+  "reject_codes": {
+   "sec_frozen": 25
+  },
+  "eligible": 0,
+  "projected": 0,
+  "upserted": 0,
+  "duplicate": 0,
+  "skipped_collision": 0,
+  "dist_keys": [
+   "batch_size",
+   "batches",
+   "bridge",
+   "dry_run",
+   "duplicate",
+   "eligible",
+   "entrypoint",
+   "event_ids_processed",
+   "mode",
+   "operator_authorization_env",
+   "projected",
+   "readiness",
+   "readiness_persisted",
+   "rejected",
+   "skipped_collision",
+   "total_event_ids",
+   "upserted",
+   "write_gate_env"
+  ],
+  "cursor_out": [
+   "2026-10-05T20:20:08.155917+00:00",
+   "4b814e9b-c871-411b-8e3b-e537ded3b73e"
+  ],
+  "intel_types": {
+   "M_AND_A": 3,
+   "FINANCING": 2,
+   "SEC_FILING": 20
+  },
+  "state_after": "2468 ready=15 fp=d26a0b455e604d49106fb95a3bfb281e | intel_public=12 fp=37c815400117ad62048cb04e58590e85 | provider_rows=12",
+  "failed_checks": []
+ },
+ {
+  "page": 5,
+  "cursor_in": [
+   "2026-10-05T20:20:08.155917+00:00",
+   "4b814e9b-c871-411b-8e3b-e537ded3b73e"
+  ],
+  "start": "2026-12-10T22:33:32Z",
+  "end": "2026-12-10T22:33:45Z",
+  "stop_reason": "limit_reached",
+  "processed": 25,
+  "evaluated": 25,
+  "promoted": 0,
+  "rejected": 25,
+  "reject_codes": {
+   "sec_frozen": 25
+  },
+  "eligible": 0,
+  "projected": 0,
+  "upserted": 0,
+  "duplicate": 0,
+  "skipped_collision": 0,
+  "dist_keys": [
+   "batch_size",
+   "batches",
+   "bridge",
+   "dry_run",
+   "duplicate",
+   "eligible",
+   "entrypoint",
+   "event_ids_processed",
+   "mode",
+   "operator_authorization_env",
+   "projected",
+   "readiness",
+   "readiness_persisted",
+   "rejected",
+   "skipped_collision",
+   "total_event_ids",
+   "upserted",
+   "write_gate_env"
+  ],
+  "cursor_out": [
+   "2026-10-05T20:40:08.757207+00:00",
+   "fe98caad-5ed6-4605-bfd1-b8a00d99da67"
+  ],
+  "intel_types": {
+   "M_AND_A": 1,
+   "SEC_FILING": 23,
+   "FINANCING": 1
+  },
+  "state_after": "2468 ready=15 fp=d26a0b455e604d49106fb95a3bfb281e | intel_public=12 fp=37c815400117ad62048cb04e58590e85 | provider_rows=12",
+  "failed_checks": []
+ },
+ {
+  "page": 6,
+  "cursor_in": [
+   "2026-10-05T20:40:08.757207+00:00",
+   "fe98caad-5ed6-4605-bfd1-b8a00d99da67"
+  ],
+  "start": "2026-12-10T22:33:47Z",
+  "end": "2026-12-10T22:34:00Z",
+  "stop_reason": "limit_reached",
+  "processed": 25,
+  "evaluated": 25,
+  "promoted": 0,
+  "rejected": 25,
+  "reject_codes": {
+   "sec_frozen": 25
+  },
+  "eligible": 0,
+  "projected": 0,
+  "upserted": 0,
+  "duplicate": 0,
+  "skipped_collision": 0,
+  "dist_keys": [
+   "batch_size",
+   "batches",
+   "bridge",
+   "dry_run",
+   "duplicate",
+   "eligible",
+   "entrypoint",
+   "event_ids_processed",
+   "mode",
+   "operator_authorization_env",
+   "projected",
+   "readiness",
+   "readiness_persisted",
+   "rejected",
+   "skipped_collision",
+   "total_event_ids",
+   "upserted",
+   "write_gate_env"
+  ],
+  "cursor_out": [
+   "2026-10-05T21:05:04.403147+00:00",
+   "bf7a5d48-0004-4b4f-9a1a-f4ec54470fee"
+  ],
+  "intel_types": {
+   "M_AND_A": 2,
+   "SEC_FILING": 18,
+   "FINANCING": 5
+  },
+  "state_after": "2468 ready=15 fp=d26a0b455e604d49106fb95a3bfb281e | intel_public=12 fp=37c815400117ad62048cb04e58590e85 | provider_rows=12",
+  "failed_checks": []
+ },
+ {
+  "page": 7,
+  "cursor_in": [
+   "2026-10-05T21:05:04.403147+00:00",
+   "bf7a5d48-0004-4b4f-9a1a-f4ec54470fee"
+  ],
+  "start": "2026-12-10T22:34:02Z",
+  "end": "2026-12-10T22:34:16Z",
+  "stop_reason": "limit_reached",
+  "processed": 25,
+  "evaluated": 25,
+  "promoted": 0,
+  "rejected": 25,
+  "reject_codes": {
+   "sec_frozen": 25
+  },
+  "eligible": 0,
+  "projected": 0,
+  "upserted": 0,
+  "duplicate": 0,
+  "skipped_collision": 0,
+  "dist_keys": [
+   "batch_size",
+   "batches",
+   "bridge",
+   "dry_run",
+   "duplicate",
+   "eligible",
+   "entrypoint",
+   "event_ids_processed",
+   "mode",
+   "operator_authorization_env",
+   "projected",
+   "readiness",
+   "readiness_persisted",
+   "rejected",
+   "skipped_collision",
+   "total_event_ids",
+   "upserted",
+   "write_gate_env"
+  ],
+  "cursor_out": [
+   "2026-10-05T21:30:06.397643+00:00",
+   "e629a784-2e1e-4852-a2be-31fb11fe7f0c"
+  ],
+  "intel_types": {
+   "SEC_FILING": 20,
+   "M_AND_A": 1,
+   "FINANCING": 4
+  },
+  "state_after": "2468 ready=15 fp=d26a0b455e604d49106fb95a3bfb281e | intel_public=12 fp=37c815400117ad62048cb04e58590e85 | provider_rows=12",
+  "failed_checks": []
+ },
+ {
+  "page": 8,
+  "cursor_in": [
+   "2026-10-05T21:30:06.397643+00:00",
+   "e629a784-2e1e-4852-a2be-31fb11fe7f0c"
+  ],
+  "start": "2026-12-10T22:34:18Z",
+  "end": "2026-12-10T22:34:32Z",
+  "stop_reason": "limit_reached",
+  "processed": 25,
+  "evaluated": 25,
+  "promoted": 0,
+  "rejected": 25,
+  "reject_codes": {
+   "sec_frozen": 25
+  },
+  "eligible": 0,
+  "projected": 0,
+  "upserted": 0,
+  "duplicate": 0,
+  "skipped_collision": 0,
+  "dist_keys": [
+   "batch_size",
+   "batches",
+   "bridge",
+   "dry_run",
+   "duplicate",
+   "eligible",
+   "entrypoint",
+   "event_ids_processed",
+   "mode",
+   "operator_authorization_env",
+   "projected",
+   "readiness",
+   "readiness_persisted",
+   "rejected",
+   "skipped_collision",
+   "total_event_ids",
+   "upserted",
+   "write_gate_env"
+  ],
+  "cursor_out": [
+   "2026-10-06T12:05:02.474393+00:00",
+   "b3f7462b-2e49-465e-a270-d4f15c34afb0"
+  ],
+  "intel_types": {
+   "SEC_FILING": 19,
+   "FINANCING": 3,
+   "M_AND_A": 3
+  },
+  "state_after": "2468 ready=15 fp=d26a0b455e604d49106fb95a3bfb281e | intel_public=12 fp=37c815400117ad62048cb04e58590e85 | provider_rows=12",
+  "failed_checks": []
+ },
+ {
+  "page": 9,
+  "cursor_in": [
+   "2026-10-06T12:05:02.474393+00:00",
+   "b3f7462b-2e49-465e-a270-d4f15c34afb0"
+  ],
+  "start": "2026-12-10T22:34:34Z",
+  "end": "2026-12-10T22:34:48Z",
+  "stop_reason": "limit_reached",
+  "processed": 25,
+  "evaluated": 25,
+  "promoted": 0,
+  "rejected": 25,
+  "reject_codes": {
+   "sec_frozen": 25
+  },
+  "eligible": 0,
+  "projected": 0,
+  "upserted": 0,
+  "duplicate": 0,
+  "skipped_collision": 0,
+  "dist_keys": [
+   "batch_size",
+   "batches",
+   "bridge",
+   "dry_run",
+   "duplicate",
+   "eligible",
+   "entrypoint",
+   "event_ids_processed",
+   "mode",
+   "operator_authorization_env",
+   "projected",
+   "readiness",
+   "readiness_persisted",
+   "rejected",
+   "skipped_collision",
+   "total_event_ids",
+   "upserted",
+   "write_gate_env"
+  ],
+  "cursor_out": [
+   "2026-10-06T12:40:02.829723+00:00",
+   "4e62d53a-ad9a-486f-a687-944f8b8f437f"
+  ],
+  "intel_types": {
+   "SEC_FILING": 23,
+   "M_AND_A": 2
+  },
+  "state_after": "2468 ready=15 fp=d26a0b455e604d49106fb95a3bfb281e | intel_public=12 fp=37c815400117ad62048cb04e58590e85 | provider_rows=12",
+  "failed_checks": []
+ },
+ {
+  "page": 10,
+  "cursor_in": [
+   "2026-10-06T12:40:02.829723+00:00",
+   "4e62d53a-ad9a-486f-a687-944f8b8f437f"
+  ],
+  "start": "2026-12-10T22:34:50Z",
+  "end": "2026-12-10T22:35:03Z",
+  "stop_reason": "limit_reached",
+  "processed": 25,
+  "evaluated": 25,
+  "promoted": 0,
+  "rejected": 25,
+  "reject_codes": {
+   "sec_frozen": 25
+  },
+  "eligible": 0,
+  "projected": 0,
+  "upserted": 0,
+  "duplicate": 0,
+  "skipped_collision": 0,
+  "dist_keys": [
+   "batch_size",
+   "batches",
+   "bridge",
+   "dry_run",
+   "duplicate",
+   "eligible",
+   "entrypoint",
+   "event_ids_processed",
+   "mode",
+   "operator_authorization_env",
+   "projected",
+   "readiness",
+   "readiness_persisted",
+   "rejected",
+   "skipped_collision",
+   "total_event_ids",
+   "upserted",
+   "write_gate_env"
+  ],
+  "cursor_out": [
+   "2026-10-06T17:45:03.831217+00:00",
+   "d0a51705-c118-4824-968a-b8c383bdf669"
+  ],
+  "intel_types": {
+   "FINANCING": 2,
+   "SEC_FILING": 23
+  },
+  "state_after": "2468 ready=15 fp=d26a0b455e604d49106fb95a3bfb281e | intel_public=12 fp=37c815400117ad62048cb04e58590e85 | provider_rows=12",
+  "failed_checks": []
+ }
+]

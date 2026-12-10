@@ -1,23 +1,45 @@
-﻿# Session handoff — December 9, 2026 (Assignment 3 — final development & public platform closeout)
+﻿# Session handoff — December 10, 2026 (Closeout Assignment 3 — final production acceptance)
 
-**Status:** PR **#321** https://github.com/Holagpt-ai/hedgefun-insights/pull/321 on branch `cursor/final-development-public-platform-closeout-v1`. Head **`6aa2a7e8164612f4c50504ee9031d130ee3bd68d`** (integration round 2). CI: Critical screener tests + Vercel preview **pass** @ push. **Do not merge. Do not deploy.**
-**Landed in source:** Catalyst earnings distribution semantics (`earnings-distribution-semantics.ts`); earnings disposition scoped to `EARNINGS` / persisted metadata (non-earnings “to announce” no longer rejected); Penny late-session carry uses `assessPennySymbolFreshness` with verified 900s delay; Penny bridge `penny_continuation_capture` logging; Radar market-session `next_session_carry`; newsletter/calendar provider-reported copy; Assignment 2 activation report + runbooks.
-**Production remediation still owner-only:** DELETE or corrected republish for `intel:v1:701edd3e-fb61-45f9-ab15-b00fbf1852eb` per `docs/release/assignment-3-catalyst-remediation-procedure.md`.
-**Deploy after approval:** Lovable Edge — `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`, `radar-worker-bridge`; Vercel — frontend copy. No SQL.
-**Authenticated acceptance:** UNVERIFIED (no test session). Owner action block unchanged.
-**Next:** Owner merge/deploy Assignment 3 PR; run Catalyst remediation; re-upsert Penny handoffs after bridge deploy if next-AM window desired for 2026-12-09 JEM/RKTO.
+**Status:** Closeout complete in Cursor. Report `docs/release/closeout-assignment-3-final-production-acceptance-report.md`. **Development freeze** on approved core roadmap @ `d976c7ca`.
+**Production evidence imported:** Closeout 1 `516c354c`, Closeout 2 campaign `0cf6c5fb` (+ `closeout-assignment-2-evidence/`). Canonical continuity updated; **no** reverse-merge from Lovable integration.
+**Launch verdict:** **CONDITIONAL GO** — authenticated UI checklist, ISS-064, GSC/GA4, scanner natural-session matrix, security disposition, superseded PR closure remain owner-dependent.
+**Catalyst:** Campaign **PASS** (250 eval, 0 writes); cursor `2026-10-06T17:45:03.831217+00:00` / `d0a51705-c118-4824-968a-b8c383bdf669`; **park** backlog until SEC policy.
+**Next:** Owner executes `closeout-assignment-3-authenticated-acceptance-checklist.md`; merge closeout PR when approved; launch decision.
+
+---
+
+# Session handoff — December 10, 2026 (Closeout Assignment 2 — authorized Catalyst campaign) — executed
+
+**Status:** PASS @ Lovable **`0cf6c5fb`**. Ten pages / 250 evaluations; 0 promotions, 0 writes (all `sec_frozen`). Report `docs/release/closeout-assignment-2-catalyst-activation-report.md`.
+**Smoke:** `sync-catalyst-news` / `sync-catalyst-company-events` auth checks only — not ingestion acceptance.
+
+---
+
+# Session handoff — December 10, 2026 (Closeout Assignment 1 — managed production release) — executed
+
+**Status:** PARTIAL PASS @ **`516c354c`**. Four Edge functions @ `d976c7ca`; INTU public row removed (1 row). Report `closeout-assignment-1-managed-production-release-report.md`.
 
 ---
 
 # Session handoff — December 9, 2026 (Assignment 1 — operations runtime reliability) — merged
 
-**Status:** PR **#320** merged as `3c9b99d0f866c55a762e41a923de96bcc6380ec5`. Vercel deployed per assignment evidence.
-**Landed in source:** OPS-03 registers Fly v52 and stops treating a historical digest as the current runtime. OPS-01 classifies extended-session snapshot `updated` as unverified quote age and keeps known stale, previous-day, regular-session, and closed-session results. OPS-02 separates checkpoint, provider-event, receive, and V2 ages, and names an intentional pause only when `feed_stale` is set.
-**Not landed:** scanner `provider_as_of` still comes from snapshot `updated`. December 8 customer price impact is unresolved. No Fly, SQL, or Edge change.
-**Production already true, not changed here:** PR **#319** merged and deployed (`docs/release/iss067-final-production-deployment-report.md` @ `6d48739eee5aff66df0b739536a6932b6f235365`). SQL ledger **92**. Radar **v52**, rollback **v51**. Historical derived processing complete. All ten activation gates disabled. SEC recovery frozen **1/39**. Historical worker **v102**. Campaign halted at **DTCX**. Run **#20** unauthorized.
-**Deploy after approval:** Vercel frontend only. No Scanner Edge, Fly, or SQL migration.
-**Next approved batch:** Assignment 2 — Penny, Catalyst, account, and connected trader workflows. Not started.
+**Status:** PR **#320** merged as `3c9b99d0f866c55a762e41a923de96bcc6380ec5`. OPS-01/02/03 source on `main`. December 8 scanner `provider_as_of` limitation preserved — do not re-investigate.
 
+---
+
+# Session handoff — December 8, 2026 (ISS-067 residual public-write confirmation)
+
+**Status (historical):** PR **#319** merged as `23ab00da`; three publisher functions deployed. Public writes gated off until owner trials.
+
+---
+
+# Session handoff — December 8, 2026 (Batch 3.4 — ISS-067 catalyst distribution correction)
+
+**Status (historical):** PR **#318** merged. Read-only backlog acceptance; distribution source on `main`.
+
+---
+
+*(Older handoffs preserved below in repository history.)*
 ---
 
 # Session handoff — December 8, 2026 (ISS-067 residual public-write confirmation)

@@ -1,5 +1,23 @@
 ﻿# Changelog
 
+## 2026-12-10 — Closeout Assignment 3 (final production acceptance & launch readiness)
+
+- Imported Lovable evidence **`0cf6c5fb`**: `closeout-assignment-2-catalyst-activation-report.md` + `closeout-assignment-2-evidence/` (250-eval campaign PASS, 0 writes).
+- Final report `closeout-assignment-3-final-production-acceptance-report.md`; authenticated checklist; continuity sync (`PROJECT_MEMORY`, `SESSION_HANDOFF`, `ISSUE_REGISTER`, `DEPLOYMENT_STATUS`).
+- **Launch verdict: CONDITIONAL GO.** Development freeze on core roadmap @ `d976c7ca`. Catalyst backlog **parked** until SEC policy. No application code changes.
+
+## 2026-12-10 — Closeout Assignment 2 (remaining activation preflight + catalyst execution)
+
+- **Evidence import:** `closeout-assignment-1-managed-production-release-report.md` from Lovable integration **`516c354c`**; distinguishes repo closure fingerprints from Lovable submitted-source hashes.
+- **Operational prep:** Bounded Catalyst distribution campaign (≤250 evaluations) with copy-ready Lovable instruction; preserved checkpoint `2026-10-02T22:25:07.483108+00:00` / `994f8c1c-67cf-40ce-93cb-bdb9d4761de7`; INTU `701edd3e…` re-evaluation rules documented (no canonical intel mutation).
+- **Collectors:** `sync-catalyst-news` / `sync-catalyst-company-events` invocation contracts + non-ingestion smoke procedures (`sync-catalyst-ir` not re-verified).
+- **ISS-064 / ISS-065:** Consolidated newsletter owner checklist; production SEO spot-check (`/stocks/AAPL`, `/etf/SPY` canonical **VERIFIED**, `/stocks/ZZZZQ`, sitemap index); ETF sitemap exact **SPY** `<loc>` count **UNVERIFIED** (curl exit **28** at 60 s / 180 s) — accepted limitation; **S1** GSC sitemap fetch + URL inspection (indexability ≠ sitemap occurrence count). No sitemap retries or SEO dev batch.
+- **Continuity:** `PROJECT_MEMORY`, `SESSION_HANDOFF`, `ISSUE_REGISTER`, `DEPLOYMENT_STATUS` updated. **No** production campaign, credentials, or delivery executed in Cursor.
+
+## 2026-12-10 — Closeout Assignment 1 (managed production release, Lovable)
+
+Recorded from integration evidence **`516c354c`** (not executed in Cursor): deploy four Edge functions @ `d976c7ca`; INTU public remediation Option A; NAMM/MKZR verified; Penny structured logging and 14 handoffs; protected state preserved (ledger 92, jobs 35). PARTIAL PASS: news/events collectors unscheduled; Penny next-AM pending.
+
 ## 2026-12-09 — Final development & public platform closeout (Assignment 3, PR #321)
 
 Single implementation package from main `3c9b99d0`. Head `6aa2a7e8` (review round 2). **Not merged. Not deployed.**
