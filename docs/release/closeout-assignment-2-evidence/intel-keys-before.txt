@@ -1,0 +1,12 @@
+intel:v1:09d3a5f4-ff95-42bf-b3f3-5ee71ddb5002 | INTU | company_news | 2026-09-03
+intel:v1:11f49e0e-d8c2-4601-9206-f3041174b3e4 | SYK | company_news | 2026-10-01
+intel:v1:37e1cf20-065e-4b06-a5bc-1bc3d86d235e | INTU | company_news | 2026-07-30
+intel:v1:398502a3-be2a-4b21-913f-66671c0ff644 | INTU | company_news | 2026-08-12
+intel:v1:5e051b55-5a30-443f-9f8e-607a850c13ca | INTU | company_news | 2026-09-17
+intel:v1:6eadc62b-2216-4cca-8179-b29016b77a6a | INTU | company_news | 2026-09-29
+intel:v1:75f80e9c-5f47-433d-b2f3-db8e0b0bba15 | INTU | product_contract | 2026-07-22
+intel:v1:7fbc9a44-a14b-4f5f-83f0-a89fae873146 | NAMM | earnings | 2026-10-01
+intel:v1:8326a0d9-a834-41b7-8198-96e5eb58a4f9 | MKZR | earnings | 2026-09-30
+intel:v1:899e3996-549a-4f5c-875d-1ad5ea1a804b | INTU | product_contract | 2026-09-30
+intel:v1:dde716cd-bfaa-43b5-9fa9-de9ce0a2a719 | INTU | company_news | 2026-09-03
+intel:v1:fa9df60b-05c5-49cf-ab63-e9e9a0b10a04 | NBTX | company_news | 2026-10-01

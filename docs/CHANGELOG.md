@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-10 — Closeout Assignment 2 authorized Catalyst campaign (Lovable Cloud, no deploy)
+
+- **Landed:** ran `scripts/catalyst/run-intel-distribution-backlog.ts` for ten sequential 25-candidate pages with process-local gates. 250 unique events evaluated, all `sec_frozen`; 0 promotions, 0 public writes, 0 failed/uncertain. Final cursor `2026-10-06T17:45:03.831217+00:00` / `d0a51705-c118-4824-968a-b8c383bdf669`.
+- **PR / SHA:** none (no source change). Source `d976c7ca`; report `docs/release/closeout-assignment-2-catalyst-activation-report.md` with evidence folder.
+- **Checked:** INTU `intel:v1:701edd3e…` absent, calendar row present, corrected rules reject the scheduling announcement (`schedule_only_calendar`); `sync-catalyst-news` and `sync-catalyst-company-events` return OPTIONS 200 / unauthenticated POST 403; ledger 92; 35 jobs identical; 19 secrets with no Catalyst gate; SEC recovery rev 15.
+- **Open:** 2,208 events remain with at most 11 publishable (non-SEC) candidates deep in the order; Fly and historical state not inspectable from Lovable Cloud.
+- **Next:** none approved.
+
 ## 2026-12-10 — Closeout Assignment 1 managed production release (Lovable Cloud, main `d976c7ca`)
 
 - **Landed:** deployed `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`, then `radar-worker-bridge`; closure fingerprints equal the approved manifest. Removed exactly one public row `intel:v1:701edd3e-fb61-45f9-ab15-b00fbf1852eb` (INTU); `earnings:INTU:2026-08-25` and canonical intel evidence unchanged. NAMM and MKZR trial earnings rows: VERIFIED CORRECT (read-only).

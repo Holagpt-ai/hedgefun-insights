@@ -1,4 +1,13 @@
-﻿# Session handoff — December 10, 2026 (Closeout Assignment 1 — managed production release)
+﻿# Session handoff — December 10, 2026 (Closeout Assignment 2 — authorized Catalyst campaign)
+
+**Status:** PASS. Ten pages / 250 unique evaluations, all reconciled; 0 promotions, 0 public writes, 0 failed or uncertain — all 250 `sec_frozen`. Report `docs/release/closeout-assignment-2-catalyst-activation-report.md`.
+**Production now true:** Catalyst distribution off; cursor `2026-10-06T17:45:03.831217+00:00` / `d0a51705-c118-4824-968a-b8c383bdf669`; 2,468 intel events, 15 ready, 12 public `intel:v1:` rows; INTU `intel:v1:701edd3e…` absent, `earnings:INTU:2026-08-25` present; ledger 92; 35 jobs; 19 secrets.
+**Open:** 2,208 events remain, only 11 non-SEC `observation` candidates (first one 787 evaluations past the cursor); owner decision needed on how to reach them. `sync-catalyst-news` / `sync-catalyst-company-events` have endpoint smoke acceptance only (OPTIONS 200, unauthenticated POST 403). Fly/historical state not inspectable from Lovable Cloud.
+**Next:** none approved.
+
+---
+
+# Session handoff — December 10, 2026 (Closeout Assignment 1 — managed production release)
 
 **Status:** PARTIAL PASS. Four Edge functions deployed from main `d976c7ca` (PR #321); INTU public row `intel:v1:701edd3e…` removed (exactly 1 row). Report `docs/release/closeout-assignment-1-managed-production-release-report.md`.
 **Production now true:** corrected Catalyst earnings semantics live in the three publishers; bridge logs `penny_continuation_capture`; Penny publisher on; Catalyst distribution off (cursor `2026-10-02T22:25:07.483108+00:00` / `994f8c1c-67cf-40ce-93cb-bdb9d4761de7`); ledger 92; 35 jobs.

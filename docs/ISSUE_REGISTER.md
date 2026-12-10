@@ -2,6 +2,8 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**Closeout Assignment 2 (Dec 10, 2026 — executed):** bounded Catalyst campaign, 250 evaluations, 0 writes (all `sec_frozen`). Cursor `2026-10-06T17:45:03.831217+00:00` / `d0a51705…`. **Reported:** while SEC recovery is frozen only 11 non-SEC `observation` events remain publishable, the first 787 evaluations past the cursor; the runner has no id filter. Report `docs/release/closeout-assignment-2-catalyst-activation-report.md`.
+
 **Closeout Assignment 1 (Dec 10, 2026 — deployed):** Assignment 3 Edge package live from main `d976c7ca`. INTU public row `intel:v1:701edd3e…` removed in production (1 row); calendar row and intel evidence intact. NAMM/MKZR verified correct. Open: `sync-catalyst-news` and `sync-catalyst-company-events` have no schedule and no runtime acceptance; Penny next-AM carry pending. See `docs/release/closeout-assignment-1-managed-production-release-report.md`.
 
 **Assignment 3 (Dec 9, 2026 — source only):** Catalyst earnings schedule-vs-results semantics fixed in git. Production row `intel:v1:701edd3e…` (INTU) still incorrect until owner remediation. Penny bridge logging + market-session AM carry in source; JEM/RKTO same-day rows unchanged in DB.

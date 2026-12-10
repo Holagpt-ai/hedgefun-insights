@@ -1,0 +1,52 @@
+{
+ "page": 9,
+ "cursor_in": [
+  "2026-10-06T12:05:02.474393+00:00",
+  "b3f7462b-2e49-465e-a270-d4f15c34afb0"
+ ],
+ "start": "2026-12-10T22:34:34Z",
+ "end": "2026-12-10T22:34:48Z",
+ "stop_reason": "limit_reached",
+ "processed": 25,
+ "evaluated": 25,
+ "promoted": 0,
+ "rejected": 25,
+ "reject_codes": {
+  "sec_frozen": 25
+ },
+ "eligible": 0,
+ "projected": 0,
+ "upserted": 0,
+ "duplicate": 0,
+ "skipped_collision": 0,
+ "dist_keys": [
+  "batch_size",
+  "batches",
+  "bridge",
+  "dry_run",
+  "duplicate",
+  "eligible",
+  "entrypoint",
+  "event_ids_processed",
+  "mode",
+  "operator_authorization_env",
+  "projected",
+  "readiness",
+  "readiness_persisted",
+  "rejected",
+  "skipped_collision",
+  "total_event_ids",
+  "upserted",
+  "write_gate_env"
+ ],
+ "cursor_out": [
+  "2026-10-06T12:40:02.829723+00:00",
+  "4e62d53a-ad9a-486f-a687-944f8b8f437f"
+ ],
+ "intel_types": {
+  "SEC_FILING": 23,
+  "M_AND_A": 2
+ },
+ "state_after": "2468 ready=15 fp=d26a0b455e604d49106fb95a3bfb281e | intel_public=12 fp=37c815400117ad62048cb04e58590e85 | provider_rows=12",
+ "failed_checks": []
+}
