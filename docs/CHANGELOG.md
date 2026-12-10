@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-10 — Closeout Assignment 1 managed production release (Lovable Cloud, main `d976c7ca`)
+
+- **Landed:** deployed `sync-catalyst-news`, `sync-catalyst-ir`, `sync-catalyst-company-events`, then `radar-worker-bridge`; closure fingerprints equal the approved manifest. Removed exactly one public row `intel:v1:701edd3e-fb61-45f9-ab15-b00fbf1852eb` (INTU); `earnings:INTU:2026-08-25` and canonical intel evidence unchanged. NAMM and MKZR trial earnings rows: VERIFIED CORRECT (read-only).
+- **PR / SHA:** PR #321 merged as `d976c7ca4c2921625f7655fadb509b65b2352246`; integration `e86f380a`. Report `docs/release/closeout-assignment-1-managed-production-release-report.md`.
+- **Checked:** bridge emits structured `penny_continuation_capture` (3 natural publications, 0 rejected, 0 transport failures); `sync-catalyst-ir` natural run 18:00 UTC clean; ledger 92; 35 jobs identical; 19 secrets, no Catalyst/newsletter/historical gate; SEC recovery 1/39 rev 15.
+- **Open:** `sync-catalyst-news` and `sync-catalyst-company-events` have no schedule, so no runtime acceptance; Penny next-AM carry pending; runtime versions unreadable; Fly state not inspectable.
+- **Next approved batch:** none recorded.
+
 ## 2026-12-09 — Final development & public platform closeout (Assignment 3, PR #321)
 
 Single implementation package from main `3c9b99d0`. Head `6aa2a7e8` (review round 2). **Not merged. Not deployed.**

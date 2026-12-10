@@ -2,6 +2,8 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**Closeout Assignment 1 (Dec 10, 2026 — deployed):** Assignment 3 Edge package live from main `d976c7ca`. INTU public row `intel:v1:701edd3e…` removed in production (1 row); calendar row and intel evidence intact. NAMM/MKZR verified correct. Open: `sync-catalyst-news` and `sync-catalyst-company-events` have no schedule and no runtime acceptance; Penny next-AM carry pending. See `docs/release/closeout-assignment-1-managed-production-release-report.md`.
+
 **Assignment 3 (Dec 9, 2026 — source only):** Catalyst earnings schedule-vs-results semantics fixed in git. Production row `intel:v1:701edd3e…` (INTU) still incorrect until owner remediation. Penny bridge logging + market-session AM carry in source; JEM/RKTO same-day rows unchanged in DB.
 
 **Assignment 1 (Dec 9, 2026 — merged @ `3c9b99d0`):** OPS-01, OPS-02, and OPS-03 / ISS-039 corrected. December 8 scanner quote timestamps were not retained. Fly v52 attestation does not prove the process running now.
