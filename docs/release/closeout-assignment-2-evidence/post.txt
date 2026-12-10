@@ -1,0 +1,11 @@
+now | 2026-12-10 22:35:35.662534+00
+intel | 2468 observation=2453 ready=15 maxupd=2026-12-09 17:58:20.086377+00
+public | 94972 intel=12
+intu_bad | 0
+intu_cal | 1 earnings 2026-08-25 earnings_calendar upd=2026-09-01 23:45:02.772306+00
+intu_canon | EARNINGS ready upd=2026-12-09 17:58:13.099333+00 evidence=1
+namm_mkzr | NAMM earnings 2026-10-01 upd=2026-12-09 17:58:27.335131+00 ; MKZR earnings 2026-09-30 upd=2026-12-09 17:58:27.335131+00
+subs | false/false subs=7 editions=0
+intel_runs_since | 3 ir,sec
+remaining_after_final | 2208
+sec | running rev=15 parts=["2026-10-26"] upd=2026-12-04 16:42:10.318485+00
