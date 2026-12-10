@@ -1,6 +1,4 @@
-﻿# Session handoff — December 9, 2026 (Assignment 3 — final development & public platform closeout)
-
-# Session handoff — December 10, 2026 (Closeout Assignment 1 — managed production release)
+﻿# Session handoff — December 10, 2026 (Closeout Assignment 1 — managed production release)
 
 **Status:** PARTIAL PASS. Four Edge functions deployed from main `d976c7ca` (PR #321); INTU public row `intel:v1:701edd3e…` removed (exactly 1 row). Report `docs/release/closeout-assignment-1-managed-production-release-report.md`.
 **Production now true:** corrected Catalyst earnings semantics live in the three publishers; bridge logs `penny_continuation_capture`; Penny publisher on; Catalyst distribution off (cursor `2026-10-02T22:25:07.483108+00:00` / `994f8c1c-67cf-40ce-93cb-bdb9d4761de7`); ledger 92; 35 jobs.
@@ -9,6 +7,8 @@
 **Next:** none approved.
 
 ---
+
+# Session handoff — December 9, 2026 (Assignment 3 — final development & public platform closeout)
 
 **Status:** PR **#321** https://github.com/Holagpt-ai/hedgefun-insights/pull/321 on branch `cursor/final-development-public-platform-closeout-v1`. Head **`6aa2a7e8164612f4c50504ee9031d130ee3bd68d`** (integration round 2). CI: Critical screener tests + Vercel preview **pass** @ push. **Do not merge. Do not deploy.**
 **Landed in source:** Catalyst earnings distribution semantics (`earnings-distribution-semantics.ts`); earnings disposition scoped to `EARNINGS` / persisted metadata (non-earnings “to announce” no longer rejected); Penny late-session carry uses `assessPennySymbolFreshness` with verified 900s delay; Penny bridge `penny_continuation_capture` logging; Radar market-session `next_session_carry`; newsletter/calendar provider-reported copy; Assignment 2 activation report + runbooks.
