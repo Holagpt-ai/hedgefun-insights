@@ -128,12 +128,12 @@ AI Trader · broker integration · billing · real-time feeds · overnight expan
 
 | Field | Value |
 | --- | --- |
-| Branch | `cursor/closeout-assignment-3-final-acceptance-v1` (prepared in workspace) |
-| Contents | Imported Closeout 1/2 reports + evidence; Closeout 2 preflight report; Closeout 3 report + checklist; updated `PROJECT_MEMORY`, `SESSION_HANDOFF`, `ISSUE_REGISTER`, `DEPLOYMENT_STATUS`, `CHANGELOG` |
-| Application code | **None** unless defect found |
+| Branch | `cursor/closeout-assignment-3-final-acceptance-v1` |
+| Pull request | https://github.com/Holagpt-ai/hedgefun-insights/pull/322 |
+| Head commit | `71206dc4` (base `d976c7ca`) |
+| Contents | Imported Closeout 1/2 reports + evidence; Closeout 2 preflight report; Closeout 3 report + checklist; updated continuity docs |
+| Application code | **None** |
 | Merge | **Not automatic** — owner review |
-
-**Commit SHA:** recorded when PR is pushed (see PR description).
 
 ---
 
