@@ -1,10 +1,17 @@
-﻿# Session handoff — December 11, 2026 (R07 — real-time & 23×5 overnight)
+﻿# Session handoff — December 11, 2026 (R08 — commercial platform & monetization)
 
-**Status:** PR **#325** on `cursor/r07-realtime-overnight` @ **`5dd54e3d`**. Tape/session unification + overnight quiet transport preserved; entitlement probe hardened (observational latency only, header auth, `polygon-epoch-ms`). **`OVERNIGHT_SCANNER_PIPELINE_READY` / `OVERNIGHT_PROVIDER_SESSION_VOLUME_VERIFIED` stay `false`.** No merge, Fly deploy, secrets, feed-mode flip, or production activation.
-**Canonical base:** `6d9ae3d4` (R06 **#324** merged). R06 Lovable evidence **`9a0f9088`**.
-**Tests:** Deno R07 bundle **53**; worker quiet-feed + overnight **12**; `npm run typecheck` + `npm run build` pass. No live provider probes in tests.
-**Edge closures @ `5dd54e3d` vs `6d9ae3d4`:** `sync-screener-data` `cb1e55d8…`; `radar-worker-bridge` `1f999573…`; `market-data` unchanged. Entitlement modules not Edge entrypoints yet.
-**Activation:** `docs/release/r07-managed-production-activation.md` (pre-R07 worker digest capture; not automatic v51 rollback).
+**Status:** PR pending on `cursor/r08-commercial-platform`. Provider-neutral billing Edge + migration file; **no live payments**, ledger **92** unchanged.
+**Base:** `0acd2d17` (R07 **#325** merged). Lovable Edge `841ebe77`; Fly Radar **v53**; rollback v52 image captured.
+**Tests:** Deno commercial **15**; Vitest commercial **7**; `npm run typecheck` + `npm run build` pass.
+**Activation blocked:** `VITE_SELF_SERVICE_BILLING_ENABLED` off; server `PAYMENT_OWNER_AUTHORIZED` / `PAYMENT_PROCESSOR` unset; owner defers Massive upgrade + real-time until post-dev.
+
+---
+
+# Session handoff — December 11, 2026 (R07 — real-time & 23×5 overnight)
+
+**Status:** **Merged** PR **#325** @ `0acd2d17`. Fly Radar **v53** deployed; Edge `841ebe77`. Pipeline flags **false**; delayed feed unchanged.
+**Rollback:** v52 `deployment-01M9BT6RYNTHGG83QNRR859TT5`.
+**Activation:** `docs/release/r07-managed-production-activation.md`.
 
 ---
 

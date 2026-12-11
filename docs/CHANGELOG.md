@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-11 — R08 commercial platform & monetization (engineering)
+
+- **Provider-neutral billing:** `_shared/commercial/` — trusted plan catalog, server activation gates, checkout/portal handlers, idempotent webhook processor; Edge `commercial-checkout`, `commercial-portal`, `commercial-webhook` (legacy `stripe-*` wired to same handlers).
+- **Security:** Client `planKey` only — provider price IDs from env; duplicate/out-of-order events; no entitlement grant on `payment.failed`; production billing fail-closed without `PAYMENT_OWNER_AUTHORIZED`.
+- **Migration (file only):** `20261211210000_payment_provider_events_r08.sql` for webhook dedup (**not applied**).
+- **Client:** `billing-client.ts`, `commercial-plans.ts`; `payments` export remains **null**; `VITE_SELF_SERVICE_BILLING_ENABLED` unchanged.
+
 ## 2026-12-11 — R07 real-time market data & 23×5 overnight (engineering)
 
 - **Worker ↔ session:** `radar-tape-session.ts`; Fly `run.ts` / `ws.ts` use `equity-session-control` for tape expectation and overnight-quiet WebSocket policy.
