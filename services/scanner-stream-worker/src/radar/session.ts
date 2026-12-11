@@ -37,6 +37,11 @@ import {
   resolveScheduleAt,
   sessionKindAtMsOfDay,
 } from "../../../../supabase/functions/_shared/markets/session-schedule.ts";
+import {
+  radarLiveTapeSessionKey,
+  radarTapeExpectedAt,
+  type RadarTapeSessionContext,
+} from "../../../../supabase/functions/_shared/markets/radar-tape-session.ts";
 
 export type RadarSessionKind = SessionKind;
 
@@ -127,7 +132,9 @@ export function isLiveSurveillanceKind(kind: SessionKind): boolean {
 export function realtimeTapeExpectedAt(
   ms: number,
   exceptions: CalendarExceptionRow[] | null,
+  tapeCtx?: RadarTapeSessionContext,
 ): boolean {
+  if (tapeCtx) return radarTapeExpectedAt(ms, exceptions, tapeCtx);
   return isLiveSurveillanceKind(radarSessionKindAt(ms, exceptions));
 }
 
@@ -135,13 +142,21 @@ export function realtimeTapeExpectedAt(
 export function liveTapeSessionKey(
   ms: number,
   exceptions: CalendarExceptionRow[] | null,
+  tapeCtx?: RadarTapeSessionContext,
 ): string | null {
+  if (tapeCtx) return radarLiveTapeSessionKey(ms, exceptions, tapeCtx);
   if (!realtimeTapeExpectedAt(ms, exceptions)) return null;
   const date = surveillanceDateAt(ms);
   const kind = radarSessionKindAt(ms, exceptions);
   if (!date) return null;
   return `${date}:${kind}`;
 }
+
+export type { RadarTapeSessionContext };
+export {
+  defaultRadarTapeSessionContext,
+  resolveRadarTapeSession,
+} from "../../../../supabase/functions/_shared/markets/radar-tape-session.ts";
 
 /**
  * Absolute ET instant of the current sub-session's half-open start,

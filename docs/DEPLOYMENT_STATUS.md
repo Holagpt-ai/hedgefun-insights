@@ -1,4 +1,6 @@
-﻿> **2026-12-11 R06 AI reliability (PR pending):** Git changes touch shared AI analyst catalyst + failure taxonomy. **Lovable Edge redeploy required** after merge for functions whose `repo_edge_import_closure_v1` differs from `d3ad841` (expect at minimum **`chat`**, **`analyze-watchlist-tickers-v2`**, **`generate-daily-brief`**, **`get-daily-brief`** — confirm in PR). **Vercel** for SPA catalyst client paths. **Do not** run production brief/watchlist regeneration until Anthropic funding restored. **No Lovable frontend publish** (MCP).
+﻿> **2026-12-11 R07 real-time & 23×5 (PR pending):** Worker + shared session/tape alignment; **no Fly/Edge activation**. Production delayed feed unchanged. See `docs/release/r07-managed-production-activation.md`.
+>
+> **2026-12-11 R06 AI reliability (merged @ `6d9ae3d4`, Lovable `9a0f9088`):** Four AI Edge functions deployed; repository closures matched. Anthropic funding + R02 acceptance pending. **No Lovable frontend publish** (MCP).
 >
 > **2026-12-11 R03 GTM bootstrap (merged @ `d3ad841`, Vercel):** Restores standard GTM head snippet for container `GTM-MZP5DFWF` on `index.html`. Production SPA update requires **Vercel** deploy from GitHub `main` after merge — not Lovable publish.
 >

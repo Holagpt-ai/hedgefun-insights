@@ -1,6 +1,13 @@
 ﻿# Changelog
 
-## 2026-12-11 — R06 consolidated AI reliability & accuracy
+## 2026-12-11 — R07 real-time market data & 23×5 overnight (engineering)
+
+- **Worker ↔ session:** `radar-tape-session.ts`; Fly `run.ts` / `ws.ts` use `equity-session-control` for tape expectation and overnight-quiet WebSocket policy.
+- **Entitlement:** `massive-entitlement-assessment.ts` + `polygon-epoch-ms.ts` — bounded header-auth snapshot probe; observational latency only (capability dimensions stay `unknown`); sanitized probe errors; no live probes in tests.
+- **Constants:** `CONFIRMED_EQUITY_23X5_EXCHANGE_EFFECTIVE_DATE=2026-12-07`. `OVERNIGHT_SCANNER_PIPELINE_READY` remains **false**.
+- **Runbook:** `docs/release/r07-managed-production-activation.md`. No Fly deploy, migrations, or production feed activation.
+
+## 2026-12-11 — R06 consolidated AI reliability & accuracy (merged #324 @ `6d9ae3d4`)
 
 - **Catalyst evidence:** Enrich internal catalyst rows with symbol-scoped attribution before precedence scoring (fixes false `relatedHeadline` demotion when `tickerSpecific`/`attributionClass` omitted). Official IR requires existing `ISSUER_APEX_HOST` association — not arbitrary `investor.*`/`ir.*` hostnames with title match alone. Fix `scoreCatalystRow` `.map` arity bug in candidate pool.
 - **Provider taxonomy:** Classify Anthropic billing/quota `error.type` values; map HTTP **402** / billing types to client `AI_ENTITLEMENT_ERROR` in brief and watchlist structured logs (no retry policy change).

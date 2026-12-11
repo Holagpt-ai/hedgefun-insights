@@ -13,7 +13,12 @@ import {
   massiveEndpointForFeedMode,
   type MarketDataFeedMode,
 } from "../../../../supabase/functions/_shared/market-feed/config.ts";
-import { liveTapeSessionKey, realtimeTapeExpectedAt } from "./session.ts";
+import {
+  liveTapeSessionKey,
+  realtimeTapeExpectedAt,
+  resolveRadarTapeSession,
+  type RadarTapeSessionContext,
+} from "./session.ts";
 
 export type RadarWsHandlers = {
   onOpen: () => void;
@@ -93,6 +98,8 @@ export function createRadarSocket(opts: {
   /** Same-session delay before auto mode probes realtime again after a fallback. */
   realtimeProbeMs?: number;
   exceptions?: () => CalendarExceptionRow[] | null;
+  /** When set, tape expectation follows equity-session-control (23×5-ready). */
+  tapeContext?: RadarTapeSessionContext;
   onEvent: (raw: unknown, receiveMs: number) => void;
   onState: (state: RadarConnectionState) => void;
   onEndpointChange?: (endpoint: MassiveWsEndpoint) => void;
@@ -122,7 +129,13 @@ export function createRadarSocket(opts: {
   let silentArmedAt = 0;
 
   function tapeExpected(atMs: number): boolean {
-    return realtimeTapeExpectedAt(atMs, exceptions());
+    return realtimeTapeExpectedAt(atMs, exceptions(), opts.tapeContext);
+  }
+
+  function suppressSilentEntitlementDowngrade(atMs: number): boolean {
+    if (!opts.tapeContext) return false;
+    return resolveRadarTapeSession(atMs, exceptions(), opts.tapeContext)
+      .suppressSilentEntitlementDowngrade;
   }
 
   function clearProbe(): void {
@@ -140,7 +153,7 @@ export function createRadarSocket(opts: {
 
   function releaseStaleDowngrade(atMs: number): boolean {
     if (!authFailedOnRealtime) return false;
-    const key = liveTapeSessionKey(atMs, exceptions());
+    const key = liveTapeSessionKey(atMs, exceptions(), opts.tapeContext);
     if (key !== null && key === downgradedSessionKey) return false;
     clearDowngrade();
     return true;
@@ -200,6 +213,10 @@ export function createRadarSocket(opts: {
         armSilent();
         return;
       }
+      if (suppressSilentEntitlementDowngrade(atMs)) {
+        armSilent();
+        return;
+      }
       log("warn", "radar_ws_silent", {
         endpoint: activeEndpoint,
         feed_mode: opts.feedMode,
@@ -210,7 +227,7 @@ export function createRadarSocket(opts: {
         clearDowngrade();
       } else if (activeEndpoint === "realtime" && opts.feedMode === "auto") {
         authFailedOnRealtime = true;
-        downgradedSessionKey = liveTapeSessionKey(atMs, exceptions());
+        downgradedSessionKey = liveTapeSessionKey(atMs, exceptions(), opts.tapeContext);
         armProbe();
       }
       handle?.close();
@@ -261,7 +278,7 @@ export function createRadarSocket(opts: {
           ) {
             authFailedOnRealtime = true;
             if (opts.feedMode === "auto") {
-              downgradedSessionKey = liveTapeSessionKey(nowMs(), exceptions());
+              downgradedSessionKey = liveTapeSessionKey(nowMs(), exceptions(), opts.tapeContext);
               armProbe();
             }
             log("warn", "radar_ws_auth_failed_realtime", {
