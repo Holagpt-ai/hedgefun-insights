@@ -1,5 +1,16 @@
 ﻿# Changelog
 
+## 2026-12-11 — R03 GTM bootstrap correction
+
+- **Fix:** Restore standard Google Tag Manager head snippet for `GTM-MZP5DFWF` in `index.html` (accidentally removed May 2026 with legacy inline GA4). Does **not** re-add direct `gtag/js` GA4 to avoid duplicate tracking with GTM-managed destinations.
+- **Continuity:** PR **#322** @ `8f002d1f`; Lovable integration `20f3d19`; sync run `48675925102`; evidence `9cd2f863`; **ISS-058 CLOSED** (MCP undeployed).
+- **Deploy:** Vercel after merge only.
+
+## 2026-12-11 — R01 security & infrastructure closeout (operations)
+
+- **ISS-058:** MCP runtime removed in Lovable Cloud (404); closure digest `448d6209…` on git `main`.
+- **Security:** ISS-056 / legacy twelve-RPC **contained**; unauthorized access **UNVERIFIED** (owner disposition).
+
 ## 2026-12-10 — Closeout Assignment 3 (final production acceptance & launch readiness)
 
 - Imported Lovable evidence **`0cf6c5fb`**: `closeout-assignment-2-catalyst-activation-report.md` + `closeout-assignment-2-evidence/` (250-eval campaign PASS, 0 writes).

@@ -1,4 +1,8 @@
-﻿> **2026-12-10 Closeout Assignment 3 (launch readiness, Cursor):** Final acceptance report + authenticated checklist; **CONDITIONAL GO**; development freeze @ `d976c7ca`. See `closeout-assignment-3-final-production-acceptance-report.md`.
+﻿> **2026-12-11 R03 GTM bootstrap (PR pending, Vercel):** Restores standard GTM head snippet for container `GTM-MZP5DFWF` on `index.html`. Production SPA update requires **Vercel** deploy from GitHub `main` after merge — not Lovable publish.
+>
+> **2026-12-11 R01 managed ops (Lovable):** MCP function **undeployed** (~14:11–14:12 UTC); ISS-058 closed. Editor `dfc37f84`, evidence commit `9cd2f863`. Integration Git `20f3d19cb42a94efa1a8b760eabc950dfeda0a4b` (sync workflow `48675925102` SUCCESS). Ledger **92** / jobs **35** unchanged.
+>
+> **2026-12-10 Closeout Assignment 3 (launch readiness, Cursor):** Final acceptance report + authenticated checklist; **CONDITIONAL GO**; GitHub `main` `8f002d1f` (PR **#322**). See `closeout-assignment-3-final-production-acceptance-report.md`.
 >
 > **2026-12-10 Closeout Assignment 2 (executed @ Lovable `0cf6c5fb`):** Catalyst campaign **PASS** — 250 evaluations, 0 public writes, cursor `2026-10-06T17:45:03.831217+00:00` / `d0a51705-c118-4824-968a-b8c383bdf669`. Evidence `closeout-assignment-2-catalyst-activation-report.md` + `closeout-assignment-2-evidence/`.
 >
