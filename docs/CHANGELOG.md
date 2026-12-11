@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## December 11, 2026 — R01 managed security and infrastructure closeout
+
+- Undeployed Edge function `mcp` through Lovable Cloud (14:11–14:12 UTC); endpoint now 404. No consumer existed (0 OAuth clients/consents/sessions). ISS-058 closable as runtime removed.
+- PR: none (managed operation). Editor HEAD `dfc37f84`; main `8f002d1f` (PR #322).
+- Checked: ledger 92, 35 jobs, 19 secrets, newsletter containment unchanged. Not checked: Fly workers, Vercel.
+- Open: historical exposure impact for ISS-056 / ISS-059 / legacy twelve RPCs remains UNVERIFIED (no retained logs). A future Lovable publish would redeploy `mcp`.
+- Next approved batch: none assigned.
+
 ## 2026-12-10 — Closeout Assignment 3 (final production acceptance & launch readiness)
 
 - Imported Lovable evidence **`0cf6c5fb`**: `closeout-assignment-2-catalyst-activation-report.md` + `closeout-assignment-2-evidence/` (250-eval campaign PASS, 0 writes).

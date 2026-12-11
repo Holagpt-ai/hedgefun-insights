@@ -40,6 +40,8 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **ISS-057 (Dec 5, 2026 — radar-worker-bridge packaging):** **RESOLVED in production** — bridge **v327** (source SHA-256 `fb66a36a…` per FINAL-07.3 report). Git fix @ **`044d9332`**.
 
+**ISS-058 update (Dec 11, 2026 — R01):** `mcp` undeployed through Lovable Cloud at ~14:12 UTC; endpoint 404; no consumer existed. Closable as runtime removed. A future Lovable publish redeploys it from the current bundle (`448d6209…`).
+
 **ISS-058 (Dec 5, 2026 — MCP Zod bundle deploy):** **OPEN** — Lovable will not deploy `mcp` without full publish; no supported function-only path observed. Prior runtime remains; Zod 4 git bundle not live.
 
 **FINAL-05 (Dec 5, 2026):** Account/newsletter SQL **ledger 87** applied in production; Edge account/newsletter functions **deployed** (FINAL-07 Lovable). Delivery flags **off**.
