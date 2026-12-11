@@ -58,7 +58,11 @@ function existingInternalPrimarySufficient(
     evidenceOrigin: "stocksist_catalyst" as const,
   }));
   if (internal.length === 0) return false;
-  const pick = selectPrimaryFromScored(symbol, internal.map(scoreCatalystRow), { asOfDate: sessionDate });
+  const pick = selectPrimaryFromScored(
+    symbol,
+    internal.map((row) => scoreCatalystRow(row, { symbol })),
+    { asOfDate: sessionDate },
+  );
   if (!pick) return false;
   if (!rowQualifiesAsVerifiedPrimary(pick.row, pick.precedence)) return false;
   if (pick.row.officialSource !== true) return false;
@@ -74,7 +78,11 @@ function primaryRowFromSelection(
   merged: CatalystRow[],
   asOfDate: string | null,
 ): CatalystRow | null {
-  const pick = selectPrimaryFromScored(symbol, merged.map(scoreCatalystRow), { asOfDate });
+  const pick = selectPrimaryFromScored(
+    symbol,
+    merged.map((row) => scoreCatalystRow(row, { symbol })),
+    { asOfDate },
+  );
   if (!pick || !rowQualifiesAsVerifiedPrimary(pick.row, pick.precedence)) return null;
   return pick.row;
 }
@@ -134,7 +142,7 @@ function normalizeHit(hit: BraveWebHit, symbol: string): CatalystRow {
 }
 
 function rebuildAnalysis(symbol: string, rows: CatalystRow[], asOfDate: string | null) {
-  const scored = rows.map(scoreCatalystRow);
+  const scored = rows.map((row) => scoreCatalystRow(row, { symbol }));
   const primary = selectPrimaryFromScored(symbol, scored, { asOfDate });
   const verifiedPrimary = primary != null && rowQualifiesAsVerifiedPrimary(primary.row, primary.precedence);
   const historicalContextOnly = !verifiedPrimary && rows.some((row) =>

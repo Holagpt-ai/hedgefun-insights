@@ -1,17 +1,16 @@
-﻿# Session handoff — December 11, 2026 (R05 — Catalyst and economic intelligence activation) — executed
+﻿# Session handoff — December 11, 2026 (R06 — consolidated AI reliability & accuracy)
 
-**Status:** PARTIAL. Lovable Cloud only; main `d3ad8419` ancestor of editor HEAD; no publish, no migration (ledger **92**).
-**Economic:** `sync-economic-calendar` deployed (closure `daff8a3f…`, 7 files, identical at `d3ad8419`/HEAD; submitted SHA-256 `0ac32e74…`; runtime id UNKNOWN). POST 17:27:52 UTC: BLS + Fed both succeeded, 13 upserted, window 2026-11-27→2027-01-25; repeat POST 17:28:13 identical (19 rows, same fingerprint, no values fabricated). `fed_http_404` for the not-yet-published `2027-january.htm` is recorded as `last_error_class` on a success (**ISS-070**). Recurring job **53** `sync-economic-calendar-0905-et` (`5 * * * *`, NY 09:05–09:09 weekday gate) **already existed** inside the 35 baseline — preserved, none added.
-**News:** `globenewswire-earnings-rss` enabled, one POST (`batch_limit` 1) → provider **403 Access Denied** (Akamai; both the registry URL and `/RssFeed/earnings` also 403 from the sandbox). 0 items. Bot + source switched back **off**; **no** news schedule (**ISS-068**). Registry URL is the `subjectcode/13-…` feed, not `/RssFeed/earnings`.
-**Company events:** `events` bot + `hpe-events-calendar-ics` **on**. POST 17:29:07: 1 source ok, 1 raw item, rejected `missing_title` (feed is an empty placeholder VEVENT), 0 events (**ISS-069**). Job **54** `catalyst-intel-events` `2-59/15 * * * *` added (vault `sync_secret` pattern as job 51); first scheduled poll 17:47 clean.
-**Dry run:** `CATALYST_INTEL_DISTRIBUTION_DRY_RUN_ENABLED=true` set ~17:29:50, removed ~17:32:30. Natural `ir` 17:30 and `events` 17:32 runs emitted `mode: dry_run`, 0 candidates (no fresh events). 17:45/17:47 runs back to `null`. No positive eligibility evidence; fresh automatic distribution **not** demonstrated.
-**Unchanged:** 36 jobs (35 fingerprint `15e19a7f…` + job 54), 19 secrets, 12 public intel rows, 2,468 intel events / 15 ready, SEC recovery rev 15 (Dec 4), backlog cursor untouched (runner not executed), MCP 404, Finnhub economic off.
+**Status:** PR **#324** on branch `cursor/r06-ai-reliability`. Engineering fixes catalyst attribution enrichment, **official IR requires `ISSUER_APEX_HOST` (not arbitrary `investor.*` + title)**, maps billing/credit to `AI_ENTITLEMENT_ERROR`, preserves brief/watchlist/stream architecture. **No production deploy, regeneration, or provider funding from Cursor.**
+**Canonical base:** `d3ad841944534cd397e371533f62727cc3dfe969` (PR **#323**). Carry-forward: R04/R05 complete; R05 Lovable evidence **`8e64d24b`**; **36** scheduled jobs (econ **53**, company-events **54**); ISS-068/069/070; MCP undeployed; catalyst distribution **OFF**.
+**Tests (R06):** Vitest ai-analyst **87** passed; Deno chat/watchlist/brief/catalyst/failure **pass** (use `deno test --allow-read` where tests read function source); `npm run typecheck` + `npm run build` pass.
+**ISS-015 / ISS-007:** Source closure changes require Lovable Edge redeploy (`chat` mandatory; see PR body closure table). Authenticated AI acceptance remains **R02** after provider funding restored.
+**Owner blockers:** Anthropic account balance / API suspension (Dec 11); fund provider before paid generation acceptance. Vercel SPA deploy after merge for client catalyst attribution fixes.
 
 ---
 
 # Session handoff — December 11, 2026 (R03 — GTM bootstrap correction)
 
-**Status:** PR pending — restores standard GTM head snippet (`GTM-MZP5DFWF`) removed incidentally May 2026; **does not** restore removed inline GA4 (`G-BK613PL2H1`) to avoid duplicate tracking with GTM-managed GA4. **Deploy:** Vercel from GitHub `main` after merge — not Lovable publish.
+**Status:** Merged PR **#323** @ `d3ad841` — restores standard GTM head snippet (`GTM-MZP5DFWF`). **Deploy:** Vercel from GitHub `main` after merge — not Lovable publish.
 **Continuity synced:** PR **#322** @ `8f002d1f`; integration **`20f3d19`** / workflow **`48675925102`**; Lovable **`9cd2f863`**; ISS-058 MCP undeploy; R01 complete; security impact UNVERIFIED.
 **Owner still pending:** GSC sitemap, GTM container publish + final R02 conversion verify, ISS-064 credentials; newsletter delivery stays **off**.
 

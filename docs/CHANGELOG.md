@@ -1,11 +1,11 @@
 ﻿# Changelog
 
-## 2026-12-11 — R05 Catalyst and economic intelligence activation (operations)
+## 2026-12-11 — R06 consolidated AI reliability & accuracy
 
-- **Economic:** `sync-economic-calendar` deployed from `d3ad8419` source; BLS + Federal Reserve ingestion succeeded (13 upserted, idempotent repeat). Existing job 53 preserved.
-- **Company events:** HPE calendar source on; job 54 `catalyst-intel-events` every 15 minutes. Feed currently yields no titled events (ISS-069).
-- **News:** GlobeNewswire returned 403; left off, no schedule (ISS-068).
-- **Dry run:** gate set and removed; 0 fresh candidates. Jobs **36**; ledger **92**; no publish.
+- **Catalyst evidence:** Enrich internal catalyst rows with symbol-scoped attribution before precedence scoring (fixes false `relatedHeadline` demotion when `tickerSpecific`/`attributionClass` omitted). Official IR requires existing `ISSUER_APEX_HOST` association — not arbitrary `investor.*`/`ir.*` hostnames with title match alone. Fix `scoreCatalystRow` `.map` arity bug in candidate pool.
+- **Provider taxonomy:** Classify Anthropic billing/quota `error.type` values; map HTTP **402** / billing types to client `AI_ENTITLEMENT_ERROR` in brief and watchlist structured logs (no retry policy change).
+- **Preserved:** Brief session isolation, watchlist V2 containment, chat stream terminal/orchestrator behavior — no new provider, no production generation.
+- **Deploy:** Lovable Edge redeploy required for changed closures (`chat`, `analyze-watchlist-tickers-v2`, `generate-daily-brief`, `get-daily-brief` per closure diff vs `d3ad841`); Vercel for SPA catalyst paths after merge. Anthropic funding required before production AI acceptance (R02).
 
 ## 2026-12-11 — R03 GTM bootstrap correction
 

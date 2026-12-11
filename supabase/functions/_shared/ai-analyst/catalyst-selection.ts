@@ -11,6 +11,7 @@ import {
 import { rowQualifiesAsVerifiedPrimary } from "./catalyst-evidence-verification.ts";
 import { limitScoredCatalystCandidates } from "./catalyst-evidence-candidate-pool.ts";
 import { isHistoricalCatalystDate } from "./catalyst-session-date.ts";
+import { classifyCatalystRowAttribution } from "./catalyst-issuer-source-trust.ts";
 import { reconcileIngestCatalystEventType } from "../catalyst/event-type-integrity.ts";
 import type { CatalystEventType } from "../catalyst/contract.ts";
 
@@ -40,6 +41,32 @@ function withReconciledEventType(row: CatalystRow): CatalystRow {
     ticker_specific: row.tickerSpecific ?? false,
   });
   return eventType === row.eventType ? row : { ...row, eventType };
+}
+
+function enrichRowAttribution(symbol: string, row: CatalystRow): CatalystRow {
+  if (
+    row.tickerSpecific !== undefined
+    && row.attributionClass !== undefined
+    && row.officialSource !== undefined
+    && row.evidenceOrigin !== undefined
+  ) {
+    return row;
+  }
+  const attr = classifyCatalystRowAttribution(symbol, {
+    title: row.title,
+    sourceUrl: row.sourceUrl,
+    sourceName: row.sourceName,
+    eventDate: row.eventDate,
+    publishedAt: row.publishedAt,
+  });
+  return {
+    ...row,
+    tickerSpecific: row.tickerSpecific ?? attr.tickerSpecific,
+    attributionClass: row.attributionClass ?? attr.attributionClass,
+    officialSource: row.officialSource ?? attr.officialSource,
+    evidenceOrigin: row.evidenceOrigin
+      ?? (row.verificationState === "provider_reported" ? "stocksist_catalyst" : undefined),
+  };
 }
 
 function toPrecedenceInput(row: CatalystRow) {
@@ -76,7 +103,8 @@ function applyEvidenceAdjustments(row: CatalystRow, precedence: CatalystPreceden
   return precedence;
 }
 
-export function scoreCatalystRow(row: CatalystRow) {
+export function scoreCatalystRow(row: CatalystRow, options?: { symbol?: string }) {
+  if (options?.symbol) row = enrichRowAttribution(options.symbol, row);
   row = withReconciledEventType(row);
   let precedence = classifyCatalystPrecedence(toPrecedenceInput(row));
   precedence = applyEvidenceAdjustments(row, precedence);
@@ -160,7 +188,7 @@ export function buildSelectionTrace(input: {
   contentFetchedUrls?: readonly string[];
 }) {
   const fetched = new Set(input.contentFetchedUrls ?? []);
-  const scored = input.rows.map(scoreCatalystRow);
+  const scored = input.rows.map((row) => scoreCatalystRow(row, { symbol: input.symbol }));
   const primary = selectPrimaryFromScored(input.symbol, scored);
   return {
     symbol: input.symbol,

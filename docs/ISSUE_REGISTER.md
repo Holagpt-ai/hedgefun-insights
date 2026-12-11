@@ -40,12 +40,6 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **FINAL-07.1–07.3 (Dec 5–6, 2026):** Ledger **86–91**; bridge **v327**; **ISS-056** newsletter RPC exposure (contained **89**, logs unavailable); **ISS-057** bridge packaging **FIXED**; **ISS-058** MCP **OPEN**; **ISS-059** `behavior_profile_list_candidates` **contained ledger 90**; legacy twelve-RPC **contained ledger 91**.
 
-**ISS-068 (Dec 11, 2026 — R05):** **OPEN.** GlobeNewswire RSS returns HTTP 403 "Access Denied" to the Edge collector and to the sandbox (registry URL and `/RssFeed/earnings`). `globenewswire-earnings-rss` and the `news` bot are off; no schedule. Needs an approved reachable route or provider before activation.
-
-**ISS-069 (Dec 11, 2026 — R05):** **OPEN.** `hpe-events-calendar-ics` returns a single untitled placeholder VEVENT (content hash unchanged since Oct 2); collector rejects it `missing_title`. Source and job 54 are live but produce no events. With a 900 s source interval and a 15-minute job, alternate ticks can find the source not yet due.
-
-**ISS-070 (Dec 11, 2026 — R05):** **OPEN (minor).** `sync-economic-calendar` stores `fed_http_404` for a not-yet-published future month page in `economic_sync_status.last_error_class` even when both sources succeed.
-
 **ISS-056 (Dec 5, 2026 — RPC EXECUTE exposure):** **CONTAINED** in production (ledger **89**). **~1–3 min** window; seven subscriber emails potentially readable via mis-ACL; unauthorized access **UNVERIFIED**. Incident: `docs/security/final-07-rpc-incident-response-v1.md`.
 
 **ISS-057 (Dec 5, 2026 — radar-worker-bridge packaging):** **RESOLVED in production** — bridge **v327** (source SHA-256 `fb66a36a…` per FINAL-07.3 report). Git fix @ **`044d9332`**.
@@ -200,7 +194,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ISS-020 | `day.v=0` missing volume | Fixed #169. |
 | ISS-021 | Premarket session labels | Batch **178**. |
 | ISS-016–019 | npm / bundle / browserslist | Partially mitigated; remainder **Batch 202** / **198**. |
-| ISS-015 | Production `chat` not on recovered delivery | **H.2 source fixes in PR** (validation, stream terminal, catalyst `source_url`); **runtime OPEN** until Lovable deploy `chat` + acceptance. |
+| ISS-015 | Production `chat` not on recovered delivery | R06 catalyst/failure shared closure changes on `main` after merge; **runtime OPEN** until Lovable deploy `chat` (+ related AI Edge per closure table) + R02 acceptance. |
 | ISS-022 | Catalyst headline issuer mismatch | Batch **181**. |
 | ISS-023 | Mobile navigation freeze | Fixed git Batch **184**; mobile re-check **Batch 193**. |
 | ISS-046 | Catalyst Upcoming Earnings summary **0** | **FIXED + UI VERIFIED (Nov 12).** Production **821** upcoming / **791** last 24h. PR **#248**. |
@@ -212,7 +206,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ISS-003 (Vercel/Edge) | Manifest / revision ids | Partial screener fingerprints recorded Oct 28; full matrix unknown. |
 | ISS-005 | Batch 34 status | Not refreshed. |
 | ISS-006 | Catalyst distribution | Deferred — **Batch 203**. |
-| ISS-007 | AI Analyst streaming | Deferred — **Batch 204**. |
+| ISS-007 | AI Analyst streaming | R06: Deno stream terminal/orchestrator/validation tests **pass** on canonical source; **runtime** tied to ISS-015 deploy + R02 acceptance (no new streaming defects found in engineering pass). |
 | ISS-037 | Screener free-float reliability | See active triage; **NOT VERIFIED** — investigation deferred post–Batch **196.2**. |
 | — | Day Trade Radar qualification counts (Nov 5) | **Reported:** displayed qualification counts require database reconciliation; no inconsistency confirmed — **Batch 196** acceptance. |
 | — | Watchlist Analysis pending (Nov 5) | **Reported:** **17** symbols rendered with many **Analysis pending** states — log correlation deferred (**ISS-007** / batch **204** unless reproduced with backend evidence). |

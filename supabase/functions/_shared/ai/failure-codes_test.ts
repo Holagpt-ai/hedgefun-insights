@@ -11,6 +11,15 @@ Deno.test("maps normalized categories to AI failure codes", () => {
   assertEquals(failureCodeFromCategory("AUTH"), "AI_PROVIDER_AUTH_ERROR");
   assertEquals(failureCodeFromCategory("MALFORMED_RESPONSE", { emptyResponse: true }), "AI_EMPTY_RESPONSE");
   assertEquals(failureCodeFromCategory("STALE_INPUT"), "AI_STALE_CONTEXT");
+  assertEquals(
+    failureCodeFromCategory("COST_GUARD", { httpStatus: 402 }),
+    "AI_ENTITLEMENT_ERROR",
+  );
+  assertEquals(
+    failureCodeFromCategory("COST_GUARD", { errorType: "billing_error" }),
+    "AI_ENTITLEMENT_ERROR",
+  );
+  assertEquals(failureCodeFromCategory("COST_GUARD"), "AI_REQUEST_INVALID");
 });
 
 Deno.test("maps watchlist analyzer codes", () => {

@@ -1,4 +1,6 @@
-﻿> **2026-12-11 R03 GTM bootstrap (PR pending, Vercel):** Restores standard GTM head snippet for container `GTM-MZP5DFWF` on `index.html`. Production SPA update requires **Vercel** deploy from GitHub `main` after merge — not Lovable publish.
+﻿> **2026-12-11 R06 AI reliability (PR pending):** Git changes touch shared AI analyst catalyst + failure taxonomy. **Lovable Edge redeploy required** after merge for functions whose `repo_edge_import_closure_v1` differs from `d3ad841` (expect at minimum **`chat`**, **`analyze-watchlist-tickers-v2`**, **`generate-daily-brief`**, **`get-daily-brief`** — confirm in PR). **Vercel** for SPA catalyst client paths. **Do not** run production brief/watchlist regeneration until Anthropic funding restored. **No Lovable frontend publish** (MCP).
+>
+> **2026-12-11 R03 GTM bootstrap (merged @ `d3ad841`, Vercel):** Restores standard GTM head snippet for container `GTM-MZP5DFWF` on `index.html`. Production SPA update requires **Vercel** deploy from GitHub `main` after merge — not Lovable publish.
 >
 > **2026-12-11 R01 managed ops (Lovable):** MCP function **undeployed** (~14:11–14:12 UTC); ISS-058 closed. Editor `dfc37f84`, evidence commit `9cd2f863`. Integration Git `20f3d19cb42a94efa1a8b760eabc950dfeda0a4b` (sync workflow `48675925102` SUCCESS). Ledger **92** / jobs **35** unchanged.
 >
