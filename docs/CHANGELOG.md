@@ -3,7 +3,7 @@
 ## 2026-12-11 — R07 real-time market data & 23×5 overnight (engineering)
 
 - **Worker ↔ session:** `radar-tape-session.ts`; Fly `run.ts` / `ws.ts` use `equity-session-control` for tape expectation and overnight-quiet WebSocket policy.
-- **Entitlement:** `massive-entitlement-assessment.ts` — single bounded REST snapshot probe (no keys in logs).
+- **Entitlement:** `massive-entitlement-assessment.ts` + `polygon-epoch-ms.ts` — bounded header-auth snapshot probe; observational latency only (capability dimensions stay `unknown`); sanitized probe errors; no live probes in tests.
 - **Constants:** `CONFIRMED_EQUITY_23X5_EXCHANGE_EFFECTIVE_DATE=2026-12-07`. `OVERNIGHT_SCANNER_PIPELINE_READY` remains **false**.
 - **Runbook:** `docs/release/r07-managed-production-activation.md`. No Fly deploy, migrations, or production feed activation.
 
