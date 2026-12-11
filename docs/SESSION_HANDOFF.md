@@ -1,9 +1,10 @@
 ﻿# Session handoff — December 11, 2026 (R07 — real-time & 23×5 overnight)
 
-**Status:** PR pending on `cursor/r07-realtime-overnight`. Aligns Fly Radar WebSocket tape expectation with `equity-session-control`; overnight quiet transport does not downgrade `auto` on silence; bounded Massive entitlement probe helper. **`OVERNIGHT_SCANNER_PIPELINE_READY` stays `false`.** No Fly deploy, secrets, feed-mode flip, or production activation.
-**Canonical base:** `6d9ae3d4` (R06 **#324** merged). R06 Lovable evidence **`9a0f9088`**; four AI Edge closures matched. Anthropic funding + R02 AI acceptance still pending.
-**Tests:** Deno R07 session/tape (**43**), worker quiet-feed + overnight (**19**); `npm run typecheck` + `npm run build` pass. `POLYGON_API_KEY` not available in Cursor — live entitlement probe **skipped**.
-**Activation:** `docs/release/r07-managed-production-activation.md`.
+**Status:** PR **#325** on `cursor/r07-realtime-overnight` @ **`5dd54e3d`**. Tape/session unification + overnight quiet transport preserved; entitlement probe hardened (observational latency only, header auth, `polygon-epoch-ms`). **`OVERNIGHT_SCANNER_PIPELINE_READY` / `OVERNIGHT_PROVIDER_SESSION_VOLUME_VERIFIED` stay `false`.** No merge, Fly deploy, secrets, feed-mode flip, or production activation.
+**Canonical base:** `6d9ae3d4` (R06 **#324** merged). R06 Lovable evidence **`9a0f9088`**.
+**Tests:** Deno R07 bundle **53**; worker quiet-feed + overnight **12**; `npm run typecheck` + `npm run build` pass. No live provider probes in tests.
+**Edge closures @ `5dd54e3d` vs `6d9ae3d4`:** `sync-screener-data` `cb1e55d8…`; `radar-worker-bridge` `1f999573…`; `market-data` unchanged. Entitlement modules not Edge entrypoints yet.
+**Activation:** `docs/release/r07-managed-production-activation.md` (pre-R07 worker digest capture; not automatic v51 rollback).
 
 ---
 
