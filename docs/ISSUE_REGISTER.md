@@ -215,7 +215,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 
 | ID | Item | Master batch |
 | --- | --- | --- |
-| ISS-008 | Real-time feed | **205** |
+| ISS-008 | Real-time feed / 23×5 | R07 engineering: worker tape ↔ `equity-session-control`, entitlement probe helper, activation runbook. **Production BLOCKED** until provider entitlement, `OVERNIGHT_SCANNER_PIPELINE_READY`, Fly deploy, owner flags. Batch **205** obligations otherwise preserved in git. |
 | ISS-009 | AI Trader | **Shelved until 2027** (nav hidden Nov 27; infra preserved OFF) |
 | ISS-010 | Broker | **207** |
 | ISS-011 | Billing | **206** |

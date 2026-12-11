@@ -1,7 +1,16 @@
-﻿# Session handoff — December 11, 2026 (R06 — consolidated AI reliability & accuracy)
+﻿# Session handoff — December 11, 2026 (R07 — real-time & 23×5 overnight)
 
-**Status:** PR **#324** on branch `cursor/r06-ai-reliability`. Engineering fixes catalyst attribution enrichment, **official IR requires `ISSUER_APEX_HOST` (not arbitrary `investor.*` + title)**, maps billing/credit to `AI_ENTITLEMENT_ERROR`, preserves brief/watchlist/stream architecture. **No production deploy, regeneration, or provider funding from Cursor.**
-**Canonical base:** `d3ad841944534cd397e371533f62727cc3dfe969` (PR **#323**). Carry-forward: R04/R05 complete; R05 Lovable evidence **`8e64d24b`**; **36** scheduled jobs (econ **53**, company-events **54**); ISS-068/069/070; MCP undeployed; catalyst distribution **OFF**.
+**Status:** PR pending on `cursor/r07-realtime-overnight`. Aligns Fly Radar WebSocket tape expectation with `equity-session-control`; overnight quiet transport does not downgrade `auto` on silence; bounded Massive entitlement probe helper. **`OVERNIGHT_SCANNER_PIPELINE_READY` stays `false`.** No Fly deploy, secrets, feed-mode flip, or production activation.
+**Canonical base:** `6d9ae3d4` (R06 **#324** merged). R06 Lovable evidence **`9a0f9088`**; four AI Edge closures matched. Anthropic funding + R02 AI acceptance still pending.
+**Tests:** Deno R07 session/tape (**43**), worker quiet-feed + overnight (**19**); `npm run typecheck` + `npm run build` pass. `POLYGON_API_KEY` not available in Cursor — live entitlement probe **skipped**.
+**Activation:** `docs/release/r07-managed-production-activation.md`.
+
+---
+
+# Session handoff — December 11, 2026 (R06 — consolidated AI reliability & accuracy)
+
+**Status:** **Merged** PR **#324** @ `6d9ae3d4`. Lovable R06 deploy evidence **`9a0f9088`** (four Edge functions). Catalyst attribution + `AI_ENTITLEMENT_ERROR`; official IR requires `ISSUER_APEX_HOST`.
+**Carry-forward:** R04 engineering complete / production recovery blocked; R05 **partially activated**; R05 evidence **`8e64d24b`**; **36** jobs; ISS-068/069/070; MCP undeployed.
 **Tests (R06):** Vitest ai-analyst **87** passed; Deno chat/watchlist/brief/catalyst/failure **pass** (use `deno test --allow-read` where tests read function source); `npm run typecheck` + `npm run build` pass.
 **ISS-015 / ISS-007:** Source closure changes require Lovable Edge redeploy (`chat` mandatory; see PR body closure table). Authenticated AI acceptance remains **R02** after provider funding restored.
 **Owner blockers:** Anthropic account balance / API suspension (Dec 11); fund provider before paid generation acceptance. Vercel SPA deploy after merge for client catalyst attribution fixes.
