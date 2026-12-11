@@ -2,7 +2,7 @@
 
 ## 2026-12-11 — R06 consolidated AI reliability & accuracy
 
-- **Catalyst evidence:** Enrich internal catalyst rows with symbol-scoped attribution before precedence scoring (fixes false `relatedHeadline` demotion when `tickerSpecific`/`attributionClass` omitted). Trust bounded `investor.*` / `ir.*` hosts when title names issuer (client + Deno mirror). Fix `scoreCatalystRow` `.map` arity bug in candidate pool.
+- **Catalyst evidence:** Enrich internal catalyst rows with symbol-scoped attribution before precedence scoring (fixes false `relatedHeadline` demotion when `tickerSpecific`/`attributionClass` omitted). Official IR requires existing `ISSUER_APEX_HOST` association — not arbitrary `investor.*`/`ir.*` hostnames with title match alone. Fix `scoreCatalystRow` `.map` arity bug in candidate pool.
 - **Provider taxonomy:** Classify Anthropic billing/quota `error.type` values; map HTTP **402** / billing types to client `AI_ENTITLEMENT_ERROR` in brief and watchlist structured logs (no retry policy change).
 - **Preserved:** Brief session isolation, watchlist V2 containment, chat stream terminal/orchestrator behavior — no new provider, no production generation.
 - **Deploy:** Lovable Edge redeploy required for changed closures (`chat`, `analyze-watchlist-tickers-v2`, `generate-daily-brief`, `get-daily-brief` per closure diff vs `d3ad841`); Vercel for SPA catalyst paths after merge. Anthropic funding required before production AI acceptance (R02).

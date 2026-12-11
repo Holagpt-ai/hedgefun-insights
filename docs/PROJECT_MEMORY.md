@@ -4,7 +4,7 @@
 
 - **GitHub `main` (pre-R06 merge):** `d3ad841944534cd397e371533f62727cc3dfe969` (PR **#323** GTM). **R06 PR pending:** catalyst row attribution enrichment + `AI_ENTITLEMENT_ERROR` mapping; does **not** deploy Edge or regenerate briefs.
 - **Anthropic (Dec 11 owner evidence):** Negative balance / API suspension — treat Pre-Market brief and Watchlist refresh failures as **provider account** until funded; app must not retry billing/auth errors or label stale analysis as fresh success.
-- **AI Analyst catalyst selection:** `scoreCatalystRow(row, { symbol })` must enrich omitted attribution fields before precedence — production ingestion path already classified rows; tests and packet builders required explicit enrichment (MRVL regression class).
+- **AI Analyst catalyst selection:** `scoreCatalystRow(row, { symbol })` must enrich omitted attribution fields before precedence — production ingestion path already classified rows; tests and packet builders required explicit enrichment (MRVL regression class). **Official source URLs** require `ISSUER_APEX_HOST` or SEC issuer match — never `investor.*` prefix + title alone.
 - **ISS-015:** Production `chat` runtime still not attested to latest closure until Lovable deploy after R06 merge.
 - **Protected:** MCP undeployed; ledger **92**; jobs **36** (econ **53**, company-events **54**); catalyst distribution **OFF**; SEC frozen.
 
