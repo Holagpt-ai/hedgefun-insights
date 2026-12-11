@@ -1,4 +1,17 @@
-﻿# Session handoff — December 11, 2026 (R06 — consolidated AI reliability & accuracy)
+﻿# Session handoff — December 11, 2026 (R06 — managed AI production deployment) — executed
+
+**Status:** **COMPLETE** for the authorized function-only deployment scope. Canonical main **`6d9ae3d4d2530dbcd8f772550b7eaf7328654263`** (PR **#324**) and R05 evidence **`8e64d24b`** are ancestors of editor **`6cb91b76f6add97ef63146602cc1fbc64024f398`** on `cursor/lovable-sync-from-main-20261024`. The only editor-only commit changes the platform-managed preview auth overlay; all four AI closures match canonical main exactly.
+**Deployment:** Lovable Cloud, **2026-12-11 22:03:58–22:04:24 UTC**. Runtime revision identifiers were not returned and remain **UNKNOWN**. Repository closure / submitted-source SHA-256 / non-mutating endpoint result:
+- `chat`: `788b2933eb633f73838d2aa3ac2e7fef27b83ce94555eaa5a2e57c6d24e31f82` / `d2f80b749a5ddb03fda88c53f8f81134e0780529795bf8735e2899b9bcf681be` / OPTIONS **200**.
+- `get-daily-brief`: `5b2e54d3001af21ea3b9fe1354b061ce0c141704521f7f6d081401c6099bda01` / `5c31d7785b83caccc39ef8a28438ab767f528857809c6ecae802c91f6e28c86e` / OPTIONS **200**.
+- `generate-daily-brief`: `5725f39083771bc65ced534e2b5c376208287a05fcac72ea7094035a480136ec` / `be18491e8579f9db51b2188fd8c677f1dce2b1dc45cc357da9f51cadd55f2ac9` / OPTIONS **200**.
+- `analyze-watchlist-tickers-v2`: `6a6a8f53890adb1a9279fee20c793ad8d67fa51b507f475cb1d7551464b7e464` / `ef8d572ee12aee7cb3c38fa94e64248c8ea1c6c06a5b7c2faaf36ae48c14f92c` / OPTIONS **204**.
+**Protected state:** ledger **92**; jobs **36** (fingerprint `f69f38b12f6b7a31f4027e2869471d5f`; jobs excluding **54** retain `15e19a7f4f542eac4dea335d2bddd042`); **19** secrets; HPE events **ON**, news **OFF**, distribution gates absent, Penny publisher present, SEC **1/39 revision 15**, MCP **404**. No SQL, cron, database, secret, Fly, provider, or frontend-publish mutation; no brief regeneration, paid AI Analyst query, or Watchlist generation.
+**Remaining:** Anthropic funding is still external; authenticated AI acceptance remains **R02**. ISS-015 is deployment-complete but acceptance-open. R04 production recovery and R05 source limitations (ISS-068/069/070) remain open.
+
+---
+
+# Session handoff — December 11, 2026 (R06 — consolidated AI reliability & accuracy)
 
 **Status:** PR **#324** on branch `cursor/r06-ai-reliability`. Engineering fixes catalyst attribution enrichment, **official IR requires `ISSUER_APEX_HOST` (not arbitrary `investor.*` + title)**, maps billing/credit to `AI_ENTITLEMENT_ERROR`, preserves brief/watchlist/stream architecture. **No production deploy, regeneration, or provider funding from Cursor.**
 **Canonical base:** `d3ad841944534cd397e371533f62727cc3dfe969` (PR **#323**). Carry-forward: R04/R05 complete; R05 Lovable evidence **`8e64d24b`**; **36** scheduled jobs (econ **53**, company-events **54**); ISS-068/069/070; MCP undeployed; catalyst distribution **OFF**.
