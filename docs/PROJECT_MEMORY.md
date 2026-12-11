@@ -1,5 +1,13 @@
 # Project memory
 
+## Verified continuity checkpoint — December 11, 2026 (R07 real-time & 23×5 engineering)
+
+- **GitHub `main` (pre-R07 merge):** `6d9ae3d4d2530dbcd8f772550b7eaf7328654263` (R06 **#324**). R07 PR pending: `radar-tape-session.ts` unifies Fly worker tape expectation with `equity-session-control`; overnight WebSocket silence does not trigger delayed downgrade when 23×5 flags + pipeline ready.
+- **Exchange:** Nasdaq/NYSE Arca 23×5 effective overnight trade date **`2026-12-07`** (`CONFIRMED_EQUITY_23X5_EXCHANGE_EFFECTIVE_DATE`). Production overnight **off** until owner env + `OVERNIGHT_SCANNER_PIPELINE_READY` flip + provider volume verification (`OVERNIGHT_PROVIDER_SESSION_VOLUME_VERIFIED` stays false).
+- **Provider:** Massive/Polygon — `wss://socket.massive.com/stocks` vs `wss://delayed.massive.com/stocks`; FMV-only plans insufficient for volume qualification. Bounded REST probe: `massive-entitlement-assessment.ts`. **Production feed remains intentional 15m delayed** until authorized activation.
+- **R06 deployed:** Lovable evidence **`9a0f9088`**; AI Edge closures attested. Anthropic funding + R02 acceptance pending.
+- **R04/R05:** R04 engineering complete, historical recovery blocked; R05 partial activation; **`8e64d24b`** evidence; ISS-068/069/070 open; jobs **36**; security impact **UNVERIFIED**.
+
 ## Verified continuity checkpoint — December 11, 2026 (R06 AI reliability engineering)
 
 - **GitHub `main` (pre-R06 merge):** `d3ad841944534cd397e371533f62727cc3dfe969` (PR **#323** GTM). **R06 PR pending:** catalyst row attribution enrichment + `AI_ENTITLEMENT_ERROR` mapping; does **not** deploy Edge or regenerate briefs.

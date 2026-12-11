@@ -1,20 +1,17 @@
-﻿# Session handoff — December 11, 2026 (R06 — managed AI production deployment) — executed
+﻿# Session handoff — December 11, 2026 (R07 — real-time & 23×5 overnight)
 
-**Status:** **COMPLETE** for the authorized function-only deployment scope. Canonical main **`6d9ae3d4d2530dbcd8f772550b7eaf7328654263`** (PR **#324**) and R05 evidence **`8e64d24b`** are ancestors of editor **`6cb91b76f6add97ef63146602cc1fbc64024f398`** on `cursor/lovable-sync-from-main-20261024`. The only editor-only commit changes the platform-managed preview auth overlay; all four AI closures match canonical main exactly.
-**Deployment:** Lovable Cloud, **2026-12-11 22:03:58–22:04:24 UTC**. Runtime revision identifiers were not returned and remain **UNKNOWN**. Repository closure / submitted-source SHA-256 / non-mutating endpoint result:
-- `chat`: `788b2933eb633f73838d2aa3ac2e7fef27b83ce94555eaa5a2e57c6d24e31f82` / `d2f80b749a5ddb03fda88c53f8f81134e0780529795bf8735e2899b9bcf681be` / OPTIONS **200**.
-- `get-daily-brief`: `5b2e54d3001af21ea3b9fe1354b061ce0c141704521f7f6d081401c6099bda01` / `5c31d7785b83caccc39ef8a28438ab767f528857809c6ecae802c91f6e28c86e` / OPTIONS **200**.
-- `generate-daily-brief`: `5725f39083771bc65ced534e2b5c376208287a05fcac72ea7094035a480136ec` / `be18491e8579f9db51b2188fd8c677f1dce2b1dc45cc357da9f51cadd55f2ac9` / OPTIONS **200**.
-- `analyze-watchlist-tickers-v2`: `6a6a8f53890adb1a9279fee20c793ad8d67fa51b507f475cb1d7551464b7e464` / `ef8d572ee12aee7cb3c38fa94e64248c8ea1c6c06a5b7c2faaf36ae48c14f92c` / OPTIONS **204**.
-**Protected state:** ledger **92**; jobs **36** (fingerprint `f69f38b12f6b7a31f4027e2869471d5f`; jobs excluding **54** retain `15e19a7f4f542eac4dea335d2bddd042`); **19** secrets; HPE events **ON**, news **OFF**, distribution gates absent, Penny publisher present, SEC **1/39 revision 15**, MCP **404**. No SQL, cron, database, secret, Fly, provider, or frontend-publish mutation; no brief regeneration, paid AI Analyst query, or Watchlist generation.
-**Remaining:** Anthropic funding is still external; authenticated AI acceptance remains **R02**. ISS-015 is deployment-complete but acceptance-open. R04 production recovery and R05 source limitations (ISS-068/069/070) remain open.
+**Status:** PR **#325** on `cursor/r07-realtime-overnight` @ **`5dd54e3d`**. Tape/session unification + overnight quiet transport preserved; entitlement probe hardened (observational latency only, header auth, `polygon-epoch-ms`). **`OVERNIGHT_SCANNER_PIPELINE_READY` / `OVERNIGHT_PROVIDER_SESSION_VOLUME_VERIFIED` stay `false`.** No merge, Fly deploy, secrets, feed-mode flip, or production activation.
+**Canonical base:** `6d9ae3d4` (R06 **#324** merged). R06 Lovable evidence **`9a0f9088`**.
+**Tests:** Deno R07 bundle **53**; worker quiet-feed + overnight **12**; `npm run typecheck` + `npm run build` pass. No live provider probes in tests.
+**Edge closures @ `5dd54e3d` vs `6d9ae3d4`:** `sync-screener-data` `cb1e55d8…`; `radar-worker-bridge` `1f999573…`; `market-data` unchanged. Entitlement modules not Edge entrypoints yet.
+**Activation:** `docs/release/r07-managed-production-activation.md` (pre-R07 worker digest capture; not automatic v51 rollback).
 
 ---
 
 # Session handoff — December 11, 2026 (R06 — consolidated AI reliability & accuracy)
 
-**Status:** PR **#324** on branch `cursor/r06-ai-reliability`. Engineering fixes catalyst attribution enrichment, **official IR requires `ISSUER_APEX_HOST` (not arbitrary `investor.*` + title)**, maps billing/credit to `AI_ENTITLEMENT_ERROR`, preserves brief/watchlist/stream architecture. **No production deploy, regeneration, or provider funding from Cursor.**
-**Canonical base:** `d3ad841944534cd397e371533f62727cc3dfe969` (PR **#323**). Carry-forward: R04/R05 complete; R05 Lovable evidence **`8e64d24b`**; **36** scheduled jobs (econ **53**, company-events **54**); ISS-068/069/070; MCP undeployed; catalyst distribution **OFF**.
+**Status:** **Merged** PR **#324** @ `6d9ae3d4`. Lovable R06 deploy evidence **`9a0f9088`** (four Edge functions). Catalyst attribution + `AI_ENTITLEMENT_ERROR`; official IR requires `ISSUER_APEX_HOST`.
+**Carry-forward:** R04 engineering complete / production recovery blocked; R05 **partially activated**; R05 evidence **`8e64d24b`**; **36** jobs; ISS-068/069/070; MCP undeployed.
 **Tests (R06):** Vitest ai-analyst **87** passed; Deno chat/watchlist/brief/catalyst/failure **pass** (use `deno test --allow-read` where tests read function source); `npm run typecheck` + `npm run build` pass.
 **ISS-015 / ISS-007:** Source closure changes require Lovable Edge redeploy (`chat` mandatory; see PR body closure table). Authenticated AI acceptance remains **R02** after provider funding restored.
 **Owner blockers:** Anthropic account balance / API suspension (Dec 11); fund provider before paid generation acceptance. Vercel SPA deploy after merge for client catalyst attribution fixes.

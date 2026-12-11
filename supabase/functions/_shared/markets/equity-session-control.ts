@@ -87,6 +87,9 @@ export const ENV_23X5_OWNER_AUTHORIZED = "STOCKSIST_EQUITY_23X5_OWNER_AUTHORIZED
 export const ENV_23X5_EXCHANGE_EFFECTIVE_DATE = "STOCKSIST_EQUITY_23X5_EXCHANGE_EFFECTIVE_DATE";
 export const ENV_23X5_PROVIDER_CONFIRMED = "STOCKSIST_EQUITY_23X5_PROVIDER_OVERNIGHT_CONFIRMED";
 
+/** Owner-confirmed first overnight trade cycle (Sun Dec 6, 2026 21:00 ET → Monday). */
+export const CONFIRMED_EQUITY_23X5_EXCHANGE_EFFECTIVE_DATE = "2026-12-07";
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Reads activation from env. Anything other than an exact "true" / ISO date is disabled. */

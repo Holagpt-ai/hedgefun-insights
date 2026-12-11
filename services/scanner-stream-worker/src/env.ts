@@ -6,6 +6,10 @@ import {
   normalizeMarketDataFeedMode,
   normalizeMarketDataProvider,
 } from "../../../supabase/functions/_shared/market-feed/config.ts";
+import {
+  read23x5Activation,
+  type Equity23x5Activation,
+} from "../../../supabase/functions/_shared/markets/equity-session-control.ts";
 
 /** @deprecated Use marketDataFeedMode — kept for logs/backward compat. */
 export type MassiveWsMode = "delayed" | "realtime";
@@ -24,6 +28,8 @@ export type WorkerEnv = {
   radarSentinelEnabled: boolean;
   radarPersistenceV2Enabled: boolean;
   radarPersistenceV2CheckpointMs: number;
+  /** Batch 215/221 — env flags only; does not imply production overnight activation. */
+  equity23x5Activation: Equity23x5Activation;
 };
 
 export const DEFAULT_RADAR_PERSISTENCE_V2_CHECKPOINT_MS = 30_000;
@@ -170,5 +176,6 @@ export function loadEnv(read: EnvReader = (k) => Deno.env.get(k)): WorkerEnv {
       MIN_RADAR_PERSISTENCE_V2_CHECKPOINT_MS,
       MAX_RADAR_PERSISTENCE_V2_CHECKPOINT_MS,
     ),
+    equity23x5Activation: read23x5Activation(read),
   };
 }

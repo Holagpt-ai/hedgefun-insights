@@ -1,13 +1,13 @@
 ﻿# Changelog
 
-## 2026-12-11 — R06 managed AI production deployment
+## 2026-12-11 — R07 real-time market data & 23×5 overnight (engineering)
 
-- Deployed exactly `chat`, `get-daily-brief`, `generate-daily-brief`, and `analyze-watchlist-tickers-v2` from canonical main `6d9ae3d4d2530dbcd8f772550b7eaf7328654263` through Lovable Cloud at 22:03:58–22:04:24 UTC; editor `6cb91b76f6add97ef63146602cc1fbc64024f398` retained R05 evidence `8e64d24b`.
-- All four repository import-closure hashes matched the approved values. Submitted-source fingerprints were recorded separately in `docs/SESSION_HANDOFF.md`; runtime revision identifiers were unavailable (`UNKNOWN`). Non-mutating endpoint checks returned 200/200/200/204 respectively.
-- Protected state preserved: SQL ledger 92, 36 jobs, 19 secrets, HPE events on, news and automatic Catalyst distribution off, Penny publisher on, SEC 1/39 revision 15, MCP undeployed. No migrations, cron/database/secret changes, Fly operations, frontend publish, brief regeneration, paid AI Analyst queries, or Watchlist generation.
-- **ISS-015 deployment complete; R02 authenticated acceptance remains open** pending Anthropic account funding. R04 production recovery and R05 source limitations remain open. Verdict: **COMPLETE** for the authorized deployment scope.
+- **Worker ↔ session:** `radar-tape-session.ts`; Fly `run.ts` / `ws.ts` use `equity-session-control` for tape expectation and overnight-quiet WebSocket policy.
+- **Entitlement:** `massive-entitlement-assessment.ts` + `polygon-epoch-ms.ts` — bounded header-auth snapshot probe; observational latency only (capability dimensions stay `unknown`); sanitized probe errors; no live probes in tests.
+- **Constants:** `CONFIRMED_EQUITY_23X5_EXCHANGE_EFFECTIVE_DATE=2026-12-07`. `OVERNIGHT_SCANNER_PIPELINE_READY` remains **false**.
+- **Runbook:** `docs/release/r07-managed-production-activation.md`. No Fly deploy, migrations, or production feed activation.
 
-## 2026-12-11 — R06 consolidated AI reliability & accuracy
+## 2026-12-11 — R06 consolidated AI reliability & accuracy (merged #324 @ `6d9ae3d4`)
 
 - **Catalyst evidence:** Enrich internal catalyst rows with symbol-scoped attribution before precedence scoring (fixes false `relatedHeadline` demotion when `tickerSpecific`/`attributionClass` omitted). Official IR requires existing `ISSUER_APEX_HOST` association — not arbitrary `investor.*`/`ir.*` hostnames with title match alone. Fix `scoreCatalystRow` `.map` arity bug in candidate pool.
 - **Provider taxonomy:** Classify Anthropic billing/quota `error.type` values; map HTTP **402** / billing types to client `AI_ENTITLEMENT_ERROR` in brief and watchlist structured logs (no retry policy change).

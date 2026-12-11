@@ -41,7 +41,10 @@ function v2ForHealthAndTelemetry(
 import { refreshEligibleUniverse } from "./snapshot.ts";
 import type { RadarConnectionState, RadarHealthSnapshot } from "./types.ts";
 import { createFeedTelemetryTracker } from "./feed-telemetry.ts";
-import { realtimeTapeExpectedAt } from "./session.ts";
+import {
+  OVERNIGHT_SCANNER_PIPELINE_READY,
+} from "../../../../supabase/functions/_shared/markets/equity-session-control.ts";
+import { realtimeTapeExpectedAt, type RadarTapeSessionContext } from "./session.ts";
 import { parseAggregateEvent } from "./parse.ts";
 import { createRadarSocket, type RadarWsConnect } from "./ws.ts";
 import type { EvaluateResult } from "./engine.ts";
@@ -127,10 +130,14 @@ export function startRadarV22(opts: {
     todBaselineCache,
     participationBaselineCache,
   });
+  const tapeContext: RadarTapeSessionContext = {
+    activation: opts.env.equity23x5Activation,
+    overnightPipelineReady: OVERNIGHT_SCANNER_PIPELINE_READY,
+  };
   const feedTracker = createFeedTelemetryTracker({
     provider: opts.env.marketDataProvider,
     configuredFeedMode: opts.env.marketDataFeedMode,
-    tapeExpectedAt: (atMs) => realtimeTapeExpectedAt(atMs, calendarExceptions),
+    tapeExpectedAt: (atMs) => realtimeTapeExpectedAt(atMs, calendarExceptions, tapeContext),
   });
   let lastPersistFailedAt: string | null = null;
   let lastPersistErrorCode: string | null = null;
@@ -439,6 +446,7 @@ export function startRadarV22(opts: {
       sleep,
       nowMs,
       exceptions: () => calendarExceptions,
+      tapeContext,
       onEvent: (raw, receiveMs) => {
         engine.ingest(raw, receiveMs);
         const bar = parseAggregateEvent(raw);

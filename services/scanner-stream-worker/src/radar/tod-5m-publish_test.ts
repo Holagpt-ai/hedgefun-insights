@@ -9,6 +9,7 @@ import { startRadarV22 } from "./run.ts";
 import type { RadarWsHandle } from "./ws.ts";
 import type { SecondBar } from "./types.ts";
 import { resolveScheduleAt } from "../../../../supabase/functions/_shared/markets/session-schedule.ts";
+import { EQUITY_23X5_DISABLED } from "../../../../supabase/functions/_shared/markets/equity-session-control.ts";
 
 const T0 = Date.parse("2026-09-24T18:30:00.000Z");
 
@@ -25,6 +26,7 @@ const env: WorkerEnv = {
   radarSentinelEnabled: true,
   radarPersistenceV2Enabled: true,
   radarPersistenceV2CheckpointMs: 30_000,
+  equity23x5Activation: EQUITY_23X5_DISABLED,
 };
 
 function bar(sym = "AAA"): string {
