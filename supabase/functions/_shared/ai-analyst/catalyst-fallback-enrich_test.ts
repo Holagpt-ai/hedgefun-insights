@@ -44,7 +44,11 @@ Deno.test("MRVL investor day primary beats earnings headline and sector commenta
     },
   ];
   const merged = mergeRowsDeterministic([], rows);
-  const primary = selectPrimaryFromScored("MRVL", merged.map(scoreCatalystRow), { asOfDate: asOf });
+  const primary = selectPrimaryFromScored(
+    "MRVL",
+    merged.map((row) => scoreCatalystRow(row, { symbol: "MRVL" })),
+    { asOfDate: asOf },
+  );
   assertEquals(primary != null, true);
   const title = primary?.row.title ?? "";
   assertEquals(title.includes("Investor Day"), true);
@@ -62,7 +66,7 @@ Deno.test("unsupported financial targets stay absent without authoritative facts
     officialSource: false,
     evidenceOrigin: "fresh_web_search",
   }];
-  const scored = rows.map(scoreCatalystRow);
+  const scored = rows.map((row) => scoreCatalystRow(row, { symbol: "MRVL" }));
   const primary = selectPrimaryFromScored("AAA", scored, { asOfDate: "2026-10-06" });
   assertEquals(primary?.row.officialSource ?? false, false);
 });

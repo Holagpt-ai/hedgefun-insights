@@ -47,7 +47,7 @@ export function classifyIssuerOfficialSource(
   try {
     const parsed = new URL(url);
     const host = parsed.hostname.toLowerCase();
-  if (host === "sec.gov" || host.endsWith(".sec.gov")) {
+    if (host === "sec.gov" || host.endsWith(".sec.gov")) {
       const namesIssuer = textNamesIssuer(sym, context?.title, context?.snippet);
       return namesIssuer
         ? { officialSource: true, attributionClass: "direct" }

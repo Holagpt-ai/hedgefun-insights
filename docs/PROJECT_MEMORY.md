@@ -1,5 +1,13 @@
 # Project memory
 
+## Verified continuity checkpoint — December 11, 2026 (R06 AI reliability engineering)
+
+- **GitHub `main` (pre-R06 merge):** `d3ad841944534cd397e371533f62727cc3dfe969` (PR **#323** GTM). **R06 PR pending:** catalyst row attribution enrichment + `AI_ENTITLEMENT_ERROR` mapping; does **not** deploy Edge or regenerate briefs.
+- **Anthropic (Dec 11 owner evidence):** Negative balance / API suspension — treat Pre-Market brief and Watchlist refresh failures as **provider account** until funded; app must not retry billing/auth errors or label stale analysis as fresh success.
+- **AI Analyst catalyst selection:** `scoreCatalystRow(row, { symbol })` must enrich omitted attribution fields before precedence — production ingestion path already classified rows; tests and packet builders required explicit enrichment (MRVL regression class). **Official source URLs** require `ISSUER_APEX_HOST` or SEC issuer match — never `investor.*` prefix + title alone.
+- **ISS-015:** Production `chat` runtime still not attested to latest closure until Lovable deploy after R06 merge.
+- **Protected:** MCP undeployed; ledger **92**; jobs **36** (econ **53**, company-events **54**); catalyst distribution **OFF**; SEC frozen.
+
 ## Verified continuity checkpoint — December 11, 2026 (R01 closeout + R03 GTM bootstrap)
 
 - **GitHub `main`:** `8f002d1f8376e7aefa8deb6a6b2d4c0bda485591` (PR **#322** merged). **Lovable integration Git:** `20f3d19cb42a94efa1a8b760eabc950dfeda0a4b` (forward-sync workflow **`48675925102`** SUCCESS). **Lovable evidence:** editor **`dfc37f84`**, managed commit **`9cd2f863`**.

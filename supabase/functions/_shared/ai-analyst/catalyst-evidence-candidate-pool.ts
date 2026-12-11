@@ -33,7 +33,7 @@ export function limitScoredCatalystCandidates(
     seen.add(key);
     deduped.push(row);
   }
-  const scored = deduped.map(scoreCatalystRow).sort(sortScoredCandidates);
+  const scored = deduped.map((row) => scoreCatalystRow(row)).sort(sortScoredCandidates);
   const totalEligible = scored.length;
   if (scored.length <= limit) {
     return { rows: scored.map((s) => s.row), totalEligible };

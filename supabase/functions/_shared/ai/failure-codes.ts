@@ -35,7 +35,13 @@ export function isAiFailureCode(value: string): value is AiFailureCode {
 
 export function failureCodeFromCategory(
   category: AiFailureCategory,
-  hints?: { network?: boolean; emptyResponse?: boolean; persistence?: boolean },
+  hints?: {
+    network?: boolean;
+    emptyResponse?: boolean;
+    persistence?: boolean;
+    httpStatus?: number | null;
+    errorType?: string | null;
+  },
 ): AiFailureCode {
   if (hints?.persistence) return "AI_PERSISTENCE_ERROR";
   if (hints?.emptyResponse) return "AI_EMPTY_RESPONSE";
@@ -57,8 +63,18 @@ export function failureCodeFromCategory(
       return "AI_CONTEXT_INVALID";
     case "STALE_INPUT":
       return "AI_STALE_CONTEXT";
-    case "COST_GUARD":
+    case "COST_GUARD": {
+      const errorType = hints?.errorType?.trim().toLowerCase() ?? "";
+      if (
+        hints?.httpStatus === 402
+        || errorType === "billing_error"
+        || errorType === "insufficient_quota_error"
+        || errorType === "credit_balance_exceeded"
+      ) {
+        return "AI_ENTITLEMENT_ERROR";
+      }
       return "AI_REQUEST_INVALID";
+    }
     default:
       return "AI_UNKNOWN_ERROR";
   }

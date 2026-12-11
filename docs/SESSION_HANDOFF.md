@@ -1,6 +1,16 @@
-﻿# Session handoff — December 11, 2026 (R03 — GTM bootstrap correction)
+﻿# Session handoff — December 11, 2026 (R06 — consolidated AI reliability & accuracy)
 
-**Status:** PR pending — restores standard GTM head snippet (`GTM-MZP5DFWF`) removed incidentally May 2026; **does not** restore removed inline GA4 (`G-BK613PL2H1`) to avoid duplicate tracking with GTM-managed GA4. **Deploy:** Vercel from GitHub `main` after merge — not Lovable publish.
+**Status:** PR **#324** on branch `cursor/r06-ai-reliability`. Engineering fixes catalyst attribution enrichment, **official IR requires `ISSUER_APEX_HOST` (not arbitrary `investor.*` + title)**, maps billing/credit to `AI_ENTITLEMENT_ERROR`, preserves brief/watchlist/stream architecture. **No production deploy, regeneration, or provider funding from Cursor.**
+**Canonical base:** `d3ad841944534cd397e371533f62727cc3dfe969` (PR **#323**). Carry-forward: R04/R05 complete; R05 Lovable evidence **`8e64d24b`**; **36** scheduled jobs (econ **53**, company-events **54**); ISS-068/069/070; MCP undeployed; catalyst distribution **OFF**.
+**Tests (R06):** Vitest ai-analyst **87** passed; Deno chat/watchlist/brief/catalyst/failure **pass** (use `deno test --allow-read` where tests read function source); `npm run typecheck` + `npm run build` pass.
+**ISS-015 / ISS-007:** Source closure changes require Lovable Edge redeploy (`chat` mandatory; see PR body closure table). Authenticated AI acceptance remains **R02** after provider funding restored.
+**Owner blockers:** Anthropic account balance / API suspension (Dec 11); fund provider before paid generation acceptance. Vercel SPA deploy after merge for client catalyst attribution fixes.
+
+---
+
+# Session handoff — December 11, 2026 (R03 — GTM bootstrap correction)
+
+**Status:** Merged PR **#323** @ `d3ad841` — restores standard GTM head snippet (`GTM-MZP5DFWF`). **Deploy:** Vercel from GitHub `main` after merge — not Lovable publish.
 **Continuity synced:** PR **#322** @ `8f002d1f`; integration **`20f3d19`** / workflow **`48675925102`**; Lovable **`9cd2f863`**; ISS-058 MCP undeploy; R01 complete; security impact UNVERIFIED.
 **Owner still pending:** GSC sitemap, GTM container publish + final R02 conversion verify, ISS-064 credentials; newsletter delivery stays **off**.
 

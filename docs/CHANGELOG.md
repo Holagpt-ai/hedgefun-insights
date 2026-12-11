@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-11 — R06 consolidated AI reliability & accuracy
+
+- **Catalyst evidence:** Enrich internal catalyst rows with symbol-scoped attribution before precedence scoring (fixes false `relatedHeadline` demotion when `tickerSpecific`/`attributionClass` omitted). Official IR requires existing `ISSUER_APEX_HOST` association — not arbitrary `investor.*`/`ir.*` hostnames with title match alone. Fix `scoreCatalystRow` `.map` arity bug in candidate pool.
+- **Provider taxonomy:** Classify Anthropic billing/quota `error.type` values; map HTTP **402** / billing types to client `AI_ENTITLEMENT_ERROR` in brief and watchlist structured logs (no retry policy change).
+- **Preserved:** Brief session isolation, watchlist V2 containment, chat stream terminal/orchestrator behavior — no new provider, no production generation.
+- **Deploy:** Lovable Edge redeploy required for changed closures (`chat`, `analyze-watchlist-tickers-v2`, `generate-daily-brief`, `get-daily-brief` per closure diff vs `d3ad841`); Vercel for SPA catalyst paths after merge. Anthropic funding required before production AI acceptance (R02).
+
 ## 2026-12-11 — R03 GTM bootstrap correction
 
 - **Fix:** Restore standard Google Tag Manager head snippet for `GTM-MZP5DFWF` in `index.html` (accidentally removed May 2026 with legacy inline GA4). Does **not** re-add direct `gtag/js` GA4 to avoid duplicate tracking with GTM-managed destinations.

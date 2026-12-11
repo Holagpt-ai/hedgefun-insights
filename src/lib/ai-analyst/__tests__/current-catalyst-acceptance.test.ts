@@ -109,12 +109,13 @@ describe("CURRENT_CATALYST acceptance — additional catalyst types", () => {
     });
   }
 
-  it("A — earnings/guidance from search", async () => {
-    const out = await enrich("ABC", "Why is ABC up today?", [{
-      title: "ABC Corp reports Q3 earnings beat and raises FY guidance",
-      url: "https://investor.abccorp.com/press/q3-earnings",
+  it("A — earnings/guidance from verified issuer IR search", async () => {
+    const out = await enrich("AAPL", "Why is AAPL up today?", [{
+      title: "Apple reports Q3 earnings beat and raises FY guidance",
+      url: "https://investor.apple.com/news-events/news-release/q3-earnings",
       snippet: "EPS beat and guidance raised.",
     }]);
+    expect(out.CURRENT_CATALYST_ANALYSIS?.verifiedPrimary).toBe(true);
     expect(out.CURRENT_CATALYST_ANALYSIS?.primaryCatalyst?.title).toMatch(/earnings|guidance/i);
   });
 
