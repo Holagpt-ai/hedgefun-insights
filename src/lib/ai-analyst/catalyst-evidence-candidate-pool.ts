@@ -33,7 +33,7 @@ export function limitScoredCatalystCandidates(
   limit = DEFAULT_CATALYST_EVIDENCE_POOL_LIMIT,
 ): { rows: AnalystCatalystRow[]; scored: ScoredCatalystRow[]; totalEligible: number } {
   const deduped = dedupeCatalystRows(rows);
-  const scored = deduped.map(scoreCatalystRow).sort(sortScoredCandidates);
+  const scored = deduped.map((row) => scoreCatalystRow(row)).sort(sortScoredCandidates);
   const totalEligible = scored.length;
 
   if (scored.length <= limit) {

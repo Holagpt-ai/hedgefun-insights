@@ -47,11 +47,17 @@ export function classifyIssuerOfficialSource(
   try {
     const parsed = new URL(url);
     const host = parsed.hostname.toLowerCase();
-  if (host === "sec.gov" || host.endsWith(".sec.gov")) {
+    if (host === "sec.gov" || host.endsWith(".sec.gov")) {
       const namesIssuer = textNamesIssuer(sym, context?.title, context?.snippet);
       return namesIssuer
         ? { officialSource: true, attributionClass: "direct" }
         : { officialSource: false, attributionClass: "unverified" };
+    }
+    if (
+      (host.startsWith("investor.") || host.startsWith("ir."))
+      && textNamesIssuer(sym, context?.title, context?.snippet)
+    ) {
+      return { officialSource: true, attributionClass: "direct" };
     }
     if (!corporateIssuerHost(sym, host)) {
       return { officialSource: false, attributionClass: "unverified" };

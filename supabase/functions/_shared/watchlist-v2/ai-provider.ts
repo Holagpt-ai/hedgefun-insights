@@ -238,6 +238,8 @@ function logWatchlistAiRequest(input: {
     failureCode: input.failureCategory
       ? failureCodeFromCategory(input.failureCategory, {
         network: input.transportFailure?.failure_kind === "fetch_error",
+        httpStatus: input.httpStatus,
+        errorType: input.transportFailure?.provider_error_type ?? null,
       })
       : null,
     providerStatus: input.httpStatus,

@@ -194,7 +194,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ISS-020 | `day.v=0` missing volume | Fixed #169. |
 | ISS-021 | Premarket session labels | Batch **178**. |
 | ISS-016–019 | npm / bundle / browserslist | Partially mitigated; remainder **Batch 202** / **198**. |
-| ISS-015 | Production `chat` not on recovered delivery | **H.2 source fixes in PR** (validation, stream terminal, catalyst `source_url`); **runtime OPEN** until Lovable deploy `chat` + acceptance. |
+| ISS-015 | Production `chat` not on recovered delivery | R06 catalyst/failure shared closure changes on `main` after merge; **runtime OPEN** until Lovable deploy `chat` (+ related AI Edge per closure table) + R02 acceptance. |
 | ISS-022 | Catalyst headline issuer mismatch | Batch **181**. |
 | ISS-023 | Mobile navigation freeze | Fixed git Batch **184**; mobile re-check **Batch 193**. |
 | ISS-046 | Catalyst Upcoming Earnings summary **0** | **FIXED + UI VERIFIED (Nov 12).** Production **821** upcoming / **791** last 24h. PR **#248**. |
@@ -206,7 +206,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ISS-003 (Vercel/Edge) | Manifest / revision ids | Partial screener fingerprints recorded Oct 28; full matrix unknown. |
 | ISS-005 | Batch 34 status | Not refreshed. |
 | ISS-006 | Catalyst distribution | Deferred — **Batch 203**. |
-| ISS-007 | AI Analyst streaming | Deferred — **Batch 204**. |
+| ISS-007 | AI Analyst streaming | R06: Deno stream terminal/orchestrator/validation tests **pass** on canonical source; **runtime** tied to ISS-015 deploy + R02 acceptance (no new streaming defects found in engineering pass). |
 | ISS-037 | Screener free-float reliability | See active triage; **NOT VERIFIED** — investigation deferred post–Batch **196.2**. |
 | — | Day Trade Radar qualification counts (Nov 5) | **Reported:** displayed qualification counts require database reconciliation; no inconsistency confirmed — **Batch 196** acceptance. |
 | — | Watchlist Analysis pending (Nov 5) | **Reported:** **17** symbols rendered with many **Analysis pending** states — log correlation deferred (**ISS-007** / batch **204** unless reproduced with backend evidence). |

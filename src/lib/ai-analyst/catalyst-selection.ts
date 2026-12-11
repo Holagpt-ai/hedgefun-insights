@@ -11,6 +11,7 @@ import type { CurrentCatalystAnalysis } from "@/lib/ai-analyst/current-catalyst"
 import type { AnalystCatalystRowWithProvenance } from "@/lib/ai-analyst/catalyst-search-types";
 import { limitScoredCatalystCandidates } from "@/lib/ai-analyst/catalyst-evidence-candidate-pool";
 import { isHistoricalCatalystDate } from "@/lib/ai-analyst/catalyst-session-date";
+import { classifyCatalystRowAttribution } from "@/lib/ai-analyst/catalyst-issuer-source-trust";
 import { reconcileCatalystEventTypeForPresentation } from "@/lib/catalyst/catalyst-event-type-integrity";
 import type { CatalystEventType } from "@/types/catalyst";
 
@@ -33,6 +34,32 @@ export interface ScoredCatalystRow {
   precedence: CatalystPrecedenceResult;
   selectionScore: number;
   demotedReason: string | null;
+}
+
+function enrichRowAttribution(symbol: string, row: AnalystCatalystRow): AnalystCatalystRow {
+  if (
+    row.tickerSpecific !== undefined
+    && row.attributionClass !== undefined
+    && row.officialSource !== undefined
+    && row.evidenceOrigin !== undefined
+  ) {
+    return row;
+  }
+  const attr = classifyCatalystRowAttribution(symbol, {
+    title: row.title,
+    sourceUrl: row.sourceUrl,
+    sourceName: row.sourceName,
+    eventDate: row.eventDate,
+    publishedAt: row.publishedAt,
+  });
+  return {
+    ...row,
+    tickerSpecific: row.tickerSpecific ?? attr.tickerSpecific,
+    attributionClass: row.attributionClass ?? attr.attributionClass,
+    officialSource: row.officialSource ?? attr.officialSource,
+    evidenceOrigin: row.evidenceOrigin
+      ?? (row.verificationState === "provider_reported" ? "stocksist_catalyst" as const : undefined),
+  };
 }
 
 function toPrecedenceInput(row: AnalystCatalystRow) {
@@ -77,7 +104,11 @@ function applyEvidenceAdjustments(
   return precedence;
 }
 
-export function scoreCatalystRow(row: AnalystCatalystRow): ScoredCatalystRow {
+export function scoreCatalystRow(
+  row: AnalystCatalystRow,
+  options?: { symbol?: string },
+): ScoredCatalystRow {
+  if (options?.symbol) row = enrichRowAttribution(options.symbol, row);
   row = withReconciledEventType(row);
   let precedence = classifyCatalystPrecedence(toPrecedenceInput(row));
   precedence = applyEvidenceAdjustments(row, precedence);
@@ -161,7 +192,7 @@ export function runDeterministicCatalystSelection(input: {
   trace: CatalystPipelineTrace;
   mergedRows: AnalystCatalystRow[];
 } {
-  const scored = input.rows.map(scoreCatalystRow);
+  const scored = input.rows.map((row) => scoreCatalystRow(row, { symbol: input.symbol }));
   const analysis = input.buildAnalysis(input.symbol, input.rows);
 
   const trace = buildPipelineTrace({

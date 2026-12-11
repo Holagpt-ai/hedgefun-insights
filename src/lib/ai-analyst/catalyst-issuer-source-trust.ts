@@ -52,6 +52,12 @@ export function classifyIssuerOfficialSource(
         ? { officialSource: true, attributionClass: "direct" }
         : { officialSource: false, attributionClass: "unverified" };
     }
+    if (
+      (host.startsWith("investor.") || host.startsWith("ir."))
+      && textNamesIssuer(sym, context?.title, context?.snippet)
+    ) {
+      return { officialSource: true, attributionClass: "direct" };
+    }
     if (!corporateIssuerHost(sym, host)) {
       return { officialSource: false, attributionClass: "unverified" };
     }

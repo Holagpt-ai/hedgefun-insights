@@ -89,7 +89,7 @@ export function rankCurrentCatalysts(
 ): RankedCurrentCatalyst[] {
   const ranked = rows
     .map((row) => {
-      const scored = scoreCatalystRow(row);
+      const scored = scoreCatalystRow(row, { symbol });
       let precedence = scored.precedence;
       const reconciledRow = scored.row;
       if (isSectorWideHeadline(reconciledRow.title ?? "", symbol)) {
@@ -136,7 +136,7 @@ function primaryFromScored(
   rows: AnalystCatalystRow[],
   asOfDate?: string | null,
 ): RankedCurrentCatalyst | null {
-  const scored = rows.map(scoreCatalystRow);
+  const scored = rows.map((row) => scoreCatalystRow(row, { symbol }));
   const winner = selectPrimaryFromScored(symbol, scored, { asOfDate });
   if (!winner) return null;
   return {
@@ -159,7 +159,7 @@ export function buildCurrentCatalystAnalysis(
   rows: AnalystCatalystRow[],
   options?: { asOfDate?: string | null },
 ): CurrentCatalystAnalysis {
-  const scored = rows.map(scoreCatalystRow);
+  const scored = rows.map((row) => scoreCatalystRow(row, { symbol }));
   const ranked = [...scored]
     .sort(sortScoredCandidates)
     .map((s) => ({

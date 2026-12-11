@@ -35,6 +35,13 @@ export function classifyHttpFailure(input: {
     return "AUTH";
   }
   if (
+    errorType === "billing_error"
+    || errorType === "insufficient_quota_error"
+    || errorType === "credit_balance_exceeded"
+  ) {
+    return "COST_GUARD";
+  }
+  if (
     errorType === "not_found_error"
     || errorType === "invalid_request_error"
     || errorType === "request_too_large"

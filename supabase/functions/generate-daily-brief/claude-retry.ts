@@ -57,6 +57,8 @@ function logAttempt(
       ? failureCodeFromCategory(category, {
         network: !result.ok && result.errorType === "network",
         emptyResponse: !result.ok && result.outcome === "parse_error",
+        httpStatus: !result.ok ? result.httpStatus : null,
+        errorType: !result.ok ? result.errorType : null,
       })
       : null,
     providerStatus: result.ok ? result.httpStatus : result.httpStatus,
@@ -104,6 +106,8 @@ export function briefProviderFailureBody(err: ClaudeErr): {
       failure_code: failureCodeFromCategory(category, {
         network: err.errorType === "network",
         emptyResponse: err.outcome === "parse_error",
+        httpStatus: err.httpStatus,
+        errorType: err.errorType,
       }),
       retryable: isRetryableAiFailure(category),
     },

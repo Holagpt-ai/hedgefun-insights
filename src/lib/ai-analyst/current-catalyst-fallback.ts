@@ -146,7 +146,11 @@ export async function enrichPacketWithSearchEvidence(input: {
     buildAnalysis: (asked, rows) => buildCurrentCatalystAnalysis(asked, rows, { asOfDate }),
   });
   let analysis = { ...built, retrievalAttempted: true };
-  const primaryPick = selectPrimaryFromScored(symbol, merged.map(scoreCatalystRow), { asOfDate });
+  const primaryPick = selectPrimaryFromScored(
+    symbol,
+    merged.map((row) => scoreCatalystRow(row, { symbol })),
+    { asOfDate },
+  );
   const primaryRow = primaryPick?.row ?? null;
   const authoritative = await enrichAuthoritativeCatalystFacts({
     primaryRow: analysis.verifiedPrimary ? primaryRow : null,
