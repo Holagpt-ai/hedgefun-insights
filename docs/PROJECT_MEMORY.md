@@ -1,5 +1,13 @@
 # Project memory
 
+## Verified continuity checkpoint — December 11, 2026 (R01 closeout + R03 GTM bootstrap)
+
+- **GitHub `main`:** `8f002d1f8376e7aefa8deb6a6b2d4c0bda485591` (PR **#322** merged). **Lovable integration Git:** `20f3d19cb42a94efa1a8b760eabc950dfeda0a4b` (forward-sync workflow **`48675925102`** SUCCESS). **Lovable evidence:** editor **`dfc37f84`**, managed commit **`9cd2f863`**.
+- **ISS-058 / MCP:** **CLOSED** — runtime **undeployed** 2026-12-11 ~14:11–14:12 UTC; MCP routes **404**; git closure SHA-256 **`448d620960f9d23db4a17cd93ea1569c4a2f40665e298a19645bce71891d293e`**. **Do not publish Lovable frontend** (would redeploy MCP).
+- **Security incidents (ISS-056 / legacy RPC):** **CONTAINED** (ledgers **89–91**); historical unauthorized access **UNVERIFIED** — owner qualified disposition pending.
+- **R03 public platform:** GTM bootstrap correction on branch (standard `GTM-MZP5DFWF` head snippet; **no** duplicate inline GA4). ISS-064 Resend/consent, GSC submit, GTM/GA4 DebugView — **owner pending**. Vercel production may trail `main` until owner deploy.
+- **Protected:** ledger **92**, jobs **35**, Penny publisher **ON**, Catalyst auto distribution **OFF**, newsletter delivery gates **OFF**, SEC **1/39** rev **15**, historical halt preserved.
+
 ## Verified continuity checkpoint — December 10, 2026 (Closeout Assignment 3 — launch readiness; development freeze)
 
 - **GitHub `main`:** `d976c7ca4c2921625f7655fadb509b65b2352246` (PR **#321**). **Vercel** @ `d976c7ca` (`index-uhCp0-U8.js`). **Core roadmap source: complete** — no further dev batches without material defect or explicit post-launch approval.

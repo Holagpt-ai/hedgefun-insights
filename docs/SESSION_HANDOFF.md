@@ -1,19 +1,14 @@
-﻿# Session handoff — December 11, 2026 (R01 — managed security and infrastructure closeout)
+﻿# Session handoff — December 11, 2026 (R03 — GTM bootstrap correction)
 
-**Status:** COMPLETE (managed operation). One production change: Edge function `mcp` undeployed via Lovable Cloud between 14:11:23 and 14:12:22 UTC. No report file by instruction; evidence is in the Lovable conversation.
-**Previous MCP state:** live; unauthenticated GET/POST 401 with OAuth resource metadata 200. Revision not exposed. Last Lovable publish 2026-10-24 at `e0a7f21b`, whose bundle SHA-256 is `a1043439…78da8448` (inferred, not attested); not the canonical `448d6209…`.
-**Resulting MCP state:** GET/POST/metadata all 404 `NOT_FOUND`. Source and generated bundle unchanged in git. Any future Lovable publish redeploys `mcp` from the then-current bundle.
-**Consumers:** none found — 0 OAuth clients, consents, authorizations and OAuth sessions; no app caller; Lovable app catalogue "not connected". OAuth server settings left as they were (enabled, dynamic registration on).
-**ISS-058:** closable as runtime removed. **Incident logs (ISS-056, ISS-059, legacy twelve RPCs):** impact stays UNVERIFIED; request logs retain about ten minutes and function call statistics are off.
-**Unchanged:** ledger 92, 35 jobs (same fingerprint), 19 secrets, newsletter containment, 7 subscribers, 0 editions, 12 public intel rows, SEC recovery 1 partition (updated 2026-12-04). Editor HEAD `dfc37f84` (main `8f002d1f` and integration `20f3d19c` are ancestors; only difference from integration is `previewAuthStorage.ts`).
-**Next approved batch:** none assigned.
+**Status:** PR pending — restores standard GTM head snippet (`GTM-MZP5DFWF`) removed incidentally May 2026; **does not** restore removed inline GA4 (`G-BK613PL2H1`) to avoid duplicate tracking with GTM-managed GA4. **Deploy:** Vercel from GitHub `main` after merge — not Lovable publish.
+**Continuity synced:** PR **#322** @ `8f002d1f`; integration **`20f3d19`** / workflow **`48675925102`**; Lovable **`9cd2f863`**; ISS-058 MCP undeploy; R01 complete; security impact UNVERIFIED.
+**Owner still pending:** GSC sitemap, GTM container publish + final R02 conversion verify, ISS-064 credentials; newsletter delivery stays **off**.
 
 ---
 
-
 # Session handoff — December 10, 2026 (Closeout Assignment 3 — final production acceptance)
 
-**Status:** Closeout complete in Cursor. Report `docs/release/closeout-assignment-3-final-production-acceptance-report.md`. **Development freeze** on approved core roadmap @ `d976c7ca`.
+**Status:** Closeout complete in Cursor. Report `docs/release/closeout-assignment-3-final-production-acceptance-report.md`. **Development freeze** on approved core roadmap @ `8f002d1f` (PR **#322**).
 **Production evidence imported:** Closeout 1 `516c354c`, Closeout 2 campaign `0cf6c5fb` (+ `closeout-assignment-2-evidence/`). Canonical continuity updated; **no** reverse-merge from Lovable integration.
 **Launch verdict:** **CONDITIONAL GO** — authenticated UI checklist, ISS-064, GSC/GA4, scanner natural-session matrix, security disposition, superseded PR closure remain owner-dependent.
 **Catalyst:** Campaign **PASS** (250 eval, 0 writes); cursor `2026-10-06T17:45:03.831217+00:00` / `d0a51705-c118-4824-968a-b8c383bdf669`; **park** backlog until SEC policy.

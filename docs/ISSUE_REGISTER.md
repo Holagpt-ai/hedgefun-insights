@@ -2,7 +2,11 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**Closeout Assignment 3 (Dec 10, 2026 — launch readiness):** Development freeze @ `d976c7ca`. Verdict **CONDITIONAL GO**. Report `closeout-assignment-3-final-production-acceptance-report.md`. Authenticated UI, ISS-064, GSC/GA4, scanner matrix, security disposition, superseded PRs — owner-dependent.
+**R03 GTM bootstrap (Dec 11, 2026 — PR pending):** Restores missing GTM head loader (`GTM-MZP5DFWF`); conversion events unchanged. GTM/GA4 end-to-end verify deferred to final R02 acceptance.
+
+**R01 + Lovable (Dec 11, 2026):** MCP **undeployed** — **ISS-058 CLOSED** (runtime removal, not patched deploy). Integration **`20f3d19`** / workflow **`48675925102`**; evidence **`9cd2f863`**. Security impact **UNVERIFIED**.
+
+**Closeout Assignment 3 (Dec 10, 2026 — launch readiness):** Development freeze @ `8f002d1f` (PR **#322**). Verdict **CONDITIONAL GO**. Report `closeout-assignment-3-final-production-acceptance-report.md`. Authenticated UI, ISS-064, GSC/GA4, scanner matrix, security disposition, superseded PRs — owner-dependent.
 
 **Closeout Assignment 2 (Dec 10, 2026 — executed @ Lovable `0cf6c5fb`):** Catalyst campaign **PASS** — 250 evaluations, 0 writes, cursor `2026-10-06T17:45:03.831217+00:00` / `d0a51705…`. Park backlog until SEC reopened. Report `closeout-assignment-2-catalyst-activation-report.md`.
 
@@ -40,9 +44,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **ISS-057 (Dec 5, 2026 — radar-worker-bridge packaging):** **RESOLVED in production** — bridge **v327** (source SHA-256 `fb66a36a…` per FINAL-07.3 report). Git fix @ **`044d9332`**.
 
-**ISS-058 update (Dec 11, 2026 — R01):** `mcp` undeployed through Lovable Cloud at ~14:12 UTC; endpoint 404; no consumer existed. Closable as runtime removed. A future Lovable publish redeploys it from the current bundle (`448d6209…`).
-
-**ISS-058 (Dec 5, 2026 — MCP Zod bundle deploy):** **OPEN** — Lovable will not deploy `mcp` without full publish; no supported function-only path observed. Prior runtime remains; Zod 4 git bundle not live.
+**ISS-058 (Dec 5, 2026 — MCP Zod bundle deploy):** **CLOSED (Dec 11, 2026)** — MCP Edge **undeployed** in Lovable (~14:11–14:12 UTC); routes **404**; zero OAuth clients. Git Zod 4 closure **`448d6209…`** retained for reference only; **do not** Lovable-publish frontend (would redeploy MCP).
 
 **FINAL-05 (Dec 5, 2026):** Account/newsletter SQL **ledger 87** applied in production; Edge account/newsletter functions **deployed** (FINAL-07 Lovable). Delivery flags **off**.
 

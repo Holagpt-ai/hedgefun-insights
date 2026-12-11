@@ -1,12 +1,15 @@
 ﻿# Changelog
 
-## December 11, 2026 — R01 managed security and infrastructure closeout
+## 2026-12-11 — R03 GTM bootstrap correction
 
-- Undeployed Edge function `mcp` through Lovable Cloud (14:11–14:12 UTC); endpoint now 404. No consumer existed (0 OAuth clients/consents/sessions). ISS-058 closable as runtime removed.
-- PR: none (managed operation). Editor HEAD `dfc37f84`; main `8f002d1f` (PR #322).
-- Checked: ledger 92, 35 jobs, 19 secrets, newsletter containment unchanged. Not checked: Fly workers, Vercel.
-- Open: historical exposure impact for ISS-056 / ISS-059 / legacy twelve RPCs remains UNVERIFIED (no retained logs). A future Lovable publish would redeploy `mcp`.
-- Next approved batch: none assigned.
+- **Fix:** Restore standard Google Tag Manager head snippet for `GTM-MZP5DFWF` in `index.html` (accidentally removed May 2026 with legacy inline GA4). Does **not** re-add direct `gtag/js` GA4 to avoid duplicate tracking with GTM-managed destinations.
+- **Continuity:** PR **#322** @ `8f002d1f`; Lovable integration `20f3d19`; sync run `48675925102`; evidence `9cd2f863`; **ISS-058 CLOSED** (MCP undeployed).
+- **Deploy:** Vercel after merge only.
+
+## 2026-12-11 — R01 security & infrastructure closeout (operations)
+
+- **ISS-058:** MCP runtime removed in Lovable Cloud (404); closure digest `448d6209…` on git `main`.
+- **Security:** ISS-056 / legacy twelve-RPC **contained**; unauthorized access **UNVERIFIED** (owner disposition).
 
 ## 2026-12-10 — Closeout Assignment 3 (final production acceptance & launch readiness)
 
