@@ -2,6 +2,8 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**R07 managed deployment (Dec 11, 2026 — COMPLETE):** Canonical `0acd2d17`; editor `2177d3a7`; deployed only `sync-screener-data` and `radar-worker-bridge` at 23:12:29–23:12:45 UTC. Approved closures matched; submitted-source hashes recorded in handoff; runtime IDs UNKNOWN. Ledger 92, jobs 36, secrets 19 and protected gates unchanged; MCP remains 404. **No real-time or overnight activation:** both readiness constants false and all three 23×5 activation secrets absent. Final acceptance remains R02.
+
 **R03 GTM bootstrap (Dec 11, 2026 — PR pending):** Restores missing GTM head loader (`GTM-MZP5DFWF`); conversion events unchanged. GTM/GA4 end-to-end verify deferred to final R02 acceptance.
 
 **R01 + Lovable (Dec 11, 2026):** MCP **undeployed** — **ISS-058 CLOSED** (runtime removal, not patched deploy). Integration **`20f3d19`** / workflow **`48675925102`**; evidence **`9cd2f863`**. Security impact **UNVERIFIED**.

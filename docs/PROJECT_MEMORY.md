@@ -1,8 +1,11 @@
 # Project memory
 
-## Verified continuity checkpoint — December 11, 2026 (R07 real-time & 23×5 engineering)
+## Verified continuity checkpoint — December 11, 2026 (R07 managed Edge deployment)
 
-- **GitHub `main` (pre-R07 merge):** `6d9ae3d4d2530dbcd8f772550b7eaf7328654263` (R06 **#324**). R07 PR pending: `radar-tape-session.ts` unifies Fly worker tape expectation with `equity-session-control`; overnight WebSocket silence does not trigger delayed downgrade when 23×5 flags + pipeline ready.
+- **GitHub `main`:** `0acd2d17baba28dc0ef6cd6855b17fc3409c2bd8` (R07 **#325**). Editor `2177d3a7e8a8396bb3da4cf30a7d0322f414fc49`; R05 `8e64d24b` and R06 `9a0f9088` preserved. Canonical/editor import closures matched.
+- **Deployed:** only `sync-screener-data` and `radar-worker-bridge` through Lovable Cloud at 23:12:29–23:12:45 UTC. Repository closures `cb1e55d8…` / `1f999573…`; submitted-source fingerprints `41ede7bb…` / `0a87c9f5…`; runtime revisions UNKNOWN. `market-data` unchanged and not redeployed.
+- **No activation:** production remains intentional 15-minute delayed; both overnight readiness constants false; all three 23×5 activation secrets absent. No SQL, database/secret/cron changes, Fly operations, frontend publish, scanner regeneration or full-market requests. Ledger **92**, jobs **36**, secrets **19**, SEC **1/39 revision 15**, MCP **404** preserved. R02 acceptance remains separate.
+- **Engineering:** `radar-tape-session.ts` unifies Fly worker tape expectation with `equity-session-control`; overnight WebSocket silence does not trigger delayed downgrade when 23×5 flags + pipeline ready.
 - **Exchange:** Nasdaq/NYSE Arca 23×5 effective overnight trade date **`2026-12-07`** (`CONFIRMED_EQUITY_23X5_EXCHANGE_EFFECTIVE_DATE`). Production overnight **off** until owner env + `OVERNIGHT_SCANNER_PIPELINE_READY` flip + provider volume verification (`OVERNIGHT_PROVIDER_SESSION_VOLUME_VERIFIED` stays false).
 - **Provider:** Massive/Polygon — `wss://socket.massive.com/stocks` vs `wss://delayed.massive.com/stocks`; FMV-only plans insufficient for volume qualification. Bounded REST probe: `massive-entitlement-assessment.ts`. **Production feed remains intentional 15m delayed** until authorized activation.
 - **R06 deployed:** Lovable evidence **`9a0f9088`**; AI Edge closures attested. Anthropic funding + R02 acceptance pending.

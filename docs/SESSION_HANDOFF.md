@@ -1,10 +1,12 @@
-﻿# Session handoff — December 11, 2026 (R07 — real-time & 23×5 overnight)
+﻿# Session handoff — December 11, 2026 (R07 — managed Edge deployment)
 
-**Status:** PR **#325** on `cursor/r07-realtime-overnight` @ **`5dd54e3d`**. Tape/session unification + overnight quiet transport preserved; entitlement probe hardened (observational latency only, header auth, `polygon-epoch-ms`). **`OVERNIGHT_SCANNER_PIPELINE_READY` / `OVERNIGHT_PROVIDER_SESSION_VOLUME_VERIFIED` stay `false`.** No merge, Fly deploy, secrets, feed-mode flip, or production activation.
-**Canonical base:** `6d9ae3d4` (R06 **#324** merged). R06 Lovable evidence **`9a0f9088`**.
-**Tests:** Deno R07 bundle **53**; worker quiet-feed + overnight **12**; `npm run typecheck` + `npm run build` pass. No live provider probes in tests.
-**Edge closures @ `5dd54e3d` vs `6d9ae3d4`:** `sync-screener-data` `cb1e55d8…`; `radar-worker-bridge` `1f999573…`; `market-data` unchanged. Entitlement modules not Edge entrypoints yet.
-**Activation:** `docs/release/r07-managed-production-activation.md` (pre-R07 worker digest capture; not automatic v51 rollback).
+**Status:** **COMPLETE** for the authorized two-function deployment scope. Canonical main **`0acd2d17baba28dc0ef6cd6855b17fc3409c2bd8`** (PR **#325**) is incorporated in editor **`2177d3a7e8a8396bb3da4cf30a7d0322f414fc49`**; R05 **`8e64d24b`** and R06 **`9a0f9088`** remain ancestors. Canonical/editor import closures match exactly; the only editor-only change from the integration is platform-managed preview authentication.
+**Deployed 2026-12-11 23:12:29–23:12:45 UTC:** `sync-screener-data` and `radar-worker-bridge` only. Runtime revision identifiers **UNKNOWN**. Non-mutating checks: scanner OPTIONS **200**; bridge OPTIONS **405 `method_not_allowed`** (no workload invoked).
+**Repository closure SHA-256:** scanner **`cb1e55d883847f56d7386d33383fb185008c4171c41c52565b44d19d9ad91106`**; bridge **`1f999573036a3237f6802d57f2f0f4939f76959a7f3211fb2f8bff603508b5b2`**. Submitted-source SHA-256: scanner **`41ede7bb5810a06ee7f371e27b610ae7e3c375e15cb4e251a7b50239bfa692e9`**; bridge **`0a87c9f5749df10b83dbf844b74f560394997fe3759b5c6de61012f17dede38e`**.
+**Rollback Git source @ `6d9ae3d4`:** scanner closure `7a0cb0d3…`; bridge closure `7c27f512…`. `market-data` closure unchanged and not redeployed.
+**Protected:** ledger **92**, jobs **36** with unchanged fingerprint (scanner **25**, economic **53**, company-events **54**), **19** secrets with unchanged names, Penny publisher ON, Catalyst news/distribution OFF, newsletter delivery and historical automation OFF, SEC **1/39 revision 15**, MCP **404**. No migrations, database/secret/cron changes, Fly operations, frontend publish, scanner regeneration, full-market requests, or real-time/overnight activation. Both overnight readiness constants remain **false**; all three 23×5 activation secrets remain absent. Final acceptance remains **R02**.
+**Engineering tests from merged R07:** Deno bundle **53**; worker quiet-feed + overnight **12**; typecheck/build passed. No live provider probes in tests.
+**Activation runbook:** `docs/release/r07-managed-production-activation.md`; no activation step executed.
 
 ---
 

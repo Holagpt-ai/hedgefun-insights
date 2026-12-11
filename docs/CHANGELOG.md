@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2026-12-11 — R07 managed Edge deployment
+
+- Canonical main `0acd2d17baba28dc0ef6cd6855b17fc3409c2bd8` (PR #325); editor `2177d3a7e8a8396bb3da4cf30a7d0322f414fc49`. R05 `8e64d24b` and R06 `9a0f9088` preserved; canonical/editor import closures matched.
+- Deployed only `sync-screener-data` and `radar-worker-bridge` through Lovable Cloud at 23:12:29–23:12:45 UTC. Repository closures: `cb1e55d8…` and `1f999573…`; submitted-source SHA-256: `41ede7bb…` and `0a87c9f5…`. Runtime revisions UNKNOWN; non-mutating endpoint checks returned 200 and 405 `method_not_allowed` respectively.
+- `market-data` unchanged and not redeployed. Protected ledger 92, 36 jobs, 19 secrets and activation gates unchanged; both overnight readiness constants false and all 23×5 activation secrets absent. No migrations, database/secret/cron changes, Fly operations, frontend publish, scanner regeneration, full-market requests, or real-time/overnight activation. R02 acceptance remains separate.
+
 ## 2026-12-11 — R07 real-time market data & 23×5 overnight (engineering)
 
 - **Worker ↔ session:** `radar-tape-session.ts`; Fly `run.ts` / `ws.ts` use `equity-session-control` for tape expectation and overnight-quiet WebSocket policy.
