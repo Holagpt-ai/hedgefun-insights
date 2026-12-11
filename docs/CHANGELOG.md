@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-11 — R05 Catalyst and economic intelligence activation (operations)
+
+- **Economic:** `sync-economic-calendar` deployed from `d3ad8419` source; BLS + Federal Reserve ingestion succeeded (13 upserted, idempotent repeat). Existing job 53 preserved.
+- **Company events:** HPE calendar source on; job 54 `catalyst-intel-events` every 15 minutes. Feed currently yields no titled events (ISS-069).
+- **News:** GlobeNewswire returned 403; left off, no schedule (ISS-068).
+- **Dry run:** gate set and removed; 0 fresh candidates. Jobs **36**; ledger **92**; no publish.
+
 ## 2026-12-11 — R03 GTM bootstrap correction
 
 - **Fix:** Restore standard Google Tag Manager head snippet for `GTM-MZP5DFWF` in `index.html` (accidentally removed May 2026 with legacy inline GA4). Does **not** re-add direct `gtag/js` GA4 to avoid duplicate tracking with GTM-managed destinations.

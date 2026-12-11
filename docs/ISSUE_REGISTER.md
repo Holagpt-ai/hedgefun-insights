@@ -40,6 +40,12 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **FINAL-07.1–07.3 (Dec 5–6, 2026):** Ledger **86–91**; bridge **v327**; **ISS-056** newsletter RPC exposure (contained **89**, logs unavailable); **ISS-057** bridge packaging **FIXED**; **ISS-058** MCP **OPEN**; **ISS-059** `behavior_profile_list_candidates` **contained ledger 90**; legacy twelve-RPC **contained ledger 91**.
 
+**ISS-068 (Dec 11, 2026 — R05):** **OPEN.** GlobeNewswire RSS returns HTTP 403 "Access Denied" to the Edge collector and to the sandbox (registry URL and `/RssFeed/earnings`). `globenewswire-earnings-rss` and the `news` bot are off; no schedule. Needs an approved reachable route or provider before activation.
+
+**ISS-069 (Dec 11, 2026 — R05):** **OPEN.** `hpe-events-calendar-ics` returns a single untitled placeholder VEVENT (content hash unchanged since Oct 2); collector rejects it `missing_title`. Source and job 54 are live but produce no events. With a 900 s source interval and a 15-minute job, alternate ticks can find the source not yet due.
+
+**ISS-070 (Dec 11, 2026 — R05):** **OPEN (minor).** `sync-economic-calendar` stores `fed_http_404` for a not-yet-published future month page in `economic_sync_status.last_error_class` even when both sources succeed.
+
 **ISS-056 (Dec 5, 2026 — RPC EXECUTE exposure):** **CONTAINED** in production (ledger **89**). **~1–3 min** window; seven subscriber emails potentially readable via mis-ACL; unauthorized access **UNVERIFIED**. Incident: `docs/security/final-07-rpc-incident-response-v1.md`.
 
 **ISS-057 (Dec 5, 2026 — radar-worker-bridge packaging):** **RESOLVED in production** — bridge **v327** (source SHA-256 `fb66a36a…` per FINAL-07.3 report). Git fix @ **`044d9332`**.
