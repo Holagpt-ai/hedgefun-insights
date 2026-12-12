@@ -77,11 +77,18 @@ async function runSuite(url) {
   await runSqlFile(client, join(bootstrapDir, "01-lovable-default-privileges.sql"));
   await runSqlFile(client, join(migrationsDir, "20260927200000_user_price_alerts_v1.sql"));
   await runSqlFile(client, join(migrationsDir, "20261212153000_r10_price_alert_atomic_evaluation_v1.sql"));
+  await runSqlFile(client, join(bootstrapDir, "03-iss071-simulate-production-anon-grants.sql"));
+  await runSqlFile(
+    client,
+    join(migrationsDir, "20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql"),
+  );
   await runSqlFile(client, join(bootstrapDir, "02-test-hooks.sql"));
   console.log("\nACL production-default regression");
   await runSqlFile(client, join(bootstrapDir, "price_alert_r10_acl_production_defaults.test.sql"));
   await runSqlFile(client, join(bootstrapDir, "r10_privileged_rpc_execute_remediation.sql"));
   await runSqlFile(client, join(bootstrapDir, "price_alert_r10_acl_after_remediation.test.sql"));
+  console.log("\nISS-071 anon table grant remediation");
+  await runSqlFile(client, join(bootstrapDir, "price_alert_iss071_anon_table_grants.test.sql"));
   console.log("\nIntegration assertions");
   await runSqlFile(client, join(bootstrapDir, "price_alert_r10_integration.test.sql"));
   await client.end();
