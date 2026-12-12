@@ -2,6 +2,8 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**ISS-071 (Dec 12, 2026 — CLOSED in production):** migration `20261212210000` applied 21:48:55 UTC, ledger **94**; anon/PUBLIC table and column privileges on both price-alert tables removed; authenticated, service_role, RLS and 14 R10 function ACLs unchanged. Editor `8e46441f` type-only Edge corrections await a `main` PR.
+
 **R10 community/alerts/media (Dec 12, 2026 — activated):** Lovable **`30098cf2`**; ledger **93**; migration `20261212153000` applied 2026-12-12 20:55:23 UTC; four Edge functions deployed; 14/14 function ACL checks PASS. Community frontend **OFF**. **ISS-013** engineering **PARTIAL** — public Community still Coming Soon.
 
 **R10 stabilization (Dec 12, 2026 — PR pending):** **ISS-053** confirmed `buildMonthGrid` `getDate()` regression (fixed `getUTCDate()`). **ISS-071** anon table grants on price-alert tables — forward migration prepared, **not applied** (ledger stays **93**). Blocked browser storage bootstrap. Lovable warning disposition below — no duplicate ISS-049 records.

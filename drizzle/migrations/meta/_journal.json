@@ -645,6 +645,13 @@
       "when": 1797108923435,
       "tag": "0091_r10_price_alert_atomic_evaluation_v1",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797112135809,
+      "tag": "0092_iss071_revoke_anon_user_price_alert_table_grants_v1",
+      "breakpoints": true
     }
   ]
 }

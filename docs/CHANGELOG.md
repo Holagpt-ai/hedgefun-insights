@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2026-12-12 — ISS-071 anon price-alert table grants revoked (Lovable `8e46441f`)
+
+- **SQL:** `20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql` applied 21:48:55 UTC; ledger **93 → 94**; SHA-256 `769d30d2f6789e5c875207aec349a0014e9899820f10a3efdc70d3538f2bc561`.
+- **Verified:** anon/PUBLIC hold no table or column privileges on either table; authenticated and service_role privileges, RLS policies and 14 R10 function ACLs unchanged; R08 unapplied; 36 jobs.
+- **Also in editor:** five type-only Edge type-check corrections (`8e46441f`), undeployed, pending reconciliation on `main`.
+
 ## 2026-12-12 — R10 production activation (Lovable `30098cf2`)
 
 - **SQL:** `20261212153000` applied; ledger **93**; SHA-256 `ddfe9ec4040d6694e1837d8f28fa88ebcd5a98c6ad0a6eeb510bdd1fcd3a604d`.
