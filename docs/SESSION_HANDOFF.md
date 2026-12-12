@@ -1,6 +1,6 @@
 ﻿# Session handoff — December 12, 2026 (R09 — broker connectivity & execution safety, PR pending)
 
-**Status:** Branch `cursor/r09-broker-integration` off merged R08 **`716f666c`** — read-only broker contracts, Journal broker import path, execution safety (simulation gate, lifecycle events, paper validation, risk binding). **No live broker**, **no credentials**, **no SQL apply** (ledger **92**), **no Edge/Fly/cron**.
+**Status:** PR **#327** on `cursor/r09-broker-integration` @ **`25c4fcab`** off merged R08 **`716f666c`** — read-only broker contracts, Journal broker import path, execution safety (simulation gate, lifecycle events, paper validation, risk binding). **No live broker**, **no credentials**, **no SQL apply** (ledger **92**), **no Edge/Fly/cron**.
 **Tests:** Vitest R09 targeted **18** (broker-connectivity **5**, broker-import **3**, execution-router + paper + safety **10**); `npm run typecheck` + `npm run build` pass.
 **Activation blocked:** broker provider unset; `BrokerConnectionService` fail-closed; credential store unconfigured; AI Trader **OFF**; `DEFAULT_EXECUTION_MODE` **observe**.
 **Next:** Owner selects broker + compliance; configure server credential store; separate authorization for execution; optional future migrations/RPCs if provider mapping requires.
