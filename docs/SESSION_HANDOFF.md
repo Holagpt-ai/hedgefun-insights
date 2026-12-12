@@ -1,22 +1,14 @@
-﻿# Session handoff — December 12, 2026 (R10 — controlled managed backend deployment) — executed
+﻿# Session handoff — December 12, 2026 (R10 targeted production stabilization)
 
-**Status:** **COMPLETE** for the authorized scope. Lovable Cloud only; canonical main `e96994f0` (PR #329) ancestor of editor; no publish, no secret/cron change.
-**Pre-apply (20:54 UTC):** ledger **92**, R10 objects absent, duplicate crossing groups **0**, 0 alerts / 0 triggers, R08 table absent.
-**Migration:** applied **only** `20261212153000_r10_price_alert_atomic_evaluation_v1.sql` unedited at 20:55:23 UTC — ledger **92 → 93**; entry 93 hash `ddfe9ec4…cd3a604d` = file SHA-256 (drizzle `0091_…`). R08 payment migration **unapplied**.
-**Privilege gate (live catalog): PASS.** 5 privileged RPCs, 5 `jsonb_patch_*` helpers, 4 trigger functions: PUBLIC/anon/authenticated EXECUTE **false**, service_role **true**. `community_waitlist_enrollments`: no anon/authenticated privilege, RLS on, no policy. `user_price_alert_triggers`: authenticated SELECT + `UPDATE(seen_at)` only; INSERT/DELETE/TRUNCATE false; guard trigger enabled. `user_price_alerts`: authenticated UPDATE on 8 config columns only; evaluation fields not updatable; TRUNCATE false. Global default privileges untouched.
-**Edge (20:56:46–20:56:59 UTC), closure identical at `e96994f0` and editor / submitted SHA-256:** `evaluate-user-price-alerts` `3f7ebc6a…` / `f8d99243…`; `account-delete` `c6a01549…` / `e5fd8fff…`; `community-waitlist-enroll` `44c94dce…` / `596bc6af…`; `community-waitlist-withdraw` `fcecdd24…` / `39cd1ab0…`. Runtime revisions **UNKNOWN**. Checks: OPTIONS 200 ×4; unauthenticated POST 401 (evaluator, account-delete), 400 (Community, input validation precedes the 401 auth check); 0 enrollments, 0 deletion requests.
-**Rollback:** not needed; fail-closed evaluator **not** deployed (no extra endpoint). Pre-R10 evaluator/account-delete must not be restored.
-**Protected state:** 36 jobs (`f69f38b1…`), jobs 25/53/54, 19 secrets, news off, SEC 1/39, 12 public intel rows, 7 subscribers, MCP 404, Community flag unset.
-**Open:** **ISS-071** (anon residual table grants on the two alert tables, blocked by RLS); authenticated functional acceptance = R02; Fly/Vercel state not inspectable from Lovable Cloud.
+**Status:** R10 **activated** — Lovable **`30098cf2`**; ledger **93**; migration `20261212153000` applied **2026-12-12 20:55:23 UTC**; Edge deploys **20:56 UTC**; function ACL checks **PASS**. `main` @ **`e96994f`** (PR **#328** + **#329**). Community UI **OFF**; fail-closed evaluator **not** deployed; authenticated acceptance **R02**.
+**Engineering PR #330** @ **`3122c21c`:** ISS-053 `getUTCDate()`; blocked-storage bootstrap; ISS-071 migration file only. https://github.com/Holagpt-ai/hedgefun-insights/pull/330 — **Vercel** deploy after merge. **No** Cursor production SQL/Edge.
+**Next:** Merge stabilization PR → Vercel from `main`; optional owner apply `20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql`.
 
 ---
 
-# Session handoff — December 12, 2026 (R10 — Lovable preflight ACL fix)
+# Session handoff — December 12, 2026 (R10 — Lovable preflight ACL fix) — superseded by activation
 
-**Status:** **PR #328 merged** on `main` @ **`e8f2f94f`**. Vercel production check **SUCCESS**. Lovable preflight **BLOCKED** (ledger **92**): direct `anon`/`authenticated` EXECUTE on privileged alert RPCs when only `PUBLIC` revoked. Corrective **PR #329** @ **`182f607e`** (`cursor/r10-production-preflight-fix`): unapplied migration `20261212153000`, production-default PG ACL regression, fail-closed evaluator fallback, rollback package docs. **URL:** https://github.com/Holagpt-ai/hedgefun-insights/pull/329
-**Tests:** `npm run test:price-alert-r10-pg` (Lovable default-grant simulation + remediation); Vitest rollback-contract + evaluation-budget; Deno evaluate; typecheck + build.
-**Activation blocked:** No migration apply, no Edge deploy, Community flag off until preflight-fix merged and owner re-runs activation runbook + post-migration privilege SQL.
-**Next:** Merge **PR #329**; Lovable duplicate preflight → apply corrected migration → `docs/release/r10-post-migration-privilege-check.sql` gate → Edge deploy per `docs/release/r10-community-alerts-activation-v1.md`.
+**Status:** **PR #329** merged; ACL-corrected migration applied per activation record above.
 
 ---
 

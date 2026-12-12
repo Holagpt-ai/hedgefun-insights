@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getSharedBrowserStorage } from "@/lib/storage/safeBrowserStorage";
 
 type Theme = "light" | "dark";
 
@@ -16,12 +17,13 @@ const LEGACY_THEME_STORAGE_KEY = "hedgefun-theme";
 
 function readStoredTheme(): Theme {
   if (typeof window === "undefined") return "light";
-  const stored = localStorage.getItem(THEME_STORAGE_KEY);
-  if (stored) return stored as Theme;
-  const legacy = localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
-  if (legacy) {
-    localStorage.setItem(THEME_STORAGE_KEY, legacy);
-    return legacy as Theme;
+  const storage = getSharedBrowserStorage();
+  const stored = storage.getItem(THEME_STORAGE_KEY);
+  if (stored === "light" || stored === "dark") return stored;
+  const legacy = storage.getItem(LEGACY_THEME_STORAGE_KEY);
+  if (legacy === "light" || legacy === "dark") {
+    storage.setItem(THEME_STORAGE_KEY, legacy);
+    return legacy;
   }
   return "light";
 }
@@ -37,7 +39,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } else {
       root.classList.remove("dark");
     }
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
+    getSharedBrowserStorage().setItem(THEME_STORAGE_KEY, theme);
   }, [theme]);
 
   const setThemeFromProfile = (preferred: string | null) => {

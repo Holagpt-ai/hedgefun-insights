@@ -1,13 +1,20 @@
 ﻿# Changelog
 
-## 2026-12-12 — R10 controlled managed backend deployment (Lovable Cloud)
+## 2026-12-12 — R10 production activation (Lovable `30098cf2`)
 
-- **Migration:** `20261212153000_r10_price_alert_atomic_evaluation_v1.sql` applied unedited 20:55:23 UTC; ledger 92 → 93; recorded hash `ddfe9ec4…cd3a604d` equals file SHA-256. R08 unapplied.
-- **Privilege gate:** PASS on live catalogs for 14 R10 functions and three tables (see handoff).
-- **Edge:** deployed `evaluate-user-price-alerts`, `account-delete`, `community-waitlist-enroll`, `community-waitlist-withdraw` 20:56:46–20:56:59 UTC from source identical to `e96994f0`; runtime revisions UNKNOWN. Fail-closed fallback not deployed.
-- **Unchanged:** 36 jobs, 19 secrets, no publish, Community flag unset. New **ISS-071**.
+- **SQL:** `20261212153000` applied; ledger **93**; SHA-256 `ddfe9ec4040d6694e1837d8f28fa88ebcd5a98c6ad0a6eeb510bdd1fcd3a604d`.
+- **Edge:** `evaluate-user-price-alerts`, `account-delete`, `community-waitlist-enroll`, `community-waitlist-withdraw`.
+- **State:** Community UI off; fail-closed evaluator not deployed; R08 payment migration still unapplied.
 
-## 2026-12-12 — R10 Lovable preflight ACL correction (PR #329 @ `182f607e`)
+## 2026-12-12 — R10 targeted production stabilization (PR #330 @ `3122c21c`)
+
+- **PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/330
+
+- **ISS-053:** `buildMonthGrid` uses `getUTCDate()` for displayed day; timezone regression tests.
+- **Bootstrap:** `safeBrowserStorage` + `resolveSupabaseAuthStorage`; theme/language providers hardened.
+- **ISS-071:** Migration `20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql` (not applied).
+
+## 2026-12-12 — R10 Lovable preflight ACL correction (PR #329 merged)
 
 - **PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/329
 

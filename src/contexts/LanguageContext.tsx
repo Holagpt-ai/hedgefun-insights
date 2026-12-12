@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { LOCALE_V1_POLICY } from "@/config/locale-v1.policy";
 import { PUBLIC_HERO_SUBTITLE } from "@/lib/public/public-market-copy";
+import { getSharedBrowserStorage } from "@/lib/storage/safeBrowserStorage";
 
 type Language = "en" | "es";
 
@@ -106,19 +107,21 @@ const LEGACY_LANG_STORAGE_KEY = LOCALE_V1_POLICY.legacyStorageKey;
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
     if (typeof window === "undefined") return "en";
-    const stored = localStorage.getItem(LANG_STORAGE_KEY);
-    if (stored) return stored as Language;
-    const legacy = localStorage.getItem(LEGACY_LANG_STORAGE_KEY);
-    if (legacy) {
-      localStorage.setItem(LANG_STORAGE_KEY, legacy);
-      return legacy as Language;
+    const storage = getSharedBrowserStorage();
+    const stored = storage.getItem(LANG_STORAGE_KEY);
+    if (stored === "en" || stored === "es") return stored;
+    const legacy = storage.getItem(LEGACY_LANG_STORAGE_KEY);
+    if (legacy === "en" || legacy === "es") {
+      storage.setItem(LANG_STORAGE_KEY, legacy);
+      return legacy;
     }
     return "en";
   });
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (localStorage.getItem(LANG_STORAGE_KEY) || localStorage.getItem(LEGACY_LANG_STORAGE_KEY)) return;
+    const storage = getSharedBrowserStorage();
+    if (storage.getItem(LANG_STORAGE_KEY) || storage.getItem(LEGACY_LANG_STORAGE_KEY)) return;
     const SPANISH_COUNTRIES = new Set([
       "MX","GT","SV","HN","NI","CR","PA","CU","DO","PR",
       "CO","VE","EC","PE","BO","CL","PY","UY","AR","GQ"
@@ -128,7 +131,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       .then((data) => {
         if (SPANISH_COUNTRIES.has(data?.country_code)) {
           setLanguageState("es");
-          localStorage.setItem(LANG_STORAGE_KEY, "es");
+          getSharedBrowserStorage().setItem(LANG_STORAGE_KEY, "es");
         }
       })
       .catch(() => {});
@@ -136,7 +139,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
-    localStorage.setItem(LANG_STORAGE_KEY, lang);
+    getSharedBrowserStorage().setItem(LANG_STORAGE_KEY, lang);
   };
 
   const t = (key: string): string => {

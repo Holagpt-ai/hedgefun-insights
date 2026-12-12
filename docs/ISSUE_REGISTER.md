@@ -2,9 +2,11 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**R10 managed deployment (Dec 12, 2026 — Lovable Cloud):** Migration applied (ledger **93**), privilege gate PASS, four Edge functions deployed; Community flag off; acceptance = R02. **ISS-071 (confirmed, low):** `anon` keeps table-level SELECT/INSERT/UPDATE/DELETE grants on `user_price_alerts` and `user_price_alert_triggers` (the migration revokes from `authenticated` only). Not exploitable: RLS is on and both policies are `TO authenticated`, TRUNCATE is revoked. Hardening = revoke `anon` in a reviewed follow-up migration.
+**R10 community/alerts/media (Dec 12, 2026 — activated):** Lovable **`30098cf2`**; ledger **93**; migration `20261212153000` applied 2026-12-12 20:55:23 UTC; four Edge functions deployed; 14/14 function ACL checks PASS. Community frontend **OFF**. **ISS-013** engineering **PARTIAL** — public Community still Coming Soon.
 
-**R10 community/alerts/media (Dec 12, 2026 — PR pending):** Price-alert atomic persistence migration (file), observation integrity, community waitlist enrollment separation, delivery/editorial contracts. **ISS-013** engineering **PARTIAL** — public Community still Coming Soon.
+**R10 stabilization (Dec 12, 2026 — PR pending):** **ISS-053** confirmed `buildMonthGrid` `getDate()` regression (fixed `getUTCDate()`). **ISS-071** anon table grants on price-alert tables — forward migration prepared, **not applied** (ledger stays **93**). Blocked browser storage bootstrap. Lovable warning disposition below — no duplicate ISS-049 records.
+
+**Dec 12, 2026 Lovable warnings (disposition):** Radar save stats (**23** cancellations / **99** failed saves / **8 min**) match canonical **ISS-049** — not a new incident without newer timestamps. Radar bridge **22** failures / **2 min** — **reported, unverified** recurrence; **ISS-057** stays **RESOLVED** (do not reopen for mention alone). Daily Brief **18**× HTTP **502** — cause/timing **unverified**; retain under R06/R02 AI reliability (Anthropic credit history); no prompt/architecture reopen.
 
 **R09 broker foundation (Dec 12, 2026 — merged #327 @ `f40099dc`):** Engineering readiness on `cursor/r09-broker-integration` — read-only adapter contract, fail-closed connection service, Journal broker import normalization, execution safety corrections. **Not activated:** no broker provider, no OAuth/credentials, no production sync workers. **ISS-010** = engineering **PARTIAL** until owner selects provider and authorizes connectivity.
 
@@ -64,7 +66,8 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **ISS-054 (Dec 5, 2026 — stock detail false quote on 429):** **FIXED in git (FINAL-03)** — activation pending.
 
-**ISS-053 (Dec 5, 2026 — calendar month TZ):** **FIXED in git (FINAL-03)** — activation pending.
+**ISS-053 (Dec 12, 2026 — calendar grid day number):** **CONFIRMED regression** — `buildMonthGrid` used `getDate()` on UTC-built dates; **FIXED in git** (`getUTCDate()`). **Vercel deploy** required for public calendars. (Prior FINAL-03 title fix remains; this is a distinct grid-day defect.)
+**ISS-071 (Dec 12, 2026 — anon price-alert table grants):** **CONFIRMED** in production — unnecessary `anon` table privileges on `user_price_alerts` / `user_price_alert_triggers` with RLS intact. Forward migration **`20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql`** prepared; **NOT APPLIED** (ledger **93** → **94** when owner authorizes).
 
 **ISS-055 (Dec 5, 2026 — admin fabricated metrics):** **FIXED in git (FINAL-03)** — activation pending.
 
