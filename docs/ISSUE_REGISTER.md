@@ -218,7 +218,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ISS-008 | Real-time feed / 23×5 | R07 engineering: worker tape ↔ `equity-session-control`, entitlement probe helper, activation runbook. **Production BLOCKED** until provider entitlement, `OVERNIGHT_SCANNER_PIPELINE_READY`, Fly deploy, owner flags. Batch **205** obligations otherwise preserved in git. |
 | ISS-009 | AI Trader | **Shelved until 2027** (nav hidden Nov 27; infra preserved OFF) |
 | ISS-010 | Broker | **207** |
-| ISS-011 | Billing | **206** |
+| ISS-011 | Billing / commercial monetization | **R08 (PARTIAL):** Provider-neutral checkout/webhook/lifecycle in git; production payment processor, secrets, migration, and `VITE_SELF_SERVICE_BILLING_ENABLED` remain **OFF** until owner selects processor and authorizes go-live. Massive data subscription separate from app billing. |
 | ISS-012 | SEC schedule edits | No new batch unless new evidence |
 | ISS-013 | Community | **209** |
 | ISS-014 | Sitemap | **FIXED in git (FINAL-05)** — ticker-filtered sitemap Edge + `/support`; activation pending Vercel/Edge |

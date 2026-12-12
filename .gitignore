@@ -11,6 +11,7 @@ lerna-debug.log*
 Hedgefun-insights-journal-runner/
 
 node_modules
+.tmp/
 dist
 dist-ssr
 *.local
