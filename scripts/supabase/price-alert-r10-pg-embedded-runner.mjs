@@ -74,9 +74,14 @@ async function runSuite(url) {
   await client.connect();
   console.log("\nBootstrap");
   await runSqlFile(client, join(bootstrapDir, "00-bootstrap.sql"));
+  await runSqlFile(client, join(bootstrapDir, "01-lovable-default-privileges.sql"));
   await runSqlFile(client, join(migrationsDir, "20260927200000_user_price_alerts_v1.sql"));
   await runSqlFile(client, join(migrationsDir, "20261212153000_r10_price_alert_atomic_evaluation_v1.sql"));
   await runSqlFile(client, join(bootstrapDir, "02-test-hooks.sql"));
+  console.log("\nACL production-default regression");
+  await runSqlFile(client, join(bootstrapDir, "price_alert_r10_acl_production_defaults.test.sql"));
+  await runSqlFile(client, join(bootstrapDir, "r10_privileged_rpc_execute_remediation.sql"));
+  await runSqlFile(client, join(bootstrapDir, "price_alert_r10_acl_after_remediation.test.sql"));
   console.log("\nIntegration assertions");
   await runSqlFile(client, join(bootstrapDir, "price_alert_r10_integration.test.sql"));
   await client.end();
