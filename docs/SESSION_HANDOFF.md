@@ -1,9 +1,9 @@
 ﻿# Session handoff — December 12, 2026 (R10 — Lovable preflight ACL fix)
 
-**Status:** **PR #328 merged** on `main` @ **`e8f2f94f`**. Vercel production check **SUCCESS**. Lovable preflight **BLOCKED** (ledger **92**): direct `anon`/`authenticated` EXECUTE on privileged alert RPCs when only `PUBLIC` revoked. Corrective PR `cursor/r10-production-preflight-fix` updates unapplied migration `20261212153000`, production-default PG ACL regression, fail-closed evaluator fallback, rollback package docs.
+**Status:** **PR #328 merged** on `main` @ **`e8f2f94f`**. Vercel production check **SUCCESS**. Lovable preflight **BLOCKED** (ledger **92**): direct `anon`/`authenticated` EXECUTE on privileged alert RPCs when only `PUBLIC` revoked. Corrective **PR #329** @ **`182f607e`** (`cursor/r10-production-preflight-fix`): unapplied migration `20261212153000`, production-default PG ACL regression, fail-closed evaluator fallback, rollback package docs. **URL:** https://github.com/Holagpt-ai/hedgefun-insights/pull/329
 **Tests:** `npm run test:price-alert-r10-pg` (Lovable default-grant simulation + remediation); Vitest rollback-contract + evaluation-budget; Deno evaluate; typecheck + build.
 **Activation blocked:** No migration apply, no Edge deploy, Community flag off until preflight-fix merged and owner re-runs activation runbook + post-migration privilege SQL.
-**Next:** Merge preflight-fix PR; Lovable duplicate preflight → apply corrected migration → privilege gate → Edge deploy per `docs/release/r10-community-alerts-activation-v1.md`.
+**Next:** Merge **PR #329**; Lovable duplicate preflight → apply corrected migration → `docs/release/r10-post-migration-privilege-check.sql` gate → Edge deploy per `docs/release/r10-community-alerts-activation-v1.md`.
 
 ---
 

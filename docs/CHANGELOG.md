@@ -1,6 +1,8 @@
 ﻿# Changelog
 
-## 2026-12-12 — R10 Lovable preflight ACL correction (PR pending)
+## 2026-12-12 — R10 Lovable preflight ACL correction (PR #329 @ `182f607e`)
+
+- **PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/329
 
 - **Migration:** Explicit `REVOKE` from `PUBLIC`, `anon`, `authenticated` on privileged alert RPCs, patch helpers, and trigger guard functions; `service_role` EXECUTE retained.
 - **Tests:** Lovable `ALTER DEFAULT PRIVILEGES` simulation in `test:price-alert-r10-pg`; post-migration privilege check SQL; rollback contract tests.
