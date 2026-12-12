@@ -14,9 +14,16 @@ export type PaymentRpcPayload = {
   subscription_status: string | null;
   period_end: string | null;
   period_start: string | null;
-  cancel_at_period_end: boolean;
+  cancel_at_period_end: boolean | null;
   grant_entitlement: boolean;
+  mutate_entitlement: boolean;
 };
+
+function defaultMutateEntitlement(event: NormalizedPaymentEvent): boolean {
+  if (event.mutateEntitlement === false) return false;
+  if (event.type === "payment.failed") return false;
+  return true;
+}
 
 /** Only `active` subscription status grants paid profile plan (trialing deferred to owner policy). */
 export function grantsEntitlementFromEvent(
@@ -57,7 +64,8 @@ export function buildPaymentRpcPayload(
     subscription_status: subStatus,
     period_end: event.periodEndIso ?? null,
     period_start: event.periodStartIso ?? null,
-    cancel_at_period_end: event.cancelAtPeriodEnd ?? false,
+    cancel_at_period_end: event.cancelAtPeriodEnd ?? null,
     grant_entitlement: grant,
+    mutate_entitlement: defaultMutateEntitlement(event),
   };
 }

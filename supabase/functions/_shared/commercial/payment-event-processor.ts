@@ -39,17 +39,28 @@ export function mapRpcResult(data: unknown): ProcessPaymentEventResult {
     const code = String(row.code ?? "apply_failed");
     const retryable = code === "unresolved_user" ||
       code === "invalid_payload" ||
-      code === "apply_failed";
+      code === "apply_failed" ||
+      code === "ownership_mismatch";
     return { outcome: "error", code, retryable };
   }
   return { outcome: "error", code: "unknown_rpc_outcome", retryable: true };
+}
+
+export class PaymentOwnershipConflictError extends Error {
+  readonly code = "ownership_conflict";
+  constructor() {
+    super("payment event user conflicts with established customer ownership");
+    this.name = "PaymentOwnershipConflictError";
+  }
 }
 
 async function resolveUserId(
   admin: SupabaseClient,
   event: NormalizedPaymentEvent,
 ): Promise<string | null> {
-  if (event.userId?.trim()) return event.userId.trim();
+  const metadataUserId = event.userId?.trim() || null;
+  let mappedUserId: string | null = null;
+
   if (event.providerCustomerId) {
     const { data, error } = await admin
       .from("profiles")
@@ -57,18 +68,23 @@ async function resolveUserId(
       .eq("stripe_customer_id", event.providerCustomerId)
       .maybeSingle();
     if (error) throw new PaymentStorageUnavailableError(error);
-    if (data?.id) return data.id as string;
+    if (data?.id) mappedUserId = data.id as string;
   }
-  if (event.providerSubscriptionId) {
+  if (!mappedUserId && event.providerSubscriptionId) {
     const { data, error } = await admin
       .from("subscriptions")
       .select("user_id")
       .eq("stripe_subscription_id", event.providerSubscriptionId)
       .maybeSingle();
     if (error) throw new PaymentStorageUnavailableError(error);
-    if (data?.user_id) return data.user_id as string;
+    if (data?.user_id) mappedUserId = data.user_id as string;
   }
-  return null;
+
+  if (metadataUserId && mappedUserId && metadataUserId !== mappedUserId) {
+    throw new PaymentOwnershipConflictError();
+  }
+
+  return metadataUserId ?? mappedUserId;
 }
 
 export async function processNormalizedPaymentEvent(

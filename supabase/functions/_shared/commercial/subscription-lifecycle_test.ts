@@ -21,7 +21,7 @@ Deno.test("ordering rejects stale provider events", () => {
   assertEquals(ok, false);
 });
 
-Deno.test("ordering tie-break uses event id", () => {
+Deno.test("ordering rejects ambiguous same-timestamp events", () => {
   const ok = shouldApplyProviderEventOrdering({
     lastObservedAt: "2026-12-11T12:00:00.000Z",
     lastEventId: "evt_b",

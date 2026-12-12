@@ -27,6 +27,11 @@ export type NormalizedPaymentEvent = {
   cancelAtPeriodEnd?: boolean;
   /** When false, event is recorded but must not grant paid profile plan. */
   entitlementGrant?: boolean;
+  /**
+   * When false, durable store records the event only — no profile/subscription mutation
+   * (failed checkout attempts, unknown prices on non-authoritative events).
+   */
+  mutateEntitlement?: boolean;
 };
 
 export type PaymentEventDedupStore = {

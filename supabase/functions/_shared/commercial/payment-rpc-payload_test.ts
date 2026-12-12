@@ -40,4 +40,5 @@ Deno.test("payment failure payload does not grant", () => {
     status: "pending_checkout",
   }, "user-1");
   assertEquals(payload.grant_entitlement, false);
+  assertEquals(payload.mutate_entitlement, false);
 });

@@ -12,6 +12,7 @@ import { isWebhookIngressEnabled } from "./payment-activation-server.ts";
 import { stripeEventToNormalized } from "./stripe-adapter.ts";
 import {
   mapRpcResult,
+  PaymentOwnershipConflictError,
   PaymentStorageUnavailableError,
   processNormalizedPaymentEvent,
 } from "./payment-event-processor.ts";
@@ -159,6 +160,9 @@ export async function handleCommercialWebhook(req: Request): Promise<Response> {
   } catch (e) {
     if (e instanceof PaymentStorageUnavailableError) {
       return jsonResponse({ error: e.code, code: e.code }, 503);
+    }
+    if (e instanceof PaymentOwnershipConflictError) {
+      return jsonResponse({ error: e.code, code: e.code }, 409);
     }
     return jsonResponse({ error: "webhook_processing_failed" }, 500);
   }

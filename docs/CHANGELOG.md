@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-12 — R08 DB & payment lifecycle completion (PR #326, engineering)
+
+- **Trusted plans:** Provider price IDs authoritative; metadata corroboration only; no `no_payment_required` grant; trialing non-grant.
+- **Isolation:** `mutate_entitlement` + record-only path; failed checkout does not downgrade paid/manual Pro; ownership validation on customer/subscription.
+- **SQL:** Reconciliation retry, ambiguous same-timestamp rejected (no lexical event-id tie-break), no `pro_monthly` fallback, atomic mutation subtransaction rollback.
+- **Checkout:** `checkoutAttemptId` + `checkout_v1_{user}_{plan}_{attempt}` idempotency; block checkout when provider sub id on profile not canceled.
+- **Tests:** `npm run test:payment-r08-pg` on embedded Postgres (integration + concurrent duplicate + ACL/TRUNCATE).
+
 ## 2026-12-11 — R08 payment integrity corrections (PR #326, engineering)
 
 - **Fail-closed durable processing:** No production in-memory dedup; missing `payment_provider_events` / RPC / DB errors block entitlement mutation and return retryable webhook failures (non-2xx on `outcome: error`).

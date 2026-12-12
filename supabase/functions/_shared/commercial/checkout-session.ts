@@ -20,6 +20,8 @@ export type CheckoutRequest = {
   planKey: unknown;
   successUrl?: string;
   cancelUrl?: string;
+  /** Same value on retries; new UUID (or other stable id) for a distinct purchase attempt. */
+  checkoutAttemptId?: unknown;
 };
 
 export type CheckoutSessionAdapter = {
@@ -40,6 +42,29 @@ export type CheckoutSessionAdapter = {
 };
 
 const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["active", "trialing", "past_due"]);
+const BLOCKING_PROFILE_SUB_STATUSES = new Set([
+  "active",
+  "trialing",
+  "past_due",
+  "inactive",
+]);
+
+function sanitizeCheckoutAttemptId(raw: unknown): string {
+  if (typeof raw !== "string") return "default";
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 128) return "default";
+  if (!/^[a-zA-Z0-9_-]+$/.test(trimmed)) return "default";
+  return trimmed;
+}
+
+export function buildCheckoutIdempotencyKey(
+  userId: string,
+  planKey: "pro_monthly" | "pro_annual",
+  checkoutAttemptId: unknown,
+): string {
+  const attempt = sanitizeCheckoutAttemptId(checkoutAttemptId);
+  return `checkout_v1_${userId}_${planKey}_${attempt}`;
+}
 
 export async function authorizeCheckoutSession(
   readEnv: (key: string) => string | undefined,
@@ -125,11 +150,20 @@ export async function runCheckoutSession(
 
   const { data: profile, error: profileErr } = await admin
     .from("profiles")
-    .select("stripe_customer_id")
+    .select("stripe_customer_id, stripe_subscription_id, subscription_status")
     .eq("id", user.id)
     .maybeSingle();
   if (profileErr) {
     return { ok: false, status: 503, code: "customer_mapping_unavailable" };
+  }
+
+  const profileSubStatus = (profile?.subscription_status ?? "").toLowerCase();
+  if (
+    profile?.stripe_subscription_id?.trim() &&
+    BLOCKING_PROFILE_SUB_STATUSES.has(profileSubStatus) &&
+    profileSubStatus !== "canceled"
+  ) {
+    return { ok: false, status: 409, code: "subscription_already_active" };
   }
 
   const session = await adapter.createCheckout({
@@ -140,7 +174,11 @@ export async function runCheckoutSession(
     existingCustomerId: profile?.stripe_customer_id ?? null,
     successUrl,
     cancelUrl,
-    idempotencyKey: `checkout_${user.id}_${authz.planKey}`,
+    idempotencyKey: buildCheckoutIdempotencyKey(
+      user.id,
+      authz.planKey,
+      body.checkoutAttemptId,
+    ),
   });
 
   return { ok: true, url: session.url };

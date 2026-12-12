@@ -4,29 +4,14 @@
 
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
 import type { CheckoutSessionAdapter } from "./checkout-session.ts";
-import {
-  billablePlanKeyFromProviderPriceId,
-  type BillablePlanKey,
-} from "./pricing-catalog.ts";
 import type { NormalizedPaymentEvent } from "./payment-events.ts";
 import { mapProviderStatus } from "./subscription-lifecycle.ts";
+import {
+  resolveBillablePlanFromCheckoutSession,
+  resolveBillablePlanFromStripeSubscription,
+} from "./stripe-plan-resolution.ts";
 
-function primaryPriceId(sub: Stripe.Subscription): string | null {
-  const item = sub.items?.data?.[0];
-  const price = item?.price?.id;
-  return typeof price === "string" ? price : null;
-}
-
-export function resolveBillablePlanFromStripeSubscription(
-  sub: Stripe.Subscription,
-  readEnv: (key: string) => string | undefined,
-): BillablePlanKey | null {
-  const meta = sub.metadata?.planKey;
-  if (meta === "pro_annual" || meta === "pro_monthly") return meta;
-  const priceId = primaryPriceId(sub);
-  if (!priceId) return null;
-  return billablePlanKeyFromProviderPriceId(priceId, readEnv);
-}
+export { resolveBillablePlanFromStripeSubscription } from "./stripe-plan-resolution.ts";
 
 export function createStripeCheckoutAdapter(
   secretKey: string,
@@ -66,6 +51,28 @@ export function createStripeCheckoutAdapter(
   };
 }
 
+function checkoutFailureEvent(
+  base: { provider: string; eventId: string; observedAt: string },
+  session: Stripe.Checkout.Session,
+): NormalizedPaymentEvent {
+  const userId = session.metadata?.userId ?? undefined;
+  const subscriptionId = typeof session.subscription === "string"
+    ? session.subscription
+    : session.subscription?.id;
+  return {
+    ...base,
+    type: "payment.failed",
+    userId,
+    providerCustomerId: typeof session.customer === "string"
+      ? session.customer
+      : session.customer?.id,
+    providerSubscriptionId: subscriptionId,
+    entitlementGrant: false,
+    mutateEntitlement: false,
+    status: "pending_checkout",
+  };
+}
+
 export function stripeEventToNormalized(
   event: Stripe.Event,
   readEnv: (key: string) => string | undefined,
@@ -81,63 +88,31 @@ export function stripeEventToNormalized(
     const session = event.data.object as Stripe.Checkout.Session;
     if (session.mode !== "subscription") return null;
 
-    const userId = session.metadata?.userId ?? undefined;
     const paymentStatus = session.payment_status ?? "unpaid";
     const subscriptionId = typeof session.subscription === "string"
       ? session.subscription
       : session.subscription?.id;
 
-    if (paymentStatus === "unpaid") {
-      return {
-        ...base,
-        type: "payment.failed",
-        userId,
-        providerCustomerId: typeof session.customer === "string"
-          ? session.customer
-          : session.customer?.id,
-        providerSubscriptionId: subscriptionId,
-        entitlementGrant: false,
-        status: "pending_checkout",
-      };
-    }
-
-    if (paymentStatus !== "paid" && paymentStatus !== "no_payment_required") {
-      return null;
+    if (paymentStatus !== "paid") {
+      return checkoutFailureEvent(base, session);
     }
 
     if (!subscriptionId) {
-      return {
-        ...base,
-        type: "payment.failed",
-        userId,
-        entitlementGrant: false,
-        status: "pending_checkout",
-      };
+      return checkoutFailureEvent(base, session);
     }
 
-    const metaPlan = session.metadata?.planKey;
-    let billablePlan: BillablePlanKey | null =
-      metaPlan === "pro_annual" || metaPlan === "pro_monthly"
-        ? metaPlan
-        : null;
-
-    if (!billablePlan && session.amount_total != null) {
-      const linePrice = session.line_items?.data?.[0]?.price?.id;
-      if (typeof linePrice === "string") {
-        billablePlan = billablePlanKeyFromProviderPriceId(linePrice, readEnv);
-      }
-    }
-
+    const billablePlan = resolveBillablePlanFromCheckoutSession(session, readEnv);
     if (!billablePlan) {
       return {
         ...base,
-        type: "payment.failed",
-        userId,
+        type: "checkout.completed",
+        userId: session.metadata?.userId ?? undefined,
         providerCustomerId: typeof session.customer === "string"
           ? session.customer
           : session.customer?.id,
         providerSubscriptionId: subscriptionId,
         entitlementGrant: false,
+        mutateEntitlement: false,
         status: "pending_checkout",
       };
     }
@@ -145,7 +120,7 @@ export function stripeEventToNormalized(
     return {
       ...base,
       type: "checkout.completed",
-      userId,
+      userId: session.metadata?.userId ?? undefined,
       providerCustomerId: typeof session.customer === "string"
         ? session.customer
         : session.customer?.id,
@@ -153,6 +128,7 @@ export function stripeEventToNormalized(
       billablePlan,
       status: "active",
       entitlementGrant: true,
+      mutateEntitlement: true,
     };
   }
 
@@ -162,20 +138,39 @@ export function stripeEventToNormalized(
   ) {
     const sub = event.data.object as Stripe.Subscription;
     const billablePlan = resolveBillablePlanFromStripeSubscription(sub, readEnv);
+    const normalized = mapProviderStatus(sub.status);
+    const canceled = event.type === "customer.subscription.deleted" ||
+      normalized === "canceled";
+
     if (!billablePlan) {
       return {
         ...base,
         type: "payment.failed",
+        userId: sub.metadata?.userId ?? undefined,
         providerCustomerId: String(sub.customer),
         providerSubscriptionId: sub.id,
         entitlementGrant: false,
-        status: mapProviderStatus(sub.status),
+        mutateEntitlement: false,
+        status: normalized,
       };
     }
 
-    const normalized = mapProviderStatus(sub.status);
-    const canceled = event.type === "customer.subscription.deleted" ||
-      normalized === "canceled";
+    if (normalized === "trialing") {
+      return {
+        ...base,
+        type: canceled ? "subscription.canceled" : "subscription.updated",
+        userId: sub.metadata?.userId ?? undefined,
+        providerCustomerId: String(sub.customer),
+        providerSubscriptionId: sub.id,
+        billablePlan,
+        status: normalized,
+        entitlementGrant: false,
+        mutateEntitlement: true,
+        periodEndIso: new Date(sub.current_period_end * 1000).toISOString(),
+        periodStartIso: new Date(sub.current_period_start * 1000).toISOString(),
+        cancelAtPeriodEnd: sub.cancel_at_period_end,
+      };
+    }
 
     return {
       ...base,
@@ -186,6 +181,7 @@ export function stripeEventToNormalized(
       billablePlan,
       status: normalized,
       entitlementGrant: normalized === "active",
+      mutateEntitlement: true,
       periodEndIso: new Date(sub.current_period_end * 1000).toISOString(),
       periodStartIso: new Date(sub.current_period_start * 1000).toISOString(),
       cancelAtPeriodEnd: sub.cancel_at_period_end,

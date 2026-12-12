@@ -1,8 +1,14 @@
-﻿# Session handoff — December 11, 2026 (R08 — payment integrity corrections, PR #326)
+﻿# Session handoff — December 12, 2026 (R08 — DB & payment lifecycle completion, PR #326)
 
-**Status:** PR **#326** on `cursor/r08-commercial-platform` — fail-closed durable webhook processing, atomic `apply_payment_provider_event_v1`, Stripe normalization, checkout URL safety. **No merge / no migration apply** (ledger **92**).
-**Base:** `0acd2d17` (R07 **#325**). See PR body for head SHA after integrity push.
-**Tests:** Deno commercial **30**; Vitest commercial **7**; `npm run typecheck` + `npm run build` pass; pgTAP `payment_provider_events_r08.test.sql` runs only after R08 migration on disposable DB.
+**Status:** PR **#326** on `cursor/r08-commercial-platform` — price-id authoritative Stripe normalization, `mutate_entitlement` / failed-checkout isolation, SQL reconciliation & ordering fixes, embedded Postgres RPC suite. **No merge / no migration apply** (ledger **92**).
+**Tests:** Deno commercial **35**; Vitest commercial **7**; `npm run test:payment-r08-pg` (embedded PostgreSQL + concurrent duplicate); typecheck + build pass.
+**Base:** `0acd2d17` (R07 **#325**). See PR for head SHA.
+
+---
+
+# Session handoff — December 11, 2026 (R08 — payment integrity corrections, PR #326)
+
+**Status:** Superseded by DB/lifecycle pass above (same PR #326).
 **Owner policy still open:** trialing / past_due / grace entitlement; unlimited SKU activation; processor choice at go-live.
 **Activation blocked:** `payments === null`; `VITE_SELF_SERVICE_BILLING_ENABLED` / `SELF_SERVICE_BILLING_ENABLED` / `PAYMENT_OWNER_AUTHORIZED` / `PAYMENT_WEBHOOK_ENABLED` off.
 

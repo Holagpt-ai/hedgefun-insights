@@ -77,7 +77,18 @@ export function shouldApplyProviderEventOrdering(input: {
   if (next > prev) return true;
   if (next < prev) return false;
   if (!lastEventId) return true;
-  return incomingEventId >= lastEventId;
+  if (incomingEventId === lastEventId) return true;
+  return false;
+}
+
+/** Manual / administrative Pro without a provider subscription id on profile. */
+export function isManualProEntitlementProfile(input: {
+  plan: string | null | undefined;
+  stripe_subscription_id: string | null | undefined;
+}): boolean {
+  const plan = (input.plan ?? "").trim().toLowerCase();
+  const subId = (input.stripe_subscription_id ?? "").trim();
+  return plan === "pro" && subId.length === 0;
 }
 
 export function isInternalEntitlementPlan(plan: string | null | undefined): boolean {
