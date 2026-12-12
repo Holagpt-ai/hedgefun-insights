@@ -47,10 +47,12 @@ class ResilientBrowserStorage implements BrowserStorageAdapter {
     if (!this.persistentBroken && this.native) {
       try {
         const value = this.native.getItem(key);
-        if (value !== null) {
-          this.memory.set(key, value);
+        if (value === null) {
+          this.memory.delete(key);
+          return null;
         }
-        return value ?? this.memory.get(key) ?? null;
+        this.memory.set(key, value);
+        return value;
       } catch {
         this.persistentBroken = true;
       }

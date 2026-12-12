@@ -84,6 +84,32 @@ describe("safeBrowserStorage", () => {
     },
   );
 
+  it("does not resurrect memory cache when native storage removed the key", () => {
+    const backing = new Map<string, string>([["sb-session", "token-from-tab-a"]]);
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      value: {
+        getItem(key: string) {
+          return backing.get(key) ?? null;
+        },
+        setItem(key: string, value: string) {
+          backing.set(key, value);
+        },
+        removeItem(key: string) {
+          backing.delete(key);
+        },
+        clear() {
+          backing.clear();
+        },
+      },
+    });
+
+    const storage = getSharedBrowserStorage();
+    expect(storage.getItem("sb-session")).toBe("token-from-tab-a");
+    backing.delete("sb-session");
+    expect(storage.getItem("sb-session")).toBeNull();
+  });
+
   it("switches to memory after persistent setItem begins failing", () => {
     let failWrites = false;
     const backing = new Map<string, string>();
