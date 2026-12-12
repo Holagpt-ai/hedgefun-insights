@@ -2,6 +2,8 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**R10 managed deployment (Dec 12, 2026 — Lovable Cloud):** Migration applied (ledger **93**), privilege gate PASS, four Edge functions deployed; Community flag off; acceptance = R02. **ISS-071 (confirmed, low):** `anon` keeps table-level SELECT/INSERT/UPDATE/DELETE grants on `user_price_alerts` and `user_price_alert_triggers` (the migration revokes from `authenticated` only). Not exploitable: RLS is on and both policies are `TO authenticated`, TRUNCATE is revoked. Hardening = revoke `anon` in a reviewed follow-up migration.
+
 **R10 community/alerts/media (Dec 12, 2026 — PR pending):** Price-alert atomic persistence migration (file), observation integrity, community waitlist enrollment separation, delivery/editorial contracts. **ISS-013** engineering **PARTIAL** — public Community still Coming Soon.
 
 **R09 broker foundation (Dec 12, 2026 — merged #327 @ `f40099dc`):** Engineering readiness on `cursor/r09-broker-integration` — read-only adapter contract, fail-closed connection service, Journal broker import normalization, execution safety corrections. **Not activated:** no broker provider, no OAuth/credentials, no production sync workers. **ISS-010** = engineering **PARTIAL** until owner selects provider and authorizes connectivity.

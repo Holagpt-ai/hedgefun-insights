@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-12 — R10 controlled managed backend deployment (Lovable Cloud)
+
+- **Migration:** `20261212153000_r10_price_alert_atomic_evaluation_v1.sql` applied unedited 20:55:23 UTC; ledger 92 → 93; recorded hash `ddfe9ec4…cd3a604d` equals file SHA-256. R08 unapplied.
+- **Privilege gate:** PASS on live catalogs for 14 R10 functions and three tables (see handoff).
+- **Edge:** deployed `evaluate-user-price-alerts`, `account-delete`, `community-waitlist-enroll`, `community-waitlist-withdraw` 20:56:46–20:56:59 UTC from source identical to `e96994f0`; runtime revisions UNKNOWN. Fail-closed fallback not deployed.
+- **Unchanged:** 36 jobs, 19 secrets, no publish, Community flag unset. New **ISS-071**.
+
 ## 2026-12-12 — R10 Lovable preflight ACL correction (PR #329 @ `182f607e`)
 
 - **PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/329

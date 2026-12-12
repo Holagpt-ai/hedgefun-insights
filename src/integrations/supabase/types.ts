@@ -2302,6 +2302,43 @@ export type Database = {
         }
         Relationships: []
       }
+      community_waitlist_enrollments: {
+        Row: {
+          consent_version: string
+          consented_at: string
+          created_at: string
+          email: string
+          id: string
+          source: string
+          updated_at: string
+          user_id: string | null
+          withdrawn_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          consent_version: string
+          consented_at?: string
+          created_at?: string
+          email: string
+          id?: string
+          source?: string
+          updated_at?: string
+          user_id?: string | null
+          withdrawn_at?: string | null
+        }
+        Update: {
+          consent_version?: string
+          consented_at?: string
+          created_at?: string
+          email?: string
+          id?: string
+          source?: string
+          updated_at?: string
+          user_id?: string | null
+          withdrawn_at?: string | null
+        }
+        Relationships: []
+      }
       contact_submissions: {
         Row: {
           email: string | null
@@ -11038,6 +11075,17 @@ export type Database = {
         Args: { p_dry_run?: boolean; p_items: Json; p_policy_version: string }
         Returns: Json
       }
+      apply_user_price_alert_evaluation_v1: {
+        Args: {
+          p_alert_id: string
+          p_expected_updated_at: string
+          p_observation_patch: Json
+          p_should_trigger: boolean
+          p_trigger: Json
+          p_user_id: string
+        }
+        Returns: Json
+      }
       assert_screener_tab_evaluation_evidence_v1: {
         Args: { p_tab_evaluation_evidence: Json }
         Returns: undefined
@@ -11198,6 +11246,10 @@ export type Database = {
         Args: { p_lock_key: string; p_owner: string }
         Returns: undefined
       }
+      check_user_price_alert_triggers_unique_index_v1: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       checkpoint_wl_v2_cursor: {
         Args: { p_cursor: string; p_run_id: string }
         Returns: undefined
@@ -11243,6 +11295,23 @@ export type Database = {
       cleanup_stale_screener_volume_generations_v1: {
         Args: { p_keep_generation_id: string }
         Returns: undefined
+      }
+      community_waitlist_enroll_v1: {
+        Args: {
+          p_consent_version: string
+          p_email: string
+          p_source?: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      community_waitlist_withdraw_all_for_user_v1: {
+        Args: { p_user_id: string }
+        Returns: Json
+      }
+      community_waitlist_withdraw_v1: {
+        Args: { p_email: string; p_user_id: string }
+        Returns: Json
       }
       complete_screener_sync_publish_v1: {
         Args: {
@@ -11663,6 +11732,26 @@ export type Database = {
         Returns: undefined
       }
       journal_save_trade_v1: { Args: { p_payload: Json }; Returns: Json }
+      jsonb_patch_boolean: {
+        Args: { current_val: boolean; key: string; patch: Json }
+        Returns: boolean
+      }
+      jsonb_patch_jsonb: {
+        Args: { current_val: Json; key: string; patch: Json }
+        Returns: Json
+      }
+      jsonb_patch_numeric: {
+        Args: { current_val: number; key: string; patch: Json }
+        Returns: number
+      }
+      jsonb_patch_text: {
+        Args: { current_val: string; key: string; patch: Json }
+        Returns: string
+      }
+      jsonb_patch_timestamptz: {
+        Args: { current_val: string; key: string; patch: Json }
+        Returns: string
+      }
       late_session_handoff_expire_stale_v1: {
         Args: { p_as_of_session_date: string }
         Returns: number

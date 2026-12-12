@@ -638,6 +638,13 @@
       "when": 1796765455711,
       "tag": "0090_batch32c_newsletter_subscribers_insert_containment_v1",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797108923435,
+      "tag": "0091_r10_price_alert_atomic_evaluation_v1",
+      "breakpoints": true
     }
   ]
 }
