@@ -6,7 +6,9 @@
 - **Edge:** `evaluate-user-price-alerts`, `account-delete`, `community-waitlist-enroll`, `community-waitlist-withdraw`.
 - **State:** Community UI off; fail-closed evaluator not deployed; R08 payment migration still unapplied.
 
-## 2026-12-12 — R10 targeted production stabilization (PR pending)
+## 2026-12-12 — R10 targeted production stabilization (PR #330 @ `3122c21c`)
+
+- **PR:** https://github.com/Holagpt-ai/hedgefun-insights/pull/330
 
 - **ISS-053:** `buildMonthGrid` uses `getUTCDate()` for displayed day; timezone regression tests.
 - **Bootstrap:** `safeBrowserStorage` + `resolveSupabaseAuthStorage`; theme/language providers hardened.
