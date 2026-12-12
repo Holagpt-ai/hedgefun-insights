@@ -637,7 +637,7 @@ serve(async (req) => {
               if (ANTHROPIC_API_KEY) {
                 (async () => {
                   try {
-                    const extractionPrompt = buildMemoryExtractionPrompt(lastUserMessage);
+                    const extractionPrompt = buildMemoryExtractionPrompt(lastUserMessage as string);
 
                     const haikuRes = await fetch("https://api.anthropic.com/v1/messages", {
                       method: "POST",

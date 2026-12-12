@@ -1,7 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { emptyFloatRecord, resolveFloatProviderResult } from "../_shared/market-data/float.ts";
-import { persistMassiveFloatRecord } from "../_shared/market-data/symbol-free-float-store.ts";
+import {
+  type FloatStoreDb,
+  persistMassiveFloatRecord,
+} from "../_shared/market-data/symbol-free-float-store.ts";
 import { polygonEquityTicker } from "../_shared/markets/polygon-symbol.ts";
 import {
   assembleRadarNewsResponse,
@@ -390,7 +393,7 @@ serve(async (req) => {
                 Deno.env.get("SUPABASE_URL")!,
                 Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
               );
-              await persistMassiveFloatRecord(sb, result.data, new Date().toISOString());
+              await persistMassiveFloatRecord(sb as unknown as FloatStoreDb, result.data, new Date().toISOString());
             } catch (persistErr) {
               console.warn("[market-data] float persist skipped", String(persistErr));
             }

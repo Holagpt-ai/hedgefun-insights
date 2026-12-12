@@ -27,7 +27,10 @@ import {
 } from "../_shared/am-inbox/penny-continuation-bridge-logging.ts";
 import { persistPennyContinuationHandoffRows } from "./penny-continuation-handoff-persist.ts";
 import { createPennyContinuationHandoffLifecycle } from "./penny-continuation-handoff-lifecycle.ts";
-import { loadSymbolFreeFloatBySymbols } from "../_shared/market-data/symbol-free-float-store.ts";
+import {
+  type FloatStoreDb,
+  loadSymbolFreeFloatBySymbols,
+} from "../_shared/market-data/symbol-free-float-store.ts";
 import { parseScannerAlertFirings } from "../_shared/scanner-alerts/parse-firings.ts";
 import { persistScannerIntelligenceAlerts } from "../_shared/scanner-alerts/enrich-and-persist.ts";
 import type { RadarV22CandidateRow } from "../_shared/radar-v22/persistence-v2.ts";
@@ -419,7 +422,7 @@ async function handleAction(
             ? body.p_candidates as RadarV22CandidateRow[]
             : [];
           const floatRows = await loadSymbolFreeFloatBySymbols(
-            db,
+            db as unknown as FloatStoreDb,
             candidates.map((c) => c.symbol),
           );
           const floatSharesBySymbol = new Map(
