@@ -8,11 +8,13 @@ import type {
   OrderRequest,
   OrderResult,
 } from "@/lib/execution/broker/types";
+import type { BrokerExecutionSurface } from "@/lib/execution/broker/simulation";
 
 /** Replaceable execution adapter — no strategy or risk logic. */
 export interface BrokerAdapter {
   readonly adapterId: string;
   readonly displayName: string;
+  readonly executionSurface: BrokerExecutionSurface;
 
   getCapabilities(): BrokerCapabilities;
 

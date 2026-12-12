@@ -5,6 +5,8 @@ export interface RiskDecision {
   tradeIntentId: string;
   approved: boolean;
   reasonCodes: readonly RiskReasonCode[];
+  approvedSymbol: string | null;
+  approvedSide: "buy" | "sell" | null;
   approvedQuantity: number | null;
   approvedNotional: number | null;
   approvedStopPrice: number | null;
