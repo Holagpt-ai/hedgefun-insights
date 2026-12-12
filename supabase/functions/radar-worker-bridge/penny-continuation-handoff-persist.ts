@@ -1,9 +1,7 @@
 import { PENNY_CONTINUATION_HANDOFF_UPSERT_RPC } from "../_shared/config/penny-continuation-persistence.config.ts";
 import type { PennyContinuationHandoffUpsertRow } from "../_shared/am-inbox/penny-continuation-workflow-persistence-types.ts";
-import {
-  classifyPennyHandoffUpsertRpcBody,
-  type PennyHandoffPersistSummary,
-} from "../_shared/am-inbox/penny-continuation-handoff-persist-parse.ts";
+import { classifyPennyHandoffUpsertRpcBody } from "../_shared/am-inbox/penny-continuation-handoff-persist-parse.ts";
+import type { PennyHandoffPersistSummary } from "../_shared/am-inbox/penny-continuation-handoff-persist-types.ts";
 
 export type {
   PennyHandoffPersistSummary,
