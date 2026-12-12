@@ -1,12 +1,30 @@
-﻿# Session handoff — December 11, 2026 (R07 — managed Edge deployment)
+﻿# Session handoff — December 12, 2026 (R08 — DB & payment lifecycle completion, PR #326)
 
-**Status:** **COMPLETE** for the authorized two-function deployment scope. Canonical main **`0acd2d17baba28dc0ef6cd6855b17fc3409c2bd8`** (PR **#325**) is incorporated in editor **`2177d3a7e8a8396bb3da4cf30a7d0322f414fc49`**; R05 **`8e64d24b`** and R06 **`9a0f9088`** remain ancestors. Canonical/editor import closures match exactly; the only editor-only change from the integration is platform-managed preview authentication.
-**Deployed 2026-12-11 23:12:29–23:12:45 UTC:** `sync-screener-data` and `radar-worker-bridge` only. Runtime revision identifiers **UNKNOWN**. Non-mutating checks: scanner OPTIONS **200**; bridge OPTIONS **405 `method_not_allowed`** (no workload invoked).
-**Repository closure SHA-256:** scanner **`cb1e55d883847f56d7386d33383fb185008c4171c41c52565b44d19d9ad91106`**; bridge **`1f999573036a3237f6802d57f2f0f4939f76959a7f3211fb2f8bff603508b5b2`**. Submitted-source SHA-256: scanner **`41ede7bb5810a06ee7f371e27b610ae7e3c375e15cb4e251a7b50239bfa692e9`**; bridge **`0a87c9f5749df10b83dbf844b74f560394997fe3759b5c6de61012f17dede38e`**.
-**Rollback Git source @ `6d9ae3d4`:** scanner closure `7a0cb0d3…`; bridge closure `7c27f512…`. `market-data` closure unchanged and not redeployed.
-**Protected:** ledger **92**, jobs **36** with unchanged fingerprint (scanner **25**, economic **53**, company-events **54**), **19** secrets with unchanged names, Penny publisher ON, Catalyst news/distribution OFF, newsletter delivery and historical automation OFF, SEC **1/39 revision 15**, MCP **404**. No migrations, database/secret/cron changes, Fly operations, frontend publish, scanner regeneration, full-market requests, or real-time/overnight activation. Both overnight readiness constants remain **false**; all three 23×5 activation secrets remain absent. Final acceptance remains **R02**.
-**Engineering tests from merged R07:** Deno bundle **53**; worker quiet-feed + overnight **12**; typecheck/build passed. No live provider probes in tests.
-**Activation runbook:** `docs/release/r07-managed-production-activation.md`; no activation step executed.
+**Status:** PR **#326** on `cursor/r08-commercial-platform` — price-id authoritative Stripe normalization, `mutate_entitlement` / failed-checkout isolation, SQL reconciliation & ordering fixes, embedded Postgres RPC suite. **No merge / no migration apply** (ledger **92**).
+**Tests:** Deno commercial **35**; Vitest commercial **7**; `npm run test:payment-r08-pg` (embedded PostgreSQL + concurrent duplicate); typecheck + build pass.
+**Base:** `0acd2d17` (R07 **#325**). See PR for head SHA.
+
+---
+
+# Session handoff — December 11, 2026 (R08 — payment integrity corrections, PR #326)
+
+**Status:** Superseded by DB/lifecycle pass above (same PR #326).
+**Owner policy still open:** trialing / past_due / grace entitlement; unlimited SKU activation; processor choice at go-live.
+**Activation blocked:** `payments === null`; `VITE_SELF_SERVICE_BILLING_ENABLED` / `SELF_SERVICE_BILLING_ENABLED` / `PAYMENT_OWNER_AUTHORIZED` / `PAYMENT_WEBHOOK_ENABLED` off.
+
+---
+
+# Session handoff — December 11, 2026 (R08 — commercial platform & monetization)
+
+**Status:** Superseded by integrity pass above (same PR #326).
+
+---
+
+# Session handoff — December 11, 2026 (R07 — real-time & 23×5 overnight)
+
+**Status:** **Merged** PR **#325** @ `0acd2d17`. Fly Radar **v53** deployed; Edge `841ebe77`. Pipeline flags **false**; delayed feed unchanged.
+**Rollback:** v52 `deployment-01M9BT6RYNTHGG83QNRR859TT5`.
+**Activation:** `docs/release/r07-managed-production-activation.md`.
 
 ---
 

@@ -1,4 +1,6 @@
-﻿> **2026-12-11 R07 real-time & 23×5 (PR pending):** Worker + shared session/tape alignment; **no Fly/Edge activation**. Production delayed feed unchanged. See `docs/release/r07-managed-production-activation.md`.
+﻿> **2026-12-11 R08 commercial platform (PR pending):** Provider-neutral billing Edge + migration file only; **no payment activation**, ledger **92** unchanged. R07 Fly Radar **v53** @ `0acd2d17`; Edge evidence `841ebe77`.
+>
+> **2026-12-11 R07 real-time & 23×5 (merged @ `0acd2d17`):** PR **#325**; Edge `841ebe77`; Fly Radar **v53** (`deployment-01M9KPR3C2KCPEKZX4FV7KM4PK`); rollback v52 `deployment-01M9BT6RYNTHGG83QNRR859TT5`. Production delayed feed unchanged. See `docs/release/r07-managed-production-activation.md`.
 >
 > **2026-12-11 R06 AI reliability (merged @ `6d9ae3d4`, Lovable `9a0f9088`):** Four AI Edge functions deployed; repository closures matched. Anthropic funding + R02 acceptance pending. **No Lovable frontend publish** (MCP).
 >

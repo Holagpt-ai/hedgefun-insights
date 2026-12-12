@@ -2,8 +2,6 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**R07 managed deployment (Dec 11, 2026 — COMPLETE):** Canonical `0acd2d17`; editor `2177d3a7`; deployed only `sync-screener-data` and `radar-worker-bridge` at 23:12:29–23:12:45 UTC. Approved closures matched; submitted-source hashes recorded in handoff; runtime IDs UNKNOWN. Ledger 92, jobs 36, secrets 19 and protected gates unchanged; MCP remains 404. **No real-time or overnight activation:** both readiness constants false and all three 23×5 activation secrets absent. Final acceptance remains R02.
-
 **R03 GTM bootstrap (Dec 11, 2026 — PR pending):** Restores missing GTM head loader (`GTM-MZP5DFWF`); conversion events unchanged. GTM/GA4 end-to-end verify deferred to final R02 acceptance.
 
 **R01 + Lovable (Dec 11, 2026):** MCP **undeployed** — **ISS-058 CLOSED** (runtime removal, not patched deploy). Integration **`20f3d19`** / workflow **`48675925102`**; evidence **`9cd2f863`**. Security impact **UNVERIFIED**.
@@ -220,7 +218,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ISS-008 | Real-time feed / 23×5 | R07 engineering: worker tape ↔ `equity-session-control`, entitlement probe helper, activation runbook. **Production BLOCKED** until provider entitlement, `OVERNIGHT_SCANNER_PIPELINE_READY`, Fly deploy, owner flags. Batch **205** obligations otherwise preserved in git. |
 | ISS-009 | AI Trader | **Shelved until 2027** (nav hidden Nov 27; infra preserved OFF) |
 | ISS-010 | Broker | **207** |
-| ISS-011 | Billing | **206** |
+| ISS-011 | Billing / commercial monetization | **R08 (PARTIAL):** Provider-neutral checkout/webhook/lifecycle in git; production payment processor, secrets, migration, and `VITE_SELF_SERVICE_BILLING_ENABLED` remain **OFF** until owner selects processor and authorizes go-live. Massive data subscription separate from app billing. |
 | ISS-012 | SEC schedule edits | No new batch unless new evidence |
 | ISS-013 | Community | **209** |
 | ISS-014 | Sitemap | **FIXED in git (FINAL-05)** — ticker-filtered sitemap Edge + `/support`; activation pending Vercel/Edge |

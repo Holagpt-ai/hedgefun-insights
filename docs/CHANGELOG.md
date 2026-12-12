@@ -1,10 +1,27 @@
 ﻿# Changelog
 
-## 2026-12-11 — R07 managed Edge deployment
+## 2026-12-12 — R08 DB & payment lifecycle completion (PR #326, engineering)
 
-- Canonical main `0acd2d17baba28dc0ef6cd6855b17fc3409c2bd8` (PR #325); editor `2177d3a7e8a8396bb3da4cf30a7d0322f414fc49`. R05 `8e64d24b` and R06 `9a0f9088` preserved; canonical/editor import closures matched.
-- Deployed only `sync-screener-data` and `radar-worker-bridge` through Lovable Cloud at 23:12:29–23:12:45 UTC. Repository closures: `cb1e55d8…` and `1f999573…`; submitted-source SHA-256: `41ede7bb…` and `0a87c9f5…`. Runtime revisions UNKNOWN; non-mutating endpoint checks returned 200 and 405 `method_not_allowed` respectively.
-- `market-data` unchanged and not redeployed. Protected ledger 92, 36 jobs, 19 secrets and activation gates unchanged; both overnight readiness constants false and all 23×5 activation secrets absent. No migrations, database/secret/cron changes, Fly operations, frontend publish, scanner regeneration, full-market requests, or real-time/overnight activation. R02 acceptance remains separate.
+- **Trusted plans:** Provider price IDs authoritative; metadata corroboration only; no `no_payment_required` grant; trialing non-grant.
+- **Isolation:** `mutate_entitlement` + record-only path; failed checkout does not downgrade paid/manual Pro; ownership validation on customer/subscription.
+- **SQL:** Reconciliation retry, ambiguous same-timestamp rejected (no lexical event-id tie-break), no `pro_monthly` fallback, atomic mutation subtransaction rollback.
+- **Checkout:** `checkoutAttemptId` + `checkout_v1_{user}_{plan}_{attempt}` idempotency; block checkout when provider sub id on profile not canceled.
+- **Tests:** `npm run test:payment-r08-pg` on embedded Postgres (integration + concurrent duplicate + ACL/TRUNCATE).
+
+## 2026-12-11 — R08 payment integrity corrections (PR #326, engineering)
+
+- **Fail-closed durable processing:** No production in-memory dedup; missing `payment_provider_events` / RPC / DB errors block entitlement mutation and return retryable webhook failures (non-2xx on `outcome: error`).
+- **Atomic application:** `apply_payment_provider_event_v1` — row `FOR UPDATE` claim, profile lock, provider-event ordering columns, admin/unlimited preservation, stale subscription guard; service_role-only EXECUTE; RLS deny anon/authenticated.
+- **Stripe normalization:** Checkout completion requires paid subscription mode + trusted price id; maps real provider statuses; unknown prices reject access; `constructEventAsync` on raw body.
+- **Checkout/portal:** HTTPS allowlist for `stocksist.com`; block duplicate active checkout; customer-mapping DB errors fail closed.
+- **Tests:** Deno commercial **30**; pgTAP `payment_provider_events_r08.test.sql` (post-migration); Vitest commercial **7** unchanged.
+
+## 2026-12-11 — R08 commercial platform & monetization (engineering)
+
+- **Provider-neutral billing:** `_shared/commercial/` — trusted plan catalog, server activation gates, checkout/portal handlers, idempotent webhook processor; Edge `commercial-checkout`, `commercial-portal`, `commercial-webhook` (legacy `stripe-*` wired to same handlers).
+- **Security:** Client `planKey` only — provider price IDs from env; duplicate/out-of-order events; no entitlement grant on `payment.failed`; production billing fail-closed without `PAYMENT_OWNER_AUTHORIZED`.
+- **Migration (file only):** `20261211210000_payment_provider_events_r08.sql` for webhook dedup (**not applied**).
+- **Client:** `billing-client.ts`, `commercial-plans.ts`; `payments` export remains **null**; `VITE_SELF_SERVICE_BILLING_ENABLED` unchanged.
 
 ## 2026-12-11 — R07 real-time market data & 23×5 overnight (engineering)
 
