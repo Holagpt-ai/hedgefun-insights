@@ -1,5 +1,24 @@
 ﻿# Changelog
 
+## 2026-12-12 — R09 broker integrity & safety corrections (PR #327)
+
+- **Sync:** bounded adapter pages, no silent slice/drop; cursor scoped by integration + external account + resource; advance only after durable persist; confirmed import counts; oversized page rejection.
+- **Normalization:** execution staging only (no fabricated closed trades/direction); trade materialization flag disabled until provider reconciliation exists.
+- **Import:** row/finalize RPC handling; staging rows via start/finalize without `journal_import_row_v1` while materialization inactive.
+- **Connection:** trusted session user + integration ownership; expired/revoked states fail closed.
+- **Execution:** paper validation hardening; risk approval snapshot fields; unknown submission → `SYSTEM_ERROR` not rejected; fill quantity consistency.
+
+## 2026-12-12 — R09 broker connectivity & execution safety (engineering, PR pending)
+
+- **Read-only broker layer:** `src/lib/broker-connectivity/` — `ReadOnlyBrokerAdapter` (no submit/cancel/close/transfer), connection states, sync contract (cursor after persist), credential-store interface (unconfigured by default), fail-closed `BrokerConnectionService`, fixture adapter for tests only.
+- **Journal:** `src/journal/import/broker/` — normalize historical broker executions, account-scoped identity keys, `runBrokerExecutionImport` via existing `journal_import_*` RPCs; internal disabled presentation contract in `broker-connection-presentation.ts`.
+- **Execution safety:** Paper mode requires `executionSurface: "simulation"`; order lifecycle distinguishes accepted/pending vs filled; paper adapter validates qty/price/TIF, duplicate client order id, insufficient sell/close; risk decision binding prevents cross-intent reuse.
+- **No** SQL migrations, **no** live broker APIs, **no** customer connect UI; AI Trader remains **OFF**.
+
+## 2026-12-12 — R08 merged (PR #326 @ `716f666c`)
+
+- Payment/commercial engineering merged to `main`; Vercel production check reported SUCCESS; `20261211210000_payment_provider_events_r08.sql` remains **unapplied** (ledger **92**).
+
 ## 2026-12-12 — R08 DB & payment lifecycle completion (PR #326, engineering)
 
 - **Trusted plans:** Provider price IDs authoritative; metadata corroboration only; no `no_payment_required` grant; trialing non-grant.

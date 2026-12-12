@@ -1,4 +1,6 @@
-﻿> **2026-12-11 R08 commercial platform (PR pending):** Provider-neutral billing Edge + migration file only; **no payment activation**, ledger **92** unchanged. R07 Fly Radar **v53** @ `0acd2d17`; Edge evidence `841ebe77`.
+﻿> **2026-12-12 R09 broker foundation (PR pending):** Read-only broker contracts + Journal import + execution safety — **no deploy**, **no broker credentials**, ledger **92** unchanged. R08 merged @ **`716f666c`**; payment migration still unapplied.
+>
+> **2026-12-12 R08 commercial platform (merged #326 @ `716f666c`):** Provider-neutral billing Edge + migration file on `main`; **no payment activation**, ledger **92** unchanged. R07 Fly Radar **v53**; Edge evidence `841ebe77`.
 >
 > **2026-12-11 R07 real-time & 23×5 (merged @ `0acd2d17`):** PR **#325**; Edge `841ebe77`; Fly Radar **v53** (`deployment-01M9KPR3C2KCPEKZX4FV7KM4PK`); rollback v52 `deployment-01M9BT6RYNTHGG83QNRR859TT5`. Production delayed feed unchanged. See `docs/release/r07-managed-production-activation.md`.
 >

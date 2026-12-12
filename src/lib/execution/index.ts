@@ -3,6 +3,7 @@ export * from "@/lib/execution/execution-config";
 export * from "@/lib/execution/intelligence-boundary";
 export * from "@/lib/execution/broker/types";
 export * from "@/lib/execution/broker/broker-adapter";
+export * from "@/lib/execution/broker/simulation";
 export * from "@/lib/execution/broker/adapters/paper-broker-adapter";
 export * from "@/lib/execution/strategy/states";
 export * from "@/lib/execution/strategy/transitions";
