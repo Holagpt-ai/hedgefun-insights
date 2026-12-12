@@ -8,6 +8,7 @@ const base: AlertEvalInput = {
   threshold: 100,
   referencePrice: null,
   lastObservedPrice: 99,
+  lastQuoteObservedAtMs: null,
   armed: true,
   status: "active",
   recurrence: "recurring",
@@ -73,6 +74,37 @@ describe("price alerts v1 evaluation", () => {
     const out = evaluatePriceAlert({ ...base, recurrence: "one_time" }, quote(101));
     expect(out.shouldTrigger).toBe(true);
     expect(out.nextStatus).toBe("paused");
+  });
+
+  it("does not initialize reference from unavailable quote", () => {
+    const out = evaluatePriceAlert(
+      { ...base, condition: "percent_move_up", threshold: 5, lastObservedPrice: null, referencePrice: null },
+      quote(100, "unavailable"),
+    );
+    expect(out.skipReason).toBe("unavailable");
+    expect(out.nextReferencePrice).toBeNull();
+    expect(out.nextLastObservedPrice).toBeNull();
+  });
+
+  it("rejects future-dated observations", () => {
+    const now = Date.now();
+    const out = evaluatePriceAlert(base, {
+      price: 105,
+      observedAtMs: now + 3600_000,
+      latency: "live_delayed",
+    }, now);
+    expect(out.skipReason).toBe("future_dated");
+    expect(out.shouldTrigger).toBe(false);
+  });
+
+  it("rejects out-of-order observations", () => {
+    const now = Date.now();
+    const out = evaluatePriceAlert(
+      { ...base, lastQuoteObservedAtMs: now - 60_000 },
+      { price: 105, observedAtMs: now - 120_000, latency: "live_delayed" },
+      now,
+    );
+    expect(out.skipReason).toBe("out_of_order");
   });
 
   it("paused alert does not evaluate", () => {

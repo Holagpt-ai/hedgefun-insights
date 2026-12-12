@@ -18,6 +18,7 @@ export interface AlertEvalInput {
   threshold: number;
   referencePrice: number | null;
   lastObservedPrice: number | null;
+  lastQuoteObservedAtMs: number | null;
   armed: boolean;
   status: PriceAlertStatus;
   recurrence: PriceAlertRecurrence;
@@ -29,6 +30,8 @@ export type EvalSkipReason =
   | "paused"
   | "unavailable"
   | "stale"
+  | "future_dated"
+  | "out_of_order"
   | "cooldown"
   | "no_cross"
   | "init_only";
@@ -36,12 +39,14 @@ export type EvalSkipReason =
 export interface AlertEvalOutcome {
   shouldTrigger: boolean;
   skipReason?: EvalSkipReason;
-  nextLastObservedPrice: number;
+  nextLastObservedPrice: number | null;
   nextReferencePrice: number | null;
   nextArmed: boolean;
   nextStatus: PriceAlertStatus;
   observedMovePct: number | null;
 }
+
+const MAX_FUTURE_SKEW_MS = 5 * 60_000;
 
 function percentMove(price: number, reference: number): number {
   return ((price - reference) / reference) * 100;
@@ -57,8 +62,18 @@ function isQuoteUsable(quote: QuoteObservation, nowMs: number): boolean {
     return false;
   }
   if (quote.latency === "stale") return false;
+  if (!Number.isFinite(quote.observedAtMs)) return false;
+  if (quote.observedAtMs > nowMs + MAX_FUTURE_SKEW_MS) return false;
   if (nowMs - quote.observedAtMs > QUOTE_STALE_MS) return false;
   return true;
+}
+
+function isOutOfOrderObservation(
+  quote: QuoteObservation,
+  lastQuoteObservedAtMs: number | null,
+): boolean {
+  if (lastQuoteObservedAtMs == null || !Number.isFinite(lastQuoteObservedAtMs)) return false;
+  return quote.observedAtMs < lastQuoteObservedAtMs;
 }
 
 function conditionMet(
@@ -102,19 +117,11 @@ export function evaluatePriceAlert(
   nowMs: number = Date.now(),
 ): AlertEvalOutcome {
   const price = quote.price;
-  let referencePrice = alert.referencePrice;
-  if (
-    (alert.condition === "percent_move_up" || alert.condition === "percent_move_down") &&
-    referencePrice == null &&
-    Number.isFinite(price) &&
-    price > 0
-  ) {
-    referencePrice = price;
-  }
+  const referencePrice = alert.referencePrice;
 
   const base: AlertEvalOutcome = {
     shouldTrigger: false,
-    nextLastObservedPrice: alert.lastObservedPrice ?? price,
+    nextLastObservedPrice: alert.lastObservedPrice,
     nextReferencePrice: referencePrice,
     nextArmed: alert.armed,
     nextStatus: alert.status,
@@ -125,6 +132,10 @@ export function evaluatePriceAlert(
     return { ...base, skipReason: "paused" };
   }
 
+  if (quote.latency !== "unavailable" && quote.observedAtMs > nowMs + MAX_FUTURE_SKEW_MS) {
+    return { ...base, skipReason: "future_dated" };
+  }
+
   if (!isQuoteUsable(quote, nowMs)) {
     return {
       ...base,
@@ -132,25 +143,41 @@ export function evaluatePriceAlert(
     };
   }
 
-  const { met, movePct } = conditionMet(alert.condition, price, alert.threshold, referencePrice);
-  base.observedMovePct = movePct;
+  if (isOutOfOrderObservation(quote, alert.lastQuoteObservedAtMs)) {
+    return { ...base, skipReason: "out_of_order" };
+  }
+
+  let effectiveReference = referencePrice;
+  if (
+    (alert.condition === "percent_move_up" || alert.condition === "percent_move_down") &&
+    effectiveReference == null
+  ) {
+    effectiveReference = price;
+  }
+
+  const { met, movePct } = conditionMet(alert.condition, price, alert.threshold, effectiveReference);
 
   if (alert.lastObservedPrice == null) {
     return {
-      ...base,
+      shouldTrigger: false,
       skipReason: "init_only",
       nextLastObservedPrice: price,
-      nextReferencePrice: referencePrice,
+      nextReferencePrice: effectiveReference,
       nextArmed: alert.armed,
+      nextStatus: alert.status,
+      observedMovePct: movePct,
     };
   }
 
   if (inCooldown(alert.lastTriggeredAtMs, alert.cooldownMinutes ?? DEFAULT_COOLDOWN_MINUTES, nowMs)) {
     return {
-      ...base,
+      shouldTrigger: false,
       skipReason: "cooldown",
       nextLastObservedPrice: price,
-      nextReferencePrice: referencePrice,
+      nextReferencePrice: effectiveReference,
+      nextArmed: alert.armed,
+      nextStatus: alert.status,
+      observedMovePct: movePct,
     };
   }
 
@@ -158,7 +185,7 @@ export function evaluatePriceAlert(
     alert.condition,
     alert.lastObservedPrice,
     alert.threshold,
-    referencePrice,
+    effectiveReference,
   );
 
   const crossed = met && !prevMet && alert.armed;
@@ -179,7 +206,7 @@ export function evaluatePriceAlert(
     shouldTrigger: crossed,
     skipReason: crossed ? undefined : "no_cross",
     nextLastObservedPrice: price,
-    nextReferencePrice: referencePrice,
+    nextReferencePrice: effectiveReference,
     nextArmed,
     nextStatus,
     observedMovePct: movePct,

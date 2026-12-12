@@ -31,10 +31,10 @@ const PRO_FEATURES = [
   "Full Stock Journal — log trades, add tags, track performance",
   "Unlimited watchlists with unlimited stocks",
   "Ad-free experience across all pages",
-  "Weekly live webinars — market analysis and trade setups",
-  "Monthly workshops — options, technicals, risk management",
-  "Trading psychology sessions — mindset and discipline coaching",
-  "Live community access — share trades, get feedback",
+  "Weekly live webinars (planned) — market analysis and trade setups",
+  "Monthly workshops (planned) — options, technicals, risk management",
+  "Trading psychology sessions (planned) — mindset and discipline coaching",
+  "Community access (Coming Soon) — educational discussion when launched",
   "Priority support",
   "Cancel anytime — no commitment",
 ];
@@ -59,11 +59,11 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
   },
   {
     q: "What are the webinars and workshops?",
-    a: "Live weekly sessions covering market analysis, technical setups, options strategies, and risk management.",
+    a: "Planned live sessions covering market analysis, technical setups, options strategies, and risk management. Scheduling is not active yet — check back for launch announcements.",
   },
   {
     q: "What are the psychology sessions?",
-    a: "Monthly group sessions focused on trading discipline, managing emotions, and building consistent habits.",
+    a: "Planned group sessions focused on trading discipline, managing emotions, and building consistent habits. Coming Soon.",
   },
   {
     q: "How do I sign up?",

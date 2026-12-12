@@ -1,6 +1,12 @@
 import { BRAND } from "@/config/brand";
 
 export const COMMUNITY_WAITLIST_SOURCE = "community_waitlist";
+export const COMMUNITY_CONSENT_VERSION = "community-waitlist-v1";
+
+/** Off until migration, enroll/withdraw Edge, and account-delete privacy RPC are deployed (Lovable). */
+export function isCommunityWaitlistBackendEnabled(): boolean {
+  return import.meta.env.VITE_COMMUNITY_WAITLIST_BACKEND_ENABLED === "true";
+}
 
 export const COMMUNITY_COPY = {
   title: "Community",
@@ -10,7 +16,7 @@ export const COMMUNITY_COPY = {
   trustBanner:
     "Community is coming soon. When launched, discussion will be educational only and moderated to reduce spam, hype, harassment, and coordinated promotion. Nothing shared in Community should be treated as financial advice.",
   waitlistNote:
-    `You may receive the existing ${BRAND.name} welcome email after joining.`,
+    `Community interest is stored separately from the ${BRAND.name} marketing newsletter.`,
   footerDisclaimer:
     "Community is not live yet. Future content will be for educational discussion only. Not financial advice.",
 };

@@ -4,6 +4,12 @@ import { evaluatePriceAlert } from "../_shared/price-alerts/evaluate.ts";
 import { fetchPolygonSnapshotQuote } from "../_shared/price-alerts/fetch-quote.ts";
 import { observedAtMsToIso } from "../_shared/price-alerts/normalize-timestamp.ts";
 import type { PriceAlertCondition, QuoteDataLatency } from "../_shared/price-alerts/types.ts";
+import {
+  orderSymbolsForQuoteFetch,
+  parseMaxSymbolQuotes,
+  partitionSymbolQuoteBudget,
+  SYMBOL_QUOTE_BATCH_SIZE,
+} from "../_shared/price-alerts/evaluation-budget.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,6 +29,13 @@ interface AlertRow {
   armed: boolean;
   last_observed_price: number | null;
   last_triggered_at: string | null;
+  last_quote_at: string | null;
+  last_evaluated_at: string | null;
+  updated_at: string;
+}
+
+function sanitizeError(message: string): string {
+  return message.replace(/token|key|secret/gi, "[redacted]");
 }
 
 serve(async (req) => {
@@ -65,35 +78,89 @@ serve(async (req) => {
       .eq("status", "active");
 
     if (loadErr) {
-      return new Response(JSON.stringify({ error: loadErr.message }), {
+      return new Response(JSON.stringify({ error: sanitizeError(loadErr.message) }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     const rows = (alerts ?? []) as AlertRow[];
-    const symbols = [...new Set(rows.map((r) => r.symbol))];
+    const oldestEvaluatedAtMsBySymbol = new Map<string, number>();
+    for (const row of rows) {
+      const ms = row.last_evaluated_at ? Date.parse(row.last_evaluated_at) : 0;
+      const cur = oldestEvaluatedAtMsBySymbol.get(row.symbol);
+      if (cur === undefined || ms < cur) oldestEvaluatedAtMsBySymbol.set(row.symbol, ms);
+    }
+    const orderedSymbols = orderSymbolsForQuoteFetch(
+      [...new Set(rows.map((r) => r.symbol))],
+      oldestEvaluatedAtMsBySymbol,
+    );
+    const maxSymbolQuotes = parseMaxSymbolQuotes(Deno.env.get("PRICE_ALERT_MAX_SYMBOL_QUOTES"));
+    const { symbolsToFetch, deferredSymbols } = partitionSymbolQuoteBudget(
+      orderedSymbols,
+      maxSymbolQuotes,
+    );
     const quoteBySymbol = new Map<string, Awaited<ReturnType<typeof fetchPolygonSnapshotQuote>>>();
 
     if (polygonKey) {
-      for (const symbol of symbols) {
-        quoteBySymbol.set(symbol, await fetchPolygonSnapshotQuote(symbol, polygonKey));
+      for (let i = 0; i < symbolsToFetch.length; i += SYMBOL_QUOTE_BATCH_SIZE) {
+        const batch = symbolsToFetch.slice(i, i + SYMBOL_QUOTE_BATCH_SIZE);
+        const batchQuotes = await Promise.all(
+          batch.map(async (symbol) =>
+            [symbol, await fetchPolygonSnapshotQuote(symbol, polygonKey)] as const
+          ),
+        );
+        for (const [symbol, quote] of batchQuotes) {
+          quoteBySymbol.set(symbol, quote);
+        }
       }
     }
 
     const now = Date.now();
     let evaluated = 0;
     let triggered = 0;
+    let failed = 0;
+    let deferred = 0;
+    const partialFailures: Array<{ alertId: string; code: string }> = [];
 
     for (const row of rows) {
+      if (deferredSymbols.has(row.symbol)) {
+        deferred += 1;
+        partialFailures.push({ alertId: row.id, code: "quote_budget_deferred" });
+        continue;
+      }
+
       evaluated += 1;
+
       const quoteRaw = quoteBySymbol.get(row.symbol);
-      const quote = quoteRaw ?? {
-        price: 0,
-        observedAtMs: now,
-        latency: "unavailable" as QuoteDataLatency,
-        sessionNote: "Quote unavailable.",
-        rawContext: {},
+      const hasQuote = quoteRaw != null;
+      if (!hasQuote) {
+        const { data: persistData, error: persistErr } = await admin.rpc(
+          "apply_user_price_alert_evaluation_v1",
+          {
+            p_alert_id: row.id,
+            p_user_id: userId,
+            p_expected_updated_at: row.updated_at,
+            p_should_trigger: false,
+            p_trigger: null,
+            p_observation_patch: {
+              last_evaluated_at: new Date(now).toISOString(),
+              data_latency: polygonKey ? "unavailable" : "unavailable",
+            },
+          },
+        );
+        if (persistErr || !(persistData as Record<string, unknown> | null)?.ok) {
+          failed += 1;
+          partialFailures.push({ alertId: row.id, code: "persist_failed" });
+        }
+        continue;
+      }
+
+      const quote = {
+        price: quoteRaw.price,
+        observedAtMs: quoteRaw.observedAtMs,
+        latency: quoteRaw.latency as QuoteDataLatency,
+        sessionNote: quoteRaw.sessionNote,
       };
 
       const outcome = evaluatePriceAlert(
@@ -102,91 +169,116 @@ serve(async (req) => {
           threshold: Number(row.threshold),
           referencePrice: row.reference_price != null ? Number(row.reference_price) : null,
           lastObservedPrice: row.last_observed_price != null ? Number(row.last_observed_price) : null,
+          lastQuoteObservedAtMs: row.last_quote_at ? Date.parse(row.last_quote_at) : null,
           armed: row.armed,
           status: row.status as "active" | "paused",
           recurrence: row.recurrence as "one_time" | "recurring",
           cooldownMinutes: row.cooldown_minutes,
           lastTriggeredAtMs: row.last_triggered_at ? Date.parse(row.last_triggered_at) : null,
         },
-        {
-          price: quote.price,
-          observedAtMs: quote.observedAtMs,
-          latency: quote.latency,
-          sessionNote: quote.sessionNote,
-        },
+        quote,
         now,
       );
 
-      const patch: Record<string, unknown> = {
+      const observationPatch: Record<string, unknown> = {
         last_evaluated_at: new Date(now).toISOString(),
-        last_observed_price: outcome.nextLastObservedPrice,
-        reference_price: outcome.nextReferencePrice,
-        armed: outcome.nextArmed,
-        status: outcome.nextStatus,
-        last_quote_price: quoteRaw?.price ?? null,
-        last_quote_at: quoteRaw ? observedAtMsToIso(quoteRaw.observedAtMs) : null,
-        data_latency: quoteRaw?.latency ?? "unavailable",
-        market_context: quoteRaw?.rawContext ?? {},
       };
 
-      if (outcome.shouldTrigger) {
-        triggered += 1;
-        patch.last_triggered_at = new Date(now).toISOString();
+      const observationTrusted =
+        hasQuote &&
+        outcome.skipReason !== "unavailable" &&
+        outcome.skipReason !== "stale" &&
+        outcome.skipReason !== "future_dated" &&
+        outcome.skipReason !== "out_of_order";
 
-        const { data: triggerRow, error: trigErr } = await admin
-          .from("user_price_alert_triggers")
-          .insert({
-            alert_id: row.id,
-            user_id: userId,
-            symbol: row.symbol,
-            condition_type: row.condition_type,
-            threshold: row.threshold,
-            observed_price: quote.price,
-            observed_move_pct: outcome.observedMovePct,
-            quote_observed_at: quoteRaw ? observedAtMsToIso(quoteRaw.observedAtMs) : null,
-            data_latency: quoteRaw?.latency ?? "unavailable",
-            market_context: {
-              sessionNote: quoteRaw?.sessionNote ?? null,
-              ...(quoteRaw?.rawContext ?? {}),
-            },
-            delivery_channel: "in_app",
-            delivery_status: "pending",
-          })
-          .select("id")
-          .single();
-
-        if (trigErr || !triggerRow) {
-          patch.market_context = {
-            ...(patch.market_context as object),
-            lastDeliveryError: trigErr?.message ?? "trigger_insert_failed",
-          };
-        } else {
-          const { error: deliverErr } = await admin
-            .from("user_price_alert_triggers")
-            .update({ delivery_status: "delivered", delivery_error: null })
-            .eq("id", triggerRow.id);
-
-          if (deliverErr) {
-            await admin
-              .from("user_price_alert_triggers")
-              .update({
-                delivery_status: "failed",
-                delivery_error: deliverErr.message,
-              })
-              .eq("id", triggerRow.id);
-          }
+      if (observationTrusted) {
+        observationPatch.last_observed_price = outcome.nextLastObservedPrice;
+        observationPatch.reference_price = outcome.nextReferencePrice;
+        observationPatch.armed = outcome.nextArmed;
+        observationPatch.status = outcome.nextStatus;
+        observationPatch.last_quote_price = quoteRaw.price;
+        observationPatch.last_quote_at = observedAtMsToIso(quoteRaw.observedAtMs);
+        observationPatch.data_latency = quoteRaw.latency;
+        observationPatch.market_context = quoteRaw.rawContext ?? {};
+        if (outcome.shouldTrigger) {
+          observationPatch.last_triggered_at = new Date(now).toISOString();
+          observationPatch.status = outcome.nextStatus;
         }
+      } else {
+        observationPatch.data_latency = quoteRaw.latency;
       }
 
-      await admin.from("user_price_alerts").update(patch).eq("id", row.id).eq("user_id", userId);
+      const shouldPersistTrigger = observationTrusted && outcome.shouldTrigger;
+
+      const triggerPayload = shouldPersistTrigger
+        ? {
+          symbol: row.symbol,
+          condition_type: row.condition_type,
+          threshold: row.threshold,
+          observed_price: quoteRaw.price,
+          observed_move_pct: outcome.observedMovePct,
+          quote_observed_at: observedAtMsToIso(quoteRaw.observedAtMs),
+          data_latency: quoteRaw.latency,
+          market_context: {
+            sessionNote: quoteRaw.sessionNote ?? null,
+            ...(quoteRaw.rawContext ?? {}),
+          },
+          delivery_channel: "in_app",
+          triggered_at: new Date(now).toISOString(),
+        }
+        : null;
+
+      const { data: persistData, error: persistErr } = await admin.rpc(
+        "apply_user_price_alert_evaluation_v1",
+        {
+          p_alert_id: row.id,
+          p_user_id: userId,
+          p_expected_updated_at: row.updated_at,
+          p_should_trigger: shouldPersistTrigger,
+          p_trigger: triggerPayload,
+          p_observation_patch: observationPatch,
+        },
+      );
+
+      if (persistErr) {
+        failed += 1;
+        partialFailures.push({ alertId: row.id, code: "rpc_error" });
+        continue;
+      }
+
+      const result = persistData as Record<string, unknown> | null;
+      if (!result?.ok) {
+        failed += 1;
+        partialFailures.push({
+          alertId: row.id,
+          code: typeof result?.code === "string" ? result.code : "persist_failed",
+        });
+        continue;
+      }
+
+      if (result.newly_triggered === true) {
+        triggered += 1;
+      }
     }
 
-    return new Response(JSON.stringify({ ok: true, evaluated, triggered }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    const complete = failed === 0 && deferred === 0;
+    return new Response(
+      JSON.stringify({
+        ok: complete,
+        completeness: complete ? "complete" : failed > 0 ? "failed" : "partial",
+        evaluated,
+        triggered,
+        failed,
+        deferred,
+        partialFailures: partialFailures.length > 0 ? partialFailures : undefined,
+      }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      },
+    );
   } catch (e) {
     console.error("[evaluate-user-price-alerts]", e);
-    return new Response(JSON.stringify({ error: String(e) }), {
+    return new Response(JSON.stringify({ error: "Evaluation failed" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
