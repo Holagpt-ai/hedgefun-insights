@@ -1,4 +1,19 @@
-﻿# Session handoff — December 12, 2026 (R09 — broker connectivity & execution safety, PR pending)
+﻿# Session handoff — December 12, 2026 (R10 — community, alerts & media, PR #328)
+
+**Status:** Branch `cursor/r10-community-alerts-media` — partial JSON observation patches, alert/trigger ACL hardening, trigger idempotency (`newly_triggered`), batched quote evaluation + deferred reporting, authenticated community waitlist (backend flag default off), withdraw Edge/RPC, activation runbook `docs/release/r10-community-alerts-activation-v1.md`. **No migration apply** (ledger **92**), **no Edge deploy**, no external channels.
+**Tests:** `npm run test:price-alert-r10-pg` (revision-required RPC, concurrent + duplicate observation) **PASS**; Vitest evaluation-budget + hooks/community **14**; Deno evaluate **3**; typecheck + build pass.
+**Activation blocked:** Set `VITE_COMMUNITY_WAITLIST_BACKEND_ENABLED=true` only after migration + `community-waitlist-enroll`/`withdraw` Edge deploy; price-alert RPC + evaluator Edge after migration apply. Community public posting OFF; newsletter delivery OFF.
+**Next:** Merge PR #328; owner follow `docs/release/r10-community-alerts-activation-v1.md` when authorized.
+
+---
+
+# Session handoff — December 12, 2026 (R09 — merged PR #327)
+
+**Status:** **Merged** to `main` @ **`f40099dc4c1caa791f637245f19992cbc8c48ae3`** (approved head **`3e04bd9270b0e85755e5116ac74bace45bd704b9`**). Vercel production check **SUCCESS**. Broker engineering readiness; live provider OFF.
+
+---
+
+# Session handoff — December 12, 2026 (R09 — broker connectivity & execution safety, PR pending) — superseded
 
 **Status:** PR **#327** on `cursor/r09-broker-integration` @ **`25c4fcab`** off merged R08 **`716f666c`** — read-only broker contracts, Journal broker import path, execution safety (simulation gate, lifecycle events, paper validation, risk binding). **No live broker**, **no credentials**, **no SQL apply** (ledger **92**), **no Edge/Fly/cron**.
 **Tests:** Vitest R09 targeted **18** (broker-connectivity **5**, broker-import **3**, execution-router + paper + safety **10**); `npm run typecheck` + `npm run build` pass.

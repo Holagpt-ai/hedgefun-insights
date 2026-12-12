@@ -20,6 +20,7 @@
     "test:release-control": "node --test scripts/release-control/release-control.test.mjs",
     "test:lovable-sync": "node --test scripts/lovable-sync/forward-sync.test.mjs",
     "test:payment-r08-pg": "node scripts/supabase/payment-r08-pg-embedded-runner.mjs",
+    "test:price-alert-r10-pg": "node scripts/supabase/price-alert-r10-pg-embedded-runner.mjs",
     "radar:am-shadow": "vite-node --config vitest.config.ts src/lib/radar-am-shadow/run-live.ts"
   },
   "dependencies": {

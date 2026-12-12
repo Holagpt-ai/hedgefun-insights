@@ -21,6 +21,7 @@ export type PriceAlertTriggerToastRow = {
   delivery_status: string;
   seen_at: string | null;
   triggered_at?: string;
+  quote_observed_at?: string | null;
 };
 
 export function priceAlertSessionStorageKey(userId: string): string {
@@ -36,8 +37,12 @@ export function isPriceAlertToastPending(row: PriceAlertTriggerToastRow): boolea
   return row.delivery_status === "delivered" && row.seen_at == null;
 }
 
-/** Market observation time (not toast delivery time). */
-export function priceAlertObservationMs(row: Pick<PriceAlertTriggerToastRow, "triggered_at">): number {
+/** Market observation time (not DB insertion or toast delivery time). */
+export function priceAlertObservationMs(
+  row: Pick<PriceAlertTriggerToastRow, "triggered_at" | "quote_observed_at">,
+): number {
+  const observed = row.quote_observed_at?.trim();
+  if (observed) return Date.parse(observed);
   return Date.parse(row.triggered_at ?? "");
 }
 

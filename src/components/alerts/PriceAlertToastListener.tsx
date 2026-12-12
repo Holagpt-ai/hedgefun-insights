@@ -46,7 +46,7 @@ export function PriceAlertToastListener() {
       const { data, error } = await supabase
         .from("user_price_alert_triggers")
         .select(
-          "id, symbol, condition_type, threshold, observed_price, data_latency, delivery_status, seen_at, triggered_at",
+          "id, symbol, condition_type, threshold, observed_price, data_latency, delivery_status, seen_at, triggered_at, quote_observed_at",
         )
         .eq("delivery_status", "delivered")
         .is("seen_at", null)
@@ -86,7 +86,7 @@ export function PriceAlertToastListener() {
         observedPrice: Number(row.observed_price),
         thresholdLabel: formatAlertValue(cond, Number(row.threshold)),
         dataLatency: row.data_latency,
-        triggeredAt: row.triggered_at,
+        triggeredAt: row.quote_observed_at ?? row.triggered_at,
       });
       const viewPath = priceAlertToastViewPath(row.symbol);
       toast(title, {

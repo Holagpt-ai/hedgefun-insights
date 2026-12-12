@@ -1,4 +1,6 @@
-﻿> **2026-12-12 R09 broker foundation (PR pending):** Read-only broker contracts + Journal import + execution safety — **no deploy**, **no broker credentials**, ledger **92** unchanged. R08 merged @ **`716f666c`**; payment migration still unapplied.
+﻿> **2026-12-12 R10 community/alerts/media (PR pending):** Price-alert + community waitlist migration **file only**; Edge source `evaluate-user-price-alerts`, `community-waitlist-enroll` — **no deploy**. Ledger **92**. R09 merged @ **`f40099dc`**.
+>
+> **2026-12-12 R09 broker foundation (merged #327 @ `f40099dc`):**** Read-only broker contracts + Journal import + execution safety — **no deploy**, **no broker credentials**, ledger **92** unchanged. R08 merged @ **`716f666c`**; payment migration still unapplied.
 >
 > **2026-12-12 R08 commercial platform (merged #326 @ `716f666c`):** Provider-neutral billing Edge + migration file on `main`; **no payment activation**, ledger **92** unchanged. R07 Fly Radar **v53**; Edge evidence `841ebe77`.
 >

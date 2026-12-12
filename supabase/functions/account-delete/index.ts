@@ -156,6 +156,22 @@ Deno.serve(async (req) => {
     }
   }
 
+  const { data: communityWithdrawAll, error: communityWithdrawAllErr } = await admin.rpc(
+    "community_waitlist_withdraw_all_for_user_v1",
+    { p_user_id: userId },
+  );
+  if (communityWithdrawAllErr || !(communityWithdrawAll as { ok?: boolean } | null)?.ok) {
+    await admin
+      .from("account_deletion_requests")
+      .update({
+        status: "failed",
+        last_error: `community_waitlist_cleanup:${communityWithdrawAllErr?.message ?? "withdraw_failed"}`,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("subject_fingerprint", fingerprint);
+    return json({ error: "Deletion failed during mandatory cleanup" }, 500);
+  }
+
   const email = user.email?.trim().toLowerCase();
   if (email) {
     const newsletter = await anonymizeNewsletterSubscription(admin, userId, email);

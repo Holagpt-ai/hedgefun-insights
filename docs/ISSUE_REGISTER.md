@@ -2,7 +2,9 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**R09 broker foundation (Dec 12, 2026 — PR pending):** Engineering readiness on `cursor/r09-broker-integration` — read-only adapter contract, fail-closed connection service, Journal broker import normalization, execution safety corrections. **Not activated:** no broker provider, no OAuth/credentials, no production sync workers. **ISS-010** = engineering **PARTIAL** until owner selects provider and authorizes connectivity.
+**R10 community/alerts/media (Dec 12, 2026 — PR pending):** Price-alert atomic persistence migration (file), observation integrity, community waitlist enrollment separation, delivery/editorial contracts. **ISS-013** engineering **PARTIAL** — public Community still Coming Soon.
+
+**R09 broker foundation (Dec 12, 2026 — merged #327 @ `f40099dc`):** Engineering readiness on `cursor/r09-broker-integration` — read-only adapter contract, fail-closed connection service, Journal broker import normalization, execution safety corrections. **Not activated:** no broker provider, no OAuth/credentials, no production sync workers. **ISS-010** = engineering **PARTIAL** until owner selects provider and authorizes connectivity.
 
 **R08 commercial (Dec 12, 2026 — merged #326 @ `716f666c`):** Payment/commercial source on `main`; migration **unapplied**; processor and activation flags **OFF**.
 
@@ -224,7 +226,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | ISS-010 | Broker | **R09 engineering PARTIAL (batch 207):** Read-only connectivity + Journal import + execution safety in git; **live provider connectivity and trading remain OFF** until owner selects broker, legal/compliance, credential store, and separate execution authorization |
 | ISS-011 | Billing / commercial monetization | **R08 (PARTIAL):** Provider-neutral checkout/webhook/lifecycle in git; production payment processor, secrets, migration, and `VITE_SELF_SERVICE_BILLING_ENABLED` remain **OFF** until owner selects processor and authorizes go-live. Massive data subscription separate from app billing. |
 | ISS-012 | SEC schedule edits | No new batch unless new evidence |
-| ISS-013 | Community | **209** |
+| ISS-013 | Community | **R10 engineering PARTIAL (batch 209):** Waitlist enrollment separated from newsletter; dormant Community/moderation contracts in git; **public Community activation OFF** |
 | ISS-014 | Sitemap | **FIXED in git (FINAL-05)** — ticker-filtered sitemap Edge + `/support`; activation pending Vercel/Edge |
 | ISS-018 | Middleware deprecation | **FIXED in git (Batch 1)** — `@vercel/functions/middleware` entrypoint; Vercel prod acceptance not re-run from Cursor |
 
