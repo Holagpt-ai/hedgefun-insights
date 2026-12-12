@@ -8,6 +8,7 @@ import type {
   BrokerReadOnlyCapabilities,
   BrokerReadOnlyPosition,
   BrokerSyncPage,
+  BrokerSyncPageRequest,
 } from "@/lib/broker-connectivity/types";
 
 const FIXTURE_CAPABILITIES: BrokerReadOnlyCapabilities = {
@@ -21,9 +22,20 @@ const FIXTURE_CAPABILITIES: BrokerReadOnlyCapabilities = {
   realtimeQuotes: false,
 };
 
+export type FixtureReadOnlyAdapterOptions = {
+  executions?: BrokerHistoricalExecution[];
+  ignorePageSize?: boolean;
+  connectionState?: BrokerConnectionStatus["state"];
+};
+
 export function createFixtureReadOnlyBrokerAdapter(
   executions: BrokerHistoricalExecution[] = [],
+  options: FixtureReadOnlyAdapterOptions = {},
 ): ReadOnlyBrokerAdapter {
+  const allExecutions = options.executions ?? executions;
+  const ignorePageSize = options.ignorePageSize === true;
+  const connectionState = options.connectionState ?? "connected";
+
   return {
     providerId: "fixture",
     displayName: "Fixture read-only broker (test)",
@@ -36,7 +48,7 @@ export function createFixtureReadOnlyBrokerAdapter(
       return {
         connectionId: "fixture-conn",
         providerId: "fixture",
-        state: "connected",
+        state: connectionState,
         lastSuccessAt: new Date().toISOString(),
         lastAttemptAt: new Date().toISOString(),
         lastErrorCode: null,
@@ -74,21 +86,30 @@ export function createFixtureReadOnlyBrokerAdapter(
       return [];
     },
 
-    async listHistoricalOrders(): Promise<BrokerSyncPage<BrokerHistoricalOrder>> {
+    async listHistoricalOrders(
+      _externalAccountId: string,
+      _request: BrokerSyncPageRequest,
+    ): Promise<BrokerSyncPage<BrokerHistoricalOrder>> {
       return { items: [], nextCursor: null, hasMore: false };
     },
 
     async listHistoricalExecutions(
       _externalAccountId: string,
-      cursor?: string | null,
+      request: BrokerSyncPageRequest,
     ): Promise<BrokerSyncPage<BrokerHistoricalExecution>> {
-      if (cursor) {
-        return { items: [], nextCursor: null, hasMore: false };
-      }
+      const offset = request.cursor ? Number(request.cursor) : 0;
+      const pageSize = request.pageSize;
+      const slice = ignorePageSize
+        ? allExecutions
+        : allExecutions.slice(offset, offset + pageSize);
+      const nextOffset = offset + slice.length;
+      const hasMore = ignorePageSize
+        ? false
+        : nextOffset < allExecutions.length;
       return {
-        items: executions,
-        nextCursor: executions.length > 0 ? "page-2" : null,
-        hasMore: executions.length > 0,
+        items: slice,
+        nextCursor: hasMore ? String(nextOffset) : null,
+        hasMore,
       };
     },
   };

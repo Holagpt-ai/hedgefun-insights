@@ -12,11 +12,26 @@ export type RouterOrderLifecycle =
 
 export function mapBrokerOrderToLifecycle(order: BrokerOrder): RouterOrderLifecycle {
   switch (order.status) {
-    case "filled":
-      return order.filledQuantity > 0 && order.filledQuantity < order.quantity
-        ? "partially_filled"
-        : "filled";
+    case "filled": {
+      if (!Number.isFinite(order.filledQuantity) || order.filledQuantity <= 0) {
+        return "unknown";
+      }
+      if (order.filledQuantity > order.quantity) {
+        return "unknown";
+      }
+      if (order.filledQuantity < order.quantity) {
+        return "partially_filled";
+      }
+      return "filled";
+    }
     case "partially_filled":
+      if (
+        !Number.isFinite(order.filledQuantity) ||
+        order.filledQuantity <= 0 ||
+        order.filledQuantity >= order.quantity
+      ) {
+        return "unknown";
+      }
       return "partially_filled";
     case "accepted":
     case "pending":
@@ -44,8 +59,9 @@ export function tradingEventTypeForLifecycle(
     case "cancelled":
       return "ORDER_CANCELLED";
     case "rejected":
+      return "ORDER_REJECTED";
     case "unknown":
     default:
-      return "ORDER_REJECTED";
+      return "SYSTEM_ERROR";
   }
 }

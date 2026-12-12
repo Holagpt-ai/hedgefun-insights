@@ -128,7 +128,55 @@ export class ExecutionRouter {
       payload: { orderReq, adapterId: adapter.adapterId },
     });
 
-    const result = await adapter.submitOrder(orderReq);
+    let result;
+    try {
+      result = await adapter.submitOrder(orderReq);
+    } catch (error) {
+      this.emit({
+        eventType: "SYSTEM_ERROR",
+        correlationId: request.intent.correlationId,
+        symbol: request.intent.symbol,
+        strategyId: request.intent.strategyId,
+        tradeIntentId: request.intent.id,
+        riskDecisionId: request.decision.id,
+        orderId: null,
+        reasonCodes: [],
+        payload: {
+          message: error instanceof Error ? error.message : "adapter_exception",
+        },
+      });
+      return {
+        submitted: false,
+        orderId: null,
+        simulated: true,
+        errorCode: "SUBMISSION_EXCEPTION",
+        lifecycle: "unknown",
+        requiresReconciliation: true,
+      };
+    }
+
+    if (result.ok && !result.order) {
+      this.emit({
+        eventType: "SYSTEM_ERROR",
+        correlationId: request.intent.correlationId,
+        symbol: request.intent.symbol,
+        strategyId: request.intent.strategyId,
+        tradeIntentId: request.intent.id,
+        riskDecisionId: request.decision.id,
+        orderId: null,
+        reasonCodes: [],
+        payload: { errorCode: result.errorCode, errorMessage: result.errorMessage },
+      });
+      return {
+        submitted: false,
+        orderId: null,
+        simulated: true,
+        errorCode: result.errorCode ?? "SUBMISSION_AMBIGUOUS",
+        lifecycle: "unknown",
+        requiresReconciliation: true,
+      };
+    }
+
     if (!result.ok || !result.order) {
       this.emit({
         eventType: "ORDER_REJECTED",

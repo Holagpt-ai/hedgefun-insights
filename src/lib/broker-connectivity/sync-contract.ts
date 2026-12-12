@@ -1,4 +1,5 @@
 import type {
+  BrokerExternalAccountId,
   BrokerHistoricalExecution,
   BrokerSyncCursor,
   BrokerSyncPage,
@@ -10,14 +11,40 @@ export interface BrokerSyncImportBatch {
   journalAccountId: string;
   userId: string;
   providerId: string;
+  externalAccountId: BrokerExternalAccountId;
   executions: BrokerHistoricalExecution[];
 }
 
+export interface BrokerSyncPersistenceResult {
+  ok: boolean;
+  confirmedImported: number;
+}
+
 export interface BrokerSyncPersistence {
-  persistExecutions(batch: BrokerSyncImportBatch): Promise<{ ok: boolean }>;
-  loadCursor(integrationId: string, resource: string): Promise<BrokerSyncCursor | null>;
+  persistExecutions(batch: BrokerSyncImportBatch): Promise<BrokerSyncPersistenceResult>;
+  loadCursor(
+    integrationId: string,
+    externalAccountId: string,
+    resource: string,
+  ): Promise<BrokerSyncCursor | null>;
   saveCursor(cursor: BrokerSyncCursor): Promise<void>;
 }
+
+export type BrokerSyncExecutionsResult =
+  | {
+      ok: true;
+      confirmedImported: number;
+      nextCursor: string | null;
+      processedProviderRecords: number;
+    }
+  | {
+      ok: false;
+      code:
+        | "SYNC_PERSISTENCE_FAILED"
+        | "PROVIDER_PAGE_OVERSIZED"
+        | "PROVIDER_UNAVAILABLE";
+      confirmedImported: number;
+    };
 
 /**
  * Inactive synchronization orchestrator contract (R09 — fixtures only).
@@ -36,38 +63,86 @@ export class BrokerSyncService {
     userId: string;
     externalAccountId: string;
     resource?: string;
-  }): Promise<
-    { ok: true; imported: number; nextCursor: string | null } | { ok: false }
-  > {
+  }): Promise<BrokerSyncExecutionsResult> {
     const resource = input.resource ?? "executions";
     const existing = await this.persistence.loadCursor(
       input.integrationId,
+      input.externalAccountId,
       resource,
     );
-    const page: BrokerSyncPage<BrokerHistoricalExecution> = await this.adapter
-      .listHistoricalExecutions(
-        input.externalAccountId,
-        existing?.cursor ?? null,
-      );
-    const bounded = page.items.slice(0, this.pageSize);
-    const persist = await this.persistence.persistExecutions({
-      integrationId: input.integrationId,
-      journalAccountId: input.journalAccountId,
-      userId: input.userId,
-      providerId: this.adapter.providerId,
-      executions: bounded,
-    });
-    if (!persist.ok) {
-      return { ok: false };
-    }
-    if (page.nextCursor) {
-      await this.persistence.saveCursor({
-        integrationId: input.integrationId,
-        resource,
-        cursor: page.nextCursor,
-        updatedAt: new Date().toISOString(),
+
+    let page: BrokerSyncPage<BrokerHistoricalExecution>;
+    try {
+      page = await this.adapter.listHistoricalExecutions(input.externalAccountId, {
+        cursor: existing?.cursor ?? null,
+        pageSize: this.pageSize,
       });
+    } catch {
+      return {
+        ok: false,
+        code: "PROVIDER_UNAVAILABLE",
+        confirmedImported: 0,
+      };
     }
-    return { ok: true, imported: bounded.length, nextCursor: page.nextCursor };
+
+    if (page.items.length > this.pageSize) {
+      return {
+        ok: false,
+        code: "PROVIDER_PAGE_OVERSIZED",
+        confirmedImported: 0,
+      };
+    }
+
+    let confirmedImported = 0;
+    for (let offset = 0; offset < page.items.length; offset += this.pageSize) {
+      const chunk = page.items.slice(offset, offset + this.pageSize);
+      if (chunk.length === 0) continue;
+      const persist = await this.persistence.persistExecutions({
+        integrationId: input.integrationId,
+        journalAccountId: input.journalAccountId,
+        userId: input.userId,
+        providerId: this.adapter.providerId,
+        externalAccountId: input.externalAccountId,
+        executions: chunk,
+      });
+      if (!persist.ok) {
+        return {
+          ok: false,
+          code: "SYNC_PERSISTENCE_FAILED",
+          confirmedImported,
+        };
+      }
+      confirmedImported += persist.confirmedImported;
+    }
+
+    const terminalPage = !page.hasMore && page.items.length < this.pageSize;
+    const nextCursor = terminalPage
+      ? null
+      : page.hasMore
+        ? page.nextCursor
+        : page.nextCursor ?? null;
+
+    if (!terminalPage && page.hasMore && !page.nextCursor) {
+      return {
+        ok: false,
+        code: "PROVIDER_UNAVAILABLE",
+        confirmedImported,
+      };
+    }
+
+    await this.persistence.saveCursor({
+      integrationId: input.integrationId,
+      externalAccountId: input.externalAccountId,
+      resource,
+      cursor: nextCursor,
+      updatedAt: new Date().toISOString(),
+    });
+
+    return {
+      ok: true,
+      confirmedImported,
+      nextCursor,
+      processedProviderRecords: page.items.length,
+    };
   }
 }

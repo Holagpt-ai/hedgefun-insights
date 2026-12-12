@@ -1,77 +1,149 @@
 import type { BrokerHistoricalExecution } from "@/lib/broker-connectivity/types";
 import { validateSymbol } from "@/journal/calc";
-import type { Direction, ExecutionInput, TradeInput } from "@/journal/calc/types";
+import type { AssetClass } from "@/journal/calc/types";
 import { brokerExecutionIdentityKey, IMPORT_SOURCE_BROKER } from "./broker-import-identity";
+
+export type BrokerStagingExecution = {
+  externalExecutionId: string;
+  externalAccountId: string;
+  externalOrderId: string | null;
+  providerId: string;
+  journalAccountId: string;
+  source: typeof IMPORT_SOURCE_BROKER;
+  symbol: string;
+  assetClass: AssetClass;
+  side: "buy" | "sell";
+  quantity: number;
+  price: number;
+  fees: number;
+  currency: string;
+  executedAt: string;
+  executedAtUtc: string;
+  originalTimezone: string;
+  identityKey: string;
+  tradeMaterialization: "disabled";
+};
 
 export type NormalizedBrokerImportRow = {
   externalExecutionId: string;
   identityKey: string;
-  trade: TradeInput | null;
+  stagingExecution: BrokerStagingExecution | null;
+  trade: null;
   errors: string[];
 };
 
-function mapSideToDirection(side: "buy" | "sell"): Direction {
-  return side === "sell" ? "short" : "long";
+function isValidIsoTimestamp(value: string): boolean {
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed);
 }
 
-export function normalizeBrokerExecutionToTrade(input: {
+function validateFees(fees: number): boolean {
+  return Number.isFinite(fees) && fees >= 0;
+}
+
+function resolveAssetClass(
+  execution: BrokerHistoricalExecution,
+  symbolValid: boolean,
+): AssetClass | null {
+  if (execution.assetClass) return execution.assetClass;
+  if (symbolValid) return "stock";
+  return null;
+}
+
+export function normalizeBrokerExecution(input: {
   execution: BrokerHistoricalExecution;
   userId: string;
   providerId: string;
   journalAccountId: string;
+  expectedExternalAccountId: string;
 }): NormalizedBrokerImportRow {
   const errors: string[] = [];
-  const symbol = validateSymbol(input.execution.symbol);
-  if (!symbol) errors.push("invalid_symbol");
+  const externalExecutionId = input.execution.externalExecutionId?.trim() ?? "";
+  if (!externalExecutionId) errors.push("missing_external_execution_id");
+
+  if (!input.execution.externalAccountId?.trim()) {
+    errors.push("missing_external_account_id");
+  } else if (
+    input.execution.externalAccountId.trim() !== input.expectedExternalAccountId.trim()
+  ) {
+    errors.push("external_account_mismatch");
+  }
+
+  if (!input.execution.executedAt?.trim() || !isValidIsoTimestamp(input.execution.executedAt)) {
+    errors.push("invalid_timestamp");
+  }
+
   if (!Number.isFinite(input.execution.quantity) || input.execution.quantity <= 0) {
     errors.push("invalid_qty");
   }
   if (!Number.isFinite(input.execution.price) || input.execution.price <= 0) {
     errors.push("invalid_price");
   }
-  if (!input.execution.executedAt?.trim()) errors.push("invalid_timestamp");
 
-  const externalExecutionId = input.execution.externalExecutionId.trim();
+  if (input.execution.side !== "buy" && input.execution.side !== "sell") {
+    errors.push("invalid_side");
+  }
+
+  if (!input.execution.currency?.trim()) {
+    errors.push("missing_currency");
+  }
+
+  if (!validateFees(input.execution.fees)) {
+    errors.push("invalid_fee");
+  }
+
+  const symbol = validateSymbol(input.execution.symbol);
+  if (!symbol) errors.push("invalid_symbol");
+
+  const assetClass = resolveAssetClass(input.execution, Boolean(symbol));
+  if (!assetClass) errors.push("unknown_asset_class");
+
   const identityKey = brokerExecutionIdentityKey({
     userId: input.userId,
     providerId: input.providerId,
     journalAccountId: input.journalAccountId,
-    externalExecutionId,
+    externalExecutionId: externalExecutionId || "missing",
   });
 
   if (errors.length > 0) {
-    return { externalExecutionId, identityKey, trade: null, errors };
+    return {
+      externalExecutionId,
+      identityKey,
+      stagingExecution: null,
+      trade: null,
+      errors,
+    };
   }
 
-  const direction = mapSideToDirection(input.execution.side);
-  const execution: ExecutionInput = {
-    id: `${IMPORT_SOURCE_BROKER}-${externalExecutionId}`,
-    timestamp: input.execution.executedAt,
-    timestampUtc: input.execution.executedAt,
-    originalTimezone: "UTC",
-    action: input.execution.side === "buy" ? "buy" : "sell",
+  const stagingExecution: BrokerStagingExecution = {
+    externalExecutionId,
+    externalAccountId: input.execution.externalAccountId.trim(),
+    externalOrderId: input.execution.externalOrderId,
+    providerId: input.providerId,
+    journalAccountId: input.journalAccountId,
+    source: IMPORT_SOURCE_BROKER,
+    symbol: symbol!,
+    assetClass: assetClass!,
+    side: input.execution.side,
     quantity: input.execution.quantity,
     price: input.execution.price,
-    commission: input.execution.fees,
-    feeCurrency: input.execution.currency,
-    source: IMPORT_SOURCE_BROKER,
+    fees: input.execution.fees,
+    currency: input.execution.currency.trim().toUpperCase(),
+    executedAt: input.execution.executedAt,
+    executedAtUtc: input.execution.executedAt,
+    originalTimezone: "UTC",
+    identityKey,
+    tradeMaterialization: "disabled",
+  };
+
+  return {
     externalExecutionId,
-    idempotencyKey: identityKey,
+    identityKey,
+    stagingExecution,
+    trade: null,
+    errors: [],
   };
-
-  const trade: TradeInput = {
-    id: `import-${identityKey}`,
-    accountId: input.journalAccountId,
-    assetClass: "stock",
-    instrument: symbol!,
-    symbol: symbol!,
-    direction,
-    status: "closed",
-    sessionDate: input.execution.executedAt.slice(0, 10),
-    executions: [execution],
-    source: "import",
-    externalId: externalExecutionId,
-  };
-
-  return { externalExecutionId, identityKey, trade, errors: [] };
 }
+
+/** @deprecated Use {@link normalizeBrokerExecution} */
+export const normalizeBrokerExecutionToTrade = normalizeBrokerExecution;

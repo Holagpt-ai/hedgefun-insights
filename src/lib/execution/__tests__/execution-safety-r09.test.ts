@@ -36,12 +36,14 @@ class FakeLiveBrokerAdapter implements BrokerAdapter {
   closePosition() { return Promise.resolve({ ok: false, order: null, errorCode: "NO", errorMessage: null }); }
 }
 
-function approvedDecision(intentId: string, qty: number): RiskDecision {
+function approvedDecision(intentId: string, qty: number, intent = buildCatalystMomentumTradeIntent({ correlationId: "x", triggerPrice: 10, quantity: qty })): RiskDecision {
   return {
     id: "risk-1",
     tradeIntentId: intentId,
     approved: true,
     reasonCodes: ["APPROVED"],
+    approvedSymbol: intent.symbol.toUpperCase(),
+    approvedSide: intent.side,
     approvedQuantity: qty,
     approvedNotional: null,
     approvedStopPrice: null,
@@ -64,7 +66,7 @@ describe("execution safety R09", () => {
 
   it("rejects mismatched risk decision quantity", () => {
     const intent = buildCatalystMomentumTradeIntent({ correlationId: "bind", triggerPrice: 10, quantity: 5 });
-    const decision = approvedDecision(intent.id, 3);
+    const decision = approvedDecision(intent.id, 3, intent);
     expect(() =>
       assertRiskDecisionMatchesExecution(intent, decision, {
         symbol: intent.symbol,
@@ -72,6 +74,49 @@ describe("execution safety R09", () => {
         quantity: 5,
       }),
     ).toThrow(RiskDecisionBindingError);
+  });
+
+  it("rejects modified intent with reused risk approval snapshot", () => {
+    const intent = buildCatalystMomentumTradeIntent({ correlationId: "drift", triggerPrice: 10, quantity: 5 });
+    const decision = approvedDecision(intent.id, 5, intent);
+    intent.symbol = "OTHER";
+    expect(() =>
+      assertRiskDecisionMatchesExecution(intent, decision, {
+        symbol: "OTHER",
+        side: intent.side,
+        quantity: 5,
+      }),
+    ).toThrow(RiskDecisionBindingError);
+  });
+
+  it("does not log unknown submissions as rejected orders", async () => {
+    const log = createInMemoryTradingEventLog();
+    class AmbiguousAdapter implements BrokerAdapter {
+      readonly adapterId = "ambiguous";
+      readonly displayName = "Ambiguous";
+      readonly executionSurface = "simulation" as const;
+      getCapabilities() { return new FakeLiveBrokerAdapter().getCapabilities(); }
+      getAccount() { return new FakeLiveBrokerAdapter().getAccount(); }
+      getPositions() { return Promise.resolve([]); }
+      getOrders() { return Promise.resolve([]); }
+      getOrder() { return Promise.resolve(null); }
+      cancelOrder() { return Promise.resolve({ ok: false, order: null, errorCode: "NO", errorMessage: null }); }
+      closePosition() { return Promise.resolve({ ok: false, order: null, errorCode: "NO", errorMessage: null }); }
+      submitOrder(): Promise<OrderResult> {
+        return Promise.resolve({ ok: true, order: null, errorCode: "AMBIGUOUS", errorMessage: null });
+      }
+    }
+    const router = new ExecutionRouter({
+      eventLog: log,
+      resolveMode: () => "paper",
+      resolveBrokerAdapter: () => new AmbiguousAdapter(),
+    });
+    const intent = buildCatalystMomentumTradeIntent({ correlationId: "ambig", triggerPrice: 10, quantity: 1 });
+    const result = await router.executeApproved({ intent, decision: approvedDecision(intent.id, 1, intent) });
+    expect(result.lifecycle).toBe("unknown");
+    expect(result.requiresReconciliation).toBe(true);
+    expect(log.getEvents().some((e) => e.eventType === "SYSTEM_ERROR")).toBe(true);
+    expect(log.getEvents().some((e) => e.eventType === "ORDER_REJECTED")).toBe(false);
   });
 
   it("paper oversized sell does not mutate position", async () => {

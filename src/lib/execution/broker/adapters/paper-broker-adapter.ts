@@ -1,3 +1,4 @@
+import { validateSymbol } from "@/journal/calc";
 import type { BrokerAdapter } from "@/lib/execution/broker/broker-adapter";
 import type {
   BrokerAccount,
@@ -55,8 +56,13 @@ export class PaperBrokerAdapter implements BrokerAdapter {
   private readonly positions = new Map<string, BrokerPosition>();
   private readonly lastPrices = new Map<string, number>();
   private readonly clientOrderIds = new Set<string>();
+  private readonly issuedOrderIds = new Set<string>();
 
   constructor(options: PaperBrokerAdapterOptions = {}) {
+    const hookError = validateSimulationHooks(options.hooks ?? {});
+    if (hookError) {
+      throw new Error(`INVALID_SIMULATION_CONFIG:${hookError}`);
+    }
     this.accountId = options.accountId ?? "paper-default";
     this.buyingPower = options.initialBuyingPower ?? 100_000;
     this.equity = this.buyingPower;
@@ -107,8 +113,15 @@ export class PaperBrokerAdapter implements BrokerAdapter {
       };
     }
 
-    const symbol = request.symbol.toUpperCase();
-    const qtyParsed = validateSimulatedQuantity(request.quantity);
+    const symbol = request.symbol?.trim().toUpperCase() ?? "";
+    if (!isValidSimulatedSymbol(symbol)) {
+      return failOrder("INVALID_SYMBOL", "Invalid symbol");
+    }
+    if (request.side !== "buy" && request.side !== "sell") {
+      return failOrder("INVALID_SIDE", "Invalid side");
+    }
+
+    const qtyParsed = validateSimulatedQuantity(request.quantity, PAPER_CAPABILITIES.supportsFractionalShares);
     if (isOrderFailure(qtyParsed)) return qtyParsed;
     const qty = qtyParsed;
 
@@ -151,9 +164,15 @@ export class PaperBrokerAdapter implements BrokerAdapter {
     }
 
     const slip = (this.hooks.slippageBps ?? 0) / 10_000;
-    const fillPrice =
-      request.side === "buy" ? refPrice * (1 + slip) : refPrice * (1 - slip);
+    const fillParsed = validateSimulatedPrice(
+      request.side === "buy" ? refPrice * (1 + slip) : refPrice * (1 - slip),
+    );
+    if (isOrderFailure(fillParsed)) return fillParsed;
+    const fillPrice = fillParsed;
     const notional = fillPrice * qty;
+    if (!Number.isFinite(notional) || notional <= 0) {
+      return failOrder("INVALID_NOTIONAL", "Invalid simulated notional");
+    }
 
     if (request.side === "buy" && notional > this.buyingPower) {
       return failOrder(
@@ -164,9 +183,13 @@ export class PaperBrokerAdapter implements BrokerAdapter {
 
     const ts = new Date(this.now()).toISOString();
     const orderId = this.idFactory();
+    if (this.issuedOrderIds.has(orderId)) {
+      return failOrder("DUPLICATE_ORDER_ID", "Duplicate simulated order id");
+    }
     if (request.clientOrderId) {
       this.clientOrderIds.add(request.clientOrderId.trim());
     }
+    this.issuedOrderIds.add(orderId);
 
     const order: BrokerOrder = {
       orderId,
@@ -216,7 +239,7 @@ export class PaperBrokerAdapter implements BrokerAdapter {
       };
     }
     const qty = request.quantity ?? pos.quantity;
-    const closeQtyParsed = validateSimulatedQuantity(qty);
+    const closeQtyParsed = validateSimulatedQuantity(qty, PAPER_CAPABILITIES.supportsFractionalShares);
     if (isOrderFailure(closeQtyParsed) || closeQtyParsed > pos.quantity) {
       return failOrder(
         "INSUFFICIENT_POSITION",
@@ -281,9 +304,33 @@ function failOrder(code: string, message: string): OrderResult {
   return { ok: false, order: null, errorCode: code, errorMessage: message };
 }
 
-function validateSimulatedQuantity(qty: number): number | OrderResult {
+function validateSimulationHooks(hooks: PaperBrokerSimulationHooks): string | null {
+  if (hooks.slippageBps != null && (!Number.isFinite(hooks.slippageBps) || hooks.slippageBps < 0)) {
+    return "invalid_slippage";
+  }
+  if (hooks.latencyMs != null && (!Number.isFinite(hooks.latencyMs) || hooks.latencyMs < 0)) {
+    return "invalid_latency";
+  }
+  if (
+    hooks.rejectProbability != null &&
+    (!Number.isFinite(hooks.rejectProbability) ||
+      hooks.rejectProbability < 0 ||
+      hooks.rejectProbability > 1)
+  ) {
+    return "invalid_reject_probability";
+  }
+  return null;
+}
+
+function validateSimulatedQuantity(
+  qty: number,
+  supportsFractionalShares: boolean,
+): number | OrderResult {
   if (!Number.isFinite(qty) || qty <= 0) {
     return failOrder("INVALID_QUANTITY", "Invalid quantity");
+  }
+  if (!supportsFractionalShares && !Number.isInteger(qty)) {
+    return failOrder("FRACTIONAL_NOT_SUPPORTED", "Fractional quantity rejected");
   }
   return qty;
 }
@@ -299,4 +346,10 @@ function validateSimulatedPrice(
 
 function isOrderFailure(value: number | OrderResult): value is OrderResult {
   return typeof value === "object" && value !== null && "ok" in value && value.ok === false;
+}
+
+/** Journal import symbols plus execution synthetic fixtures (e.g. SYNTH_HVOL). */
+function isValidSimulatedSymbol(symbol: string): boolean {
+  if (validateSymbol(symbol)) return true;
+  return /^[A-Z][A-Z0-9_]{2,15}$/.test(symbol);
 }

@@ -34,6 +34,32 @@ describe("PaperBrokerAdapter", () => {
     expect(cancelled.errorCode).toBe("NOT_CANCELLABLE");
   });
 
+  it("rejects fractional quantity when unsupported", async () => {
+    const paper = new PaperBrokerAdapter({ initialBuyingPower: 10_000 });
+    paper.setReferencePrice("DDD", 10);
+    const result = await paper.submitOrder({
+      kind: "market",
+      symbol: "DDD",
+      side: "buy",
+      quantity: 1.5,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errorCode).toBe("FRACTIONAL_NOT_SUPPORTED");
+    expect((await paper.getPositions())).toHaveLength(0);
+  });
+
+  it("rejects duplicate simulated order ids from colliding factory output", async () => {
+    const paper = new PaperBrokerAdapter({
+      now: () => 123,
+      idFactory: () => "paper-123",
+    });
+    paper.setReferencePrice("EEE", 5);
+    await paper.submitOrder({ kind: "market", symbol: "EEE", side: "buy", quantity: 1 });
+    const second = await paper.submitOrder({ kind: "market", symbol: "EEE", side: "buy", quantity: 1 });
+    expect(second.ok).toBe(false);
+    expect(second.errorCode).toBe("DUPLICATE_ORDER_ID");
+  });
+
   it("closePosition reduces simulated holding", async () => {
     const paper = new PaperBrokerAdapter({ initialBuyingPower: 10_000 });
     paper.setReferencePrice("CCC", 8);

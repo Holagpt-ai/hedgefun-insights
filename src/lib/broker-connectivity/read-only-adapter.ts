@@ -8,6 +8,7 @@ import type {
   BrokerReadOnlyCapabilities,
   BrokerReadOnlyPosition,
   BrokerSyncPage,
+  BrokerSyncPageRequest,
 } from "@/lib/broker-connectivity/types";
 
 /**
@@ -34,12 +35,12 @@ export interface ReadOnlyBrokerAdapter {
 
   listHistoricalOrders(
     externalAccountId: string,
-    cursor?: string | null,
+    request: BrokerSyncPageRequest,
   ): Promise<BrokerSyncPage<BrokerHistoricalOrder>>;
 
   listHistoricalExecutions(
     externalAccountId: string,
-    cursor?: string | null,
+    request: BrokerSyncPageRequest,
   ): Promise<BrokerSyncPage<BrokerHistoricalExecution>>;
 }
 

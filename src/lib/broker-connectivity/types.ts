@@ -95,13 +95,20 @@ export interface BrokerHistoricalExecution {
   fees: number;
   currency: string;
   executedAt: string;
+  assetClass?: "stock" | "equity_option" | "crypto_spot";
 }
 
 export interface BrokerSyncCursor {
   integrationId: string;
+  externalAccountId: BrokerExternalAccountId;
   resource: string;
   cursor: string | null;
   updatedAt: string | null;
+}
+
+export interface BrokerSyncPageRequest {
+  cursor?: string | null;
+  pageSize: number;
 }
 
 export interface BrokerSyncPage<T> {

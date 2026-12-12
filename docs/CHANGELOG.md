@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-12 — R09 broker integrity & safety corrections (PR #327)
+
+- **Sync:** bounded adapter pages, no silent slice/drop; cursor scoped by integration + external account + resource; advance only after durable persist; confirmed import counts; oversized page rejection.
+- **Normalization:** execution staging only (no fabricated closed trades/direction); trade materialization flag disabled until provider reconciliation exists.
+- **Import:** row/finalize RPC handling; staging rows via start/finalize without `journal_import_row_v1` while materialization inactive.
+- **Connection:** trusted session user + integration ownership; expired/revoked states fail closed.
+- **Execution:** paper validation hardening; risk approval snapshot fields; unknown submission → `SYSTEM_ERROR` not rejected; fill quantity consistency.
+
 ## 2026-12-12 — R09 broker connectivity & execution safety (engineering, PR pending)
 
 - **Read-only broker layer:** `src/lib/broker-connectivity/` — `ReadOnlyBrokerAdapter` (no submit/cancel/close/transfer), connection states, sync contract (cursor after persist), credential-store interface (unconfigured by default), fail-closed `BrokerConnectionService`, fixture adapter for tests only.
