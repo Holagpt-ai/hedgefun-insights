@@ -1,9 +1,15 @@
-﻿# Session handoff — December 12, 2026 (R10 — community, alerts & media, PR #328)
+﻿# Session handoff — December 12, 2026 (R10 — Lovable preflight ACL fix)
 
-**Status:** Branch `cursor/r10-community-alerts-media` — partial JSON observation patches, alert/trigger ACL hardening, trigger idempotency (`newly_triggered`), batched quote evaluation + deferred reporting, authenticated community waitlist (backend flag default off), withdraw Edge/RPC, activation runbook `docs/release/r10-community-alerts-activation-v1.md`. **No migration apply** (ledger **92**), **no Edge deploy**, no external channels.
-**Tests:** `npm run test:price-alert-r10-pg` (revision-required RPC, concurrent + duplicate observation) **PASS**; Vitest evaluation-budget + hooks/community **14**; Deno evaluate **3**; typecheck + build pass.
-**Activation blocked:** Set `VITE_COMMUNITY_WAITLIST_BACKEND_ENABLED=true` only after migration + `community-waitlist-enroll`/`withdraw` Edge deploy; price-alert RPC + evaluator Edge after migration apply. Community public posting OFF; newsletter delivery OFF.
-**Next:** Merge PR #328; owner follow `docs/release/r10-community-alerts-activation-v1.md` when authorized.
+**Status:** **PR #328 merged** on `main` @ **`e8f2f94f`**. Vercel production check **SUCCESS**. Lovable preflight **BLOCKED** (ledger **92**): direct `anon`/`authenticated` EXECUTE on privileged alert RPCs when only `PUBLIC` revoked. Corrective PR `cursor/r10-production-preflight-fix` updates unapplied migration `20261212153000`, production-default PG ACL regression, fail-closed evaluator fallback, rollback package docs.
+**Tests:** `npm run test:price-alert-r10-pg` (Lovable default-grant simulation + remediation); Vitest rollback-contract + evaluation-budget; Deno evaluate; typecheck + build.
+**Activation blocked:** No migration apply, no Edge deploy, Community flag off until preflight-fix merged and owner re-runs activation runbook + post-migration privilege SQL.
+**Next:** Merge preflight-fix PR; Lovable duplicate preflight → apply corrected migration → privilege gate → Edge deploy per `docs/release/r10-community-alerts-activation-v1.md`.
+
+---
+
+# Session handoff — December 12, 2026 (R10 — community, alerts & media, PR #328 merged)
+
+**Status:** Engineering on `main` (R10). Production migration **unapplied** pending ACL correction above.
 
 ---
 

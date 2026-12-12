@@ -1,6 +1,12 @@
 ﻿# Changelog
 
-## 2026-12-12 — R10 alert integrity & deployment compatibility (PR #328)
+## 2026-12-12 — R10 Lovable preflight ACL correction (PR pending)
+
+- **Migration:** Explicit `REVOKE` from `PUBLIC`, `anon`, `authenticated` on privileged alert RPCs, patch helpers, and trigger guard functions; `service_role` EXECUTE retained.
+- **Tests:** Lovable `ALTER DEFAULT PRIVILEGES` simulation in `test:price-alert-r10-pg`; post-migration privilege check SQL; rollback contract tests.
+- **Ops:** `evaluate-user-price-alerts-failclosed` fallback; `r10-compatible-rollback-package-v1.md`; activation runbook updated for blocker and gates.
+
+## 2026-12-12 — R10 alert integrity & deployment compatibility (PR #328 merged)
 
 - **Price alerts:** Partial JSON patches preserve trusted observation fields; column-level UPDATE grants + client guards; `trigger_outcome` / `newly_triggered`; unique-index preflight RPC; embedded PG suite `test:price-alert-r10-pg`.
 - **Evaluator:** Batched symbol quotes, explicit `deferred` + `completeness`; triggers only on trusted observations.

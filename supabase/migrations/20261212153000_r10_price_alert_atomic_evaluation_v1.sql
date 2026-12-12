@@ -81,6 +81,26 @@ AS $$
   END;
 $$;
 
+REVOKE ALL ON FUNCTION public.jsonb_patch_timestamptz(jsonb, text, timestamptz) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.jsonb_patch_timestamptz(jsonb, text, timestamptz) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.jsonb_patch_timestamptz(jsonb, text, timestamptz) TO service_role;
+
+REVOKE ALL ON FUNCTION public.jsonb_patch_numeric(jsonb, text, numeric) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.jsonb_patch_numeric(jsonb, text, numeric) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.jsonb_patch_numeric(jsonb, text, numeric) TO service_role;
+
+REVOKE ALL ON FUNCTION public.jsonb_patch_boolean(jsonb, text, boolean) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.jsonb_patch_boolean(jsonb, text, boolean) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.jsonb_patch_boolean(jsonb, text, boolean) TO service_role;
+
+REVOKE ALL ON FUNCTION public.jsonb_patch_text(jsonb, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.jsonb_patch_text(jsonb, text, text) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.jsonb_patch_text(jsonb, text, text) TO service_role;
+
+REVOKE ALL ON FUNCTION public.jsonb_patch_jsonb(jsonb, text, jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.jsonb_patch_jsonb(jsonb, text, jsonb) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.jsonb_patch_jsonb(jsonb, text, jsonb) TO service_role;
+
 -- Read-only pre-apply: historical duplicate crossing rows block unique index creation.
 CREATE OR REPLACE FUNCTION public.check_user_price_alert_triggers_unique_index_v1()
 RETURNS jsonb
@@ -108,6 +128,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.check_user_price_alert_triggers_unique_index_v1() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.check_user_price_alert_triggers_unique_index_v1() FROM anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.check_user_price_alert_triggers_unique_index_v1() TO service_role;
 
 CREATE UNIQUE INDEX IF NOT EXISTS user_price_alert_triggers_crossing_uidx
@@ -158,6 +179,9 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.user_price_alert_triggers_client_update_guard() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.user_price_alert_triggers_client_update_guard() FROM anon, authenticated;
+
 DROP TRIGGER IF EXISTS user_price_alert_triggers_client_update_guard ON public.user_price_alert_triggers;
 CREATE TRIGGER user_price_alert_triggers_client_update_guard
   BEFORE UPDATE ON public.user_price_alert_triggers
@@ -185,6 +209,9 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.user_price_alerts_client_insert_guard() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.user_price_alerts_client_insert_guard() FROM anon, authenticated;
 
 DROP TRIGGER IF EXISTS user_price_alerts_client_insert_guard ON public.user_price_alerts;
 CREATE TRIGGER user_price_alerts_client_insert_guard
@@ -236,6 +263,9 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.user_price_alerts_client_update_guard() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.user_price_alerts_client_update_guard() FROM anon, authenticated;
 
 DROP TRIGGER IF EXISTS user_price_alerts_client_update_guard ON public.user_price_alerts;
 CREATE TRIGGER user_price_alerts_client_update_guard
@@ -443,6 +473,10 @@ REVOKE ALL ON FUNCTION public.apply_user_price_alert_evaluation_v1(
   uuid, uuid, timestamptz, boolean, jsonb, jsonb
 ) FROM PUBLIC;
 
+REVOKE ALL ON FUNCTION public.apply_user_price_alert_evaluation_v1(
+  uuid, uuid, timestamptz, boolean, jsonb, jsonb
+) FROM anon, authenticated;
+
 GRANT EXECUTE ON FUNCTION public.apply_user_price_alert_evaluation_v1(
   uuid, uuid, timestamptz, boolean, jsonb, jsonb
 ) TO service_role;
@@ -483,6 +517,9 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.touch_community_waitlist_updated_at() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.touch_community_waitlist_updated_at() FROM anon, authenticated;
 
 DROP TRIGGER IF EXISTS community_waitlist_enrollments_updated_at ON public.community_waitlist_enrollments;
 CREATE TRIGGER community_waitlist_enrollments_updated_at
