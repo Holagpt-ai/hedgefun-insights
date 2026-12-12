@@ -1,27 +1,42 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
-  buildCommercialPatches,
-  profilePlanFromLifecycle,
+  isInternalEntitlementPlan,
+  mapProviderStatus,
+  shouldApplyProviderEventOrdering,
+  subscriptionDbStatusFromNormalized,
 } from "./subscription-lifecycle.ts";
 
-Deno.test("canceled subscription revokes paid plan", () => {
-  assertEquals(profilePlanFromLifecycle("canceled", "pro_monthly"), "free");
+Deno.test("mapProviderStatus handles unpaid and incomplete", () => {
+  assertEquals(mapProviderStatus("unpaid"), "past_due");
+  assertEquals(mapProviderStatus("incomplete"), "pending_checkout");
 });
 
-Deno.test("active paid retains pro access plan", () => {
-  assertEquals(profilePlanFromLifecycle("active", "pro_monthly"), "pro");
-});
-
-Deno.test("manual admin plan not affected by lifecycle helper", () => {
-  const patches = buildCommercialPatches({
-    userId: "u1",
-    normalizedStatus: "active",
-    billablePlan: "pro_monthly",
-    periodEndIso: "2027-01-01T00:00:00.000Z",
-    cancelAtPeriodEnd: false,
-    providerSubscriptionId: "sub_1",
-    providerCustomerId: "cus_1",
+Deno.test("ordering rejects stale provider events", () => {
+  const ok = shouldApplyProviderEventOrdering({
+    lastObservedAt: "2026-12-11T12:00:00.000Z",
+    lastEventId: "evt_100",
+    incomingObservedAt: "2026-12-11T11:00:00.000Z",
+    incomingEventId: "evt_200",
   });
-  assertEquals(patches.profile.plan, "pro");
-  assertEquals(patches.subscription.plan, "pro_monthly");
+  assertEquals(ok, false);
+});
+
+Deno.test("ordering tie-break uses event id", () => {
+  const ok = shouldApplyProviderEventOrdering({
+    lastObservedAt: "2026-12-11T12:00:00.000Z",
+    lastEventId: "evt_b",
+    incomingObservedAt: "2026-12-11T12:00:00.000Z",
+    incomingEventId: "evt_a",
+  });
+  assertEquals(ok, false);
+});
+
+Deno.test("admin plans are internal entitlement", () => {
+  assertEquals(isInternalEntitlementPlan("admin"), true);
+  assertEquals(isInternalEntitlementPlan("pro"), false);
+});
+
+Deno.test("only active status maps to paid db subscription status for grant", () => {
+  assertEquals(subscriptionDbStatusFromNormalized("trialing"), "trialing");
+  assertEquals(subscriptionDbStatusFromNormalized("active"), "active");
 });

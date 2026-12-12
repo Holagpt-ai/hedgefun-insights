@@ -8,6 +8,13 @@ import {
   resolveProviderPriceIdForPlan,
 } from "./pricing-catalog.ts";
 import { isServerSelfServiceBillingEnabled } from "./payment-activation-server.ts";
+import {
+  defaultCheckoutCancelUrl,
+  defaultCheckoutSuccessUrl,
+  defaultPortalReturnUrl,
+  sanitizeCommercialReturnUrl,
+} from "./return-url.ts";
+import { PaymentStorageUnavailableError } from "./payment-event-processor.ts";
 
 export type CheckoutRequest = {
   planKey: unknown;
@@ -24,6 +31,7 @@ export type CheckoutSessionAdapter = {
     existingCustomerId?: string | null;
     successUrl: string;
     cancelUrl: string;
+    idempotencyKey: string;
   }): Promise<{ url: string }>;
   createPortal(input: {
     customerId: string;
@@ -31,8 +39,7 @@ export type CheckoutSessionAdapter = {
   }): Promise<{ url: string }>;
 };
 
-const DEFAULT_SUCCESS = "https://stocksist.com/account/billing?checkout=return";
-const DEFAULT_CANCEL = "https://stocksist.com/pro?canceled=true";
+const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["active", "trialing", "past_due"]);
 
 export async function authorizeCheckoutSession(
   readEnv: (key: string) => string | undefined,
@@ -57,6 +64,33 @@ export async function authorizeCheckoutSession(
   return { ok: true, planKey: body.planKey, providerPriceId };
 }
 
+async function userHasActiveCommercialSubscription(
+  admin: SupabaseClient,
+  userId: string,
+): Promise<boolean> {
+  const { data: sub, error: subErr } = await admin
+    .from("subscriptions")
+    .select("status, stripe_subscription_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (subErr) throw new PaymentStorageUnavailableError(subErr);
+
+  if (sub?.status && ACTIVE_SUBSCRIPTION_STATUSES.has(sub.status)) {
+    return true;
+  }
+
+  const { data: profile, error: profErr } = await admin
+    .from("profiles")
+    .select("subscription_status, stripe_subscription_id")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profErr) throw new PaymentStorageUnavailableError(profErr);
+
+  const status = (profile?.subscription_status ?? "").toLowerCase();
+  return Boolean(profile?.stripe_subscription_id) &&
+    ACTIVE_SUBSCRIPTION_STATUSES.has(status);
+}
+
 export async function runCheckoutSession(
   admin: SupabaseClient,
   adapter: CheckoutSessionAdapter,
@@ -73,14 +107,30 @@ export async function runCheckoutSession(
   const email = user.email?.trim();
   if (!email) return { ok: false, status: 400, code: "email_required" };
 
-  const { data: profile } = await admin
+  if (await userHasActiveCommercialSubscription(admin, user.id)) {
+    return { ok: false, status: 409, code: "subscription_already_active" };
+  }
+
+  const successUrl = sanitizeCommercialReturnUrl(
+    body.successUrl,
+    defaultCheckoutSuccessUrl(),
+  );
+  const cancelUrl = sanitizeCommercialReturnUrl(
+    body.cancelUrl,
+    defaultCheckoutCancelUrl(),
+  );
+  if (!successUrl || !cancelUrl) {
+    return { ok: false, status: 400, code: "invalid_return_url" };
+  }
+
+  const { data: profile, error: profileErr } = await admin
     .from("profiles")
     .select("stripe_customer_id")
     .eq("id", user.id)
     .maybeSingle();
-
-  const successUrl = body.successUrl?.trim() || DEFAULT_SUCCESS;
-  const cancelUrl = body.cancelUrl?.trim() || DEFAULT_CANCEL;
+  if (profileErr) {
+    return { ok: false, status: 503, code: "customer_mapping_unavailable" };
+  }
 
   const session = await adapter.createCheckout({
     userId: user.id,
@@ -90,6 +140,7 @@ export async function runCheckoutSession(
     existingCustomerId: profile?.stripe_customer_id ?? null,
     successUrl,
     cancelUrl,
+    idempotencyKey: `checkout_${user.id}_${authz.planKey}`,
   });
 
   return { ok: true, url: session.url };
@@ -109,11 +160,22 @@ export async function runPortalSession(
     return { ok: false, status: 503, code: "billing_disabled" };
   }
 
-  const { data: profile } = await admin
+  const sanitized = sanitizeCommercialReturnUrl(
+    returnUrl,
+    defaultPortalReturnUrl(),
+  );
+  if (!sanitized) {
+    return { ok: false, status: 400, code: "invalid_return_url" };
+  }
+
+  const { data: profile, error } = await admin
     .from("profiles")
     .select("stripe_customer_id")
     .eq("id", userId)
     .maybeSingle();
+  if (error) {
+    return { ok: false, status: 503, code: "customer_mapping_unavailable" };
+  }
 
   const customerId = profile?.stripe_customer_id?.trim();
   if (!customerId) {
@@ -122,7 +184,7 @@ export async function runPortalSession(
 
   const session = await adapter.createPortal({
     customerId,
-    returnUrl: returnUrl?.trim() || "https://stocksist.com/account/billing",
+    returnUrl: sanitized,
   });
   return { ok: true, url: session.url };
 }

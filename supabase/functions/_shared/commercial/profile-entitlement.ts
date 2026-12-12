@@ -18,5 +18,5 @@ export function isVerifiedPaidProfile(input: {
   if (plan !== "pro" && plan !== "unlimited") return false;
   if (!input.stripe_subscription_id?.trim()) return false;
   const status = (input.subscription_status ?? "").trim().toLowerCase();
-  return status === "active" || status === "trialing" || status === "past_due";
+  return status === "active";
 }

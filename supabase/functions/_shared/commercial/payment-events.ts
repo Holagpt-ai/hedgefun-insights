@@ -25,6 +25,8 @@ export type NormalizedPaymentEvent = {
   periodEndIso?: string | null;
   periodStartIso?: string | null;
   cancelAtPeriodEnd?: boolean;
+  /** When false, event is recorded but must not grant paid profile plan. */
+  entitlementGrant?: boolean;
 };
 
 export type PaymentEventDedupStore = {

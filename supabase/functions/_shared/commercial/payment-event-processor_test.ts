@@ -1,99 +1,95 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { createInMemoryPaymentEventStore } from "./payment-events.ts";
-import { processNormalizedPaymentEvent } from "./payment-event-processor.ts";
+import {
+  PaymentStorageUnavailableError,
+  processNormalizedPaymentEvent,
+} from "./payment-event-processor.ts";
 
-Deno.test("duplicate webhook events are idempotent", async () => {
-  const store = createInMemoryPaymentEventStore();
-  const updates: unknown[] = [];
+Deno.test("missing payment storage fails closed without entitlement mutation", async () => {
   const admin = {
-    from(table: string) {
-      if (table === "profiles") {
-        return {
-          select: () => ({
-            eq: () => ({
-              maybeSingle: async () => ({ data: null }),
-              single: async () => ({
-                data: {
-                  id: "user-1",
-                  updated_at: "2026-01-01T00:00:00.000Z",
-                  plan: "free",
-                  subscription_status: "inactive",
-                },
-              }),
-            }),
-          }),
-          update: (patch: unknown) => {
-            updates.push(patch);
-            return { eq: () => ({ error: null }) };
-          },
-        };
-      }
-      if (table === "subscriptions") {
-        return {
-          select: () => ({
-            eq: () => ({
-              maybeSingle: async () => ({ data: null }),
-            }),
-          }),
-          upsert: () => ({ error: null }),
-        };
-      }
-      throw new Error(`unexpected table ${table}`);
+    rpc() {
+      return Promise.resolve({
+        data: null,
+        error: { code: "42P01", message: "relation does not exist" },
+      });
+    },
+    from() {
+      throw new Error("from must not be called when rpc missing table");
     },
   };
-
-  const event = {
-    provider: "mock",
-    eventId: "evt_1",
-    type: "checkout.completed" as const,
-    observedAt: "2026-12-11T12:00:00.000Z",
-    userId: "user-1",
-    billablePlan: "pro_monthly" as const,
-    providerCustomerId: "cus_1",
-    providerSubscriptionId: "sub_1",
-    status: "active" as const,
-  };
-
-  const first = await processNormalizedPaymentEvent(
-    admin as never,
-    event,
-    store,
-  );
-  assertEquals(first.outcome, "applied");
-
-  const second = await processNormalizedPaymentEvent(
-    admin as never,
-    event,
-    store,
-  );
-  assertEquals(second.outcome, "duplicate");
-  assertEquals(updates.length, 1);
+  try {
+    await processNormalizedPaymentEvent(admin as never, {
+      provider: "stripe",
+      eventId: "evt_1",
+      type: "checkout.completed",
+      observedAt: "2026-12-11T12:00:00.000Z",
+      userId: "user-1",
+      billablePlan: "pro_monthly",
+      status: "active",
+      entitlementGrant: true,
+    });
+    throw new Error("expected throw");
+  } catch (e) {
+    assertEquals(e instanceof PaymentStorageUnavailableError, true);
+  }
 });
 
-Deno.test("payment.failed never grants entitlement", async () => {
-  const store = createInMemoryPaymentEventStore();
-  let profileUpdates = 0;
+Deno.test("rpc duplicate outcome does not imply applied twice", async () => {
+  let rpcCalls = 0;
   const admin = {
+    rpc() {
+      rpcCalls += 1;
+      return Promise.resolve({ data: { outcome: "duplicate" }, error: null });
+    },
     from() {
       return {
-        update: () => {
-          profileUpdates += 1;
-          return { eq: () => ({ error: null }) };
-        },
+        select: () => ({
+          eq: () => ({ maybeSingle: async () => ({ data: null }) }),
+        }),
       };
     },
   };
-  const result = await processNormalizedPaymentEvent(
-    admin as never,
-    {
-      provider: "mock",
-      eventId: "evt_fail",
-      type: "payment.failed",
-      observedAt: "2026-12-11T12:00:00.000Z",
-      userId: "user-1",
+  const result = await processNormalizedPaymentEvent(admin as never, {
+    provider: "stripe",
+    eventId: "evt_dup",
+    type: "checkout.completed",
+    observedAt: "2026-12-11T12:00:00.000Z",
+    userId: "user-1",
+    billablePlan: "pro_monthly",
+    status: "active",
+    entitlementGrant: true,
+  });
+  assertEquals(result.outcome, "duplicate");
+  assertEquals(rpcCalls, 1);
+});
+
+Deno.test("unresolved user returns retryable error from rpc", async () => {
+  const admin = {
+    rpc() {
+      return Promise.resolve({
+        data: { outcome: "error", code: "unresolved_user" },
+        error: null,
+      });
     },
-    store,
-  );
-  assertEquals(result.outcome, "ignored");
-  assertEquals(profileUpdates, 0);
+    from() {
+      return {
+        select: () => ({
+          eq: () => ({ maybeSingle: async () => ({ data: null }) }),
+        }),
+      };
+    },
+  };
+  const result = await processNormalizedPaymentEvent(admin as never, {
+    provider: "stripe",
+    eventId: "evt_x",
+    type: "checkout.completed",
+    observedAt: "2026-12-11T12:00:00.000Z",
+    status: "active",
+    billablePlan: "pro_monthly",
+    entitlementGrant: true,
+  });
+  assertEquals(result.outcome, "error");
+  if (result.outcome === "error") {
+    assertEquals(result.code, "unresolved_user");
+    assertEquals(result.retryable, true);
+  }
 });

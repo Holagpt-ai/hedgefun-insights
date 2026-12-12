@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-11 — R08 payment integrity corrections (PR #326, engineering)
+
+- **Fail-closed durable processing:** No production in-memory dedup; missing `payment_provider_events` / RPC / DB errors block entitlement mutation and return retryable webhook failures (non-2xx on `outcome: error`).
+- **Atomic application:** `apply_payment_provider_event_v1` — row `FOR UPDATE` claim, profile lock, provider-event ordering columns, admin/unlimited preservation, stale subscription guard; service_role-only EXECUTE; RLS deny anon/authenticated.
+- **Stripe normalization:** Checkout completion requires paid subscription mode + trusted price id; maps real provider statuses; unknown prices reject access; `constructEventAsync` on raw body.
+- **Checkout/portal:** HTTPS allowlist for `stocksist.com`; block duplicate active checkout; customer-mapping DB errors fail closed.
+- **Tests:** Deno commercial **30**; pgTAP `payment_provider_events_r08.test.sql` (post-migration); Vitest commercial **7** unchanged.
+
 ## 2026-12-11 — R08 commercial platform & monetization (engineering)
 
 - **Provider-neutral billing:** `_shared/commercial/` — trusted plan catalog, server activation gates, checkout/portal handlers, idempotent webhook processor; Edge `commercial-checkout`, `commercial-portal`, `commercial-webhook` (legacy `stripe-*` wired to same handlers).

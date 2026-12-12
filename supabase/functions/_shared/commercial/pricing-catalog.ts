@@ -57,3 +57,16 @@ export function resolveProviderPriceIdForPlan(
   const legacy = readEnv(legacyStripe[planKey])?.trim();
   return legacy || null;
 }
+
+export function billablePlanKeyFromProviderPriceId(
+  priceId: string,
+  readEnv: (key: string) => string | undefined,
+): BillablePlanKey | null {
+  const id = priceId.trim();
+  if (!id) return null;
+  for (const key of ["pro_monthly", "pro_annual"] as const) {
+    const resolved = resolveProviderPriceIdForPlan(key, readEnv);
+    if (resolved && resolved === id) return key;
+  }
+  return null;
+}
