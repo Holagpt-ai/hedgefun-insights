@@ -2,6 +2,10 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**R09 broker foundation (Dec 12, 2026 — PR pending):** Engineering readiness on `cursor/r09-broker-integration` — read-only adapter contract, fail-closed connection service, Journal broker import normalization, execution safety corrections. **Not activated:** no broker provider, no OAuth/credentials, no production sync workers. **ISS-010** = engineering **PARTIAL** until owner selects provider and authorizes connectivity.
+
+**R08 commercial (Dec 12, 2026 — merged #326 @ `716f666c`):** Payment/commercial source on `main`; migration **unapplied**; processor and activation flags **OFF**.
+
 **R03 GTM bootstrap (Dec 11, 2026 — PR pending):** Restores missing GTM head loader (`GTM-MZP5DFWF`); conversion events unchanged. GTM/GA4 end-to-end verify deferred to final R02 acceptance.
 
 **R01 + Lovable (Dec 11, 2026):** MCP **undeployed** — **ISS-058 CLOSED** (runtime removal, not patched deploy). Integration **`20f3d19`** / workflow **`48675925102`**; evidence **`9cd2f863`**. Security impact **UNVERIFIED**.
@@ -217,7 +221,7 @@ Original ten Lovable scanner warnings: `docs/release/lovable-scanner-reliability
 | --- | --- | --- |
 | ISS-008 | Real-time feed / 23×5 | R07 engineering: worker tape ↔ `equity-session-control`, entitlement probe helper, activation runbook. **Production BLOCKED** until provider entitlement, `OVERNIGHT_SCANNER_PIPELINE_READY`, Fly deploy, owner flags. Batch **205** obligations otherwise preserved in git. |
 | ISS-009 | AI Trader | **Shelved until 2027** (nav hidden Nov 27; infra preserved OFF) |
-| ISS-010 | Broker | **207** |
+| ISS-010 | Broker | **R09 engineering PARTIAL (batch 207):** Read-only connectivity + Journal import + execution safety in git; **live provider connectivity and trading remain OFF** until owner selects broker, legal/compliance, credential store, and separate execution authorization |
 | ISS-011 | Billing / commercial monetization | **R08 (PARTIAL):** Provider-neutral checkout/webhook/lifecycle in git; production payment processor, secrets, migration, and `VITE_SELF_SERVICE_BILLING_ENABLED` remain **OFF** until owner selects processor and authorizes go-live. Massive data subscription separate from app billing. |
 | ISS-012 | SEC schedule edits | No new batch unless new evidence |
 | ISS-013 | Community | **209** |

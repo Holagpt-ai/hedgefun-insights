@@ -1,8 +1,22 @@
-﻿# Session handoff — December 12, 2026 (R08 — DB & payment lifecycle completion, PR #326)
+﻿# Session handoff — December 12, 2026 (R09 — broker connectivity & execution safety, PR pending)
 
-**Status:** PR **#326** on `cursor/r08-commercial-platform` — price-id authoritative Stripe normalization, `mutate_entitlement` / failed-checkout isolation, SQL reconciliation & ordering fixes, embedded Postgres RPC suite. **No merge / no migration apply** (ledger **92**).
-**Tests:** Deno commercial **35**; Vitest commercial **7**; `npm run test:payment-r08-pg` (embedded PostgreSQL + concurrent duplicate); typecheck + build pass.
-**Base:** `0acd2d17` (R07 **#325**). See PR for head SHA.
+**Status:** Branch `cursor/r09-broker-integration` off merged R08 **`716f666c`** — read-only broker contracts, Journal broker import path, execution safety (simulation gate, lifecycle events, paper validation, risk binding). **No live broker**, **no credentials**, **no SQL apply** (ledger **92**), **no Edge/Fly/cron**.
+**Tests:** Vitest R09 targeted **18** (broker-connectivity **5**, broker-import **3**, execution-router + paper + safety **10**); `npm run typecheck` + `npm run build` pass.
+**Activation blocked:** broker provider unset; `BrokerConnectionService` fail-closed; credential store unconfigured; AI Trader **OFF**; `DEFAULT_EXECUTION_MODE` **observe**.
+**Next:** Owner selects broker + compliance; configure server credential store; separate authorization for execution; optional future migrations/RPCs if provider mapping requires.
+
+---
+
+# Session handoff — December 12, 2026 (R08 — merged PR #326)
+
+**Status:** **Merged** to `main` @ **`716f666c396c36dbb0d5953b524317db0036872f`** (approved engineering head **`0f1c390b66b078dc1254bb67cc7b8a5696728619`**). Vercel production check **SUCCESS**. Migration `20261211210000_payment_provider_events_r08.sql` **unapplied**; ledger **92**; commercial/payment flags **OFF**.
+
+---
+
+# Session handoff — December 12, 2026 (R08 — DB & payment lifecycle completion, PR #326) — superseded by merge above
+
+**Status:** Superseded — see merged R08 entry.
+**Tests:** Deno commercial **35**; Vitest commercial **7**; `npm run test:payment-r08-pg`; typecheck + build pass.
 
 ---
 

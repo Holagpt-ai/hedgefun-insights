@@ -38,9 +38,12 @@ const PAPER_CAPABILITIES: BrokerCapabilities = {
   supportsPartialFills: false,
 };
 
+const SUPPORTED_TIF = new Set(["day", "gtc"]);
+
 export class PaperBrokerAdapter implements BrokerAdapter {
   readonly adapterId = "paper";
   readonly displayName = "Stocksist Paper (simulated)";
+  readonly executionSurface = "simulation" as const;
 
   private buyingPower: number;
   private readonly equity: number;
@@ -51,6 +54,7 @@ export class PaperBrokerAdapter implements BrokerAdapter {
   private readonly orders = new Map<string, BrokerOrder>();
   private readonly positions = new Map<string, BrokerPosition>();
   private readonly lastPrices = new Map<string, number>();
+  private readonly clientOrderIds = new Set<string>();
 
   constructor(options: PaperBrokerAdapterOptions = {}) {
     this.accountId = options.accountId ?? "paper-default";
@@ -103,45 +107,65 @@ export class PaperBrokerAdapter implements BrokerAdapter {
       };
     }
 
-    const ts = new Date(this.now()).toISOString();
-    const orderId = this.idFactory();
     const symbol = request.symbol.toUpperCase();
+    const qtyParsed = validateSimulatedQuantity(request.quantity);
+    if (isOrderFailure(qtyParsed)) return qtyParsed;
+    const qty = qtyParsed;
 
-    if (request.kind === "stop" || request.kind === "stop_limit") {
-      return {
-        ok: false,
-        order: null,
-        errorCode: "UNSUPPORTED",
-        errorMessage: "Paper broker does not support stop orders in Sprint 0",
-      };
+    if (request.clientOrderId) {
+      const key = request.clientOrderId.trim();
+      if (this.clientOrderIds.has(key)) {
+        return failOrder("DUPLICATE_CLIENT_ORDER_ID", "Duplicate client order id");
+      }
     }
 
-    const qty = request.quantity;
+    if (request.timeInForce && !SUPPORTED_TIF.has(request.timeInForce)) {
+      return failOrder("UNSUPPORTED_TIF", "Unsupported time in force");
+    }
+
+    if (request.kind === "stop" || request.kind === "stop_limit") {
+      return failOrder("UNSUPPORTED", "Paper broker does not support stop orders");
+    }
+
     const ref =
       request.kind === "limit"
         ? request.limitPrice
         : (this.lastPrices.get(symbol) ?? null);
-    if (ref == null || ref <= 0) {
-      return {
-        ok: false,
-        order: null,
-        errorCode: "NO_REFERENCE_PRICE",
-        errorMessage: "Paper broker requires a reference price for market orders",
-      };
+    const refParsed = validateSimulatedPrice(ref);
+    if (isOrderFailure(refParsed)) return refParsed;
+    const refPrice = refParsed;
+
+    if (request.kind === "limit") {
+      const limitParsed = validateSimulatedPrice(request.limitPrice);
+      if (isOrderFailure(limitParsed)) return limitParsed;
+    }
+
+    if (request.side === "sell") {
+      const pos = this.positions.get(symbol);
+      if (!pos || pos.quantity < qty) {
+        return failOrder(
+          "INSUFFICIENT_POSITION",
+          "Insufficient simulated position for sell",
+        );
+      }
     }
 
     const slip = (this.hooks.slippageBps ?? 0) / 10_000;
     const fillPrice =
-      request.side === "buy" ? ref * (1 + slip) : ref * (1 - slip);
+      request.side === "buy" ? refPrice * (1 + slip) : refPrice * (1 - slip);
     const notional = fillPrice * qty;
 
     if (request.side === "buy" && notional > this.buyingPower) {
-      return {
-        ok: false,
-        order: null,
-        errorCode: "INSUFFICIENT_BUYING_POWER",
-        errorMessage: "Insufficient simulated buying power",
-      };
+      return failOrder(
+        "INSUFFICIENT_BUYING_POWER",
+        "Insufficient simulated buying power",
+      );
+    }
+
+    const ts = new Date(this.now()).toISOString();
+    const orderId = this.idFactory();
+    if (request.clientOrderId) {
+      this.clientOrderIds.add(request.clientOrderId.trim());
     }
 
     const order: BrokerOrder = {
@@ -192,11 +216,18 @@ export class PaperBrokerAdapter implements BrokerAdapter {
       };
     }
     const qty = request.quantity ?? pos.quantity;
+    const closeQtyParsed = validateSimulatedQuantity(qty);
+    if (isOrderFailure(closeQtyParsed) || closeQtyParsed > pos.quantity) {
+      return failOrder(
+        "INSUFFICIENT_POSITION",
+        "Close quantity exceeds simulated position",
+      );
+    }
     const market: MarketOrderRequest = {
       kind: "market",
       symbol,
       side: pos.side === "long" ? "sell" : "buy",
-      quantity: qty,
+      quantity: closeQtyParsed,
       clientOrderId: request.clientOrderId,
     };
     return this.submitOrder(market);
@@ -229,7 +260,9 @@ export class PaperBrokerAdapter implements BrokerAdapter {
       return;
     }
 
-    if (!existing || existing.quantity < qty) return;
+    if (!existing || existing.quantity < qty) {
+      throw new Error("paper_apply_fill_invariant");
+    }
     this.buyingPower += price * qty;
     const remaining = existing.quantity - qty;
     if (remaining <= 0) {
@@ -242,4 +275,28 @@ export class PaperBrokerAdapter implements BrokerAdapter {
       marketValue: existing.averageEntryPrice * remaining,
     });
   }
+}
+
+function failOrder(code: string, message: string): OrderResult {
+  return { ok: false, order: null, errorCode: code, errorMessage: message };
+}
+
+function validateSimulatedQuantity(qty: number): number | OrderResult {
+  if (!Number.isFinite(qty) || qty <= 0) {
+    return failOrder("INVALID_QUANTITY", "Invalid quantity");
+  }
+  return qty;
+}
+
+function validateSimulatedPrice(
+  price: number | null | undefined,
+): number | OrderResult {
+  if (price == null || !Number.isFinite(price) || price <= 0) {
+    return failOrder("INVALID_PRICE", "Invalid price");
+  }
+  return price;
+}
+
+function isOrderFailure(value: number | OrderResult): value is OrderResult {
+  return typeof value === "object" && value !== null && "ok" in value && value.ok === false;
 }

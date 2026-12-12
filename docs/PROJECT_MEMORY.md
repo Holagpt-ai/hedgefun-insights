@@ -598,7 +598,7 @@ Product and platform items below remain deferred; master batches **203–209** o
 
 - Real-time feed upgrades (**ISS-008**, batch **205**)
 - AI Trader product work (`AI_TRADER_CURRENT_OPERATING_MODE` is `OFF`; batch **208**)
-- Broker integration (**ISS-010**, batch **207**)
+- Broker **live connectivity** activation (**ISS-010**) — R09 landed engineering (read-only contract, Journal import, execution safety) on branch `cursor/r09-broker-integration`; provider selection, credentials, compliance, and execution authorization remain owner-gated (batch **207**)
 - Billing go-live (**ISS-011**, batch **206**)
 - Further SEC schedule, write-gate, or function changes. **Gate I.3 activation already happened** (see `docs/DEPLOYMENT_STATUS.md`). `docs/sec-edgar/unapplied-cron.sql` is a leftover draft, not the live schedule. **Do not rerun** Gate I.3 activation or rewrite applied migration history.
 - Catalyst source enablement / distribution activation (**ISS-006**, batch **203** — `docs/catalyst-intelligence/batch34-catalyst-activation-sequence.md`)
