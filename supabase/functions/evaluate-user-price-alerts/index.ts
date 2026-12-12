@@ -23,6 +23,12 @@ interface AlertRow {
   armed: boolean;
   last_observed_price: number | null;
   last_triggered_at: string | null;
+  last_quote_at: string | null;
+  updated_at: string;
+}
+
+function sanitizeError(message: string): string {
+  return message.replace(/token|key|secret/gi, "[redacted]");
 }
 
 serve(async (req) => {
@@ -65,7 +71,7 @@ serve(async (req) => {
       .eq("status", "active");
 
     if (loadErr) {
-      return new Response(JSON.stringify({ error: loadErr.message }), {
+      return new Response(JSON.stringify({ error: sanitizeError(loadErr.message) }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -76,7 +82,7 @@ serve(async (req) => {
     const quoteBySymbol = new Map<string, Awaited<ReturnType<typeof fetchPolygonSnapshotQuote>>>();
 
     if (polygonKey) {
-      for (const symbol of symbols) {
+      for (const symbol of symbols.slice(0, 25)) {
         quoteBySymbol.set(symbol, await fetchPolygonSnapshotQuote(symbol, polygonKey));
       }
     }
@@ -84,17 +90,26 @@ serve(async (req) => {
     const now = Date.now();
     let evaluated = 0;
     let triggered = 0;
+    let failed = 0;
+    const partialFailures: Array<{ alertId: string; code: string }> = [];
 
     for (const row of rows) {
       evaluated += 1;
       const quoteRaw = quoteBySymbol.get(row.symbol);
-      const quote = quoteRaw ?? {
-        price: 0,
-        observedAtMs: now,
-        latency: "unavailable" as QuoteDataLatency,
-        sessionNote: "Quote unavailable.",
-        rawContext: {},
-      };
+      const hasQuote = quoteRaw != null;
+      const quote = hasQuote
+        ? {
+          price: quoteRaw!.price,
+          observedAtMs: quoteRaw!.observedAtMs,
+          latency: quoteRaw!.latency as QuoteDataLatency,
+          sessionNote: quoteRaw!.sessionNote,
+        }
+        : {
+          price: 0,
+          observedAtMs: now,
+          latency: "unavailable" as QuoteDataLatency,
+          sessionNote: "Quote unavailable.",
+        };
 
       const outcome = evaluatePriceAlert(
         {
@@ -102,91 +117,114 @@ serve(async (req) => {
           threshold: Number(row.threshold),
           referencePrice: row.reference_price != null ? Number(row.reference_price) : null,
           lastObservedPrice: row.last_observed_price != null ? Number(row.last_observed_price) : null,
+          lastQuoteObservedAtMs: row.last_quote_at ? Date.parse(row.last_quote_at) : null,
           armed: row.armed,
           status: row.status as "active" | "paused",
           recurrence: row.recurrence as "one_time" | "recurring",
           cooldownMinutes: row.cooldown_minutes,
           lastTriggeredAtMs: row.last_triggered_at ? Date.parse(row.last_triggered_at) : null,
         },
-        {
-          price: quote.price,
-          observedAtMs: quote.observedAtMs,
-          latency: quote.latency,
-          sessionNote: quote.sessionNote,
-        },
+        quote,
         now,
       );
 
-      const patch: Record<string, unknown> = {
+      const observationPatch: Record<string, unknown> = {
         last_evaluated_at: new Date(now).toISOString(),
-        last_observed_price: outcome.nextLastObservedPrice,
-        reference_price: outcome.nextReferencePrice,
-        armed: outcome.nextArmed,
-        status: outcome.nextStatus,
-        last_quote_price: quoteRaw?.price ?? null,
-        last_quote_at: quoteRaw ? observedAtMsToIso(quoteRaw.observedAtMs) : null,
-        data_latency: quoteRaw?.latency ?? "unavailable",
-        market_context: quoteRaw?.rawContext ?? {},
       };
 
-      if (outcome.shouldTrigger) {
-        triggered += 1;
-        patch.last_triggered_at = new Date(now).toISOString();
+      const observationTrusted =
+        hasQuote &&
+        outcome.skipReason !== "unavailable" &&
+        outcome.skipReason !== "stale" &&
+        outcome.skipReason !== "future_dated" &&
+        outcome.skipReason !== "out_of_order";
 
-        const { data: triggerRow, error: trigErr } = await admin
-          .from("user_price_alert_triggers")
-          .insert({
-            alert_id: row.id,
-            user_id: userId,
-            symbol: row.symbol,
-            condition_type: row.condition_type,
-            threshold: row.threshold,
-            observed_price: quote.price,
-            observed_move_pct: outcome.observedMovePct,
-            quote_observed_at: quoteRaw ? observedAtMsToIso(quoteRaw.observedAtMs) : null,
-            data_latency: quoteRaw?.latency ?? "unavailable",
-            market_context: {
-              sessionNote: quoteRaw?.sessionNote ?? null,
-              ...(quoteRaw?.rawContext ?? {}),
-            },
-            delivery_channel: "in_app",
-            delivery_status: "pending",
-          })
-          .select("id")
-          .single();
-
-        if (trigErr || !triggerRow) {
-          patch.market_context = {
-            ...(patch.market_context as object),
-            lastDeliveryError: trigErr?.message ?? "trigger_insert_failed",
-          };
-        } else {
-          const { error: deliverErr } = await admin
-            .from("user_price_alert_triggers")
-            .update({ delivery_status: "delivered", delivery_error: null })
-            .eq("id", triggerRow.id);
-
-          if (deliverErr) {
-            await admin
-              .from("user_price_alert_triggers")
-              .update({
-                delivery_status: "failed",
-                delivery_error: deliverErr.message,
-              })
-              .eq("id", triggerRow.id);
-          }
-        }
+      if (observationTrusted) {
+        observationPatch.last_observed_price = outcome.nextLastObservedPrice;
+        observationPatch.reference_price = outcome.nextReferencePrice;
+        observationPatch.armed = outcome.nextArmed;
+        observationPatch.status = outcome.shouldTrigger ? outcome.nextStatus : outcome.nextStatus;
+        observationPatch.last_quote_price = quoteRaw!.price;
+        observationPatch.last_quote_at = observedAtMsToIso(quoteRaw!.observedAtMs);
+        observationPatch.data_latency = quoteRaw!.latency;
+        observationPatch.market_context = quoteRaw!.rawContext ?? {};
+      } else if (hasQuote) {
+        observationPatch.data_latency = quoteRaw!.latency;
+      } else {
+        observationPatch.data_latency = "unavailable";
       }
 
-      await admin.from("user_price_alerts").update(patch).eq("id", row.id).eq("user_id", userId);
+      if (outcome.shouldTrigger) {
+        observationPatch.last_triggered_at = new Date(now).toISOString();
+        observationPatch.status = outcome.nextStatus;
+      }
+
+      const triggerPayload = outcome.shouldTrigger
+        ? {
+          symbol: row.symbol,
+          condition_type: row.condition_type,
+          threshold: row.threshold,
+          observed_price: hasQuote ? quoteRaw!.price : quote.price,
+          observed_move_pct: outcome.observedMovePct,
+          quote_observed_at: hasQuote ? observedAtMsToIso(quoteRaw!.observedAtMs) : null,
+          data_latency: hasQuote ? quoteRaw!.latency : "unavailable",
+          market_context: {
+            sessionNote: hasQuote ? quoteRaw!.sessionNote ?? null : null,
+            ...(hasQuote ? quoteRaw!.rawContext ?? {} : {}),
+          },
+          delivery_channel: "in_app",
+          triggered_at: new Date(now).toISOString(),
+        }
+        : null;
+
+      const { data: persistData, error: persistErr } = await admin.rpc(
+        "apply_user_price_alert_evaluation_v1",
+        {
+          p_alert_id: row.id,
+          p_user_id: userId,
+          p_expected_updated_at: row.updated_at,
+          p_should_trigger: outcome.shouldTrigger,
+          p_trigger: triggerPayload,
+          p_observation_patch: observationPatch,
+        },
+      );
+
+      if (persistErr) {
+        failed += 1;
+        partialFailures.push({ alertId: row.id, code: "rpc_error" });
+        continue;
+      }
+
+      const result = persistData as Record<string, unknown> | null;
+      if (!result?.ok) {
+        failed += 1;
+        partialFailures.push({
+          alertId: row.id,
+          code: typeof result?.code === "string" ? result.code : "persist_failed",
+        });
+        continue;
+      }
+
+      if (result.triggered === true) {
+        triggered += 1;
+      }
     }
 
-    return new Response(JSON.stringify({ ok: true, evaluated, triggered }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({
+        ok: failed === 0,
+        evaluated,
+        triggered,
+        failed,
+        partialFailures: partialFailures.length > 0 ? partialFailures : undefined,
+      }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      },
+    );
   } catch (e) {
     console.error("[evaluate-user-price-alerts]", e);
-    return new Response(JSON.stringify({ error: String(e) }), {
+    return new Response(JSON.stringify({ error: "Evaluation failed" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

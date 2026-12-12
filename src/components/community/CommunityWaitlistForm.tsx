@@ -3,9 +3,12 @@ import { Mail, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
-import { newsletterSubscriptionAcknowledged, subscribeToNewsletter } from "@/lib/newsletter";
-import { NewsletterConsentField } from "@/components/newsletter/NewsletterConsentField";
-import { COMMUNITY_WAITLIST_SOURCE, COMMUNITY_COPY } from "@/config/community.config";
+import { COMMUNITY_COPY } from "@/config/community.config";
+import { cn } from "@/lib/utils";
+import {
+  communityWaitlistAcknowledged,
+  enrollInCommunityWaitlist,
+} from "@/lib/community/waitlist-enrollment";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -24,24 +27,26 @@ export default function CommunityWaitlistForm() {
     if (!EMAIL_RE.test(trimmed)) return setError("Please enter a valid email.");
 
     setSubmitting(true);
-    const res = await subscribeToNewsletter(trimmed, COMMUNITY_WAITLIST_SOURCE, { consent });
+    const res = await enrollInCommunityWaitlist(trimmed, { consent });
     setSubmitting(false);
 
-    if (newsletterSubscriptionAcknowledged(res.status)) {
+    if (communityWaitlistAcknowledged(res.status)) {
       setJoined(true);
       toast({
         title: "You're on the Community waitlist.",
         description:
           res.status === "duplicate"
-            ? "You were already subscribed — we'll notify you when Community launches."
+            ? "We already have your Community launch notification preference for this email."
             : "We'll let you know when Community launches.",
       });
     } else if (res.status === "invalid") {
       setError("Please enter a valid email.");
+    } else if (res.status === "consent_required") {
+      setError("Consent is required to join the Community waitlist.");
     } else {
       toast({
         title: "Something went wrong",
-        description: "We couldn't add you to the waitlist. Please try again.",
+        description: "We couldn't save your Community waitlist preference. Please try again.",
         variant: "destructive",
       });
     }
@@ -75,12 +80,23 @@ export default function CommunityWaitlistForm() {
       <p className="text-xs text-muted-foreground mb-3">
         Be first to know when Community launches. {COMMUNITY_COPY.waitlistNote}
       </p>
-      <NewsletterConsentField
-        checked={consent}
-        onCheckedChange={setConsent}
-        className="mb-3"
-        id="community-waitlist-consent"
-      />
+      <label
+        htmlFor="community-waitlist-consent"
+        className={cn("flex items-start gap-2 text-xs text-muted-foreground cursor-pointer mb-3")}
+      >
+        <input
+          id="community-waitlist-consent"
+          type="checkbox"
+          checked={consent}
+          onChange={(e) => setConsent(e.target.checked)}
+          className="mt-0.5 shrink-0"
+          aria-label="Community waitlist consent"
+        />
+        <span>
+          I agree to receive Community launch updates for this email. This is separate from the
+          marketing newsletter.
+        </span>
+      </label>
       <div className="flex flex-col sm:flex-row gap-2">
         <Input
           type="email"

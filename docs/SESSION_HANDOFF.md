@@ -1,4 +1,19 @@
-﻿# Session handoff — December 12, 2026 (R09 — broker connectivity & execution safety, PR pending)
+﻿# Session handoff — December 12, 2026 (R10 — community, alerts & media, PR pending)
+
+**Status:** Branch `cursor/r10-community-alerts-media` — price-alert atomic RPC + observation integrity, community waitlist separation, notification/market pulse/editorial contracts, Pro copy honesty. **No migration apply** (ledger **92**), **no Edge deploy**, no external channels.
+**Tests:** Vitest price-alerts + community + market pulse **47**; Deno price-alert evaluate **3**; typecheck + build pass.
+**Activation blocked:** Community public posting OFF; newsletter/email/push/SMS OFF; `community-waitlist-enroll` + `apply_user_price_alert_evaluation_v1` require Lovable apply/deploy.
+**Next:** Owner applies migration `20261212153000_r10_price_alert_atomic_evaluation_v1.sql` and deploys Edge functions when authorized.
+
+---
+
+# Session handoff — December 12, 2026 (R09 — merged PR #327)
+
+**Status:** **Merged** to `main` @ **`f40099dc4c1caa791f637245f19992cbc8c48ae3`** (approved head **`3e04bd9270b0e85755e5116ac74bace45bd704b9`**). Vercel production check **SUCCESS**. Broker engineering readiness; live provider OFF.
+
+---
+
+# Session handoff — December 12, 2026 (R09 — broker connectivity & execution safety, PR pending) — superseded
 
 **Status:** PR **#327** on `cursor/r09-broker-integration` @ **`25c4fcab`** off merged R08 **`716f666c`** — read-only broker contracts, Journal broker import path, execution safety (simulation gate, lifecycle events, paper validation, risk binding). **No live broker**, **no credentials**, **no SQL apply** (ledger **92**), **no Edge/Fly/cron**.
 **Tests:** Vitest R09 targeted **18** (broker-connectivity **5**, broker-import **3**, execution-router + paper + safety **10**); `npm run typecheck` + `npm run build` pass.

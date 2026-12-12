@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  priceAlertObservationMs,
   dedupePriceAlertTriggersById,
   filterPriceAlertToastBacklog,
   filterPriceAlertToastCandidates,
@@ -15,7 +16,12 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")
 
 function row(
   n: number,
-  overrides: Partial<{ delivery_status: string; seen_at: string | null; triggered_at: string }> = {},
+  overrides: Partial<{
+    delivery_status: string;
+    seen_at: string | null;
+    triggered_at: string;
+    quote_observed_at: string | null;
+  }> = {},
 ) {
   return {
     id: id(n),
@@ -153,6 +159,14 @@ describe("price alert toast delivery", () => {
   it("priceAlertToastSinceIso uses 24h lookback", () => {
     const now = Date.parse("2026-10-06T20:00:00.000Z");
     expect(priceAlertToastSinceIso(now)).toBe("2026-10-05T20:00:00.000Z");
+  });
+
+  it("prefers quote_observed_at over triggered_at for observation freshness", () => {
+    const observed = priceAlertObservationMs({
+      triggered_at: "2026-10-06T22:00:00.000Z",
+      quote_observed_at: "2026-10-06T20:00:00.000Z",
+    });
+    expect(observed).toBe(Date.parse("2026-10-06T20:00:00.000Z"));
   });
 
   it("rejects future-dated trigger observations from live popup eligibility", () => {

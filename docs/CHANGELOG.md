@@ -1,5 +1,16 @@
 ﻿# Changelog
 
+## 2026-12-12 — R10 community, alerts & media foundation (engineering, PR pending)
+
+- **Price alerts:** Observation integrity (no ref init on bad quotes, out-of-order/future guards); atomic `apply_user_price_alert_evaluation_v1`; REVOKE authenticated trigger INSERT; toast freshness uses `quote_observed_at`.
+- **Community:** `community_waitlist_enrollments` + `community-waitlist-enroll` Edge; form no longer treats newsletter duplicate as Community enrollment.
+- **Contracts:** Notification delivery channels (external disabled), future alert conditions, Market Pulse enrichment boundary, Community moderation domain, editorial/TV draft lifecycle.
+- **Pro page:** Webinars/workshops/community labeled planned or Coming Soon.
+
+## 2026-12-12 — R09 merged (PR #327 @ `f40099dc`)
+
+- Broker read-only foundation and execution safety on `main`.
+
 ## 2026-12-12 — R09 broker integrity & safety corrections (PR #327)
 
 - **Sync:** bounded adapter pages, no silent slice/drop; cursor scoped by integration + external account + resource; advance only after durable persist; confirmed import counts; oversized page rejection.
