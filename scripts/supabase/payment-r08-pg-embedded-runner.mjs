@@ -3,12 +3,28 @@
  * R08 payment RPC tests on embedded PostgreSQL (default) or PAYMENT_R08_PG_TEST_URL.
  */
 
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 import pg from "pg";
 import EmbeddedPostgres from "embedded-postgres";
 
 const cwd = process.cwd();
+
+function ensureEmbeddedPostgresHydrated() {
+  const hydrate = join(
+    cwd,
+    "node_modules",
+    "@embedded-postgres",
+    "windows-x64",
+    "scripts",
+    "hydrate-symlinks.js",
+  );
+  if (process.platform === "win32" && existsSync(hydrate)) {
+    spawnSync("node", [hydrate], { stdio: "ignore" });
+  }
+}
+
 const bootstrapDir = join(cwd, "supabase", "tests", "payment-r08-pg");
 const migrationsDir = join(cwd, "supabase", "migrations");
 
@@ -80,6 +96,7 @@ async function runSuite(url) {
 }
 
 async function main() {
+  ensureEmbeddedPostgresHydrated();
   const external = process.env.PAYMENT_R08_PG_TEST_URL;
   if (external) {
     await runSuite(external);
