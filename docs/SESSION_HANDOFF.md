@@ -1,9 +1,14 @@
-﻿# Session handoff — December 12, 2026 (R10 — Lovable preflight ACL fix)
+﻿# Session handoff — December 12, 2026 (R10 targeted production stabilization)
 
-**Status:** **PR #328 merged** on `main` @ **`e8f2f94f`**. Vercel production check **SUCCESS**. Lovable preflight **BLOCKED** (ledger **92**): direct `anon`/`authenticated` EXECUTE on privileged alert RPCs when only `PUBLIC` revoked. Corrective **PR #329** @ **`182f607e`** (`cursor/r10-production-preflight-fix`): unapplied migration `20261212153000`, production-default PG ACL regression, fail-closed evaluator fallback, rollback package docs. **URL:** https://github.com/Holagpt-ai/hedgefun-insights/pull/329
-**Tests:** `npm run test:price-alert-r10-pg` (Lovable default-grant simulation + remediation); Vitest rollback-contract + evaluation-budget; Deno evaluate; typecheck + build.
-**Activation blocked:** No migration apply, no Edge deploy, Community flag off until preflight-fix merged and owner re-runs activation runbook + post-migration privilege SQL.
-**Next:** Merge **PR #329**; Lovable duplicate preflight → apply corrected migration → `docs/release/r10-post-migration-privilege-check.sql` gate → Edge deploy per `docs/release/r10-community-alerts-activation-v1.md`.
+**Status:** R10 **activated** — Lovable **`30098cf2`**; ledger **93**; migration `20261212153000` applied **2026-12-12 20:55:23 UTC**; Edge deploys **20:56 UTC**; function ACL checks **PASS**. `main` @ **`e96994f`** (PR **#328** + **#329**). Community UI **OFF**; fail-closed evaluator **not** deployed; authenticated acceptance **R02**.
+**Engineering PR (pending):** ISS-053 `getUTCDate()`; blocked-storage bootstrap; ISS-071 migration file only. **Vercel** deploy for SPA fixes. **No** Cursor production SQL/Edge.
+**Next:** Merge stabilization PR → Vercel from `main`; optional owner apply `20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql`.
+
+---
+
+# Session handoff — December 12, 2026 (R10 — Lovable preflight ACL fix) — superseded by activation
+
+**Status:** **PR #329** merged; ACL-corrected migration applied per activation record above.
 
 ---
 

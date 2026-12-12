@@ -40,7 +40,7 @@ export function buildMonthGrid(year: number, month: number, todayIso: string): C
     const dow = d.getUTCDay();
     cells.push({
       iso,
-      day: d.getDate(),
+      day: d.getUTCDate(),
       inMonth,
       isToday: iso === todayIso,
       isWeekend: dow === 0 || dow === 6,

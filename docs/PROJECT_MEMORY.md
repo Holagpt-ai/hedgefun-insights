@@ -1,5 +1,10 @@
 # Project memory
 
+## Verified continuity checkpoint — December 12, 2026 (R10 production activation)
+
+- **GitHub `main`:** **`e96994f005dd24506f2d3737f6c73decafed2f00`** (R10 **#328** + preflight ACL **#329** merged). Lovable deployment evidence **`30098cf2`**. Production SQL ledger **93** — migration `20261212153000_r10_price_alert_atomic_evaluation_v1.sql` applied **2026-12-12 20:55:23 UTC** (SHA-256 **`ddfe9ec4040d6694e1837d8f28fa88ebcd5a98c6ad0a6eeb510bdd1fcd3a604d`**). Four Edge functions deployed **20:56:46–20:56:59 UTC:** `evaluate-user-price-alerts`, `account-delete`, `community-waitlist-enroll`, `community-waitlist-withdraw`. Fourteen R10 function ACL checks **PASS**. Fail-closed evaluator **not** deployed; Community frontend flag **OFF**; runtime revision ids **UNKNOWN**. R08 payment migration **unapplied**.
+- **Stabilization (engineering):** ISS-053 calendar `getUTCDate()`; blocked-storage bootstrap wrapper; ISS-071 forward migration file (anon table revoke) **not applied** — ledger stays **93** until owner applies.
+
 ## Verified continuity checkpoint — December 11, 2026 (R08 commercial platform)
 
 - **GitHub `main`:** `0acd2d17baba28dc0ef6cd6855b17fc3409c2bd8` (R07 **#325** merged). R08 adds provider-neutral commercial Edge (`_shared/commercial/`, `commercial-checkout` / `portal` / `webhook`); **no payment activation**; `payments === null`; Massive data-provider upgrade **deferred by owner** until development complete.
