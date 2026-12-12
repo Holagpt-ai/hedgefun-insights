@@ -1,17 +1,14 @@
-﻿# Session handoff — December 12, 2026 (ISS-071 — managed ACL hardening applied)
+﻿# Session handoff — December 12, 2026 (ISS-071 complete + Edge type-check PR)
 
-**Status:** **COMPLETE.** Lovable editor **`8e46441f`** (main `bcbd8302` ancestor). Applied only `20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql` at **2026-12-12 21:48:55 UTC**; ledger **93 → 94**; recorded hash = file SHA-256 `769d30d2f6789e5c875207aec349a0014e9899820f10a3efdc70d3538f2bc561` (425 bytes, blob `65bc4369`; the earlier `6b2999b6…` value was withdrawn by the owner).
-**Verified (catalog, 21:49 UTC):** `anon` has no table or column privilege on `user_price_alerts` / `user_price_alert_triggers` (SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN all denied; no PUBLIC grants). `authenticated` unchanged: alerts SELECT/INSERT/DELETE + eight column UPDATE grants; triggers SELECT + UPDATE(`seen_at`) only; no TRUNCATE. `service_role` DML intact. RLS on, ownership policies unchanged. 14/14 R10 function ACLs unchanged (0 exposed to anon/authenticated). R08 payment migration unapplied. 36 jobs (`f69f38b1…`). No Edge deploy, secret, cron, Fly or publish.
-**Open:** `8e46441f` carries five type-only Edge source corrections not yet on `main` (separate Cursor PR) — closure hashes for `chat`, `market-data`, `radar-worker-bridge` and the Catalyst collectors differ from R06/R07/Closeout 1 records until reconciled; nothing redeployed. Not observed: secret count, Fly, Vercel.
-**Next:** Reconcile type-only fixes on `main`; R02 authenticated acceptance.
+**Status:** **ISS-071 COMPLETE** — ledger **94**; migration `20261212210000` applied **2026-12-12 21:48:55 UTC** (SHA-256 `769d30d2…`); Lovable **`6c8a0f68`**, **`fdf91066`**. R10 activation ledger **93** unchanged in record (`30098cf2`). `main` @ **`bcbd8302`** (**#330** merged). R08 payment **unapplied**.
+**Engineering:** Five-file Edge **type-check reconciliation** PR pending (cherry-pick from integration `8e46441f`); **no** Edge redeploy from that PR. **66/213** anon write grants on other tables — R02 acceptance only; no blanket ACL work.
+**Next:** Merge type-check PR; **Vercel** for #330 SPA if not yet deployed.
 
 ---
 
-# Session handoff — December 12, 2026 (R10 targeted production stabilization)
+# Session handoff — December 12, 2026 (R10 targeted production stabilization) — superseded
 
-**Status:** R10 **activated** — Lovable **`30098cf2`**; ledger **93**; migration `20261212153000` applied **2026-12-12 20:55:23 UTC**; Edge deploys **20:56 UTC**; function ACL checks **PASS**. `main` @ **`e96994f`** (PR **#328** + **#329**). Community UI **OFF**; fail-closed evaluator **not** deployed; authenticated acceptance **R02**.
-**Engineering PR #330** @ **`3122c21c`:** ISS-053 `getUTCDate()`; blocked-storage bootstrap; ISS-071 migration file only. https://github.com/Holagpt-ai/hedgefun-insights/pull/330 — **Vercel** deploy after merge. **No** Cursor production SQL/Edge.
-**Next:** Merge stabilization PR → Vercel from `main`; optional owner apply `20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql`.
+**Status:** Merged **#330** @ **`bcbd8302`**.
 
 ---
 

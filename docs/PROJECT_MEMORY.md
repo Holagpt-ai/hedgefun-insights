@@ -1,9 +1,10 @@
 # Project memory
 
-## Verified continuity checkpoint — December 12, 2026 (R10 production activation)
+## Verified continuity checkpoint — December 12, 2026 (R10 + ISS-071 production)
 
-- **GitHub `main`:** **`e96994f005dd24506f2d3737f6c73decafed2f00`** (R10 **#328** + preflight ACL **#329** merged). Lovable deployment evidence **`30098cf2`**. Production SQL ledger **93** — migration `20261212153000_r10_price_alert_atomic_evaluation_v1.sql` applied **2026-12-12 20:55:23 UTC** (SHA-256 **`ddfe9ec4040d6694e1837d8f28fa88ebcd5a98c6ad0a6eeb510bdd1fcd3a604d`**). Four Edge functions deployed **20:56:46–20:56:59 UTC:** `evaluate-user-price-alerts`, `account-delete`, `community-waitlist-enroll`, `community-waitlist-withdraw`. Fourteen R10 function ACL checks **PASS**. Fail-closed evaluator **not** deployed; Community frontend flag **OFF**; runtime revision ids **UNKNOWN**. R08 payment migration **unapplied**.
-- **Stabilization (engineering):** ISS-053 calendar `getUTCDate()`; blocked-storage bootstrap wrapper; ISS-071 forward migration file (anon table revoke) **not applied** — ledger stays **93** until owner applies.
+- **GitHub `main`:** **`bcbd8302e5e534c4166e3bcc1e51534f7e4d4b5e`** (R10 stabilization **#330** merged). R10 Lovable evidence **`30098cf2`**; ISS-071 evidence **`6c8a0f68`**, **`fdf91066`**. Production SQL ledger **94** — `20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql` applied **2026-12-12 21:48:55 UTC** (SHA-256 **`769d30d2f6789e5c875207aec349a0014e9899820f10a3efdc70d3538f2bc561`**); anon table grants revoked on price-alert tables; authenticated/service_role + 14 R10 function ACLs intact. Prior ledger **93** migration `20261212153000` (SHA-256 `ddfe9ec4…`). Four R10 Edge functions deployed 20:56 UTC; Community UI **OFF**; fail-closed evaluator **not** deployed. R08 payment migration **unapplied**.
+- **Edge type-check reconciliation (engineering):** five-file type-only PR pending on `main` (integration `8e46441f`); no Edge redeploy from that PR.
+- **R02 security note (observation only):** **66** of **213** non-price-alert tables retain anonymous table-level write grants in production inventory; effective exposure **UNVERIFIED** — targeted R02 acceptance; no blanket ACL work from Cursor.
 
 ## Verified continuity checkpoint — December 11, 2026 (R08 commercial platform)
 
