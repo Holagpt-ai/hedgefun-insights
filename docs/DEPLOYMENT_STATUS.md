@@ -1,6 +1,6 @@
-﻿> **2026-12-12 R10 community/alerts/media (activated):** Lovable evidence **`30098cf2`**. Migration `20261212153000_r10_price_alert_atomic_evaluation_v1.sql` applied **2026-12-12 20:55:23 UTC** (SHA-256 `ddfe9ec4040d6694e1837d8f28fa88ebcd5a98c6ad0a6eeb510bdd1fcd3a604d`). SQL ledger **93**. Edge deployed 20:56:46–20:56:59 UTC: `evaluate-user-price-alerts`, `account-delete`, `community-waitlist-enroll`, `community-waitlist-withdraw`. Function privilege checks **PASS**. Community SPA flag **OFF**; fail-closed evaluator **not** deployed. R08 payment migration **unapplied**. GitHub `main` **`e96994f`** (PR **#328** + **#329**).
+﻿> **2026-12-12 ISS-071 (activated):** Lovable evidence **`6c8a0f68`**, **`fdf91066`**. Migration `20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql` applied **2026-12-12 21:48:55 UTC** (SHA-256 `769d30d2f6789e5c875207aec349a0014e9899820f10a3efdc70d3538f2bc561`). SQL ledger **94**. Anon table grants revoked on `user_price_alerts` / `user_price_alert_triggers`; R10 function ACLs intact. R08 payment migration **unapplied**.
 >
-> **2026-12-12 R10 stabilization (engineering, PR pending):** ISS-053 calendar grid day; blocked-storage bootstrap; ISS-071 migration file only — **no** production apply from Cursor.
+> **2026-12-12 R10 community/alerts/media (activated):** Lovable **`30098cf2`**; migration `20261212153000` @ 20:55:23 UTC (ledger **93**). Edge 20:56 UTC (four functions). GitHub `main` **`bcbd8302`** (PR **#330** merged).
 >
 > **2026-12-12 R09 broker foundation (merged #327 @ `f40099dc`):**** Read-only broker contracts + Journal import + execution safety — **no deploy**, **no broker credentials**, ledger **92** unchanged. R08 merged @ **`716f666c`**; payment migration still unapplied.
 >

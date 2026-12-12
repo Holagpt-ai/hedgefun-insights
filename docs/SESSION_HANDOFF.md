@@ -1,8 +1,14 @@
-﻿# Session handoff — December 12, 2026 (R10 targeted production stabilization)
+﻿# Session handoff — December 12, 2026 (ISS-071 complete + Edge type-check PR)
 
-**Status:** R10 **activated** — Lovable **`30098cf2`**; ledger **93**; migration `20261212153000` applied **2026-12-12 20:55:23 UTC**; Edge deploys **20:56 UTC**; function ACL checks **PASS**. `main` @ **`e96994f`** (PR **#328** + **#329**). Community UI **OFF**; fail-closed evaluator **not** deployed; authenticated acceptance **R02**.
-**Engineering PR #330** @ **`3122c21c`:** ISS-053 `getUTCDate()`; blocked-storage bootstrap; ISS-071 migration file only. https://github.com/Holagpt-ai/hedgefun-insights/pull/330 — **Vercel** deploy after merge. **No** Cursor production SQL/Edge.
-**Next:** Merge stabilization PR → Vercel from `main`; optional owner apply `20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql`.
+**Status:** **ISS-071 COMPLETE** — ledger **94**; migration `20261212210000` applied **2026-12-12 21:48:55 UTC** (SHA-256 `769d30d2…`); Lovable **`6c8a0f68`**, **`fdf91066`**. R10 activation ledger **93** unchanged in record (`30098cf2`). `main` @ **`bcbd8302`** (**#330** merged). R08 payment **unapplied**.
+**Engineering:** Five-file Edge **type-check reconciliation** PR pending (cherry-pick from integration `8e46441f`); **no** Edge redeploy from that PR. **66/213** anon write grants on other tables — R02 acceptance only; no blanket ACL work.
+**Next:** Merge type-check PR; **Vercel** for #330 SPA if not yet deployed.
+
+---
+
+# Session handoff — December 12, 2026 (R10 targeted production stabilization) — superseded
+
+**Status:** Merged **#330** @ **`bcbd8302`**.
 
 ---
 
