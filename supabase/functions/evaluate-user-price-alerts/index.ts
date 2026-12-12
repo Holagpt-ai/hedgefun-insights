@@ -4,6 +4,12 @@ import { evaluatePriceAlert } from "../_shared/price-alerts/evaluate.ts";
 import { fetchPolygonSnapshotQuote } from "../_shared/price-alerts/fetch-quote.ts";
 import { observedAtMsToIso } from "../_shared/price-alerts/normalize-timestamp.ts";
 import type { PriceAlertCondition, QuoteDataLatency } from "../_shared/price-alerts/types.ts";
+import {
+  orderSymbolsForQuoteFetch,
+  parseMaxSymbolQuotes,
+  partitionSymbolQuoteBudget,
+  SYMBOL_QUOTE_BATCH_SIZE,
+} from "../_shared/price-alerts/evaluation-budget.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -24,6 +30,7 @@ interface AlertRow {
   last_observed_price: number | null;
   last_triggered_at: string | null;
   last_quote_at: string | null;
+  last_evaluated_at: string | null;
   updated_at: string;
 }
 
@@ -78,17 +85,26 @@ serve(async (req) => {
     }
 
     const rows = (alerts ?? []) as AlertRow[];
-    const symbols = [...new Set(rows.map((r) => r.symbol))];
+    const oldestEvaluatedAtMsBySymbol = new Map<string, number>();
+    for (const row of rows) {
+      const ms = row.last_evaluated_at ? Date.parse(row.last_evaluated_at) : 0;
+      const cur = oldestEvaluatedAtMsBySymbol.get(row.symbol);
+      if (cur === undefined || ms < cur) oldestEvaluatedAtMsBySymbol.set(row.symbol, ms);
+    }
+    const orderedSymbols = orderSymbolsForQuoteFetch(
+      [...new Set(rows.map((r) => r.symbol))],
+      oldestEvaluatedAtMsBySymbol,
+    );
+    const maxSymbolQuotes = parseMaxSymbolQuotes(Deno.env.get("PRICE_ALERT_MAX_SYMBOL_QUOTES"));
+    const { symbolsToFetch, deferredSymbols } = partitionSymbolQuoteBudget(
+      orderedSymbols,
+      maxSymbolQuotes,
+    );
     const quoteBySymbol = new Map<string, Awaited<ReturnType<typeof fetchPolygonSnapshotQuote>>>();
 
-    const symbolBatchSize = 25;
-    const maxSymbolQuotes = Number(Deno.env.get("PRICE_ALERT_MAX_SYMBOL_QUOTES") ?? "200");
-    const symbolsToFetch = symbols.slice(0, maxSymbolQuotes);
-    const deferredSymbols = new Set(symbols.slice(maxSymbolQuotes));
-
     if (polygonKey) {
-      for (let i = 0; i < symbolsToFetch.length; i += symbolBatchSize) {
-        const batch = symbolsToFetch.slice(i, i + symbolBatchSize);
+      for (let i = 0; i < symbolsToFetch.length; i += SYMBOL_QUOTE_BATCH_SIZE) {
+        const batch = symbolsToFetch.slice(i, i + SYMBOL_QUOTE_BATCH_SIZE);
         const batchQuotes = await Promise.all(
           batch.map(async (symbol) =>
             [symbol, await fetchPolygonSnapshotQuote(symbol, polygonKey)] as const
@@ -108,27 +124,13 @@ serve(async (req) => {
     const partialFailures: Array<{ alertId: string; code: string }> = [];
 
     for (const row of rows) {
-      evaluated += 1;
-
       if (deferredSymbols.has(row.symbol)) {
         deferred += 1;
         partialFailures.push({ alertId: row.id, code: "quote_budget_deferred" });
-        const { data: persistData, error: persistErr } = await admin.rpc(
-          "apply_user_price_alert_evaluation_v1",
-          {
-            p_alert_id: row.id,
-            p_user_id: userId,
-            p_expected_updated_at: row.updated_at,
-            p_should_trigger: false,
-            p_trigger: null,
-            p_observation_patch: { last_evaluated_at: new Date(now).toISOString() },
-          },
-        );
-        if (persistErr || !(persistData as Record<string, unknown> | null)?.ok) {
-          failed += 1;
-        }
         continue;
       }
+
+      evaluated += 1;
 
       const quoteRaw = quoteBySymbol.get(row.symbol);
       const hasQuote = quoteRaw != null;

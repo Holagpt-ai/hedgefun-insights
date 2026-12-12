@@ -221,7 +221,14 @@ BEGIN
       NEW.last_evaluated_at := NULL;
       NEW.last_triggered_at := NULL;
       NEW.armed := true;
+
       IF NEW.condition_type NOT LIKE 'percent_move%' THEN
+        NEW.reference_price := NULL;
+      ELSIF NEW.symbol IS DISTINCT FROM OLD.symbol
+         OR NEW.condition_type IS DISTINCT FROM OLD.condition_type
+         OR (NEW.threshold IS DISTINCT FROM OLD.threshold
+             AND NEW.reference_price IS NOT DISTINCT FROM OLD.reference_price)
+      THEN
         NEW.reference_price := NULL;
       END IF;
     END IF;
@@ -283,8 +290,11 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'code', 'alert_not_found');
   END IF;
 
-  IF p_expected_updated_at IS NOT NULL
-     AND v_alert.updated_at IS DISTINCT FROM p_expected_updated_at THEN
+  IF p_expected_updated_at IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'invalid_revision');
+  END IF;
+
+  IF v_alert.updated_at IS DISTINCT FROM p_expected_updated_at THEN
     RETURN jsonb_build_object('ok', false, 'code', 'stale_alert_revision');
   END IF;
 
@@ -362,7 +372,16 @@ BEGIN
       IF NOT v_trigger_duplicate THEN
         RETURN jsonb_build_object('ok', false, 'code', 'trigger_insert_failed');
       END IF;
-      v_patch := v_patch - 'last_triggered_at' - 'status';
+      v_patch := v_patch
+        - 'last_triggered_at'
+        - 'status'
+        - 'last_observed_price'
+        - 'reference_price'
+        - 'last_quote_price'
+        - 'last_quote_at'
+        - 'armed'
+        - 'data_latency'
+        - 'market_context';
     END IF;
   END IF;
 
@@ -452,8 +471,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS community_waitlist_enrollments_email_active_ui
 ALTER TABLE public.community_waitlist_enrollments ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON TABLE public.community_waitlist_enrollments FROM PUBLIC;
-REVOKE TRUNCATE ON TABLE public.community_waitlist_enrollments FROM authenticated;
-REVOKE TRUNCATE ON TABLE public.community_waitlist_enrollments FROM anon;
+REVOKE ALL ON TABLE public.community_waitlist_enrollments FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.community_waitlist_enrollments TO service_role;
 
 CREATE OR REPLACE FUNCTION public.touch_community_waitlist_updated_at()
@@ -569,8 +587,38 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.community_waitlist_withdraw_all_for_user_v1(
+  p_user_id uuid
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+DECLARE
+  v_count int;
+BEGIN
+  IF p_user_id IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'auth_required');
+  END IF;
+
+  UPDATE public.community_waitlist_enrollments
+  SET withdrawn_at = now()
+  WHERE user_id = p_user_id
+    AND withdrawn_at IS NULL;
+
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN jsonb_build_object('ok', true, 'status', 'withdrawn', 'withdrawn_count', v_count);
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.community_waitlist_enroll_v1(text, uuid, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.community_waitlist_enroll_v1(text, uuid, text, text) FROM anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.community_waitlist_enroll_v1(text, uuid, text, text) TO service_role;
 
 REVOKE ALL ON FUNCTION public.community_waitlist_withdraw_v1(uuid, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.community_waitlist_withdraw_v1(uuid, text) FROM anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.community_waitlist_withdraw_v1(uuid, text) TO service_role;
+
+REVOKE ALL ON FUNCTION public.community_waitlist_withdraw_all_for_user_v1(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.community_waitlist_withdraw_all_for_user_v1(uuid) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.community_waitlist_withdraw_all_for_user_v1(uuid) TO service_role;

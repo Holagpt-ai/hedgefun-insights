@@ -107,13 +107,26 @@ BEGIN
   v := public.apply_user_price_alert_evaluation_v1(
     'b0000000-0000-4000-8000-000000000002',
     'a0000000-0000-4000-8000-000000000001',
-    now(),
+    '2026-01-01T00:00:00+00'::timestamptz,
     false,
     NULL,
     jsonb_build_object('last_evaluated_at', '2026-12-12T15:02:00+00')
   );
   IF v->>'code' <> 'stale_alert_revision' THEN
     RAISE EXCEPTION 'expected stale revision, got %', v;
+  END IF;
+
+  SELECT updated_at INTO v_updated_at FROM public.user_price_alerts WHERE id = 'b0000000-0000-4000-8000-000000000002';
+  v := public.apply_user_price_alert_evaluation_v1(
+    'b0000000-0000-4000-8000-000000000002',
+    'a0000000-0000-4000-8000-000000000001',
+    NULL,
+    false,
+    NULL,
+    jsonb_build_object('last_evaluated_at', '2026-12-12T15:02:30+00')
+  );
+  IF v->>'code' <> 'invalid_revision' THEN
+    RAISE EXCEPTION 'expected invalid_revision, got %', v;
   END IF;
 
   UPDATE public.user_price_alerts SET status = 'paused' WHERE id = 'b0000000-0000-4000-8000-000000000002';
@@ -133,7 +146,7 @@ BEGIN
   v := public.apply_user_price_alert_evaluation_v1(
     'b0000000-0000-4000-8000-000000000002',
     'a0000000-0000-4000-8000-000000000002',
-    NULL,
+    v_updated_at,
     false,
     NULL,
     jsonb_build_object('last_evaluated_at', '2026-12-12T15:04:00+00')
@@ -225,6 +238,18 @@ BEGIN
   IF has_table_privilege('authenticated', 'public.community_waitlist_enrollments', 'TRUNCATE') THEN
     RAISE EXCEPTION 'authenticated may not TRUNCATE community enrollments';
   END IF;
+  IF has_table_privilege('authenticated', 'public.community_waitlist_enrollments', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.community_waitlist_enrollments', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.community_waitlist_enrollments', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.community_waitlist_enrollments', 'DELETE') THEN
+    RAISE EXCEPTION 'authenticated may not access community_waitlist_enrollments';
+  END IF;
+  IF has_table_privilege('anon', 'public.community_waitlist_enrollments', 'SELECT')
+     OR has_table_privilege('anon', 'public.community_waitlist_enrollments', 'INSERT')
+     OR has_function_privilege('anon', 'public.community_waitlist_enroll_v1(text, uuid, text, text)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.community_waitlist_withdraw_all_for_user_v1(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon/authenticated community ACL leak';
+  END IF;
 
   v := public.check_user_price_alert_triggers_unique_index_v1();
   IF (v->>'ok')::boolean IS NOT TRUE THEN
@@ -266,8 +291,27 @@ BEGIN
     RAISE EXCEPTION 'failed trigger insert must not persist trigger row';
   END IF;
 
+  INSERT INTO public.user_price_alerts (
+    id, user_id, symbol, condition_type, threshold, reference_price
+  ) VALUES (
+    'b0000000-0000-4000-8000-000000000004',
+    'a0000000-0000-4000-8000-000000000001',
+    'AAPL', 'percent_move_up', 5, 180
+  );
   PERFORM public.price_alert_r10_ci_auth('a0000000-0000-4000-8000-000000000001');
   SET LOCAL ROLE authenticated;
+  UPDATE public.user_price_alerts
+  SET symbol = 'MSFT'
+  WHERE id = 'b0000000-0000-4000-8000-000000000004';
+  IF (SELECT reference_price FROM public.user_price_alerts WHERE id = 'b0000000-0000-4000-8000-000000000004') IS NOT NULL THEN
+    RAISE EXCEPTION 'percent_move symbol change must clear stale reference_price';
+  END IF;
+  UPDATE public.user_price_alerts
+  SET symbol = 'GOOG', reference_price = 42
+  WHERE id = 'b0000000-0000-4000-8000-000000000004';
+  IF (SELECT reference_price FROM public.user_price_alerts WHERE id = 'b0000000-0000-4000-8000-000000000004') <> 42::numeric THEN
+    RAISE EXCEPTION 'explicit reference_price should persist for new percent_move config';
+  END IF;
   UPDATE public.user_price_alerts
   SET symbol = 'F', condition_type = 'price_below'
   WHERE id = 'b0000000-0000-4000-8000-000000000003';

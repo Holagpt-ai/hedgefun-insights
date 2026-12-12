@@ -3,7 +3,7 @@ import { BRAND } from "@/config/brand";
 export const COMMUNITY_WAITLIST_SOURCE = "community_waitlist";
 export const COMMUNITY_CONSENT_VERSION = "community-waitlist-v1";
 
-/** Off until R10 migration + `community-waitlist-enroll` Edge are deployed (Lovable). */
+/** Off until migration, enroll/withdraw Edge, and account-delete privacy RPC are deployed (Lovable). */
 export function isCommunityWaitlistBackendEnabled(): boolean {
   return import.meta.env.VITE_COMMUNITY_WAITLIST_BACKEND_ENABLED === "true";
 }
