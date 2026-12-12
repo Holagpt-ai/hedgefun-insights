@@ -144,11 +144,26 @@ export function usePriceAlerts() {
   );
 
   const evaluateNow = useCallback(async () => {
-    if (!userId) return { evaluated: 0, triggered: 0 };
+    if (!userId) {
+      return { evaluated: 0, triggered: 0, failed: 0, deferred: 0, completeness: "complete" as const };
+    }
     const { data, error: fnErr } = await supabase.functions.invoke("evaluate-user-price-alerts");
     if (fnErr) throw fnErr;
     await refresh({ background: true });
-    return (data ?? { evaluated: 0, triggered: 0 }) as { evaluated: number; triggered: number };
+    const row = (data ?? {}) as Record<string, unknown>;
+    const completeness =
+      row.completeness === "partial" || row.completeness === "failed" || row.completeness === "complete"
+        ? row.completeness
+        : row.ok === false
+          ? "failed"
+          : "complete";
+    return {
+      evaluated: typeof row.evaluated === "number" ? row.evaluated : 0,
+      triggered: typeof row.triggered === "number" ? row.triggered : 0,
+      failed: typeof row.failed === "number" ? row.failed : 0,
+      deferred: typeof row.deferred === "number" ? row.deferred : 0,
+      completeness,
+    };
   }, [userId, refresh]);
 
   return {

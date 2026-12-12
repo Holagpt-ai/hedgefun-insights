@@ -35,7 +35,10 @@ function chainSelect(data: unknown[] = []) {
 describe("usePriceAlerts", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    invokeMock.mockResolvedValue({ data: { evaluated: 1, triggered: 0 }, error: null });
+    invokeMock.mockResolvedValue({
+      data: { evaluated: 1, triggered: 0, failed: 0, deferred: 0, ok: true, completeness: "complete" },
+      error: null,
+    });
     fromMock.mockImplementation(() => chainSelect([]));
   });
 
@@ -56,6 +59,28 @@ describe("usePriceAlerts", () => {
 
     expect(result.current.loading).toBe(false);
     expect(invokeMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("surfaces partial evaluation completion from the Edge evaluator", async () => {
+    invokeMock.mockResolvedValue({
+      data: {
+        evaluated: 3,
+        triggered: 0,
+        failed: 0,
+        deferred: 2,
+        ok: false,
+        completeness: "partial",
+      },
+      error: null,
+    });
+    const { result } = renderHook(() => usePriceAlerts());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    let outcome: Awaited<ReturnType<typeof result.current.evaluateNow>>;
+    await act(async () => {
+      outcome = await result.current.evaluateNow();
+    });
+    expect(outcome!.completeness).toBe("partial");
+    expect(outcome!.deferred).toBe(2);
   });
 
   it("keeps stable evaluateNow identity across rerenders", async () => {

@@ -81,9 +81,22 @@ serve(async (req) => {
     const symbols = [...new Set(rows.map((r) => r.symbol))];
     const quoteBySymbol = new Map<string, Awaited<ReturnType<typeof fetchPolygonSnapshotQuote>>>();
 
+    const symbolBatchSize = 25;
+    const maxSymbolQuotes = Number(Deno.env.get("PRICE_ALERT_MAX_SYMBOL_QUOTES") ?? "200");
+    const symbolsToFetch = symbols.slice(0, maxSymbolQuotes);
+    const deferredSymbols = new Set(symbols.slice(maxSymbolQuotes));
+
     if (polygonKey) {
-      for (const symbol of symbols.slice(0, 25)) {
-        quoteBySymbol.set(symbol, await fetchPolygonSnapshotQuote(symbol, polygonKey));
+      for (let i = 0; i < symbolsToFetch.length; i += symbolBatchSize) {
+        const batch = symbolsToFetch.slice(i, i + symbolBatchSize);
+        const batchQuotes = await Promise.all(
+          batch.map(async (symbol) =>
+            [symbol, await fetchPolygonSnapshotQuote(symbol, polygonKey)] as const
+          ),
+        );
+        for (const [symbol, quote] of batchQuotes) {
+          quoteBySymbol.set(symbol, quote);
+        }
       }
     }
 
@@ -91,25 +104,62 @@ serve(async (req) => {
     let evaluated = 0;
     let triggered = 0;
     let failed = 0;
+    let deferred = 0;
     const partialFailures: Array<{ alertId: string; code: string }> = [];
 
     for (const row of rows) {
       evaluated += 1;
+
+      if (deferredSymbols.has(row.symbol)) {
+        deferred += 1;
+        partialFailures.push({ alertId: row.id, code: "quote_budget_deferred" });
+        const { data: persistData, error: persistErr } = await admin.rpc(
+          "apply_user_price_alert_evaluation_v1",
+          {
+            p_alert_id: row.id,
+            p_user_id: userId,
+            p_expected_updated_at: row.updated_at,
+            p_should_trigger: false,
+            p_trigger: null,
+            p_observation_patch: { last_evaluated_at: new Date(now).toISOString() },
+          },
+        );
+        if (persistErr || !(persistData as Record<string, unknown> | null)?.ok) {
+          failed += 1;
+        }
+        continue;
+      }
+
       const quoteRaw = quoteBySymbol.get(row.symbol);
       const hasQuote = quoteRaw != null;
-      const quote = hasQuote
-        ? {
-          price: quoteRaw!.price,
-          observedAtMs: quoteRaw!.observedAtMs,
-          latency: quoteRaw!.latency as QuoteDataLatency,
-          sessionNote: quoteRaw!.sessionNote,
+      if (!hasQuote) {
+        const { data: persistData, error: persistErr } = await admin.rpc(
+          "apply_user_price_alert_evaluation_v1",
+          {
+            p_alert_id: row.id,
+            p_user_id: userId,
+            p_expected_updated_at: row.updated_at,
+            p_should_trigger: false,
+            p_trigger: null,
+            p_observation_patch: {
+              last_evaluated_at: new Date(now).toISOString(),
+              data_latency: polygonKey ? "unavailable" : "unavailable",
+            },
+          },
+        );
+        if (persistErr || !(persistData as Record<string, unknown> | null)?.ok) {
+          failed += 1;
+          partialFailures.push({ alertId: row.id, code: "persist_failed" });
         }
-        : {
-          price: 0,
-          observedAtMs: now,
-          latency: "unavailable" as QuoteDataLatency,
-          sessionNote: "Quote unavailable.",
-        };
+        continue;
+      }
+
+      const quote = {
+        price: quoteRaw.price,
+        observedAtMs: quoteRaw.observedAtMs,
+        latency: quoteRaw.latency as QuoteDataLatency,
+        sessionNote: quoteRaw.sessionNote,
+      };
 
       const outcome = evaluatePriceAlert(
         {
@@ -143,34 +193,33 @@ serve(async (req) => {
         observationPatch.last_observed_price = outcome.nextLastObservedPrice;
         observationPatch.reference_price = outcome.nextReferencePrice;
         observationPatch.armed = outcome.nextArmed;
-        observationPatch.status = outcome.shouldTrigger ? outcome.nextStatus : outcome.nextStatus;
-        observationPatch.last_quote_price = quoteRaw!.price;
-        observationPatch.last_quote_at = observedAtMsToIso(quoteRaw!.observedAtMs);
-        observationPatch.data_latency = quoteRaw!.latency;
-        observationPatch.market_context = quoteRaw!.rawContext ?? {};
-      } else if (hasQuote) {
-        observationPatch.data_latency = quoteRaw!.latency;
-      } else {
-        observationPatch.data_latency = "unavailable";
-      }
-
-      if (outcome.shouldTrigger) {
-        observationPatch.last_triggered_at = new Date(now).toISOString();
         observationPatch.status = outcome.nextStatus;
+        observationPatch.last_quote_price = quoteRaw.price;
+        observationPatch.last_quote_at = observedAtMsToIso(quoteRaw.observedAtMs);
+        observationPatch.data_latency = quoteRaw.latency;
+        observationPatch.market_context = quoteRaw.rawContext ?? {};
+        if (outcome.shouldTrigger) {
+          observationPatch.last_triggered_at = new Date(now).toISOString();
+          observationPatch.status = outcome.nextStatus;
+        }
+      } else {
+        observationPatch.data_latency = quoteRaw.latency;
       }
 
-      const triggerPayload = outcome.shouldTrigger
+      const shouldPersistTrigger = observationTrusted && outcome.shouldTrigger;
+
+      const triggerPayload = shouldPersistTrigger
         ? {
           symbol: row.symbol,
           condition_type: row.condition_type,
           threshold: row.threshold,
-          observed_price: hasQuote ? quoteRaw!.price : quote.price,
+          observed_price: quoteRaw.price,
           observed_move_pct: outcome.observedMovePct,
-          quote_observed_at: hasQuote ? observedAtMsToIso(quoteRaw!.observedAtMs) : null,
-          data_latency: hasQuote ? quoteRaw!.latency : "unavailable",
+          quote_observed_at: observedAtMsToIso(quoteRaw.observedAtMs),
+          data_latency: quoteRaw.latency,
           market_context: {
-            sessionNote: hasQuote ? quoteRaw!.sessionNote ?? null : null,
-            ...(hasQuote ? quoteRaw!.rawContext ?? {} : {}),
+            sessionNote: quoteRaw.sessionNote ?? null,
+            ...(quoteRaw.rawContext ?? {}),
           },
           delivery_channel: "in_app",
           triggered_at: new Date(now).toISOString(),
@@ -183,7 +232,7 @@ serve(async (req) => {
           p_alert_id: row.id,
           p_user_id: userId,
           p_expected_updated_at: row.updated_at,
-          p_should_trigger: outcome.shouldTrigger,
+          p_should_trigger: shouldPersistTrigger,
           p_trigger: triggerPayload,
           p_observation_patch: observationPatch,
         },
@@ -205,17 +254,20 @@ serve(async (req) => {
         continue;
       }
 
-      if (result.triggered === true) {
+      if (result.newly_triggered === true) {
         triggered += 1;
       }
     }
 
+    const complete = failed === 0 && deferred === 0;
     return new Response(
       JSON.stringify({
-        ok: failed === 0,
+        ok: complete,
+        completeness: complete ? "complete" : failed > 0 ? "failed" : "partial",
         evaluated,
         triggered,
         failed,
+        deferred,
         partialFailures: partialFailures.length > 0 ? partialFailures : undefined,
       }),
       {

@@ -158,6 +158,14 @@ Deno.serve(async (req) => {
 
   const email = user.email?.trim().toLowerCase();
   if (email) {
+    const { error: communityWithdrawErr } = await admin.rpc("community_waitlist_withdraw_v1", {
+      p_user_id: userId,
+      p_email: email,
+    });
+    if (communityWithdrawErr) {
+      console.warn("account-delete community_waitlist_withdraw:", communityWithdrawErr.message);
+    }
+
     const newsletter = await anonymizeNewsletterSubscription(admin, userId, email);
     if (!newsletter.ok) {
       await admin

@@ -1,9 +1,9 @@
-﻿# Session handoff — December 12, 2026 (R10 — community, alerts & media, PR pending)
+﻿# Session handoff — December 12, 2026 (R10 — community, alerts & media, PR #328)
 
-**Status:** Branch `cursor/r10-community-alerts-media` — price-alert atomic RPC + observation integrity, community waitlist separation, notification/market pulse/editorial contracts, Pro copy honesty. **No migration apply** (ledger **92**), **no Edge deploy**, no external channels.
-**Tests:** Vitest price-alerts + community + market pulse **47**; Deno price-alert evaluate **3**; typecheck + build pass.
-**Activation blocked:** Community public posting OFF; newsletter/email/push/SMS OFF; `community-waitlist-enroll` + `apply_user_price_alert_evaluation_v1` require Lovable apply/deploy.
-**Next:** Owner applies migration `20261212153000_r10_price_alert_atomic_evaluation_v1.sql` and deploys Edge functions when authorized.
+**Status:** Branch `cursor/r10-community-alerts-media` — partial JSON observation patches, alert/trigger ACL hardening, trigger idempotency (`newly_triggered`), batched quote evaluation + deferred reporting, authenticated community waitlist (backend flag default off), withdraw Edge/RPC, activation runbook `docs/release/r10-community-alerts-activation-v1.md`. **No migration apply** (ledger **92**), **no Edge deploy**, no external channels.
+**Tests:** `npm run test:price-alert-r10-pg` (integration + concurrent idempotency) **PASS**; Vitest usePriceAlerts + community waitlist **11**; Deno evaluate **3**; typecheck + build pass.
+**Activation blocked:** Set `VITE_COMMUNITY_WAITLIST_BACKEND_ENABLED=true` only after migration + `community-waitlist-enroll`/`withdraw` Edge deploy; price-alert RPC + evaluator Edge after migration apply. Community public posting OFF; newsletter delivery OFF.
+**Next:** Merge PR #328; owner follow `docs/release/r10-community-alerts-activation-v1.md` when authorized.
 
 ---
 

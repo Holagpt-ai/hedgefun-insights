@@ -3,7 +3,7 @@ import { Mail, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
-import { COMMUNITY_COPY } from "@/config/community.config";
+import { COMMUNITY_COPY, isCommunityWaitlistBackendEnabled } from "@/config/community.config";
 import { cn } from "@/lib/utils";
 import {
   communityWaitlistAcknowledged,
@@ -13,6 +13,7 @@ import {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function CommunityWaitlistForm() {
+  const backendReady = isCommunityWaitlistBackendEnabled();
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [joined, setJoined] = useState(false);
@@ -43,6 +44,8 @@ export default function CommunityWaitlistForm() {
       setError("Please enter a valid email.");
     } else if (res.status === "consent_required") {
       setError("Consent is required to join the Community waitlist.");
+    } else if (res.status === "unauthorized") {
+      setError("Sign in with the account that owns this email to join the waitlist.");
     } else {
       toast({
         title: "Something went wrong",
@@ -51,6 +54,21 @@ export default function CommunityWaitlistForm() {
       });
     }
   };
+
+  if (!backendReady) {
+    return (
+      <div className="rounded-lg border border-border bg-muted/30 p-4 sm:p-5">
+        <div className="flex items-center gap-2 mb-2">
+          <Mail className="h-4 w-4 text-muted-foreground" />
+          <h2 className="text-sm font-semibold text-foreground">Community waitlist</h2>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Community enrollment will open after the next coordinated backend release. Your interest
+          is not recorded yet. {COMMUNITY_COPY.waitlistNote}
+        </p>
+      </div>
+    );
+  }
 
   if (joined) {
     return (
@@ -78,7 +96,7 @@ export default function CommunityWaitlistForm() {
         <h2 className="text-sm font-semibold text-foreground">Join the Community waitlist</h2>
       </div>
       <p className="text-xs text-muted-foreground mb-3">
-        Be first to know when Community launches. {COMMUNITY_COPY.waitlistNote}
+        Be first to know when Community launches. Use your account email. {COMMUNITY_COPY.waitlistNote}
       </p>
       <label
         htmlFor="community-waitlist-consent"

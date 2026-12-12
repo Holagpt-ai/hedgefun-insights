@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2026-12-12 — R10 alert integrity & deployment compatibility (PR #328)
+
+- **Price alerts:** Partial JSON patches preserve trusted observation fields; column-level UPDATE grants + client guards; `trigger_outcome` / `newly_triggered`; unique-index preflight RPC; embedded PG suite `test:price-alert-r10-pg`.
+- **Evaluator:** Batched symbol quotes, explicit `deferred` + `completeness`; triggers only on trusted observations.
+- **Community:** Auth + account-email match; `VITE_COMMUNITY_WAITLIST_BACKEND_ENABLED` default off; `community-waitlist-withdraw`; activation runbook.
+
 ## 2026-12-12 — R10 community, alerts & media foundation (engineering, PR pending)
 
 - **Price alerts:** Observation integrity (no ref init on bad quotes, out-of-order/future guards); atomic `apply_user_price_alert_evaluation_v1`; REVOKE authenticated trigger INSERT; toast freshness uses `quote_observed_at`.
