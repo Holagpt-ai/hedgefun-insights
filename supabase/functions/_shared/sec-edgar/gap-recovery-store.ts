@@ -120,7 +120,21 @@ export function gapRecoveryRowFromState(
   };
 }
 
+export type GapRecoveryLookup =
+  | {
+    status: "found";
+    state: GapRecoveryState & {
+      partition_outcomes: Record<string, PartitionOutcomeRecord>;
+      lease_holder: string | null;
+      lease_expires_at: string | null;
+    };
+  }
+  | { status: "absent" }
+  | { status: "database_unavailable" }
+  | { status: "invalid" };
+
 export type GapRecoveryStore = {
+  lookup(): Promise<GapRecoveryLookup>;
   load(): Promise<(GapRecoveryState & {
     partition_outcomes: Record<string, PartitionOutcomeRecord>;
     lease_holder: string | null;
@@ -145,6 +159,14 @@ export type GapRecoveryStore = {
   accessionKeysPresent(accessions: string[]): Promise<Set<string> | null>;
   accessionKeysInFilingDateRange(start: string, end: string): Promise<Set<string> | null>;
   insertRecoveryBootstrapRow(state: GapRecoveryState): Promise<boolean>;
+  reconcileCheckpointAtomic?(input: {
+    leaseHolder: string;
+    expectedRevision: number;
+    freshAnchors: string[];
+    observedAt: string;
+    headUpdatedAt: string | null;
+    writeAuthorized: boolean;
+  }): Promise<"ok" | "conflict" | "denied" | "error">;
 };
 
 export function defaultGapRecoveryBootstrap(requiredAnchors: string[], revision: number | null): GapRecoveryState {

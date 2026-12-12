@@ -22,6 +22,13 @@ class MemoryGapStore implements GapRecoveryStore {
   lease = false;
   leaseHolder: string | null = null;
 
+  async lookup() {
+    const state = await this.load();
+    return { status: "found" as const, state };
+  }
+  async reconcileCheckpointAtomic() {
+    return "ok" as const;
+  }
   async load() {
     return {
       ...this.state,

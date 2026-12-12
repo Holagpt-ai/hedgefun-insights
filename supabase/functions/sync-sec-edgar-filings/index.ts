@@ -230,7 +230,8 @@ serve(async (req) => {
       .select("*")
       .eq("recovery_id", "issuer_direct_oct26_dec03_v1")
       .maybeSingle();
-    if (error || !data) return null;
+    if (error) throw new Error("RECOVERY_STATE_UNAVAILABLE");
+    if (!data) return null;
     const { gapRecoveryStateFromRow } = await import("../_shared/sec-edgar/gap-recovery-store.ts");
     return gapRecoveryStateFromRow(data as never);
   }

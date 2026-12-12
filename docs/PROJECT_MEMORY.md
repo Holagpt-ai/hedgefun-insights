@@ -1,5 +1,10 @@
 # Project memory
 
+## Verified continuity checkpoint — December 12, 2026 (R12 SEC recovery engineering reopened)
+
+- **GitHub `main`:** **`2375d2a166480260b25b9e433e8b3029424f4200`** (PR **#331** merged). Vercel production check **SUCCESS**. Ledger **94**. ISS-071 closed. R08 payment migration **unapplied**. Lovable evidence through **`fdf91066`**. **66/213** anon write grants remain an R02 acceptance item.
+- **SEC:** Owner reopened recovery **engineering**. Production checkpoint still recorded at revision **15**, **1/39**, next **2026-10-27**. **Not advanced** from Cursor. ISS-052 bounded lookup is on `main` (PR **#306**); production Edge still last attested **v5** until Lovable deploy. Forward migration `20261212220000` prepared, **unapplied**.
+
 ## Verified continuity checkpoint — December 12, 2026 (R10 + ISS-071 production)
 
 - **GitHub `main`:** **`bcbd8302e5e534c4166e3bcc1e51534f7e4d4b5e`** (R10 stabilization **#330** merged). R10 Lovable evidence **`30098cf2`**; ISS-071 evidence **`6c8a0f68`**, **`fdf91066`**. Production SQL ledger **94** — `20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql` applied **2026-12-12 21:48:55 UTC** (SHA-256 **`769d30d2f6789e5c875207aec349a0014e9899820f10a3efdc70d3538f2bc561`**); anon table grants revoked on price-alert tables; authenticated/service_role + 14 R10 function ACLs intact. Prior ledger **93** migration `20261212153000` (SHA-256 `ddfe9ec4…`). Four R10 Edge functions deployed 20:56 UTC; Community UI **OFF**; fail-closed evaluator **not** deployed. R08 payment migration **unapplied**.

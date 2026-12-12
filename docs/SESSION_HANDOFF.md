@@ -1,4 +1,16 @@
-﻿# Session handoff — December 12, 2026 (ISS-071 complete + Edge type-check PR)
+﻿# Session handoff — December 12, 2026 (R12 SEC recovery engineering)
+
+**Status:** Owner reopened SEC recovery engineering. `main` @ **`2375d2a1`** (PR **#331**). Ledger **94**. Checkpoint revision **15** / **1/39** / next **2026-10-27** **unchanged** (no production writes). ISS-052 source fix remains; runtime validation pending until deploy + Oct 27 dry run.
+**Engineering:** Fail-closed recovery lookup, lease-fenced `apply_sec_edgar_gap_recovery_state_v1`, monotonic `extend_sec_edgar_gap_recovery_coverage_v1`, atomic `reconcile_sec_edgar_gap_checkpoint_v1`. Migration **not applied**. Runbook `docs/release/batch-h3-sec-checkpoint-gap-recovery-v1.md`.
+**Next:** Merge R12 PR. Lovable applies `20261212220000` and deploys `recover-sec-edgar-gap` + `sync-sec-edgar-filings` only after Gate A. No resume RPC. No Catalyst distribution.
+
+---
+
+# Session handoff — December 12, 2026 (ISS-071 complete + Edge type-check PR) — superseded
+
+**Status:** PR **#331** merged @ **`2375d2a1`**.
+
+---
 
 **Status:** **ISS-071 COMPLETE** — ledger **94**; migration `20261212210000` applied **2026-12-12 21:48:55 UTC** (SHA-256 `769d30d2…`); Lovable **`6c8a0f68`**, **`fdf91066`**. R10 activation ledger **93** unchanged in record (`30098cf2`). `main` @ **`bcbd8302`** (**#330** merged). R08 payment **unapplied**.
 **Engineering:** Five-file Edge **type-check reconciliation** PR pending (cherry-pick from integration `8e46441f`); **no** Edge redeploy from that PR. **66/213** anon write grants on other tables — R02 acceptance only; no blanket ACL work.

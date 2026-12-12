@@ -416,7 +416,12 @@ export async function handleSyncSecEdgarFilings(
     }
 
     if (deps.loadGapRecoveryState) {
-      const gapState = await deps.loadGapRecoveryState();
+      let gapState;
+      try {
+        gapState = await deps.loadGapRecoveryState();
+      } catch {
+        return respondError(503, "RECOVERY_STATE_UNAVAILABLE");
+      }
       if (recoveryBlocksRecurringIngestion(gapState)) {
         await emitRun(deps.store, nowMs, {
           mode,

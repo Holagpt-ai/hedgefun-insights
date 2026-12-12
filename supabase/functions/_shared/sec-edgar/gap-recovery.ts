@@ -6,6 +6,8 @@
 export const SEC_GAP_RECOVERY_ID = "issuer_direct_oct26_dec03_v1";
 export const SEC_GAP_COVERAGE_START = "2026-10-26";
 export const SEC_GAP_COVERAGE_END = "2026-12-03";
+/** Original Oct 26–Dec 3 window (inclusive). Later dates are an explicit extension. */
+export const SEC_GAP_ORIGINAL_PARTITION_COUNT = 39;
 
 export type GapRecoveryStatus = "pending" | "running" | "paused" | "completed" | "failed";
 
@@ -127,15 +129,34 @@ export function recoveryLeaseActive(
   return Number.isFinite(exp) && exp > nowMs;
 }
 
+export function nextMissingPartitionDate(
+  state: Pick<GapRecoveryState, "coverage_start" | "coverage_end" | "partitions_completed">,
+): string | null {
+  const dates = listRecoveryPartitionDates(state.coverage_start, state.coverage_end);
+  return dates.find((d) => !state.partitions_completed.includes(d)) ?? null;
+}
+
+/** Monotonic coverage end. Does not mark new dates complete. */
+export function extendRecoveryCoverageEnd(
+  state: GapRecoveryState,
+  proposedEnd: string,
+  nowMs: number,
+): { ok: true; state: GapRecoveryState } | { ok: false; error: string } {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(proposedEnd)) return { ok: false, error: "INVALID_COVERAGE_END" };
+  if (proposedEnd <= state.coverage_end) return { ok: false, error: "COVERAGE_NOT_EXTENDED" };
+  const finalized = latestFinalizedDailyIndexDate(nowMs);
+  if (proposedEnd > finalized) return { ok: false, error: "COVERAGE_END_NOT_FINALIZED" };
+  return { ok: true, state: { ...state, coverage_end: proposedEnd } };
+}
+
 export function recordPartitionComplete(
   state: GapRecoveryState,
   partitionDate: string,
   rowsInserted: number,
   recoveredAnchors: readonly string[],
 ): GapRecoveryState {
-  const partitions = state.partitions_completed.includes(partitionDate)
-    ? state.partitions_completed
-    : [...state.partitions_completed, partitionDate];
+  if (state.partitions_completed.includes(partitionDate)) return state;
+  const partitions = [...state.partitions_completed, partitionDate];
   const dates = listRecoveryPartitionDates(state.coverage_start, state.coverage_end);
   const idx = dates.indexOf(partitionDate);
   const next = idx >= 0 && idx < dates.length - 1 ? dates[idx + 1]! : partitionDate;

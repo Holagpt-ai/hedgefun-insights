@@ -1,6 +1,20 @@
 # Batch H.3 — SEC checkpoint gap recovery (owner activation)
 
-**Do not** repeat the Dec 3 twenty-page Latest Filings dry run. **Do not** call `resume_sec_edgar_ingestion_v1` until recovery reconciles to **fresh** Latest Filings anchors and validation succeeds.
+**R12 (Dec 12, 2026):** Engineering reopened. Production checkpoint remains frozen at revision **15**, **1/39**, next partition **2026-10-27**. Do not reset `issuer_direct_oct26_dec03_v1`. Do not replay **2026-10-26**. Forward migration `20261212220000_r12_sec_gap_recovery_integrity_v1.sql` is **not applied** (ledger stays **94** until owner apply → **95**).
+
+**R12 gates (after merge, Lovable only):**
+
+- **A** Verify recovery row, revision 15, 224 insertions, pause, job 52, no competing lease.
+- **B** Apply `20261212220000` if approved; deploy `recover-sec-edgar-gap` and `sync-sec-edgar-filings` only. Keep pause.
+- **C** Dry-run then authorized write for **2026-10-27** only. Stop on discrepancy. Revision stays 15.
+- **D** Sequential bounded groups through the original window. No uncontrolled loop.
+- **E** `extend_sec_edgar_gap_recovery_coverage_v1` only for a finalized cutover date. Do not mark future dates complete.
+- **F** `reconcile_checkpoint` requires write gate **and** `authorize_checkpoint_advance`. Atomic RPC. Then a separate ordinary `sync-sec-edgar-filings` dry run. Self-comparison is not proof.
+- **G** Separate owner approval before `resume_sec_edgar_ingestion_v1` and one bounded ordinary write. Do not duplicate job 52.
+
+Catalyst distribution stays frozen (R05 backlog unchanged).
+
+**Do not** repeat the Dec 3 twenty-page Latest Filings dry run. **Do not** call `resume_sec_edgar_ingestion_v1` until recovery reconciles to **fresh** Latest Filings anchors and an independent dry run succeeds.
 
 ## Production context (H.2 activation)
 

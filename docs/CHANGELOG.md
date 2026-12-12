@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## 2026-12-12 — R12 SEC gap recovery integrity (engineering)
+
+- Fail-closed recovery lookup; lease-fenced state apply; monotonic coverage extension; atomic checkpoint reconciliation RPC.
+- Migration `20261212220000` not applied. Production checkpoint unchanged (revision 15, 1/39).
+
 ## 2026-12-12 — ISS-071 anon price-alert table grants (production)
 
 - Migration `20261212210000` applied; ledger **94**; SHA-256 `769d30d2f6789e5c875207aec349a0014e9899820f10a3efdc70d3538f2bc561`.

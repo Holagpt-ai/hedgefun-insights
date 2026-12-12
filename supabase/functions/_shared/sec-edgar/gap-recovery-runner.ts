@@ -4,12 +4,12 @@ import {
   partitionDateInRecoveryWindow,
   validateDailyIndexMaterial,
 } from "./daily-index.ts";
-import { planCheckpointReconcile, postReconcileIngestionWouldReachAnchors } from "./gap-recovery-reconcile.ts";
+import { planCheckpointReconcile } from "./gap-recovery-reconcile.ts";
 import {
   edgarDailyIndexUrl,
-  initialGapRecoveryState,
   latestFinalizedDailyIndexDate,
   listRecoveryPartitionDates,
+  nextMissingPartitionDate,
   recordPartitionComplete,
   type GapRecoveryState,
   type SecGapRecoveryMode,
@@ -20,7 +20,6 @@ import {
   setGapRecoveryLookupContext,
 } from "./gap-recovery-lookup-batching.ts";
 import {
-  defaultGapRecoveryBootstrap,
   type GapRecoveryStore,
   type PartitionOutcomeRecord,
 } from "./gap-recovery-store.ts";
@@ -34,7 +33,7 @@ import {
   type SecFetchResult,
   type SecSyncSummary,
 } from "./ingest.ts";
-import { normalizeAnchorAccessions, type CheckpointAnchorLoad } from "./checkpoint.ts";
+import type { CheckpointAnchorLoad } from "./checkpoint.ts";
 import { classifySecNonPublicationDay } from "./sec-non-publication-calendar.ts";
 
 export type GapRecoveryRunResult =
@@ -73,22 +72,6 @@ function checkpointReadFailure(load: CheckpointAnchorLoad): GapRecoveryRunResult
   return null;
 }
 
-async function inMemoryBootstrapFromCheckpoint(
-  deps: GapRecoveryRunnerDeps,
-): Promise<{ kind: "ready"; state: GapRecoveryState } | { kind: "fail"; result: GapRecoveryRunResult }> {
-  const checkpoint = await deps.store.loadCheckpointAnchors();
-  const failed = checkpointReadFailure(checkpoint);
-  if (failed) return { kind: "fail", result: failed };
-  if (!checkpoint.ok || checkpoint.status !== "valid") {
-    return { kind: "fail", result: { ok: false, status: 409, error: "CHECKPOINT_MISSING" } };
-  }
-  const anchors = normalizeAnchorAccessions(checkpoint.anchors) ?? [];
-  return {
-    kind: "ready",
-    state: initialGapRecoveryState({ requiredAnchors: anchors, canonicalRevision: checkpoint.revision }),
-  };
-}
-
 async function persistState(
   deps: GapRecoveryRunnerDeps,
   state: GapRecoveryState,
@@ -104,7 +87,14 @@ export async function runSecGapRecoveryPartition(
   authorizeCheckpointAdvance: boolean,
 ): Promise<GapRecoveryRunResult> {
   if (mode === "status") {
-    const loaded = await deps.store.load();
+    const looked = await deps.store.lookup();
+    if (looked.status === "database_unavailable") {
+      return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
+    }
+    if (looked.status === "invalid") {
+      return { ok: false, status: 422, error: "RECOVERY_STATE_INVALID" };
+    }
+    const loaded = looked.status === "found" ? looked.state : null;
     const checkpoint = await deps.store.loadCheckpointAnchors();
     const failed = checkpointReadFailure(checkpoint);
     if (failed) return failed;
@@ -134,34 +124,42 @@ export async function runSecGapRecoveryPartition(
     };
   }
 
-  const preview = await inMemoryBootstrapFromCheckpoint(deps);
-  if (preview.kind === "fail") return preview.result;
-  const previewState = preview.state;
-
   if (mode === "dry_run") {
-    if (!validateRecoveryPartitionDate(partitionDate, previewState)) {
+    const looked = await deps.store.lookup();
+    if (looked.status === "database_unavailable") {
+      return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
+    }
+    if (looked.status === "invalid") return { ok: false, status: 422, error: "RECOVERY_STATE_INVALID" };
+    if (looked.status !== "found") return { ok: false, status: 409, error: "RECOVERY_NOT_INITIALIZED" };
+    const persisted = looked.state;
+    if (!validateRecoveryPartitionDate(partitionDate, persisted)) {
       return { ok: false, status: 400, error: "VALIDATION_ERROR" };
     }
     if (partitionDate > latestFinalizedDailyIndexDate(deps.nowMs())) {
       return { ok: false, status: 422, error: "PARTITION_NOT_FINALIZED" };
     }
-    return await executePartitionFetch(deps, previewState, partitionDate, "dry_run", null);
+    return await executePartitionFetch(deps, persisted, partitionDate, "dry_run", persisted.partition_outcomes);
   }
 
   if (mode === "reconcile_checkpoint") {
     if (!authorizeCheckpointAdvance) {
       return { ok: false, status: 400, error: "AUTHORIZATION_REQUIRED" };
     }
-    let loaded = await deps.store.load();
-    if (!loaded) return { ok: false, status: 409, error: "RECOVERY_NOT_INITIALIZED" };
+    const lookedUp = await deps.store.lookup();
+    if (lookedUp.status === "database_unavailable") {
+      return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
+    }
+    if (lookedUp.status !== "found") return { ok: false, status: 409, error: "RECOVERY_NOT_INITIALIZED" };
+    let loaded = lookedUp.state;
 
     const leased = await deps.store.tryAcquireLease(deps.runId, 120);
     if (leased === null) return { ok: false, status: 500, error: "DATABASE_ERROR" };
     if (!leased) return { ok: false, status: 409, error: "RECOVERY_LEASE_BUSY" };
 
     try {
-      loaded = await deps.store.load();
-      if (!loaded) return { ok: false, status: 500, error: "DATABASE_ERROR" };
+      const reloaded = await deps.store.lookup();
+      if (reloaded.status !== "found") return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
+      loaded = reloaded.state;
       if (loaded.status !== "completed") {
         return { ok: false, status: 409, error: "RECOVERY_INCOMPLETE" };
       }
@@ -201,33 +199,23 @@ export async function runSecGapRecoveryPartition(
         return { ok: false, status: 409, error: "CHECKPOINT_REVISION_UNKNOWN" };
       }
       const observedAt = deps.nowIso();
-      const cas = await deps.store.saveCheckpointCas(
-        revision,
-        planResult.plan.fresh_anchors,
+      if (!deps.writeEnabled) {
+        return { ok: false, status: 409, error: "WRITE_DISABLED" };
+      }
+      if (!deps.store.reconcileCheckpointAtomic) {
+        return { ok: false, status: 500, error: "RECONCILE_RPC_UNAVAILABLE" };
+      }
+      const atomic = await deps.store.reconcileCheckpointAtomic({
+        leaseHolder: deps.runId,
+        expectedRevision: revision,
+        freshAnchors: planResult.plan.fresh_anchors,
         observedAt,
-        planResult.plan.head_updated_at,
-      );
-      if (cas !== "ok") {
-        return { ok: false, status: cas === "conflict" ? 409 : 500, error: "CHECKPOINT_CONFLICT" };
-      }
-
-      const nextState: GapRecoveryState = {
-        ...loaded,
-        reconciliation_status: "reconciled",
-        fresh_anchor_accessions: planResult.plan.fresh_anchors,
-        reconciled_at: observedAt,
-        required_anchor_accessions: loaded.historical_anchor_accessions,
-        anchors_missing: [],
-      };
-      const persisted = await persistState(deps, nextState, loaded.partition_outcomes);
-      if (!persisted) {
-        return { ok: false, status: 500, error: "RECOVERY_PERSIST_FAILED" };
-      }
-
-      const ingestionReady = postReconcileIngestionWouldReachAnchors(
-        planResult.plan.fresh_anchors,
-        planResult.plan.fresh_anchors,
-      );
+        headUpdatedAt: planResult.plan.head_updated_at,
+        writeAuthorized: authorizeCheckpointAdvance && deps.writeEnabled,
+      });
+      if (atomic === "denied") return { ok: false, status: 409, error: "WRITE_DISABLED" };
+      if (atomic === "conflict") return { ok: false, status: 409, error: "CHECKPOINT_CONFLICT" };
+      if (atomic !== "ok") return { ok: false, status: 500, error: "RECOVERY_PERSIST_FAILED" };
 
       return {
         ok: true,
@@ -238,7 +226,9 @@ export async function runSecGapRecoveryPartition(
           historical_anchors_preserved: historical,
           fresh_anchors: planResult.plan.fresh_anchors,
           overlap_accessions: planResult.plan.overlap_accessions,
-          post_reconcile_ingestion_would_reach_anchors: ingestionReady,
+          reconciliation_plan_validated: true,
+          independent_ingestion_dry_run_required: true,
+          post_reconcile_ingestion_would_reach_anchors: false,
           ingestion_paused_preserved: true,
         },
       };
@@ -254,20 +244,15 @@ export async function runSecGapRecoveryPartition(
     return { ok: false, status: 409, error: "WRITE_DISABLED" };
   }
 
-  let loaded = await deps.store.load();
-  if (!loaded) {
-    const checkpoint = await deps.store.loadCheckpointAnchors();
-    const failed = checkpointReadFailure(checkpoint);
-    if (failed) return failed;
-    if (!checkpoint.ok || checkpoint.status !== "valid") {
-      return { ok: false, status: 409, error: "CHECKPOINT_MISSING" };
-    }
-    const boot = defaultGapRecoveryBootstrap(checkpoint.anchors, checkpoint.revision);
-    const inserted = await deps.store.insertRecoveryBootstrapRow(boot);
-    if (!inserted) return { ok: false, status: 500, error: "RECOVERY_BOOTSTRAP_FAILED" };
-    loaded = await deps.store.load();
-    if (!loaded) return { ok: false, status: 500, error: "RECOVERY_BOOTSTRAP_FAILED" };
+  const writeLookup = await deps.store.lookup();
+  if (writeLookup.status === "database_unavailable") {
+    return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
   }
+  if (writeLookup.status === "invalid") return { ok: false, status: 422, error: "RECOVERY_STATE_INVALID" };
+  if (writeLookup.status !== "found") {
+    return { ok: false, status: 409, error: "RECOVERY_NOT_INITIALIZED" };
+  }
+  let loaded = writeLookup.state;
 
   if (!validateRecoveryPartitionDate(partitionDate, loaded)) {
     return { ok: false, status: 400, error: "VALIDATION_ERROR" };
@@ -281,8 +266,9 @@ export async function runSecGapRecoveryPartition(
   if (!leased) return { ok: false, status: 409, error: "RECOVERY_LEASE_BUSY" };
 
   try {
-    loaded = await deps.store.load();
-    if (!loaded) return { ok: false, status: 500, error: "DATABASE_ERROR" };
+    const writeReload = await deps.store.lookup();
+    if (writeReload.status !== "found") return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
+    loaded = writeReload.state;
     let state = loaded;
     let outcomes = loaded.partition_outcomes;
     if (state.status === "pending") {
@@ -366,6 +352,27 @@ async function executePartitionFetchInner(
   mode: "dry_run" | "write",
   outcomes: Record<string, PartitionOutcomeRecord> | null,
 ): Promise<GapRecoveryRunResult> {
+  if (state.partitions_completed.includes(partitionDate)) {
+    const existing = outcomes?.[partitionDate];
+    return {
+      ok: true,
+      body: {
+        mode,
+        partition_date: partitionDate,
+        partition_status: existing?.status ?? "completed",
+        replay: "idempotent",
+        persisted: false,
+        rows_inserted: 0,
+      },
+    };
+  }
+  if (mode === "write") {
+    const next = nextMissingPartitionDate(state);
+    if (next !== partitionDate) {
+      return { ok: false, status: 409, error: "PARTITION_OUT_OF_ORDER" };
+    }
+  }
+
   const url = edgarDailyIndexUrl(partitionDate);
   const calendarClosure = classifySecNonPublicationDay(partitionDate);
   if (calendarClosure) {

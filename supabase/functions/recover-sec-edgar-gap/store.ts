@@ -19,14 +19,25 @@ import {
 
 export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoveryStore {
   return {
-    async load() {
+    async lookup() {
       const { data, error } = await supabase
         .from("sec_edgar_gap_recovery_state")
         .select("*")
         .eq("recovery_id", SEC_GAP_RECOVERY_ID)
         .maybeSingle();
-      if (error || !data) return null;
-      return gapRecoveryStateFromRow(data as never);
+      if (error) return { status: "database_unavailable" as const };
+      if (!data) return { status: "absent" as const };
+      try {
+        const state = gapRecoveryStateFromRow(data as never);
+        if (state.recovery_id !== SEC_GAP_RECOVERY_ID) return { status: "invalid" as const };
+        return { status: "found" as const, state };
+      } catch {
+        return { status: "invalid" as const };
+      }
+    },
+    async load() {
+      const result = await this.lookup();
+      return result.status === "found" ? result.state : null;
     },
     async insertRecoveryBootstrapRow(state: GapRecoveryState) {
       const row = gapRecoveryRowFromState(state, {});
@@ -34,25 +45,15 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
       return !error;
     },
     async upsert(state, partitionOutcomes, leaseHolder) {
-      if (leaseHolder) {
-        const { data, error } = await supabase
-          .from("sec_edgar_gap_recovery_state")
-          .select("lease_holder, lease_expires_at")
-          .eq("recovery_id", SEC_GAP_RECOVERY_ID)
-          .maybeSingle();
-        if (error || !data) return false;
-        const row = data as { lease_holder?: string | null; lease_expires_at?: string | null };
-        const now = new Date().toISOString();
-        if (row.lease_holder !== leaseHolder || !row.lease_expires_at || row.lease_expires_at <= now) {
-          return false;
-        }
-      }
       const payload = gapRecoveryRowFromState(state, partitionOutcomes);
-      const { error } = await supabase
-        .from("sec_edgar_gap_recovery_state")
-        .update(payload)
-        .eq("recovery_id", SEC_GAP_RECOVERY_ID);
-      return !error;
+      if (!leaseHolder) return false;
+      const { data, error } = await supabase.rpc("apply_sec_edgar_gap_recovery_state_v1", {
+        p_recovery_id: SEC_GAP_RECOVERY_ID,
+        p_lease_holder: leaseHolder,
+        p_payload: payload,
+      });
+      if (error) return false;
+      return data === true;
     },
     async tryAcquireLease(holderId, ttlSeconds) {
       const { data, error } = await supabase.rpc("try_acquire_sec_edgar_gap_recovery_lease_v1", {
@@ -108,6 +109,21 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
         .eq("stream_key", SEC_EDGAR_STREAM_KEY)
         .maybeSingle();
       return interpretCheckpointQuery({ error, data });
+    },
+    async reconcileCheckpointAtomic(input) {
+      if (!input.writeAuthorized) return "denied";
+      const { data, error } = await supabase.rpc("reconcile_sec_edgar_gap_checkpoint_v1", {
+        p_recovery_id: SEC_GAP_RECOVERY_ID,
+        p_lease_holder: input.leaseHolder,
+        p_expected_revision: input.expectedRevision,
+        p_fresh_anchors: input.freshAnchors,
+        p_anchor_observed_at: input.observedAt,
+        p_head_updated_at: input.headUpdatedAt,
+        p_write_authorized: input.writeAuthorized,
+      });
+      if (error) return "error";
+      if (data === "ok" || data === "conflict" || data === "denied" || data === "error") return data;
+      return "error";
     },
     async saveCheckpointCas(expectedRevision, nextAnchors, anchorObservedAt, headUpdatedAt) {
       const anchors = normalizeAnchorAccessions(nextAnchors);
