@@ -1,14 +1,19 @@
 # Project memory
 
+## Verified continuity checkpoint — December 13, 2026 (ISS-076 security attribution conflict)
+
+- **GitHub `main`:** **`e96f8df527201af12d82d3381652b0c8b3f0364a`** (PR **#334**). SQL ledger **97** includes applied `20261213170000`. Forward migration for ISS-076: `20261213180000` only (**unapplied** until ledger **98**). R08 **unapplied**.
+- **SEC production (preserve):** Recovery **7/39**. SEC Catalyst rows **3,070**. Private issuer evidence **2,165**. Insertion ledger **1,924**. Cumulative recovery insertions **2,616**. Next partition **2026-11-02**. Revision **15**. **82** historical anchors. Ingestion paused. Job **52** unchanged. November 2 dry-run blocker: one false `NO_ELIGIBLE_TICKER` (ISS-076).
+
 ## Verified continuity checkpoint — December 13, 2026 (ISS-075 issuer-level SEC evidence)
 
-- **GitHub `main`:** **`3659115014411a000bd896bfbdb6d610090651c0`**. PR **#333** is merged and operationally deployed. SQL ledger **96**. R08 payment migration **unapplied**.
+- **GitHub `main`:** **`e96f8df527201af12d82d3381652b0c8b3f0364a`**. PR **#334**. SQL ledger **97** with applied `20261213170000`. R08 payment migration **unapplied**.
 - **Applied recovery migration:** `20261213140000_r12_recovery_accounting_and_resume_v1.sql`. Committed bytes are **19,032**, Git blob **`fc663a29b728a228dc7f21eb17d280f1a6f242b3`**, SHA-256 **`ae6a3c48632d2731ab6e7927c9bcd92d0ccc4f5c5550552190cab186fb5a8dee`**. The earlier 19,552-byte fingerprint was CRLF-normalized content, not the Git blob.
 - **ISS-075:** Confirmed. October 28 dry run returned HTTP 422 `ISSUER_UNRESOLVED` with **491** unresolved filing entries. The first 25 were itemised across 10 CIKs: **18** `ISSUER_LEVEL_MULTI_TICKER` and **7** `AMBIGUOUS_MULTI_CLASS`. Those sample counts are not the classification of all 491. No write was attempted. Evidence is `docs/release/r12-group1-oct28-blocked/` on integration **`6a9b96aa36d9dc500545df0f910ec72070cdb6ec`**.
 - **SEC production, unchanged by this engineering change:** Recovery **2/39**. October 26: **224** inserted. October 27: **468** inserted. Cumulative Catalyst insertions **692**. Stored SEC Catalyst filing rows **1,146**. Recovery insertion ledger **0** rows. Next partition **2026-10-28**. Checkpoint revision **15**. **82** historical anchors. Ingestion paused. Consecutive failures **4**. No active lease. Job **52** unchanged. Do not replay October 26 or October 27, and do not treat their incomplete issuer-level diagnostics as exhaustive coverage.
 - **ISS-072 / ISS-073 / ISS-074 production limits that remain:** daily-index publication timestamps for October 26 and October 27 are null; the October 27 relevant-form remainder (**1,507 − 468**) was not reclassified; the insertion ledger was not backfilled.
 - **Evidence retained on the integration branch:** `docs/release/r12-oct27-before-snapshot/` and `docs/release/r12-oct27-after-snapshot/`. Registering those paths in the overlay policy stays an R02 item.
-- **Forward migration prepared, not applied:** `20261213170000_r12_issuer_filing_evidence_v1.sql`.
+- **Applied:** `20261213170000_r12_issuer_filing_evidence_v1.sql` (ledger **97**). **Forward:** `20261213180000` (ISS-076).
 
 ## Verified continuity checkpoint — December 13, 2026 (R12 operational closeout)
 

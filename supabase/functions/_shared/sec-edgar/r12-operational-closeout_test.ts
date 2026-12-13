@@ -80,8 +80,8 @@ Deno.test("issuer exclusions distinguish out of scope, unresolved listings, and 
 Deno.test("out-of-scope filings do not block the bridge and unresolved issuers fail closed", () => {
   const reached = evaluateFreshFeedBridge({
     entries: [
-      { accession: "0000000001-26-000001", form_type: "8-K", eligibility: "out_of_scope" },
-      { accession: "0000320193-24-000123", form_type: "10-Q", eligibility: "eligible" },
+      { accession: "0000000001-26-000001", form_type: "8-K", cik: "0000000001", eligibility: "out_of_scope" },
+      { accession: "0000320193-24-000123", form_type: "10-Q", cik: "0000320193", eligibility: "eligible" },
     ],
     recoveredAccessions: new Set(["0000320193-24-000123"]),
     persistedAccessions: new Set(["0000320193-24-000123"]),
@@ -96,8 +96,8 @@ Deno.test("out-of-scope filings do not block the bridge and unresolved issuers f
   }
   const blocked = evaluateFreshFeedBridge({
     entries: [
-      { accession: "0000070858-26-000099", form_type: "8-K", eligibility: "unresolved" },
-      { accession: "0000320193-24-000123", form_type: "10-Q", eligibility: "eligible" },
+      { accession: "0000070858-26-000099", form_type: "8-K", cik: "0000070858", eligibility: "unresolved" },
+      { accession: "0000320193-24-000123", form_type: "10-Q", cik: "0000320193", eligibility: "eligible" },
     ],
     recoveredAccessions: new Set(["0000320193-24-000123"]),
     persistedAccessions: new Set(["0000320193-24-000123"]),

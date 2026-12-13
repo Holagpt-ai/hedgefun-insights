@@ -1,9 +1,15 @@
 ﻿# Changelog
 
+## 2026-12-13 — ISS-076 security attribution conflict (engineering)
+
+- Treat only exchange-qualified parenthetical ticker text as verified security evidence; ignore generic parenthetical corporate text for attribution (fixes false `NO_ELIGIBLE_TICKER` on November 2 recovery dry run per managed evidence `docs/release/r12-group2-nov02-blocked/`).
+- When issuer identity is valid but an exchange-qualified symbol does not match CIK listings, persist private issuer evidence with `NO_ELIGIBLE_TICKER` and record the conflicting symbol in provenance. No Catalyst fan-out and no fallback ticker.
+- Forward migration `20261213180000_r12_issuer_security_attribution_conflict_v1.sql` extends issuer-evidence allowlists, backfills issuer identity to `sec:{accession}:{cik}:issuer` for joint-filer safety (drops the legacy identity CHECK before UPDATE, then validates the CIK-scoped CHECK), revokes helper EXECUTE from client roles, and records conflicting symbols in provenance. H.3 seeds ledger-97 rows in the old identity format and applies `20261213180000` against a populated `sec_edgar_issuer_filing_evidence` table. Committed Git blob **10,656** bytes, blob `949ee9932ca673bc34277e2352a5648829963d61`, SHA-256 `5decedf98ad208cc5e555ef2348a773caa85c214c7409129ec075283245d280b`. Production already has `20261213170000` (ledger **97**); apply only `20261213180000` (ledger **98**), then deploy both SEC Edge functions. Fresh November 2 dry run after deploy.
+
 ## 2026-12-13 — ISS-075 issuer-level SEC evidence (engineering)
 
 - Keep verified issuer-level SEC filings in private `sec_edgar_issuer_filing_evidence` instead of blocking a partition when a filing has more than one candidate security. Ticker attribution is unchanged: no fan-out, no synthetic ticker, and no public Catalyst distribution.
-- `ISSUER_LEVEL_MULTI_TICKER` and `AMBIGUOUS_MULTI_CLASS` count as issuer coverage only after a durable insert and read-back. `NO_USABLE_TICKER`, `NO_ELIGIBLE_TICKER`, an invalid ticker universe, and an incomplete provider response still fail closed. Catalyst insertion baseline stays **692**.
+- `ISSUER_LEVEL_MULTI_TICKER` and `AMBIGUOUS_MULTI_CLASS` count as issuer coverage only after a durable insert and read-back. `NO_USABLE_TICKER`, an invalid ticker universe, and an incomplete provider response still fail closed. Catalyst insertion baseline stays **692**. ISS-076 adjusts `NO_ELIGIBLE_TICKER` handling (see entry above).
 - Correct the applied `20261213140000` fingerprint to committed bytes: size **19,032**, blob `fc663a29b728a228dc7f21eb17d280f1a6f242b3`, SHA-256 `ae6a3c48632d2731ab6e7927c9bcd92d0ccc4f5c5550552190cab186fb5a8dee`. Forward migration `20261213170000` is unapplied. Its committed-byte SHA-256 is `672ace04f64cd950e82757232f9ad0ad97ee172e2542319ac6387e5a5f66d7af` (18,056 bytes, blob `aa964e571a8826ad3d704fd319a4c94285dc2234`).
 - Production remains ledger **96**, recovery **2/39**, next partition **2026-10-28**, with Group 1 stopped before any write. October 26 and October 27 are not replayed.
 

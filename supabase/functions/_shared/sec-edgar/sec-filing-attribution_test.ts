@@ -104,7 +104,35 @@ Deno.test("repeated accession ingestion keeps single dedupe key per attributed s
 });
 
 Deno.test("issuer identity key is stable for non-ticker surfaces", () => {
-  assertEquals(secIssuerIdentityKey("0001114446-26-000001"), "sec:0001114446-26-000001:issuer");
+  assertEquals(secIssuerIdentityKey("0001114446-26-000001", "0001114446"), "sec:0001114446-26-000001:0001114446:issuer");
+});
+
+Deno.test("generic parenthetical corporate text is not verified security evidence", () => {
+  const result = resolveSecFilingAttribution(
+    entry({
+      form_type: "8-K",
+      cik: "0001696558",
+      accession_number: "0001213900-26-114920",
+      company_name: "Listed issuer (DELAWARE)",
+    }),
+    [{ ticker: "LIST", exchange: "Nasdaq" }, { ticker: "LISTW", exchange: "Nasdaq" }],
+  );
+  assertEquals(result.reason, "AMBIGUOUS_MULTI_CLASS");
+  assertEquals(result.targets.length, 0);
+});
+
+Deno.test("exchange-qualified ticker not listed on CIK stays issuer-unattributed conflict", () => {
+  const result = resolveSecFilingAttribution(
+    entry({
+      form_type: "8-K",
+      cik: "0000070858",
+      accession_number: "0000070858-26-000012",
+      company_name: "Bank of America (NYSE: ZZZZ)",
+    }),
+    [{ ticker: "BAC", exchange: "NYSE" }, { ticker: "BAC-PK", exchange: "NYSE" }],
+  );
+  assertEquals(result.targets.length, 0);
+  assertEquals(result.reason, "NO_ELIGIBLE_TICKER");
 });
 
 Deno.test("explicit exchange-qualified ticker evidence attributes security-specific filing", () => {
