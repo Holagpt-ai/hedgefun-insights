@@ -1,6 +1,6 @@
 ﻿# Session handoff — December 12, 2026 (R12 SEC recovery closeout)
 
-**Status:** PR **#332** closeout on `cursor/r12-sec-edgar-recovery`. `main` remains **`2375d2a1`**. Ledger **94**. Checkpoint revision **15** / **1/39** / next **2026-10-27** **unchanged**. No production writes.
+**Status:** PR **#332** closeout @ **`597a83b70e83b4ee9b909fa5766c9a2f6f70a31a`**. `main` remains **`2375d2a1`**. Ledger **94**. Checkpoint revision **15** / **1/39** / next **2026-10-27** **unchanged**. No production writes. Migration SHA-256 **`a3b232f4f64488063232b2839051c83bcc5c6ad15c17b658eba982b0dbc57a25`**.
 **Engineering:** Coverage extension is a dedicated paused, lease-checked RPC. Generic persistence cannot move coverage, anchors, revision, or completed outcomes. Fresh-feed bridge walks at most 20 Latest Filings pages and blocks reconciliation until every eligible filing before the recovered boundary is persisted. Partition completion is lease-fenced and idempotent. Reconciliation is atomic and evidence-bound. Resume requires a recorded independent dry-run validation for the reconciled revision. Migration `20261212220000` remains **unapplied**.
 **Next:** Review CI on **#332**. Do not apply SQL, deploy Edge, or call resume. Do not start R02.
 

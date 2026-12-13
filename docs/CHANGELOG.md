@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## 2026-12-12 — R12 SEC gap recovery closeout (engineering)
+## 2026-12-12 — R12 SEC gap recovery closeout (engineering, `597a83b7`)
 
 - Coverage endpoint changes only through `extend_sec_edgar_gap_recovery_coverage_v1`. Fresh-feed bridge evidence and lease-fenced partition commit are required before atomic reconciliation. Resume requires independent dry-run validation tied to the reconciled revision.
 - Migration `20261212220000` remains unapplied. Production checkpoint unchanged (revision 15, 1/39, 224 insertions).

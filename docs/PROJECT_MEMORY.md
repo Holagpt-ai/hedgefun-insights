@@ -2,7 +2,7 @@
 
 ## Verified continuity checkpoint — December 12, 2026 (R12 closeout on PR #332)
 
-- **GitHub `main`:** **`2375d2a166480260b25b9e433e8b3029424f4200`**. Ledger **94**. R12 closeout is PR **#332** and is **not merged**. Migration `20261212220000` **unapplied**. No production SEC writes.
+- **GitHub `main`:** **`2375d2a166480260b25b9e433e8b3029424f4200`**. Ledger **94**. R12 closeout is PR **#332** @ **`597a83b70e83b4ee9b909fa5766c9a2f6f70a31a`** and is **not merged**. Migration `20261212220000` **unapplied** (SHA-256 `a3b232f4f64488063232b2839051c83bcc5c6ad15c17b658eba982b0dbc57a25`). No production SEC writes.
 - **SEC:** Revision **15**, **1/39**, October 26 completed with **224** insertions, next **2026-10-27**, ingestion paused, job **52** preserved. Bridge, partition commit, and independent-validation gates are in the unapplied migration and Edge code only.
 
 ## Verified continuity checkpoint — December 12, 2026 (R12 SEC recovery engineering reopened)
