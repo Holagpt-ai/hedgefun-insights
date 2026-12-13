@@ -4,7 +4,7 @@
 
 - Treat only exchange-qualified parenthetical ticker text as verified security evidence; ignore generic parenthetical corporate text for attribution (fixes false `NO_ELIGIBLE_TICKER` on November 2 recovery dry run per managed evidence `docs/release/r12-group2-nov02-blocked/`).
 - When issuer identity is valid but an exchange-qualified symbol does not match CIK listings, persist private issuer evidence with `NO_ELIGIBLE_TICKER` and record the conflicting symbol in provenance. No Catalyst fan-out and no fallback ticker.
-- Forward migration `20261213180000_r12_issuer_security_attribution_conflict_v1.sql` extends issuer-evidence allowlists, backfills issuer identity to `sec:{accession}:{cik}:issuer` for joint-filer safety, and records conflicting symbols in provenance (re-verify blob fingerprint after final PR commit). Production already has `20261213170000` (ledger **97**); apply only `20261213180000` (ledger **98**), then deploy both SEC Edge functions. Fresh November 2 dry run after deploy.
+- Forward migration `20261213180000_r12_issuer_security_attribution_conflict_v1.sql` extends issuer-evidence allowlists, backfills issuer identity to `sec:{accession}:{cik}:issuer` for joint-filer safety, and records conflicting symbols in provenance (committed Git blob **10,458** bytes, blob `03b639b6566984b86c6e42c6693b57fb78bc7e31`, SHA-256 `c69197e5e1f4a4665ea0d52dfa6b2e37882c33c4e21c8a9d11b2a02c2c1b7e13`). Production already has `20261213170000` (ledger **97**); apply only `20261213180000` (ledger **98**), then deploy both SEC Edge functions. Fresh November 2 dry run after deploy.
 
 ## 2026-12-13 — ISS-075 issuer-level SEC evidence (engineering)
 
