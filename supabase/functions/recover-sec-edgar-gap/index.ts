@@ -67,6 +67,7 @@ serve(async (req) => {
       store,
       secUserAgent: userAgent,
       secFetch,
+      requestSummary: summary,
       nowIso: () => new Date().toISOString(),
       nowMs: () => Date.now(),
       runId,

@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## 2026-12-13 — R12 operational closeout (engineering)
+
+- Record production through October 27: ledger **95**, recovery **2/39**, **692** insertions, **1,146** filing rows, revision **15**, next **2026-10-28**. Lovable evidence `634a423fd5eae89e99b60b508dd5b34d0cc6b129` and `5a6e083ef77710bf6d877062b0266bdbed49bd25`.
+- Add durable recovery insertion accounting, separate initial R12 acceptance from later resume validation, and return shared provider and issuer diagnostics. Migration `20261213140000` is unapplied (committed-byte SHA-256 `7632fbf80637733d01763eace63ffb6922d852436fe1e3a5fc3801019bed9715`, 16,910 bytes). October 26 and October 27 outcomes stay unchanged. Publication timestamps for those daily-index rows stay null.
+
 ## 2026-12-12 — R12 release-blocker corrections (engineering, `3600b141`)
 
 - Align the reconcile RPC with `p_observed_at` / `anchor_observed_at`, commit calendar `no_index` outcomes, persist historical anchor accounting, read back bridge filings, and fence filing inserts on the recovery lease.

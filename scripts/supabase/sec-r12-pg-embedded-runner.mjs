@@ -9,12 +9,12 @@ const cwd = process.cwd();
 const hydrate = join(cwd, "node_modules", "@embedded-postgres", "windows-x64", "scripts", "hydrate-symlinks.js");
 if (process.platform === "win32" && existsSync(hydrate)) spawnSync("node", [hydrate], { stdio: "ignore" });
 
-const dataDir = join(cwd, ".tmp", "sec-r12-pg-v9");
+const dataDir = join(cwd, ".tmp", "sec-r12-pg-v10");
 rmSync(dataDir, { recursive: true, force: true });
-const ep = new EmbeddedPostgres({ databaseDir: dataDir, user: "postgres", password: "postgres", port: 55441, persistent: false });
+const ep = new EmbeddedPostgres({ databaseDir: dataDir, user: "postgres", password: "postgres", port: 55442, persistent: false });
 await ep.initialise();
 await ep.start();
-const client = new pg.Client({ connectionString: "postgresql://postgres:postgres@127.0.0.1:55441/postgres" });
+const client = new pg.Client({ connectionString: "postgresql://postgres:postgres@127.0.0.1:55442/postgres" });
 try {
   await client.connect();
   await client.query(`
@@ -36,6 +36,7 @@ try {
     "supabase/migrations/20261204190000_sec_edgar_gap_recovery_partition_outcomes_v1.sql",
     "supabase/migrations/20261204200000_sec_edgar_gap_recovery_safety_v1.sql",
     "supabase/migrations/20261212220000_r12_sec_gap_recovery_integrity_v1.sql",
+    "supabase/migrations/20261213140000_r12_recovery_accounting_and_resume_v1.sql",
   ];
   for (const file of migrations) await client.query(readFileSync(join(cwd, file), "utf8"));
   await client.query(`
@@ -146,13 +147,46 @@ try {
   if (Number(counted.rows[0].rows_inserted) !== 226) throw new Error(`partition accounting expected 226, got ${counted.rows[0].rows_inserted}`);
   if (JSON.stringify(counted.rows[0].historical_anchor_accessions) !== '["0000320193-24-000123"]') throw new Error("historical anchors changed during partition commit");
 
-  const filing = `'[{"dedupe_key":"sec:0000320193-26-000010:AAPL","symbol":"AAPL","event_type":"sec_filing_news","verification_state":"provider_reported","event_date":"2026-10-27","source_name":"SEC EDGAR","provider":"sec_edgar","provider_article_id":"0000320193-26-000010","related_symbols":[],"facts":{}}]'::jsonb`;
+  const filing = `'[{"dedupe_key":"sec:0000320193-26-000010:AAPL","symbol":"AAPL","event_type":"sec_filing_news","verification_state":"provider_reported","event_date":"2026-10-27","recovery_partition_date":"2026-10-27","source_name":"SEC EDGAR","provider":"sec_edgar","provider_article_id":"0000320193-26-000010","related_symbols":[],"facts":{}}]'::jsonb`;
   const staleWrite = await call(`SELECT public.insert_sec_edgar_gap_recovery_filings_v1('issuer_direct_oct26_dec03_v1', 'worker-b', 15, ${filing}) AS inserted`);
   if (staleWrite.rows[0].inserted !== null) throw new Error("stale worker must not insert filings");
   const filed = await call(`SELECT public.insert_sec_edgar_gap_recovery_filings_v1('issuer_direct_oct26_dec03_v1', 'worker-a', 15, ${filing}) AS inserted`);
   if (Number(filed.rows[0].inserted) !== 1) throw new Error("lease holder should insert one new filing");
   const filedAgain = await call(`SELECT public.insert_sec_edgar_gap_recovery_filings_v1('issuer_direct_oct26_dec03_v1', 'worker-a', 15, ${filing}) AS inserted`);
   if (Number(filedAgain.rows[0].inserted) !== 0) throw new Error("retry must not count an existing filing as a new insert");
+
+  await client.query("BEGIN");
+  await client.query(`
+    UPDATE public.sec_edgar_gap_recovery_state
+    SET rows_inserted = 692,
+        coverage_start = '2026-10-26',
+        coverage_end = '2026-12-03',
+        next_partition_date = '2026-10-28',
+        status = 'running',
+        partitions_completed = '["2026-10-26","2026-10-27"]'::jsonb,
+        partition_outcomes = '{"2026-10-26":{"status":"completed","rows_inserted":224,"entries_parsed":3545},"2026-10-27":{"status":"completed","rows_inserted":468,"entries_parsed":5071}}'::jsonb
+  `);
+  const chunk = (keys) => `'[${keys.map((key) => `{"dedupe_key":"${key}","symbol":"AAPL","event_type":"sec_filing_news","verification_state":"provider_reported","event_date":"2026-10-28","recovery_partition_date":"2026-10-28","source_name":"SEC EDGAR","provider":"sec_edgar","provider_article_id":"${key.split(":")[1]}","related_symbols":[],"facts":{}}`).join(",")}]'::jsonb`;
+  const firstChunk = await call(`SELECT public.insert_sec_edgar_gap_recovery_filings_v1('issuer_direct_oct26_dec03_v1', 'worker-a', 15, ${chunk(["sec:0000320193-26-000028:AAPL", "sec:0000320193-26-000029:AAPL"])}) AS inserted`);
+  if (Number(firstChunk.rows[0].inserted) !== 2) throw new Error("the first committed chunk should insert two filings");
+  const replayChunk = await call(`SELECT public.insert_sec_edgar_gap_recovery_filings_v1('issuer_direct_oct26_dec03_v1', 'worker-a', 15, ${chunk(["sec:0000320193-26-000028:AAPL", "sec:0000320193-26-000029:AAPL"])}) AS inserted`);
+  if (Number(replayChunk.rows[0].inserted) !== 0) throw new Error("retrying a committed chunk must not insert duplicates");
+  const rest = await call(`SELECT public.insert_sec_edgar_gap_recovery_filings_v1('issuer_direct_oct26_dec03_v1', 'worker-a', 15, ${chunk(["sec:0000320193-26-000030:AAPL"])}) AS inserted`);
+  if (Number(rest.rows[0].inserted) !== 1) throw new Error("the remainder of the partition should insert once");
+  const accountedCommit = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-28', 1, 2, 3, '{"status":"completed"}'::jsonb, '[]'::jsonb) AS ok`);
+  if (!accountedCommit.rows[0].ok) throw new Error("partition completion should count the durable insertion ledger");
+  const baseline = await client.query(`SELECT rows_inserted, partition_outcomes->'2026-10-26'->>'rows_inserted' AS oct26, partition_outcomes->'2026-10-27'->>'rows_inserted' AS oct27, partition_outcomes->'2026-10-28'->>'rows_inserted' AS oct28 FROM public.sec_edgar_gap_recovery_state`);
+  if (Number(baseline.rows[0].rows_inserted) !== 695) throw new Error(`interrupted recovery accounting expected 695, got ${baseline.rows[0].rows_inserted}`);
+  if (baseline.rows[0].oct26 !== "224" || baseline.rows[0].oct27 !== "468" || baseline.rows[0].oct28 !== "3") {
+    throw new Error("completed partition counts must stay immutable while the new partition uses the ledger");
+  }
+  const accountedRetry = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-28', 0, 3, 3, '{"status":"completed"}'::jsonb, '[]'::jsonb) AS ok`);
+  if (!accountedRetry.rows[0].ok) throw new Error("retrying a completed partition should succeed without another increment");
+  const still = await client.query(`SELECT rows_inserted FROM public.sec_edgar_gap_recovery_state`);
+  if (Number(still.rows[0].rows_inserted) !== 695) throw new Error("a completed partition retry must not double-count");
+  const staleLedger = await call(`SELECT public.insert_sec_edgar_gap_recovery_filings_v1('issuer_direct_oct26_dec03_v1', 'worker-b', 15, ${chunk(["sec:0000320193-26-000031:AAPL"])}) AS inserted`);
+  if (staleLedger.rows[0].inserted !== null) throw new Error("a stale worker must not write a recovery insertion");
+  await client.query("ROLLBACK");
 
   await client.query("BEGIN");
   await client.query(`
@@ -269,6 +303,38 @@ try {
   if (!recorded.rows[0].ok) throw new Error("independent validation should record against the reconciled revision");
   const resumed = await call(`SELECT public.resume_sec_edgar_ingestion_v1('issuer_direct_latest_filings') AS ok`);
   if (!resumed.rows[0].ok) throw new Error("resume should succeed after independent validation");
+  const accepted = await client.query(`SELECT recovery_acceptance->>'revision' AS revision FROM public.sec_edgar_gap_recovery_state`);
+  if (accepted.rows[0].revision !== "16") throw new Error("initial R12 acceptance must stay on the reconciled revision");
+
+  await client.query(`
+    UPDATE public.sec_edgar_sync_state
+    SET revision = 17, ingestion_paused = true, consecutive_failures = 4, ingestion_pause_reason = 'consecutive_failures'
+  `);
+  const staleResume = await call(`SELECT public.resume_sec_edgar_ingestion_v1('issuer_direct_latest_filings') AS ok`);
+  if (staleResume.rows[0].ok) throw new Error("resume without validation at the current revision must be denied");
+  const laterValidation = await call(`SELECT public.record_sec_edgar_gap_independent_validation_v1('issuer_direct_latest_filings', 17, true) AS ok`);
+  if (!laterValidation.rows[0].ok) throw new Error("current-revision validation should record after ordinary ingestion");
+  const acceptancePreserved = await client.query(`SELECT recovery_acceptance->>'revision' AS accepted, independent_validation->>'revision' AS validated FROM public.sec_edgar_gap_recovery_state`);
+  if (acceptancePreserved.rows[0].accepted !== "16" || acceptancePreserved.rows[0].validated !== "17") {
+    throw new Error("later validation must not erase the initial R12 acceptance");
+  }
+  const laterResume = await call(`SELECT public.resume_sec_edgar_ingestion_v1('issuer_direct_latest_filings') AS ok`);
+  if (!laterResume.rows[0].ok) throw new Error("validated current revision should permit an authorized resume");
+  const reset = await client.query(`SELECT consecutive_failures, ingestion_paused FROM public.sec_edgar_sync_state`);
+  if (Number(reset.rows[0].consecutive_failures) !== 0 || reset.rows[0].ingestion_paused !== false) {
+    throw new Error("authorized resume must reset the failure counter and clear the pause");
+  }
+  await client.query(`UPDATE public.sec_edgar_sync_state SET ingestion_paused = true, consecutive_failures = 1, ingestion_pause_reason = 'consecutive_failures'`);
+  await client.query(`
+    UPDATE public.sec_edgar_gap_recovery_state
+    SET coverage_end = '2026-10-27', status = 'running'
+  `);
+  const gapped = await call(`SELECT public.resume_sec_edgar_ingestion_v1('issuer_direct_latest_filings') AS ok`);
+  if (gapped.rows[0].ok) throw new Error("a new uncovered partition must keep resume blocked");
+  await client.query(`
+    UPDATE public.sec_edgar_gap_recovery_state
+    SET coverage_end = '2026-10-26', status = 'completed'
+  `);
 
   await client.query("BEGIN");
   await client.query(`DELETE FROM public.sec_edgar_gap_recovery_state`);

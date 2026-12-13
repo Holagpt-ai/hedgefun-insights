@@ -22,6 +22,9 @@ on:
       - "supabase/functions/_shared/sec-edgar/gap-recovery-lookup-batching*"
       - "supabase/functions/_shared/sec-edgar/gap-recovery-bridge*"
       - "supabase/functions/_shared/sec-edgar/r12-gap-recovery-integrity_test.ts"
+      - "supabase/functions/_shared/sec-edgar/r12-operational-closeout_test.ts"
+      - "supabase/functions/_shared/sec-edgar/ingest.ts"
+      - "supabase/migrations/20261213140000_r12_recovery_accounting_and_resume_v1.sql"
       - "supabase/functions/_shared/vendor/tslib-2.8.1.mjs"
       - "deno.json"
       - "supabase/functions/_shared/market-data/warm-free-float-batch*"
@@ -60,6 +63,7 @@ jobs:
             supabase/functions/_shared/sec-edgar/r12-gap-recovery-integrity_test.ts \
             supabase/functions/recover-sec-edgar-gap/store_rpc_contract_test.ts \
             supabase/functions/_shared/sec-edgar/r12-release-blockers_test.ts \
+            supabase/functions/_shared/sec-edgar/r12-operational-closeout_test.ts \
             supabase/functions/_shared/sec-edgar/sec-non-publication-calendar_test.ts \
             supabase/functions/_shared/sec-edgar/batch-h3-1-gap-recovery-runner_test.ts \
             supabase/functions/recover-sec-edgar-gap/config_test.ts \

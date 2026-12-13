@@ -1,6 +1,22 @@
 # Batch H.3 — SEC checkpoint gap recovery (owner activation)
 
-**R12 (Dec 12, 2026):** Engineering reopened. Production checkpoint remains frozen at revision **15**, **1/39**, next partition **2026-10-27**. Do not reset `issuer_direct_oct26_dec03_v1`. Do not replay **2026-10-26**. Forward migration `20261212220000_r12_sec_gap_recovery_integrity_v1.sql` is **not applied** (ledger stays **94** until owner apply → **95**).
+**Current production (Dec 13, 2026):** Ledger **95**. Recovery `issuer_direct_oct26_dec03_v1` is **2/39**. October 26 and October 27 are complete (**224** and **468** insertions). Cumulative insertions **692**. Stored SEC filing rows **1,146**. Checkpoint revision **15**. **82** historical anchors, none missing. Reconciliation is unreconciled. Ingestion is paused. Consecutive failures **4**. No active lease. Job **52** is unchanged. Do not replay **2026-10-26** or **2026-10-27**.
+
+**Next sequence starts at 2026-10-28.** It waits until Lovable has applied `20261213140000_r12_recovery_accounting_and_resume_v1.sql` and deployed `recover-sec-edgar-gap` and `sync-sec-edgar-filings` from the same closeout. Do not run a partition between those two steps. The deployed function must send `recovery_partition_date`; the new insert function rejects a row that omits it.
+
+Each authorized group:
+
+- At most **5** partitions, in calendar order, one worker.
+- Existing SEC request-rate and User-Agent safeguards stay in force.
+- Stop on the first provider or database error. Do not continue the group.
+- Dry-run, then one authorized write, then confirm the insertion ledger and the partition outcome before the next date.
+- Do not advance the checkpoint during partition recovery.
+- A weekend or holiday returns explicit `no_index` and does not invent an HTTP status.
+- Keep ingestion paused. Do not call resume, extend coverage, or reconcile in these groups.
+
+October 26 and October 27 daily-index rows have no publication timestamp. Leave `accepted_at` and `published_at` null. The October 27 remainder of relevant forms (**1,507** forms, **468** persisted rows) was not refetched; later partitions report out-of-scope and unresolved issuers separately.
+
+**R12 (Dec 12, 2026) — superseded by the production record above:** Engineering reopened. Production checkpoint was then revision **15**, **1/39**, next partition **2026-10-27**. Do not reset `issuer_direct_oct26_dec03_v1`. Do not replay **2026-10-26**. Forward migration `20261212220000_r12_sec_gap_recovery_integrity_v1.sql` was later applied (ledger **95**).
 
 **R12 gates (after merge, Lovable only):**
 
@@ -12,7 +28,7 @@
 - **F** `reconcile_checkpoint` requires the write gate, `authorize_checkpoint_advance`, complete partition coverage, and durable fresh-feed bridge evidence bound to the current revision. The atomic RPC is the only checkpoint write. A page-0 overlap is not enough.
 - **G** A genuine `sync-sec-edgar-filings` dry run must reach the reconciled checkpoint and record independent validation. Separate owner approval is still required before `resume_sec_edgar_ingestion_v1`. Resume stays blocked until that validation exists. Do not duplicate job 52.
 
-Do not activate recovery from this runbook while the engineering PR is still open. The current procedure starts at the existing checkpoint and **2026-10-27**. Ledger **94** stays in place until the approved apply.
+Gates A–F above are the completed October 27 record. The current continuation is the October 28 group at the top of this runbook. Ledger **95** stays in place until `20261213140000` is separately applied.
 
 Catalyst distribution stays frozen (R05 backlog unchanged).
 
