@@ -26,11 +26,12 @@ import {
 } from "./gap-recovery-store.ts";
 import {
   assessSecIssuerFiling,
-  classifySecIssuerFiling,
+  collectSecIssuerEvidence,
   createSecRequester,
   emptySecSummary,
   parseCompanyTickersExchangeUniverse,
   partitionSecIngestRows,
+  secFilingCoverage,
   SEC_COMPANY_TICKERS_EXCHANGE_URL,
   SEC_INCLUDED_FORMS,
   toCatalystRowsFromSec,
@@ -109,6 +110,29 @@ async function insertAccountedFilings(
   return await deps.store.insertNewRows(stamped);
 }
 
+async function persistIssuerEvidence(
+  deps: GapRecoveryRunnerDeps,
+  rows: readonly { issuer_identity: string }[],
+  expectedRevision: number | null,
+  source: "gap_recovery" | "fresh_feed_bridge",
+): Promise<boolean> {
+  if (rows.length === 0) return true;
+  if (!deps.store.insertIssuerEvidence || !deps.store.issuerEvidencePresent || expectedRevision === null) return false;
+  for (let i = 0; i < rows.length; i += 200) {
+    const chunk = rows.slice(i, i + 200);
+    const wrote = await deps.store.insertIssuerEvidence({
+      leaseHolder: deps.runId,
+      expectedRevision,
+      source,
+      rows: chunk.map((row) => ({ ...row })),
+    });
+    if (wrote === null) return false;
+  }
+  const identities = rows.map((row) => row.issuer_identity);
+  const present = await deps.store.issuerEvidencePresent(identities);
+  return present !== null && identities.every((identity) => present.has(identity));
+}
+
 const UNRESOLVED_DIAGNOSTIC_LIMIT = 25;
 
 function unresolvedIssuerDiagnostics(
@@ -117,7 +141,7 @@ function unresolvedIssuerDiagnostics(
 ): Record<string, unknown> {
   const unresolved = entries.flatMap((entry) => {
     const assessment = assessSecIssuerFiling(entry, universe);
-    return assessment.disposition === "unresolved"
+    return secFilingCoverage(assessment) === "unresolved"
       ? [{ cik: entry.cik, accession_number: entry.accession_number, reason: assessment.reason }]
       : [];
   });
@@ -142,7 +166,7 @@ async function persistBridgeFilings(
   if (Number(unresolved.unresolved_count) > 0) {
     return { ok: false, error: "BRIDGE_UNRESOLVED_ISSUER", details: unresolved };
   }
-  const required = needed.filter((entry) => classifySecIssuerFiling(entry, universe) === "mapped");
+  const required = needed.filter((entry) => secFilingCoverage(assessSecIssuerFiling(entry, universe)) === "security");
   const existing = await deps.store.findExistingDedupeKeys(rows.map((row) => row.dedupe_key));
   if (!existing) return { ok: false, error: "DATABASE_ERROR" };
   const parts = partitionSecIngestRows(rows, existing);
@@ -318,34 +342,58 @@ export async function runSecGapRecoveryPartition(
       }
       const bridgeUniverse = parseCompanyTickersExchangeUniverse(universeResult.json);
       if (!bridgeUniverse.ok) {
-        return { ok: false, status: 422, error: "ISSUER_UNIVERSE_INVALID", details: { reason: bridgeUniverse.reason } };
+        return {
+          ok: false,
+          status: 422,
+          error: "ISSUER_UNIVERSE_INVALID",
+          details: { reason: bridgeUniverse.reason, diagnostics: observedProviderDiagnostics(deps) },
+        };
       }
       const classifyEntry = (entry: { form_type: string; cik: string; accession_number: string; company_name: string | null; filing_date: string | null; accepted_at: string | null; filing_url: string | null; primary_document: string | null; sec_items: string[] | null }) => {
-        const disposition = classifySecIssuerFiling(entry, bridgeUniverse);
-        if (disposition === "mapped") return "eligible" as const;
-        if (disposition === "unresolved") return "unresolved" as const;
-        if (disposition === "out_of_scope") return "out_of_scope" as const;
+        const coverage = secFilingCoverage(assessSecIssuerFiling(entry, bridgeUniverse));
+        if (coverage === "security") return "eligible" as const;
+        if (coverage === "issuer_only") return "issuer_only" as const;
+        if (coverage === "unresolved") return "unresolved" as const;
+        if (coverage === "out_of_scope") return "out_of_scope" as const;
         return "excluded" as const;
       };
-      const bridge = await walkFreshFeedBridge({
+      let persistedAccessions = gapAccessions;
+      let persistedIssuer = new Set<string>();
+      let bridgeResult = await walkFreshFeedBridge({
         fetchSec: deps.secFetch,
         recoveredAccessions: gapAccessions,
-        persistedAccessions: gapAccessions,
+        persistedAccessions,
+        persistedIssuerAccessions: persistedIssuer,
         expectedRevision: revisionForBridge,
         coverageEnd: loaded.coverage_end,
         classifyEntry,
       });
-      let bridgeResult = bridge;
-      if (!bridgeResult.ok && bridgeResult.error === "BRIDGE_ELIGIBLE_UNPERSISTED") {
-        const persisted = await persistBridgeFilings(
-          deps,
-          bridgeResult.feed,
-          new Set(bridgeResult.missingEligible),
-          revisionForBridge,
-          bridgeUniverse,
-        );
-        if (!persisted.ok) return { ok: false, status: 409, error: persisted.error, details: persisted.details };
-        const persistedAccessions = new Set([...gapAccessions, ...persisted.persisted]);
+      for (let attempt = 0; attempt < 2 && !bridgeResult.ok; attempt += 1) {
+        if (bridgeResult.error === "BRIDGE_ELIGIBLE_UNPERSISTED") {
+          const persisted = await persistBridgeFilings(
+            deps,
+            bridgeResult.feed,
+            new Set(bridgeResult.missingEligible),
+            revisionForBridge,
+            bridgeUniverse,
+          );
+          if (!persisted.ok) return { ok: false, status: 409, error: persisted.error, details: persisted.details };
+          persistedAccessions = new Set([...persistedAccessions, ...persisted.persisted]);
+        } else if (bridgeResult.error === "BRIDGE_ISSUER_EVIDENCE_UNPERSISTED") {
+          const missing = new Set(bridgeResult.missingEligible);
+          const drafts = collectSecIssuerEvidence(
+            bridgeResult.feed.filter((entry) => missing.has(entry.accession_number)),
+            bridgeUniverse,
+          );
+          if (drafts.length !== missing.size || drafts.some((row) => row.partition_date == null)) {
+            return { ok: false, status: 409, error: "BRIDGE_ISSUER_EVIDENCE_UNPERSISTED" };
+          }
+          const saved = await persistIssuerEvidence(deps, drafts, revisionForBridge, "fresh_feed_bridge");
+          if (!saved) return { ok: false, status: 500, error: "DATABASE_ERROR" };
+          persistedIssuer = new Set([...persistedIssuer, ...drafts.map((row) => row.accession_number)]);
+        } else {
+          break;
+        }
         const retried = evaluateFreshFeedBridge({
           entries: bridgeResult.feed.map((entry) => ({
             accession: entry.accession_number,
@@ -354,12 +402,21 @@ export async function runSecGapRecoveryPartition(
           })),
           recoveredAccessions: gapAccessions,
           persistedAccessions,
+          persistedIssuerAccessions: persistedIssuer,
           pagesFetched: bridgeResult.pagesFetched,
           exhaustedPageBudget: false,
           expectedRevision: revisionForBridge,
           coverageEnd: loaded.coverage_end,
         });
-        if (!retried.ok) return { ok: false, status: 409, error: retried.error };
+        if (!retried.ok) {
+          bridgeResult = {
+            ...retried,
+            feed: bridgeResult.feed,
+            pagesFetched: bridgeResult.pagesFetched,
+            page0Accessions: bridgeResult.page0Accessions,
+          };
+          continue;
+        }
         bridgeResult = {
           ...retried,
           feed: bridgeResult.feed,
@@ -658,13 +715,47 @@ async function executePartitionFetchInner(
   }
   const universe = parseCompanyTickersExchangeUniverse(cikResult.json);
   if (!universe.ok) {
-    return { ok: false, status: 422, error: "ISSUER_UNIVERSE_INVALID", details: { reason: universe.reason } };
+    return {
+      ok: false,
+      status: 422,
+      error: "ISSUER_UNIVERSE_INVALID",
+      details: {
+        reason: universe.reason,
+        entries_parsed: parsed.entries.length,
+        diagnostics: observedProviderDiagnostics(deps),
+      },
+    };
   }
   const summary = deps.requestSummary ?? emptySecSummary();
   const catalystRows = toCatalystRowsFromSec(parsed.entries, universe.map, summary);
   const dispositions = countIssuerDispositions(parsed.entries, universe);
   if (dispositions.unresolved > 0) {
-    return { ok: false, status: 422, error: "ISSUER_UNRESOLVED", details: unresolvedIssuerDiagnostics(parsed.entries, universe) };
+    return {
+      ok: false,
+      status: 422,
+      error: "ISSUER_UNRESOLVED",
+      details: {
+        ...unresolvedIssuerDiagnostics(parsed.entries, universe),
+        diagnostics: partitionDiagnostics(deps, {
+          summary,
+          entriesParsed: parsed.entries.length,
+          malformedEntries: parsed.malformed_lines,
+          excludedForms: dispositions.excluded,
+          mappedFilings: dispositions.mapped,
+          issuerOnlyFilings: dispositions.issuerOnly,
+          outOfScope: dispositions.outOfScope,
+          unresolved: dispositions.unresolved,
+          previouslyExisting: null,
+          newlyInserted: null,
+          confirmedPersisted: null,
+          issuerEvidencePersisted: null,
+          publicationTimestampsMissing: catalystRows.filter((row) => row.published_at == null).length,
+          startedMs,
+          outcome: "blocked",
+          providerObserved: deps.requestSummary != null,
+        }),
+      },
+    };
   }
   if (dispositions.mapped > 0 && catalystRows.length === 0) {
     return { ok: false, status: 422, error: "NORMALIZATION_EMPTY" };
@@ -700,15 +791,18 @@ async function executePartitionFetchInner(
           malformedEntries: parsed.malformed_lines,
           excludedForms: dispositions.excluded,
           mappedFilings: dispositions.mapped,
+          issuerOnlyFilings: dispositions.issuerOnly,
           outOfScope: dispositions.outOfScope,
           unresolved: dispositions.unresolved,
           previouslyExisting: parts.existing.length,
           newlyInserted: null,
           confirmedPersisted: null,
+          issuerEvidencePersisted: null,
           publicationTimestampsMissing: catalystRows.filter((row) => row.published_at == null).length,
           startedMs,
           outcome: "dry_run_validated",
           prospectiveInsertRows: parts.incoming.length,
+          providerObserved: deps.requestSummary != null,
         }),
       },
     };
@@ -729,6 +823,17 @@ async function executePartitionFetchInner(
   if (confirmedPersisted !== dedupeKeys.length) {
     return { ok: false, status: 500, error: "DATABASE_ERROR" };
   }
+  const issuerRows = collectSecIssuerEvidence(parsed.entries, universe).map((row) => ({
+    ...row,
+    partition_date: partitionDate,
+  }));
+  const issuerSaved = await persistIssuerEvidence(
+    deps,
+    issuerRows,
+    state.canonical_checkpoint_revision,
+    "gap_recovery",
+  );
+  if (!issuerSaved) return { ok: false, status: 500, error: "DATABASE_ERROR" };
 
   state = recordPartitionComplete(state, partitionDate, inserted, anchorsHitInPartition);
   const historicalPresent = await deps.store.accessionKeysPresent(historical);
@@ -748,6 +853,7 @@ async function executePartitionFetchInner(
       rows_inserted: inserted,
       rows_already_present: parts.existing.length,
       eligible_expected: parts.incoming.length + parts.existing.length,
+      issuer_evidence_expected: issuerRows.length,
       anchors_seen: anchorsHitInPartition,
       validated_at: deps.nowIso(),
     },
@@ -772,29 +878,48 @@ async function executePartitionFetchInner(
         malformedEntries: parsed.malformed_lines,
         excludedForms: dispositions.excluded,
         mappedFilings: dispositions.mapped,
+        issuerOnlyFilings: dispositions.issuerOnly,
         outOfScope: dispositions.outOfScope,
         unresolved: dispositions.unresolved,
         previouslyExisting: parts.existing.length,
         newlyInserted: inserted,
         confirmedPersisted,
+        issuerEvidencePersisted: issuerRows.length,
         publicationTimestampsMissing: catalystRows.filter((row) => row.published_at == null).length,
         startedMs,
         outcome: "completed",
+        providerObserved: deps.requestSummary != null,
       }),
     },
   };
 }
 
 function countIssuerDispositions(entries: readonly { form_type: string; cik: string; company_name: string | null; accession_number: string; filing_date: string | null; accepted_at: string | null; filing_url: string | null; primary_document: string | null; sec_items: string[] | null }[], universe: CompanyTickersExchangeUniverse) {
-  const counts = { excluded: 0, mapped: 0, outOfScope: 0, unresolved: 0 };
+  const counts = { excluded: 0, mapped: 0, issuerOnly: 0, outOfScope: 0, unresolved: 0 };
   for (const entry of entries) {
-    const disposition = classifySecIssuerFiling(entry, universe);
-    if (disposition === "excluded_form") counts.excluded += 1;
-    else if (disposition === "mapped") counts.mapped += 1;
-    else if (disposition === "out_of_scope") counts.outOfScope += 1;
+    const coverage = secFilingCoverage(assessSecIssuerFiling(entry, universe));
+    if (coverage === "excluded_form") counts.excluded += 1;
+    else if (coverage === "security") counts.mapped += 1;
+    else if (coverage === "issuer_only") counts.issuerOnly += 1;
+    else if (coverage === "out_of_scope") counts.outOfScope += 1;
     else counts.unresolved += 1;
   }
   return counts;
+}
+
+function observedProviderDiagnostics(deps: GapRecoveryRunnerDeps): Record<string, unknown> {
+  if (!deps.requestSummary) {
+    return {
+      provider_requests_attempted: null,
+      provider_requests_completed: null,
+      provider_http_statuses: null,
+    };
+  }
+  return {
+    provider_requests_attempted: deps.requestSummary.sec_requests,
+    provider_requests_completed: deps.requestSummary.sec_requests_completed ?? 0,
+    provider_http_statuses: deps.requestSummary.sec_http_statuses ?? [],
+  };
 }
 
 function partitionDiagnostics(
@@ -805,28 +930,34 @@ function partitionDiagnostics(
     malformedEntries: number;
     excludedForms: number;
     mappedFilings: number;
+    issuerOnlyFilings?: number;
     outOfScope: number;
     unresolved: number;
-    previouslyExisting: number;
+    previouslyExisting: number | null;
     newlyInserted: number | null;
     confirmedPersisted: number | null;
+    issuerEvidencePersisted?: number | null;
     publicationTimestampsMissing: number;
     startedMs: number;
     outcome: string;
     prospectiveInsertRows?: number;
+    providerObserved?: boolean;
   },
 ) {
+  const providerObserved = input.providerObserved !== false;
   return {
-    provider_requests_attempted: input.summary.sec_requests,
-    provider_requests_completed: input.summary.sec_requests_completed ?? 0,
-    provider_http_statuses: input.summary.sec_http_statuses ?? [],
+    provider_requests_attempted: providerObserved ? input.summary.sec_requests : null,
+    provider_requests_completed: providerObserved ? (input.summary.sec_requests_completed ?? 0) : null,
+    provider_http_statuses: providerObserved ? (input.summary.sec_http_statuses ?? []) : null,
     entries_parsed: input.entriesParsed,
     malformed_entries: input.malformedEntries,
     relevant_forms: input.summary.relevant_forms_found,
     excluded_forms: input.excludedForms,
     issuer_mapped_entries: input.mappedFilings,
+    issuer_only_filings: input.issuerOnlyFilings ?? 0,
     issuer_out_of_scope_entries: input.outOfScope,
     issuer_unresolved_entries: input.unresolved,
+    issuer_evidence_persisted: input.issuerEvidencePersisted ?? null,
     attribution_unresolved_entries: input.summary.rows_attribution_unattributed,
     deduplicated_entries: input.summary.entries_deduplicated ?? 0,
     normalized_rows: input.summary.rows_validated,

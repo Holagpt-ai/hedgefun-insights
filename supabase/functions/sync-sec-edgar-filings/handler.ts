@@ -29,14 +29,18 @@ import {
 import {
   createSecRequester,
   emptySecSummary,
-  parseCompanyTickersExchangeJson,
+  assessSecIssuerFiling,
+  collectSecIssuerEvidence,
+  parseCompanyTickersExchangeUniverse,
   partitionSecIngestRows,
+  secFilingCoverage,
   SEC_COMPANY_TICKERS_EXCHANGE_URL,
   SEC_INCLUDED_FORMS,
   SEC_LATEST_FILINGS_PAGE_SIZE,
   toCatalystRowsFromSec,
-  type CikTickerMap,
+  type CompanyTickersExchangeUniverse,
   type SecFetchResult,
+  type SecIssuerEvidenceDraft,
   type SecSyncSummary,
 } from "../_shared/sec-edgar/ingest.ts";
 import {
@@ -67,6 +71,8 @@ export type ReasonCode =
   | "PROVIDER_FORBIDDEN"
   | "PROVIDER_ERROR"
   | "DATABASE_ERROR"
+  | "ISSUER_UNIVERSE_INVALID"
+  | "ISSUER_UNRESOLVED"
   | "UNKNOWN";
 
 export const corsHeaders = {
@@ -104,6 +110,8 @@ export interface SecEdgarStore {
   loadSyncControl(): Promise<SecSyncControl | null>;
   recordSyncRun(record: ReturnType<typeof buildSecRunRecord>): Promise<void>;
   noteSyncRunOutcome(success: boolean): Promise<SecSyncRunOutcome | null>;
+  persistIssuerEvidence?(rows: SecIssuerEvidenceDraft[]): Promise<number | null>;
+  issuerEvidencePresent?(identities: string[]): Promise<Set<string> | null>;
 }
 
 export type HandlerDeps = {
@@ -133,32 +141,32 @@ function log(code: ReasonCode | "OK", summary?: SecActivationSummary): void {
 
 type CikCacheState = {
   loadedAtMs: number;
-  payload: CikTickerMap | null;
+  universe: CompanyTickersExchangeUniverse | null;
 };
-let cikCache: CikCacheState = { loadedAtMs: 0, payload: null };
+let cikCache: CikCacheState = { loadedAtMs: 0, universe: null };
 const CIK_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 export function resetSecEdgarCikCacheForTests(): void {
-  cikCache = { loadedAtMs: 0, payload: null };
+  cikCache = { loadedAtMs: 0, universe: null };
 }
 
-async function loadCikMap(
+async function loadCikUniverse(
   secFetch: (url: string) => Promise<SecFetchResult>,
   nowMs: () => number,
   deadlineMs: number,
-): Promise<CikTickerMap | { error: ReasonCode }> {
+): Promise<CompanyTickersExchangeUniverse | { error: ReasonCode }> {
   const now = nowMs();
   if (now >= deadlineMs) return { error: "PROVIDER_TIMEOUT" };
-  if (cikCache.payload && (now - cikCache.loadedAtMs) < CIK_CACHE_TTL_MS) {
-    return cikCache.payload;
+  if (cikCache.universe && (now - cikCache.loadedAtMs) < CIK_CACHE_TTL_MS) {
+    return cikCache.universe;
   }
   const res = await secFetch(SEC_COMPANY_TICKERS_EXCHANGE_URL);
   if (!res.ok) return { error: res.reason };
   if (!isObject(res.json)) return { error: "PROVIDER_ERROR" };
-  const map = parseCompanyTickersExchangeJson(res.json);
-  if (map.size === 0) return { error: "PROVIDER_ERROR" };
-  cikCache = { loadedAtMs: now, payload: map };
-  return map;
+  const universe = parseCompanyTickersExchangeUniverse(res.json);
+  if (!universe.ok) return { error: "ISSUER_UNIVERSE_INVALID" };
+  cikCache = { loadedAtMs: now, universe };
+  return universe;
 }
 
 function toSummary(
@@ -173,6 +181,7 @@ function toSummary(
     rowsExisting: number;
     rowsWouldInsert: number;
     formsFound: Record<string, number>;
+    issuerOnlyFilings?: number;
   },
   run: {
     runId: string;
@@ -217,6 +226,7 @@ function toSummary(
     rows_skipped_invalidated: ingest.rows_skipped_invalidated,
     rows_rejected: ingest.rows_rejected,
     rows_attribution_unattributed: ingest.rows_attribution_unattributed,
+    issuer_only_filings: extra.issuerOnlyFilings ?? 0,
     sec_requests: ingest.sec_requests,
     forms_found: extra.formsFound,
     provider_error_code: run.providerErrorCode ?? null,
@@ -569,8 +579,8 @@ export async function handleSyncSecEdgarFilings(
       return respondError(409, "CHECKPOINT_INCONSISTENT");
     }
 
-    const cikMap = await loadCikMap(secFetch, nowMs, deadlineMs);
-    if (!(cikMap instanceof Map)) {
+    const universe = await loadCikUniverse(secFetch, nowMs, deadlineMs);
+    if (!("map" in universe)) {
       await emitRun(deps.store, nowMs, {
         mode,
         runId,
@@ -578,18 +588,57 @@ export async function handleSyncSecEdgarFilings(
         ingest,
         runStatus: "error",
         ...emitBase(),
-        errorCode: cikMap.error,
-        providerErrorCode: cikMap.error.startsWith("PROVIDER_") ? cikMap.error : null,
+        errorCode: universe.error,
+        providerErrorCode: universe.error.startsWith("PROVIDER_") ? universe.error : null,
         extra: { ...walkMeta, rowsExisting: 0, rowsWouldInsert: 0, formsFound: {} },
       });
-      return respondError(502, cikMap.error);
+      const status = universe.error === "ISSUER_UNIVERSE_INVALID" ? 422 : 502;
+      return respondError(status, universe.error);
     }
 
-    const rows = toCatalystRowsFromSec(walk.entries, cikMap, ingest);
+    const rows = toCatalystRowsFromSec(walk.entries, universe.map, ingest);
     const formsFound = countIncludedForms(
       walk.entries.map((e) => e.form_type),
       SEC_INCLUDED_FORMS,
     );
+    const issuerEvidence = collectSecIssuerEvidence(walk.entries, universe);
+    const unresolvedIssuers = walk.entries.flatMap((entry) => {
+      const assessment = assessSecIssuerFiling(entry, universe);
+      return secFilingCoverage(assessment) === "unresolved"
+        ? [{ cik: entry.cik, accession_number: entry.accession_number, reason: assessment.reason }]
+        : [];
+    });
+    if (unresolvedIssuers.length > 0) {
+      await emitRun(deps.store, nowMs, {
+        mode,
+        runId,
+        startedAtMs,
+        ingest,
+        runStatus: "error",
+        ...emitBase(),
+        errorCode: "ISSUER_UNRESOLVED",
+        extra: {
+          ...walkMeta,
+          rowsExisting: 0,
+          rowsWouldInsert: 0,
+          formsFound,
+          issuerOnlyFilings: issuerEvidence.length,
+        },
+      });
+      return respondJson(422, {
+        error: "ISSUER_UNRESOLVED",
+        unresolved_count: unresolvedIssuers.length,
+        unresolved_issuers: unresolvedIssuers.slice(0, 25),
+        issuer_only_filings: issuerEvidence.length,
+        security_attributed_filings: walk.entries.filter((entry) => secFilingCoverage(assessSecIssuerFiling(entry, universe)) === "security").length,
+        entries_parsed: walk.entries.length,
+        relevant_forms: ingest.relevant_forms_found,
+        normalized_rows: ingest.rows_validated,
+        provider_requests_attempted: ingest.sec_requests,
+        provider_requests_completed: ingest.sec_requests_completed ?? null,
+        provider_http_statuses: ingest.sec_http_statuses ?? null,
+      });
+    }
 
     const existingByKey = await deps.store.findExistingDedupeKeys(rows.map((r) => r.dedupe_key));
     if (existingByKey === null) {
@@ -627,6 +676,7 @@ export async function handleSyncSecEdgarFilings(
           rowsExisting: skipped.length,
           rowsWouldInsert: incoming.length,
           formsFound,
+          issuerOnlyFilings: issuerEvidence.length,
         },
       });
       if (
@@ -663,6 +713,35 @@ export async function handleSyncSecEdgarFilings(
       return respondError(500, "DATABASE_ERROR");
     }
     ingest.rows_upserted += inserted;
+
+    if (issuerEvidence.length > 0) {
+      if (!deps.store.persistIssuerEvidence || !deps.store.issuerEvidencePresent) {
+        return respondError(500, "DATABASE_ERROR");
+      }
+      const wrote = await deps.store.persistIssuerEvidence(issuerEvidence);
+      const present = wrote === null
+        ? null
+        : await deps.store.issuerEvidencePresent(issuerEvidence.map((row) => row.issuer_identity));
+      if (wrote === null || present === null || issuerEvidence.some((row) => !present.has(row.issuer_identity))) {
+        await emitRun(deps.store, nowMs, {
+          mode,
+          runId,
+          startedAtMs,
+          ingest,
+          runStatus: "error",
+          ...emitBase(),
+          errorCode: "DATABASE_ERROR",
+          extra: {
+            ...walkMeta,
+            rowsExisting: skipped.length,
+            rowsWouldInsert: incoming.length,
+            formsFound,
+            issuerOnlyFilings: issuerEvidence.length,
+          },
+        });
+        return respondError(500, "DATABASE_ERROR");
+      }
+    }
 
     const nowIso = new Date(nowMs()).toISOString();
     const saved = await deps.store.saveCheckpoint({
@@ -716,6 +795,7 @@ export async function handleSyncSecEdgarFilings(
         rowsExisting: skipped.length,
         rowsWouldInsert: incoming.length,
         formsFound,
+        issuerOnlyFilings: issuerEvidence.length,
       },
     });
     return respondJson(200, safe);

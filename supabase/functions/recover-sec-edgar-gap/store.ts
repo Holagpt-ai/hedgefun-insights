@@ -127,6 +127,39 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
       }
       return found;
     },
+    async insertIssuerEvidence(input) {
+      let inserted = 0;
+      const chunkSize = 200;
+      for (let i = 0; i < input.rows.length; i += chunkSize) {
+        const chunk = input.rows.slice(i, i + chunkSize);
+        const { data, error } = await supabase.rpc("insert_sec_edgar_issuer_filing_evidence_v1", {
+          p_recovery_id: SEC_GAP_RECOVERY_ID,
+          p_lease_holder: input.leaseHolder,
+          p_expected_revision: input.expectedRevision,
+          p_source: input.source,
+          p_rows: chunk,
+        });
+        if (error || typeof data !== "number") return null;
+        inserted += data;
+      }
+      return inserted;
+    },
+    async issuerEvidencePresent(identities) {
+      if (identities.length === 0) return new Set<string>();
+      const present = new Set<string>();
+      const chunkSize = 500;
+      for (let i = 0; i < identities.length; i += chunkSize) {
+        const chunk = identities.slice(i, i + chunkSize);
+        const { data, error } = await supabase.rpc("sec_edgar_issuer_evidence_present_v1", {
+          p_identities: chunk,
+        });
+        if (error || !Array.isArray(data)) return null;
+        for (const identity of data) {
+          if (typeof identity === "string") present.add(identity);
+        }
+      }
+      return present;
+    },
     async insertRecoveryFilings(input) {
       let inserted = 0;
       const chunkSize = 200;

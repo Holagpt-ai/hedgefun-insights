@@ -4,7 +4,7 @@ import {
   isValidTicker,
   nonEmptyTrimmed,
 } from "../catalyst/contract.ts";
-import { resolveSecFilingAttribution } from "./sec-filing-attribution.ts";
+import { resolveSecFilingAttribution, secIssuerIdentityKey } from "./sec-filing-attribution.ts";
 
 export const SEC_LATEST_FILINGS_PAGE_SIZE = 100;
 export const SEC_LATEST_FILINGS_OWNER = "exclude";
@@ -407,6 +407,66 @@ export function classifySecIssuerFiling(
   universe: CompanyTickersExchangeUniverse,
 ): SecIssuerFilingDisposition {
   return assessSecIssuerFiling(entry, universe).disposition;
+}
+
+export type SecFilingCoverage = "security" | "issuer_only" | "out_of_scope" | "excluded_form" | "unresolved";
+
+const ISSUER_ONLY_REASONS = new Set(["ISSUER_LEVEL_MULTI_TICKER", "AMBIGUOUS_MULTI_CLASS"]);
+
+/** Issuer-level multi-security filings stay coverage without a ticker. Other unresolved reasons still block. */
+export function secFilingCoverage(assessment: SecIssuerFilingAssessment): SecFilingCoverage {
+  if (assessment.disposition === "excluded_form") return "excluded_form";
+  if (assessment.disposition === "out_of_scope") return "out_of_scope";
+  if (assessment.disposition === "mapped") return "security";
+  if (ISSUER_ONLY_REASONS.has(assessment.reason)) return "issuer_only";
+  return "unresolved";
+}
+
+export type SecIssuerEvidenceDraft = {
+  issuer_identity: string;
+  accession_number: string;
+  cik: string;
+  company_name: string | null;
+  form_type: string;
+  filing_date: string | null;
+  source_url: string | null;
+  attribution_reason: "ISSUER_LEVEL_MULTI_TICKER" | "AMBIGUOUS_MULTI_CLASS";
+  candidate_securities: { ticker: string; exchange: string | null; verified_filing_target: false }[];
+  accepted_at: string | null;
+  publication_timestamp_status: "provider_accepted_at" | "unavailable";
+  partition_date: string | null;
+};
+
+/** Candidate tickers are recorded as unverified. None is selected as the filing target. */
+export function collectSecIssuerEvidence(
+  entries: readonly SecFeedEntry[],
+  universe: CompanyTickersExchangeUniverse,
+): SecIssuerEvidenceDraft[] {
+  const rows: SecIssuerEvidenceDraft[] = [];
+  for (const entry of entries) {
+    const assessment = assessSecIssuerFiling(entry, universe);
+    if (secFilingCoverage(assessment) !== "issuer_only") continue;
+    if (assessment.reason !== "ISSUER_LEVEL_MULTI_TICKER" && assessment.reason !== "AMBIGUOUS_MULTI_CLASS") continue;
+    rows.push({
+      issuer_identity: secIssuerIdentityKey(entry.accession_number),
+      accession_number: entry.accession_number,
+      cik: entry.cik,
+      company_name: entry.company_name,
+      form_type: entry.form_type,
+      filing_date: entry.filing_date,
+      source_url: entry.filing_url,
+      attribution_reason: assessment.reason,
+      candidate_securities: (universe.map.get(entry.cik) ?? []).map((row) => ({
+        ticker: row.ticker,
+        exchange: row.exchange,
+        verified_filing_target: false as const,
+      })),
+      accepted_at: entry.accepted_at,
+      publication_timestamp_status: entry.accepted_at ? "provider_accepted_at" : "unavailable",
+      partition_date: entry.filing_date,
+    });
+  }
+  return rows;
 }
 
 export function secDedupeKey(accessionNumber: string, symbol: string): string {

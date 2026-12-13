@@ -1,11 +1,21 @@
 # Project memory
 
+## Verified continuity checkpoint — December 13, 2026 (ISS-075 issuer-level SEC evidence)
+
+- **GitHub `main`:** **`3659115014411a000bd896bfbdb6d610090651c0`**. PR **#333** is merged and operationally deployed. SQL ledger **96**. R08 payment migration **unapplied**.
+- **Applied recovery migration:** `20261213140000_r12_recovery_accounting_and_resume_v1.sql`. Committed bytes are **19,032**, Git blob **`fc663a29b728a228dc7f21eb17d280f1a6f242b3`**, SHA-256 **`ae6a3c48632d2731ab6e7927c9bcd92d0ccc4f5c5550552190cab186fb5a8dee`**. The earlier 19,552-byte fingerprint was CRLF-normalized content, not the Git blob.
+- **ISS-075:** Confirmed. October 28 dry run returned HTTP 422 `ISSUER_UNRESOLVED` with **491** unresolved filing entries. The first 25 were itemised across 10 CIKs: **18** `ISSUER_LEVEL_MULTI_TICKER` and **7** `AMBIGUOUS_MULTI_CLASS`. Those sample counts are not the classification of all 491. No write was attempted. Evidence is `docs/release/r12-group1-oct28-blocked/` on integration **`6a9b96aa36d9dc500545df0f910ec72070cdb6ec`**.
+- **SEC production, unchanged by this engineering change:** Recovery **2/39**. October 26: **224** inserted. October 27: **468** inserted. Cumulative Catalyst insertions **692**. Stored SEC Catalyst filing rows **1,146**. Recovery insertion ledger **0** rows. Next partition **2026-10-28**. Checkpoint revision **15**. **82** historical anchors. Ingestion paused. Consecutive failures **4**. No active lease. Job **52** unchanged. Do not replay October 26 or October 27, and do not treat their incomplete issuer-level diagnostics as exhaustive coverage.
+- **ISS-072 / ISS-073 / ISS-074 production limits that remain:** daily-index publication timestamps for October 26 and October 27 are null; the October 27 relevant-form remainder (**1,507 − 468**) was not reclassified; the insertion ledger was not backfilled.
+- **Evidence retained on the integration branch:** `docs/release/r12-oct27-before-snapshot/` and `docs/release/r12-oct27-after-snapshot/`. Registering those paths in the overlay policy stays an R02 item.
+- **Forward migration prepared, not applied:** `20261213170000_r12_issuer_filing_evidence_v1.sql`.
+
 ## Verified continuity checkpoint — December 13, 2026 (R12 operational closeout)
 
 - **GitHub `main`:** **`b096f9a63d3d4c79b8b581143cde3f6005fdf358`** (PR **#332** merged). Ledger **95**. R12 migration `20261212220000` **applied**. Two SEC functions deployed. R08 payment migration **unapplied**.
 - **Lovable evidence (do not reverse-merge):** Gates A–D **`634a423fd5eae89e99b60b508dd5b34d0cc6b129`**. Gates E–F **`5a6e083ef77710bf6d877062b0266bdbed49bd25`**.
 - **SEC production:** Recovery `issuer_direct_oct26_dec03_v1`, original window October 26–December 3, **2/39** completed. October 26: **224** inserted, **3,545** parsed. October 27: **468** inserted, **5,071** parsed, **2,551 ms**. Cumulative insertions **692**. Stored SEC filing rows **1,146**. Next partition **2026-10-28**. Checkpoint revision **15**. Historical anchors **82**, zero missing. Reconciliation **unreconciled**. Ingestion **paused**. Consecutive failures **4**. No active lease. Job **52** unchanged. ISS-052 source and runtime **closed**. Do not replay October 26 or October 27.
-- **Closeout (git, not production):** ISS-072, ISS-073, and ISS-074 are in forward migration `20261213140000_r12_recovery_accounting_and_resume_v1.sql` (SHA-256 `9591bc683ba3c9887b842564169aad668af1baa3ff0a5932d6fd895368494efd`) plus the two SEC functions. An invalid ticker map fails closed, resume validation is bound to the current pause episode, and a new partition outcome keeps earlier recovery insertions out of the pre-existing count. Ledger stays **95** until that migration is separately applied. October 26 and October 27 daily-index rows keep null publication timestamps.
+- **Closeout (later deployed as PR #333, ledger 96):** ISS-072, ISS-073, and ISS-074 are in `20261213140000_r12_recovery_accounting_and_resume_v1.sql`. The committed fingerprint is the 19,032-byte blob recorded in the ISS-075 checkpoint above. An invalid ticker map fails closed, resume validation is bound to the current pause episode, and a new partition outcome keeps earlier recovery insertions out of the pre-existing count. October 26 and October 27 daily-index rows keep null publication timestamps.
 
 ## Verified continuity checkpoint — December 12, 2026 (R12 release-blocker corrections on PR #332)
 

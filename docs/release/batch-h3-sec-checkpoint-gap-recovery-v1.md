@@ -1,8 +1,10 @@
 # Batch H.3 — SEC checkpoint gap recovery (owner activation)
 
-**Current production (Dec 13, 2026):** Ledger **95**. Recovery `issuer_direct_oct26_dec03_v1` is **2/39**. October 26 and October 27 are complete (**224** and **468** insertions). Cumulative insertions **692**. Stored SEC filing rows **1,146**. Checkpoint revision **15**. **82** historical anchors, none missing. Reconciliation is unreconciled. Ingestion is paused. Consecutive failures **4**. No active lease. Job **52** is unchanged. Do not replay **2026-10-26** or **2026-10-27**.
+**Current production (Dec 13, 2026):** Ledger **96**. PR **#333** is deployed. Recovery `issuer_direct_oct26_dec03_v1` is **2/39**. October 26 and October 27 are complete (**224** and **468** Catalyst insertions). Cumulative Catalyst insertions **692**. Stored SEC Catalyst filing rows **1,146**. Recovery insertion ledger **0**. Checkpoint revision **15**. **82** historical anchors, none missing. Reconciliation is unreconciled. Ingestion is paused. Consecutive failures **4**. No active lease. Job **52** is unchanged. Do not replay **2026-10-26** or **2026-10-27**. Those dates do not have exhaustive issuer-level exclusion diagnostics.
 
-**Next sequence starts at 2026-10-28.** It waits until Lovable has applied `20261213140000_r12_recovery_accounting_and_resume_v1.sql` and deployed `recover-sec-edgar-gap` and `sync-sec-edgar-filings` from the same closeout. Do not run a partition between those two steps. The deployed function must send `recovery_partition_date`; the new insert function rejects a row that omits it.
+**Group 1 stopped before any write.** The October 28 dry run returned HTTP 422 `ISSUER_UNRESOLVED` for **491** filing entries. The itemised sample is not the classification of the whole date. Evidence: `docs/release/r12-group1-oct28-blocked/` on `6a9b96aa36d9dc500545df0f910ec72070cdb6ec`. October 27 snapshots remain `docs/release/r12-oct27-before-snapshot/` and `docs/release/r12-oct27-after-snapshot/`.
+
+**Next sequence still starts at 2026-10-28, after ISS-075 is applied.** Lovable applies `20261213170000_r12_issuer_filing_evidence_v1.sql`, then deploys `recover-sec-edgar-gap` and `sync-sec-edgar-filings` from that same revision. Do not run a partition between those steps. `ISSUER_LEVEL_MULTI_TICKER` and `AMBIGUOUS_MULTI_CLASS` must be present in `sec_edgar_issuer_filing_evidence` before the partition can complete. They are not Catalyst insertions and do not change the **692** baseline. `NO_USABLE_TICKER`, `NO_ELIGIBLE_TICKER`, an invalid ticker universe, and incomplete provider material still stop the group. Applied `20261213140000` stays unchanged (committed SHA-256 `ae6a3c48632d2731ab6e7927c9bcd92d0ccc4f5c5550552190cab186fb5a8dee`, 19,032 bytes).
 
 Each authorized group:
 
@@ -28,7 +30,7 @@ October 26 and October 27 daily-index rows have no publication timestamp. Leave 
 - **F** `reconcile_checkpoint` requires the write gate, `authorize_checkpoint_advance`, complete partition coverage, and durable fresh-feed bridge evidence bound to the current revision. The atomic RPC is the only checkpoint write. A page-0 overlap is not enough.
 - **G** A genuine `sync-sec-edgar-filings` dry run must reach the reconciled checkpoint and record independent validation. Separate owner approval is still required before `resume_sec_edgar_ingestion_v1`. Resume stays blocked until that validation exists. Do not duplicate job 52.
 
-Gates A–F above are the completed October 27 record. The current continuation is the October 28 group at the top of this runbook. Ledger **95** stays in place until `20261213140000` is separately applied.
+Gates A–F above are the completed October 27 record. The current continuation is the October 28 group at the top of this runbook. Ledger **96** already includes `20261213140000`. October 28 waits on `20261213170000` and the matching two-function deploy.
 
 Catalyst distribution stays frozen (R05 backlog unchanged).
 

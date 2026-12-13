@@ -22,6 +22,7 @@ export type PartitionOutcomeRecord = {
   calendar_authority?: string;
   observed_http_status?: number | null;
   provider_failure?: boolean;
+  issuer_evidence_expected?: number;
 };
 
 export type GapRecoveryDbRow = {
@@ -156,6 +157,13 @@ export type GapRecoveryStore = {
     expectedRevision: number;
     rows: Record<string, unknown>[];
   }): Promise<number | null>;
+  insertIssuerEvidence?(input: {
+    leaseHolder: string;
+    expectedRevision: number;
+    source: "gap_recovery" | "fresh_feed_bridge";
+    rows: Record<string, unknown>[];
+  }): Promise<number | null>;
+  issuerEvidencePresent?(identities: string[]): Promise<Set<string> | null>;
   loadCheckpointAnchors(): Promise<CheckpointAnchorLoad>;
   saveCheckpointCas(
     expectedRevision: number,
