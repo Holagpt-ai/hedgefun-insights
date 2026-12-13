@@ -1,0 +1,392 @@
+{
+ "source": {
+  "editor": "c07b59b2fffdad29ee8030e8a89e7fe561205102",
+  "main": "bdfcf6f3403276762ddf2649b2dbdd8003ec997e"
+ },
+ "migration": {
+  "file": "supabase/migrations/20261213180000_r12_issuer_security_attribution_conflict_v1.sql",
+  "bytes": 10656,
+  "git_blob": "949ee9932ca673bc34277e2352a5648829963d61",
+  "sha256": "5decedf98ad208cc5e555ef2348a773caa85c214c7409129ec075283245d280b",
+  "ledger_before": 97,
+  "ledger_after": 98,
+  "recorded_hash": "5decedf98ad208cc5e555ef2348a773caa85c214c7409129ec075283245d280b",
+  "drizzle_copy": "drizzle/migrations/0096_r12_issuer_security_attribution_conflict_v1.sql (byte-identical)"
+ },
+ "issuer_evidence_preservation": {
+  "captured_before": "2026-12-13T21:16:39Z",
+  "verified_after": "2026-12-13T21:17:28Z",
+  "before": {
+   "rows": 2165,
+   "distinct_identities": 2165,
+   "distinct_accession_cik": 2165,
+   "distinct_projected_new_keys": 2165,
+   "null_projected_keys": 0,
+   "legacy_format_rows": 2165,
+   "cik_10_digit_rows": 2165,
+   "identity_md5": "cc6cb7a3671d76b43e35fed8adf65b17"
+  },
+  "after": {
+   "rows": 2165,
+   "distinct_identities": 2165,
+   "new_format_rows": 2165,
+   "legacy_format_rows": 0
+  },
+  "unchanged_before_and_after": {
+   "non_identity_columns_md5": "40bcdbe1dbcc0df12f47a3486a0ddb95",
+   "provenance_md5": "11e182c0bee45de6a36221fa196db1ae",
+   "created_at_md5": "39f065316d2893194f639c3e2ecf00f7",
+   "created_at_min": "2026-12-13T18:27:22.937528Z",
+   "created_at_max": "2026-12-13T18:29:22.048255Z",
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 1870,
+    "AMBIGUOUS_MULTI_CLASS": 295
+   },
+   "partition_dates": {
+    "2026-10-28": 491,
+    "2026-10-29": 987,
+    "2026-10-30": 687
+   },
+   "provenance_values": {
+    "{\"source\": \"gap_recovery\", \"recovery_id\": \"issuer_direct_oct26_dec03_v1\"}": 2165
+   }
+  },
+  "fingerprint_method": "md5 of newline-joined md5((to_jsonb(row) - 'issuer_identity')::text), ordered by accession_number, cik",
+  "still_matching_after_group2": "2026-12-13T21:25:06Z"
+ },
+ "deployments": {
+  "window_utc": "21:17:28-21:18:04",
+  "repository_closures": {
+   "recover-sec-edgar-gap": "d3d085c4aa4a3b35440d71c018a46d4e9b6754016772e86209a5debd704bc5c7",
+   "sync-sec-edgar-filings": "422d06d705974dfa412517186a09fdbeaf14ccea4ea7bb74b3386cd78a66ac75"
+  },
+  "submitted_source_sha256": {
+   "recover-sec-edgar-gap": "a495e7a393b6359c16e362a51eadac928465bac20607ab2f2d140eda022c6fc0",
+   "sync-sec-edgar-filings": "b66dc61fea1100357392b15d0cec26fc97746b08d0290ece4a68fb82e99c0e9d"
+  },
+  "deno_json_sha256": "71d060f645a8393b27154f9683fa1da449e8bc492bed9955209f1fc1660c78f7",
+  "runtime_revisions": "UNKNOWN",
+  "options": [
+   200,
+   200
+  ],
+  "recover_post_without_authorization": 401,
+  "sync_function_invoked": false,
+  "mcp": 404
+ },
+ "per_date_read_back": [
+  {
+   "partition_date": "2026-11-02",
+   "catalyst": {
+    "rows": 544,
+    "distinct_keys": 544,
+    "symbols": 371,
+    "keys_md5": "e40949eb6f60259108f4d33f297a57cc",
+    "malformed_keys": 0,
+    "null_published_at": 544
+   },
+   "insertion_ledger": {
+    "rows": 544,
+    "keys_md5": "e40949eb6f60259108f4d33f297a57cc",
+    "keys_not_in_catalyst": 0
+   },
+   "issuer_evidence": {
+    "rows": 870,
+    "distinct_identities": 870,
+    "exact_cik_scoped_identity": 870,
+    "distinct_accessions": 870,
+    "distinct_ciks": 109,
+    "identity_md5": "8551ab023888178aec64ec37da9f8b2a",
+    "ISSUER_LEVEL_MULTI_TICKER": 754,
+    "AMBIGUOUS_MULTI_CLASS": 116,
+    "NO_ELIGIBLE_TICKER": 0,
+    "candidates_not_unverified": 0,
+    "standard_provenance_rows": 870,
+    "accessions_with_multiple_issuer_ciks": 0
+   },
+   "outcome": {
+    "anchors_seen": [],
+    "eligible_expected": 544,
+    "entries_parsed": 5353,
+    "issuer_evidence_expected": 870,
+    "issuer_evidence_persisted": 870,
+    "rows_already_present": 0,
+    "rows_inserted": 544,
+    "rows_inserted_earlier_recovery": 0,
+    "rows_inserted_this_invocation": 544,
+    "rows_present_before_recovery": 0,
+    "status": "completed",
+    "validated_at": "2026-12-13T21:18:58.714Z"
+   },
+   "outcome_md5": "f1e12241df713bde9f85c176c23f9635"
+  },
+  {
+   "partition_date": "2026-11-03",
+   "catalyst": {
+    "rows": 761,
+    "distinct_keys": 761,
+    "symbols": 528,
+    "keys_md5": "bbaacd9f11e4738cb4546008d74604bb",
+    "malformed_keys": 0,
+    "null_published_at": 761
+   },
+   "insertion_ledger": {
+    "rows": 761,
+    "keys_md5": "bbaacd9f11e4738cb4546008d74604bb",
+    "keys_not_in_catalyst": 0
+   },
+   "issuer_evidence": {
+    "rows": 1206,
+    "distinct_identities": 1206,
+    "exact_cik_scoped_identity": 1206,
+    "distinct_accessions": 1206,
+    "distinct_ciks": 104,
+    "identity_md5": "c4b9636e710854e44ccb00ef295131b9",
+    "ISSUER_LEVEL_MULTI_TICKER": 1104,
+    "AMBIGUOUS_MULTI_CLASS": 102,
+    "NO_ELIGIBLE_TICKER": 0,
+    "candidates_not_unverified": 0,
+    "standard_provenance_rows": 1206,
+    "accessions_with_multiple_issuer_ciks": 0
+   },
+   "outcome": {
+    "anchors_seen": [],
+    "eligible_expected": 761,
+    "entries_parsed": 6643,
+    "issuer_evidence_expected": 1206,
+    "issuer_evidence_persisted": 1206,
+    "rows_already_present": 0,
+    "rows_inserted": 761,
+    "rows_inserted_earlier_recovery": 0,
+    "rows_inserted_this_invocation": 761,
+    "rows_present_before_recovery": 0,
+    "status": "completed",
+    "validated_at": "2026-12-13T21:21:17.777Z"
+   },
+   "outcome_md5": "90d44ad4e295a8b7388d5ef36f5af02a"
+  },
+  {
+   "partition_date": "2026-11-04",
+   "catalyst": {
+    "rows": 1055,
+    "distinct_keys": 1055,
+    "symbols": 715,
+    "keys_md5": "8fc6f4ea7757b9fca929cbcedd1826a2",
+    "malformed_keys": 0,
+    "null_published_at": 1055
+   },
+   "insertion_ledger": {
+    "rows": 1055,
+    "keys_md5": "8fc6f4ea7757b9fca929cbcedd1826a2",
+    "keys_not_in_catalyst": 0
+   },
+   "issuer_evidence": {
+    "rows": 558,
+    "distinct_identities": 558,
+    "exact_cik_scoped_identity": 558,
+    "distinct_accessions": 557,
+    "distinct_ciks": 119,
+    "identity_md5": "e3337041ebc430eafad8e54479890897",
+    "ISSUER_LEVEL_MULTI_TICKER": 438,
+    "AMBIGUOUS_MULTI_CLASS": 120,
+    "NO_ELIGIBLE_TICKER": 0,
+    "candidates_not_unverified": 0,
+    "standard_provenance_rows": 558,
+    "accessions_with_multiple_issuer_ciks": 1
+   },
+   "outcome": {
+    "anchors_seen": [],
+    "eligible_expected": 1055,
+    "entries_parsed": 5487,
+    "issuer_evidence_expected": 558,
+    "issuer_evidence_persisted": 558,
+    "rows_already_present": 0,
+    "rows_inserted": 1055,
+    "rows_inserted_earlier_recovery": 0,
+    "rows_inserted_this_invocation": 1055,
+    "rows_present_before_recovery": 0,
+    "status": "completed",
+    "validated_at": "2026-12-13T21:23:28.319Z"
+   },
+   "outcome_md5": "b601d0f0454665596b52579a3572630c"
+  },
+  {
+   "partition_date": "2026-11-05",
+   "catalyst": {
+    "rows": 1419,
+    "distinct_keys": 1419,
+    "symbols": 950,
+    "keys_md5": "3041771d66881d9b8656d8910377b897",
+    "malformed_keys": 0,
+    "null_published_at": 1419
+   },
+   "insertion_ledger": {
+    "rows": 1419,
+    "keys_md5": "3041771d66881d9b8656d8910377b897",
+    "keys_not_in_catalyst": 0
+   },
+   "issuer_evidence": {
+    "rows": 494,
+    "distinct_identities": 494,
+    "exact_cik_scoped_identity": 494,
+    "distinct_accessions": 494,
+    "distinct_ciks": 160,
+    "identity_md5": "67cc2afd664a74b154f1f0f732730ef1",
+    "ISSUER_LEVEL_MULTI_TICKER": 303,
+    "AMBIGUOUS_MULTI_CLASS": 191,
+    "NO_ELIGIBLE_TICKER": 0,
+    "candidates_not_unverified": 0,
+    "standard_provenance_rows": 494,
+    "accessions_with_multiple_issuer_ciks": 0
+   },
+   "outcome": {
+    "anchors_seen": [],
+    "eligible_expected": 1419,
+    "entries_parsed": 5593,
+    "issuer_evidence_expected": 494,
+    "issuer_evidence_persisted": 494,
+    "rows_already_present": 0,
+    "rows_inserted": 1419,
+    "rows_inserted_earlier_recovery": 0,
+    "rows_inserted_this_invocation": 1419,
+    "rows_present_before_recovery": 0,
+    "status": "completed",
+    "validated_at": "2026-12-13T21:24:12.289Z"
+   },
+   "outcome_md5": "bd616ae1ca87c76196230aa612d22b85"
+  },
+  {
+   "partition_date": "2026-11-06",
+   "catalyst": {
+    "rows": 715,
+    "distinct_keys": 715,
+    "symbols": 593,
+    "keys_md5": "d9e12a90acc1a00577cbad2782b86593",
+    "malformed_keys": 0,
+    "null_published_at": 715
+   },
+   "insertion_ledger": {
+    "rows": 715,
+    "keys_md5": "d9e12a90acc1a00577cbad2782b86593",
+    "keys_not_in_catalyst": 0
+   },
+   "issuer_evidence": {
+    "rows": 618,
+    "distinct_identities": 618,
+    "exact_cik_scoped_identity": 618,
+    "distinct_accessions": 616,
+    "distinct_ciks": 122,
+    "identity_md5": "4a84129d1bfa17e845b0b6a4ed86818b",
+    "ISSUER_LEVEL_MULTI_TICKER": 499,
+    "AMBIGUOUS_MULTI_CLASS": 119,
+    "NO_ELIGIBLE_TICKER": 0,
+    "candidates_not_unverified": 0,
+    "standard_provenance_rows": 618,
+    "accessions_with_multiple_issuer_ciks": 2
+   },
+   "outcome": {
+    "anchors_seen": [],
+    "eligible_expected": 715,
+    "entries_parsed": 5483,
+    "issuer_evidence_expected": 618,
+    "issuer_evidence_persisted": 618,
+    "rows_already_present": 0,
+    "rows_inserted": 715,
+    "rows_inserted_earlier_recovery": 0,
+    "rows_inserted_this_invocation": 715,
+    "rows_present_before_recovery": 0,
+    "status": "completed",
+    "validated_at": "2026-12-13T21:24:51.717Z"
+   },
+   "outcome_md5": "9a8dd8e943310b864435392b4c53e960"
+  }
+ ],
+ "joint_filer_issuer_evidence": [
+  {
+   "accession": "0001104659-26-122703",
+   "date": "2026-11-04",
+   "form": "8-K",
+   "identities": [
+    "sec:0001104659-26-122703:0000013372:issuer (NSTAR ELECTRIC CO)",
+    "sec:0001104659-26-122703:0000023426:issuer (CONNECTICUT LIGHT & POWER CO)"
+   ]
+  },
+  {
+   "accession": "0001002910-26-000032",
+   "date": "2026-11-06",
+   "form": "10-Q",
+   "identities": [
+    "sec:0001002910-26-000032:0000018654:issuer (Ameren Illinois Co)",
+    "sec:0001002910-26-000032:0000100826:issuer (UNION ELECTRIC CO)"
+   ]
+  },
+  {
+   "accession": "0001628280-26-071541",
+   "date": "2026-11-06",
+   "form": "10-Q",
+   "identities": [
+    "sec:0001628280-26-071541:0000013372:issuer (NSTAR ELECTRIC CO)",
+    "sec:0001628280-26-071541:0000023426:issuer (CONNECTICUT LIGHT & POWER CO)"
+   ]
+  }
+ ],
+ "totals": {
+  "before": {
+   "catalyst_sec_rows": 3070,
+   "catalyst_keys_md5": "1fdc600d9aea9fe0fe8ade1a4a90934e",
+   "issuer_evidence": 2165,
+   "insertion_ledger": 1924,
+   "cumulative_recovery_insertions": 2616,
+   "partitions_completed": 7,
+   "next": "2026-11-02"
+  },
+  "after": {
+   "read_at": "2026-12-13T21:25:06.627327Z",
+   "catalyst_sec_rows": 7564,
+   "catalyst_keys_md5": "edbee718398fb28b598b50ccdc356e42",
+   "issuer_evidence": 5911,
+   "issuer_evidence_distinct_identities": 5911,
+   "issuer_evidence_full_row_md5": "f0062d9ba226fd282c1bb40ccb41be76",
+   "non_cik_scoped_identities": 0,
+   "NO_ELIGIBLE_TICKER_rows": 0,
+   "insertion_ledger": 6418,
+   "cumulative_recovery_insertions": 7110,
+   "partition_outcome_sum": 7110,
+   "partitions_completed": 12,
+   "next": "2026-11-07",
+   "coverage": "2026-10-26..2026-12-03",
+   "checkpoint_revision": 15,
+   "anchors": 82,
+   "anchors_missing": 0,
+   "reconciliation": "unreconciled",
+   "recovery_lease": null,
+   "sync": {
+    "paused": true,
+    "consecutive_failures": 4,
+    "revision": 15,
+    "updated_at": "2026-12-03T21:33:53.690615Z"
+   },
+   "sync_lease_rows": 0,
+   "ledger": 98,
+   "r08_applied": 0,
+   "jobs": 36,
+   "jobs_md5": "f2db48c550ea65091b3b84aeb2002a8f",
+   "job52_md5": "cd310b0a2be870788ef67388b5bc8bee",
+   "intel_events": 2468
+  },
+  "group2_added": {
+   "catalyst": 4494,
+   "issuer_evidence": 3746,
+   "insertion_ledger": 4494
+  }
+ },
+ "outcomes_md5_oct26_nov01_unchanged": {
+  "2026-10-26": "8852b32caf415f3aa4ca5d2f2bdc6c54",
+  "2026-10-27": "57461365889b8c10625252a75cae5254",
+  "2026-10-28": "0a4c8113883003c97a4511dc38e4e6c6",
+  "2026-10-29": "79e6ea4ef79222f7be7f2286acd55ec9",
+  "2026-10-30": "1edcef8cd70ca1cdba1d96666a920c00",
+  "2026-10-31": "de80edef4b02d5159e893807427e72e8",
+  "2026-11-01": "de80edef4b02d5159e893807427e72e8"
+ }
+}

@@ -12236,6 +12236,10 @@ export type Database = {
         Args: { p_identities: string[] }
         Returns: string[]
       }
+      sec_edgar_issuer_identity_key: {
+        Args: { p_accession: string; p_cik: string }
+        Returns: string
+      }
       sec_edgar_sync_cron_should_invoke_v1: {
         Args: Record<PropertyKey, never>
         Returns: boolean

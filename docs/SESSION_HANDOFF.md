@@ -1,4 +1,16 @@
-﻿# Session handoff — December 13, 2026 (ISS-076 security attribution conflict)
+﻿# Session handoff — December 13, 2026 (ISS-076 managed deployment and Recovery Group 2: November 2 to 6)
+
+**Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`** (PR **#335**); integration `c07b59b2fffdad29ee8030e8a89e7fe561205102`. Production ledger **98** (`20261213180000` applied once, unedited; recorded hash `5decedf9…280b`). Both SEC functions deployed from the approved closures (`d3d085c4…bc5c7`, `422d06d7…ac75`); submitted source `a495e7a3…6fc0` and `b66dc61f…0e9d`; runtime revisions UNKNOWN.
+**Migration acceptance:** all **2,165** existing issuer-evidence rows preserved; 2,165 distinct `sec:{accession}:{cik}:issuer` identities; 0 legacy identities; non-identity fingerprint `40bcdbe1…0a0ddb95` identical before and after; identity CHECK valid; helper `sec_edgar_issuer_identity_key` closed to PUBLIC, anon, authenticated and service_role.
+**Recovery Group 2 complete:** November 2 (**544** Catalyst rows, **870** issuer evidence), November 3 (**761**, **1,206**), November 4 (**1,055**, **558**), November 5 (**1,419**, **494**), November 6 (**715**, **618**). Ten requests, each sent once, all HTTP 200, no retry; every write matched its dry run.
+**Production after Group 2:** recovery **12/39**, next **2026-11-07**, SEC Catalyst rows **7,564**, private issuer evidence **5,911**, insertion ledger **6,418**, cumulative recovery insertions **7,110**, revision **15**, **82** anchors / 0 missing, unreconciled, ingestion paused (4 failures), no lease, job **52** unchanged, R08 unapplied.
+**November 2 blocker:** accession `0001213900-26-114920` is "Jerash Holdings (US), Inc." 8-K, now stored under JRSH by `SINGLE_CIK_TICKER`. No `NO_ELIGIBLE_TICKER` record occurred on any of the five dates, so the conflicting-security path is not exercised in production. Three joint-filer accessions were stored as two distinct CIK-scoped identities each (November 4 and 6).
+**Evidence:** `docs/release/r12-iss076-group2-nov02-nov06/`. The six earlier R12 evidence folders are untouched.
+**Next:** none authorized. Stop before November 7. No coverage extension, reconciliation, resume or R02.
+
+---
+
+# Session handoff — December 13, 2026 (ISS-076 security attribution conflict)
 
 **Status:** Canonical `main` **`e96f8df527201af12d82d3381652b0c8b3f0364a`**. Production ledger **97** (`20261213170000` applied). Recovery **7/39**, SEC Catalyst rows **3,070**, private issuer evidence **2,165**, insertion ledger **1,924**, cumulative recovery insertions **2,616**, next **2026-11-02**, revision **15**, **82** anchors, paused, job **52** unchanged, R08 unapplied. November 2 dry run blocked on one false `NO_ELIGIBLE_TICKER` (CIK `0001696558`, accession `0001213900-26-114920`); evidence `docs/release/r12-group2-nov02-blocked/` @ **`09ea5c53`** (integration).
 **Engineering (ISS-076 PR #335):** Head **`d1e49bcccdd80a4ddbd3d02d64994f9131a55e0f`**. Migration `20261213180000` drops legacy identity CHECK before backfill; H.3 seeds populated legacy rows. Exchange-qualified security evidence only; CIK-scoped issuer identity; forward migration **`20261213180000` only** (ledger **98**). Do **not** reapply `20261213170000`.

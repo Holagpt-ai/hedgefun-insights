@@ -673,6 +673,13 @@
       "when": 1797185579154,
       "tag": "0095_r12_issuer_filing_evidence_v1",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797196616034,
+      "tag": "0096_r12_issuer_security_attribution_conflict_v1",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,17 @@
 ﻿# Changelog
 
+## 2026-12-13 — ISS-076 managed deployment and Recovery Group 2 (November 2 to 6)
+
+- Applied `20261213180000_r12_issuer_security_attribution_conflict_v1.sql` once, unedited (10,656 bytes, blob `949ee9932ca673bc34277e2352a5648829963d61`, SHA-256 `5decedf98ad208cc5e555ef2348a773caa85c214c7409129ec075283245d280b`). Ledger 97 to 98. R08 unapplied.
+- Populated-table acceptance: 2,165 issuer-evidence rows before and after, 2,165 distinct CIK-scoped identities, 0 legacy identities, non-identity fingerprint `40bcdbe1dbcc0df12f47a3486a0ddb95` unchanged, reasons, provenance, timestamps and partition dates unchanged, identity CHECK valid.
+- Privileges re-verified: issuer evidence has no client or service_role privilege; insertion ledger grants service_role SELECT and INSERT only; the new identity helper denies EXECUTE to PUBLIC, anon, authenticated and service_role; the other SEC routines stay service-role only.
+- Deployed `recover-sec-edgar-gap` and `sync-sec-edgar-filings` from the approved closures (`d3d085c4…bc5c7`, `422d06d7…ac75`). Submitted source `a495e7a3…6fc0`, `b66dc61f…0e9d`. Runtime revisions UNKNOWN. No recovery call between migration and deployment.
+- Fresh November 2 dry run: HTTP 200, 0 unresolved (544 ticker-attributed, 870 issuer-only, 504 out of scope). The blocked filing is "Jerash Holdings (US), Inc." 8-K, now attributed to JRSH by the single-ticker rule.
+- Writes for November 2, 3, 4, 5 and 6, one dry run and one write each, sent once, no retry: 544, 761, 1,055, 1,419 and 715 Catalyst rows; 870, 1,206, 558, 494 and 618 issuer-evidence rows.
+- After: recovery 12/39, next 2026-11-07, 7,564 SEC Catalyst rows, 5,911 issuer evidence, insertion ledger 6,418, cumulative 7,110, revision 15, paused, no lease.
+- Three joint-filer accessions stored as two CIK-scoped identities each. No `NO_ELIGIBLE_TICKER` record occurred.
+- Evidence: `docs/release/r12-iss076-group2-nov02-nov06/`. Pull request: none (managed operation on the integration branch). Open: ISS-072 interrupted-write and ISS-073 resume behaviour unexercised; ISS-074 reporting items deferred to R02. Next approved batch: none.
+
 ## 2026-12-13 — ISS-076 security attribution conflict (engineering)
 
 - Treat only exchange-qualified parenthetical ticker text as verified security evidence; ignore generic parenthetical corporate text for attribution (fixes false `NO_ELIGIBLE_TICKER` on November 2 recovery dry run per managed evidence `docs/release/r12-group2-nov02-blocked/`).
