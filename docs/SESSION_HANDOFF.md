@@ -1,7 +1,7 @@
 ﻿# Session handoff — December 13, 2026 (ISS-076 security attribution conflict)
 
 **Status:** Canonical `main` **`e96f8df527201af12d82d3381652b0c8b3f0364a`**. Production ledger **97** (`20261213170000` applied). Recovery **7/39**, SEC Catalyst rows **3,070**, private issuer evidence **2,165**, insertion ledger **1,924**, cumulative recovery insertions **2,616**, next **2026-11-02**, revision **15**, **82** anchors, paused, job **52** unchanged, R08 unapplied. November 2 dry run blocked on one false `NO_ELIGIBLE_TICKER` (CIK `0001696558`, accession `0001213900-26-114920`); evidence `docs/release/r12-group2-nov02-blocked/` @ **`09ea5c53`** (integration).
-**Engineering (ISS-076 PR):** Exchange-qualified parenthetical text only for security evidence; verified issuer + conflicting exchange symbol → private issuer evidence (`NO_ELIGIBLE_TICKER`). Forward migration **`20261213180000` only** (ledger **98** when applied). Do **not** reapply `20261213170000`.
+**Engineering (ISS-076 PR #335):** Head **`d1e49bcccdd80a4ddbd3d02d64994f9131a55e0f`**. Migration `20261213180000` drops legacy identity CHECK before backfill; H.3 seeds populated legacy rows. Exchange-qualified security evidence only; CIK-scoped issuer identity; forward migration **`20261213180000` only** (ledger **98**). Do **not** reapply `20261213170000`.
 **Next:** Merge ISS-076 PR when approved. Lovable applies only `20261213180000`, deploys both SEC functions, then fresh November 2 dry run. No merge/deploy/recovery from Cursor.
 
 ---
