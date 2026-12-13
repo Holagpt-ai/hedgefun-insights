@@ -53,6 +53,7 @@ Deno.test("issuer exclusions distinguish out of scope, unresolved listings, and 
       [70858, "Bank of America", "BOA", "NYSE"],
     ],
   });
+  if (!universe.ok) throw new Error("a populated ticker map should validate");
   if (classifySecIssuerFiling(mappedEntry("0000320193-26-000028"), universe) !== "mapped") {
     throw new Error("a single listed ticker should map");
   }
@@ -61,7 +62,7 @@ Deno.test("issuer exclusions distinguish out of scope, unresolved listings, and 
     throw new Error("a CIK absent from the exchange universe is out of scope");
   }
   const listedWithoutTicker = { ...mappedEntry("0000070858-26-000099"), cik: "0000070858", form_type: "8-K" };
-  if (classifySecIssuerFiling({ ...listedWithoutTicker, cik: "0000099999" }, { map: universe.map, ciksSeen: new Set(["0000099999"]) }) !== "unresolved") {
+  if (classifySecIssuerFiling({ ...listedWithoutTicker, cik: "0000099999" }, { ok: true, map: universe.map, ciksSeen: new Set(["0000099999"]) }) !== "unresolved") {
     throw new Error("a CIK seen without a usable ticker stays unresolved");
   }
   if (classifySecIssuerFiling(listedWithoutTicker, universe) !== "unresolved") {
@@ -200,4 +201,178 @@ Deno.test("dry-run diagnostics count the shared provider requests", async () => 
     throw new Error("daily-index rows without an acceptance time stay untimestamped");
   }
   if (diagnostics.partition_completion !== "dry_run_validated") throw new Error(String(diagnostics.partition_completion));
+});
+
+Deno.test("ticker-map validation rejects empty, malformed, and invalid rows", () => {
+  const valid = parseCompanyTickersExchangeUniverse({ data: [[320193, "Apple Inc.", "AAPL", "Nasdaq"]] });
+  if (!valid.ok) throw new Error("a normal exchange row should validate");
+  const empty = parseCompanyTickersExchangeUniverse({ data: [] });
+  const malformed = parseCompanyTickersExchangeUniverse({ fields: ["cik"] });
+  const missing = parseCompanyTickersExchangeUniverse(null);
+  const invalid = parseCompanyTickersExchangeUniverse({ data: ["not-a-row", [320193, "Apple Inc."]] });
+  if (empty.ok || empty.reason !== "empty") throw new Error("an empty ticker map is not a validated universe");
+  if (malformed.ok || malformed.reason !== "malformed") throw new Error("unexpected JSON must not become an empty universe");
+  if (missing.ok || missing.reason !== "missing") throw new Error("missing provider material must stay distinct");
+  if (invalid.ok || invalid.reason !== "invalid_rows") throw new Error("invalid ticker-map rows must reject the universe");
+  if (classifySecIssuerFiling({ ...mappedEntry("0000000001-26-000001"), cik: "0000000001" }, valid) !== "out_of_scope") {
+    throw new Error("a CIK absent from a valid universe is out of scope");
+  }
+});
+
+Deno.test("an invalid issuer universe does not complete a partition or reconciliation", async () => {
+  let writes = 0;
+  let reconciles = 0;
+  const state = defaultGapRecoveryBootstrap(["0000320193-24-000123"], 15);
+  state.status = "running";
+  state.coverage_start = "2026-10-28";
+  state.coverage_end = "2026-10-28";
+  state.next_partition_date = "2026-10-28";
+  state.partitions_completed = [];
+  state.anchors_recovered = ["0000320193-24-000123"];
+  state.anchors_missing = [];
+  const store = {
+    state,
+    async lookup() {
+      return {
+        status: "found" as const,
+        state: { ...this.state, partition_outcomes: {}, lease_holder: "worker-a", lease_expires_at: "2026-12-13T18:00:00.000Z" },
+      };
+    },
+    async load() {
+      return (await this.lookup()).state;
+    },
+    async insertRecoveryBootstrapRow() {
+      return true;
+    },
+    async upsert() {
+      return false;
+    },
+    async tryAcquireLease() {
+      return true;
+    },
+    async releaseLease() {},
+    async findExistingDedupeKeys() {
+      return new Map<string, string>();
+    },
+    async insertNewRows() {
+      writes += 1;
+      return 0;
+    },
+    async loadCheckpointAnchors() {
+      return { ok: true as const, status: "valid" as const, revision: 15, anchors: ["0000320193-24-000123"] };
+    },
+    async saveCheckpointCas() {
+      return "ok" as const;
+    },
+    async accessionKeysPresent() {
+      return new Set(["0000320193-24-000123"]);
+    },
+    async accessionKeysInFilingDateRange() {
+      return new Set<string>();
+    },
+    async reconcileCheckpointAtomic() {
+      reconciles += 1;
+      return "ok" as const;
+    },
+  };
+  const index = [
+    "CIK|Company Name|Form Type|Date Filed|File Name",
+    "1|Private Issuer|8-K|20261028|edgar/data/1/000000000126000001/0000000001-26-000001.txt",
+  ].join("\n");
+  const deps = {
+    store,
+    secUserAgent: "test",
+    secFetch: async (url: string) => {
+      if (url.includes("company_tickers_exchange")) return { ok: true as const, status: 200, json: { data: [] }, text: "" };
+      return { ok: true as const, status: 200, json: null, text: index };
+    },
+    nowIso: () => "2026-12-13T15:00:00.000Z",
+    nowMs: () => Date.parse("2026-12-13T15:00:00.000Z"),
+    runId: "worker-a",
+    writeEnabled: true,
+  };
+  const partition = await runSecGapRecoveryPartition(deps, "write", "2026-10-28", false);
+  if (partition.ok || partition.error !== "ISSUER_UNIVERSE_INVALID" || writes !== 0) {
+    throw new Error("an empty ticker map must not complete the partition");
+  }
+  store.state.status = "completed";
+  store.state.anchors_missing = [];
+  const reconcile = await runSecGapRecoveryPartition(deps, "reconcile_checkpoint", "", true);
+  if (reconcile.ok || reconcile.error !== "ISSUER_UNIVERSE_INVALID" || reconciles !== 0) {
+    throw new Error(`an invalid universe must not reconcile, got ${reconcile.ok ? "ok" : reconcile.error}`);
+  }
+});
+
+Deno.test("unresolved issuers return the blocking CIK, accession, and reason", async () => {
+  const state = defaultGapRecoveryBootstrap(["0000320193-24-000123"], 15);
+  state.status = "running";
+  state.next_partition_date = "2026-10-28";
+  const store = {
+    state,
+    async lookup() {
+      return {
+        status: "found" as const,
+        state: { ...this.state, partition_outcomes: {}, lease_holder: "worker-a", lease_expires_at: "2026-12-13T18:00:00.000Z" },
+      };
+    },
+    async load() {
+      return (await this.lookup()).state;
+    },
+    async insertRecoveryBootstrapRow() {
+      return true;
+    },
+    async upsert() {
+      return false;
+    },
+    async tryAcquireLease() {
+      return true;
+    },
+    async releaseLease() {},
+    async findExistingDedupeKeys() {
+      return new Map<string, string>();
+    },
+    async insertNewRows() {
+      return 0;
+    },
+    async loadCheckpointAnchors() {
+      return { ok: true as const, status: "valid" as const, revision: 15, anchors: ["0000320193-24-000123"] };
+    },
+    async saveCheckpointCas() {
+      return "ok" as const;
+    },
+    async accessionKeysPresent() {
+      return new Set<string>();
+    },
+    async accessionKeysInFilingDateRange() {
+      return new Set<string>();
+    },
+  };
+  const index = [
+    "CIK|Company Name|Form Type|Date Filed|File Name",
+    "70858|Bank of America|8-K|20261028|edgar/data/70858/000007085826000099/0000070858-26-000099.txt",
+  ].join("\n");
+  const result = await runSecGapRecoveryPartition({
+    store,
+    secUserAgent: "test",
+    secFetch: async (url: string) => {
+      if (url.includes("company_tickers_exchange")) {
+        return {
+          ok: true as const,
+          status: 200,
+          json: { data: [[70858, "Bank of America", "BAC", "NYSE"], [70858, "Bank of America", "BOA", "NYSE"]] },
+          text: "",
+        };
+      }
+      return { ok: true as const, status: 200, json: null, text: index };
+    },
+    nowIso: () => "2026-12-13T15:00:00.000Z",
+    nowMs: () => Date.parse("2026-12-13T15:00:00.000Z"),
+    runId: "worker-a",
+    writeEnabled: true,
+  }, "dry_run", "2026-10-28", false);
+  if (result.ok || result.error !== "ISSUER_UNRESOLVED") throw new Error(result.ok ? "unresolved issuer completed" : result.error);
+  const issuers = result.details?.unresolved_issuers as { cik: string; accession_number: string; reason: string }[];
+  if (!issuers || issuers.length !== 1 || issuers[0].cik !== "0000070858" || issuers[0].accession_number !== "0000070858-26-000099" || issuers[0].reason !== "AMBIGUOUS_MULTI_CLASS") {
+    throw new Error(`missing unresolved evidence: ${JSON.stringify(result.details)}`);
+  }
 });

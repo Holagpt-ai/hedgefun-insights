@@ -79,7 +79,7 @@ serve(async (req) => {
   );
 
   if (!result.ok) {
-    return new Response(JSON.stringify({ error: result.error }), {
+    return new Response(JSON.stringify({ error: result.error, ...(result.details ? { details: result.details } : {}) }), {
       status: result.status,
       headers: { ...cors, "Content-Type": "application/json" },
     });

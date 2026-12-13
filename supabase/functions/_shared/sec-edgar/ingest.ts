@@ -336,20 +336,27 @@ export function parseLatestFilingsAtom(xml: string): SecFeedEntry[] {
 }
 
 export type CompanyTickersExchangeUniverse = {
+  ok: true;
   map: CikTickerMap;
   ciksSeen: Set<string>;
 };
 
-export function parseCompanyTickersExchangeUniverse(payload: unknown): CompanyTickersExchangeUniverse {
+export type CompanyTickersExchangeUniverseResult =
+  | CompanyTickersExchangeUniverse
+  | { ok: false; reason: "missing" | "malformed" | "empty" | "invalid_rows" };
+
+export function parseCompanyTickersExchangeUniverse(payload: unknown): CompanyTickersExchangeUniverseResult {
+  if (payload == null) return { ok: false, reason: "missing" };
+  if (typeof payload !== "object" || Array.isArray(payload)) return { ok: false, reason: "malformed" };
+  const data = (payload as { data?: unknown }).data;
+  if (!Array.isArray(data)) return { ok: false, reason: "malformed" };
+  if (data.length === 0) return { ok: false, reason: "empty" };
   const map = new Map<string, SecTickerRow[]>();
   const ciksSeen = new Set<string>();
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return { map, ciksSeen };
-  const p = payload as { data?: unknown };
-  if (!Array.isArray(p.data)) return { map, ciksSeen };
-  for (const row of p.data) {
-    if (!Array.isArray(row) || row.length < 4) continue;
+  for (const row of data) {
+    if (!Array.isArray(row) || row.length < 4) return { ok: false, reason: "invalid_rows" };
     const cik = normalizeCik(row[0]);
-    if (!cik) continue;
+    if (!cik) return { ok: false, reason: "invalid_rows" };
     ciksSeen.add(cik);
     const ticker = typeof row[2] === "string" ? row[2].trim().toUpperCase() : "";
     const exchange = typeof row[3] === "string" ? row[3].trim() : null;
@@ -361,27 +368,45 @@ export function parseCompanyTickersExchangeUniverse(payload: unknown): CompanyTi
       map.set(cik, list);
     }
   }
-  return { map, ciksSeen };
+  if (ciksSeen.size === 0) return { ok: false, reason: "invalid_rows" };
+  return { ok: true, map, ciksSeen };
 }
 
 export function parseCompanyTickersExchangeJson(payload: unknown): CikTickerMap {
-  return parseCompanyTickersExchangeUniverse(payload).map;
+  const parsed = parseCompanyTickersExchangeUniverse(payload);
+  return parsed.ok ? parsed.map : new Map();
 }
 
 export type SecIssuerFilingDisposition = "excluded_form" | "mapped" | "out_of_scope" | "unresolved";
 
-/** Included forms outside the exchange universe are out of scope. A CIK seen in that file without a usable ticker, or with no attribution target, stays unresolved. */
+export type SecIssuerFilingAssessment = {
+  disposition: SecIssuerFilingDisposition;
+  reason: string;
+};
+
+/** Included forms outside a validated exchange universe are out of scope. A CIK seen in that file without a usable ticker, or with no attribution target, stays unresolved. */
+export function assessSecIssuerFiling(
+  entry: SecFeedEntry,
+  universe: CompanyTickersExchangeUniverse,
+): SecIssuerFilingAssessment {
+  if (!SEC_INCLUDED_FORMS.has(entry.form_type)) return { disposition: "excluded_form", reason: "EXCLUDED_FORM" };
+  const mapped = universe.map.get(entry.cik) ?? [];
+  if (mapped.length > 0) {
+    const attribution = resolveSecFilingAttribution(entry, mapped);
+    return attribution.targets.length > 0
+      ? { disposition: "mapped", reason: attribution.reason ?? "MAPPED" }
+      : { disposition: "unresolved", reason: attribution.reason ?? "UNRESOLVED" };
+  }
+  return universe.ciksSeen.has(entry.cik)
+    ? { disposition: "unresolved", reason: "NO_USABLE_TICKER" }
+    : { disposition: "out_of_scope", reason: "OUT_OF_SCOPE" };
+}
+
 export function classifySecIssuerFiling(
   entry: SecFeedEntry,
   universe: CompanyTickersExchangeUniverse,
 ): SecIssuerFilingDisposition {
-  if (!SEC_INCLUDED_FORMS.has(entry.form_type)) return "excluded_form";
-  const mapped = universe.map.get(entry.cik) ?? [];
-  if (mapped.length > 0) {
-    const attribution = resolveSecFilingAttribution(entry, mapped);
-    return attribution.targets.length > 0 ? "mapped" : "unresolved";
-  }
-  return universe.ciksSeen.has(entry.cik) ? "unresolved" : "out_of_scope";
+  return assessSecIssuerFiling(entry, universe).disposition;
 }
 
 export function secDedupeKey(accessionNumber: string, symbol: string): string {

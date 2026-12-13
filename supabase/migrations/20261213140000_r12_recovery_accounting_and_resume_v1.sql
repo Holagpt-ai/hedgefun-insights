@@ -144,6 +144,9 @@ DECLARE
   v_missing jsonb;
   v_ledger integer := 0;
   v_accounted_rows integer;
+  v_this_invocation integer;
+  v_earlier_recovery integer;
+  v_present_before integer;
 BEGIN
   IF p_recovery_id IS DISTINCT FROM 'issuer_direct_oct26_dec03_v1' THEN
     RETURN false;
@@ -218,7 +221,21 @@ BEGIN
   IF v_ledger > 0 AND (v_ledger > p_expected_eligible OR v_ledger < p_newly_inserted) THEN
     RETURN false;
   END IF;
-  v_accounted_rows := CASE WHEN v_ledger > 0 THEN v_ledger ELSE p_newly_inserted END;
+  IF v_ledger > 0 THEN
+    v_this_invocation := p_newly_inserted;
+    v_earlier_recovery := v_ledger - p_newly_inserted;
+    v_present_before := p_expected_eligible - v_ledger;
+    v_accounted_rows := v_ledger;
+  ELSE
+    v_this_invocation := p_newly_inserted;
+    v_earlier_recovery := 0;
+    v_present_before := p_already_present;
+    v_accounted_rows := p_newly_inserted;
+  END IF;
+  IF v_this_invocation + v_earlier_recovery + v_present_before IS DISTINCT FROM p_expected_eligible
+     OR v_this_invocation + v_earlier_recovery IS DISTINCT FROM v_accounted_rows THEN
+    RETURN false;
+  END IF;
 
   SELECT gs::date INTO v_next
   FROM generate_series(v_row.coverage_start, v_row.coverage_end, interval '1 day') AS gs
@@ -254,7 +271,15 @@ BEGIN
   SET
     partitions_completed = partitions_completed || to_jsonb(v_date),
     partition_outcomes = partition_outcomes || jsonb_build_object(
-      v_date, COALESCE(p_outcome, '{}'::jsonb) || jsonb_build_object('rows_inserted', v_accounted_rows, 'status', v_status)
+      v_date, COALESCE(p_outcome, '{}'::jsonb) || jsonb_build_object(
+        'rows_inserted', v_accounted_rows,
+        'rows_inserted_this_invocation', v_this_invocation,
+        'rows_inserted_earlier_recovery', v_earlier_recovery,
+        'rows_present_before_recovery', v_present_before,
+        'rows_already_present', v_present_before,
+        'eligible_expected', p_expected_eligible,
+        'status', v_status
+      )
     ),
     rows_inserted = rows_inserted + v_accounted_rows,
     anchors_recovered = v_accounted,
@@ -293,21 +318,28 @@ AS $$
 DECLARE
   v_recovery public.sec_edgar_gap_recovery_state%ROWTYPE;
   v_current bigint;
+  v_paused boolean;
+  v_paused_at timestamptz;
+  v_recorded timestamptz;
   v_missing integer;
   v_updated integer;
 BEGIN
   IF p_stream_key IS DISTINCT FROM 'issuer_direct_latest_filings' OR p_boundary_reached IS DISTINCT FROM true THEN
     RETURN false;
   END IF;
-  SELECT revision INTO v_current
+  SELECT revision, ingestion_paused, ingestion_paused_at
+    INTO v_current, v_paused, v_paused_at
   FROM public.sec_edgar_sync_state
   WHERE stream_key = p_stream_key
     AND revision IS NOT NULL
     AND anchor_observed_at IS NOT NULL
     AND last_success_at IS NOT NULL
     AND jsonb_typeof(anchor_accessions) = 'array'
-    AND jsonb_array_length(anchor_accessions) BETWEEN 1 AND 100;
-  IF v_current IS NULL OR v_current IS DISTINCT FROM p_revision THEN
+    AND jsonb_array_length(anchor_accessions) BETWEEN 1 AND 100
+  FOR UPDATE;
+  v_recorded := clock_timestamp();
+  IF v_current IS NULL OR v_current IS DISTINCT FROM p_revision
+     OR v_paused IS DISTINCT FROM true OR v_paused_at IS NULL OR v_recorded < v_paused_at THEN
     RETURN false;
   END IF;
   SELECT * INTO v_recovery
@@ -345,10 +377,18 @@ BEGIN
           'ok', true,
           'revision', p_revision,
           'boundary_reached', true,
-          'recorded_at', clock_timestamp()
+          'recorded_at', v_recorded,
+          'pause_started_at', v_paused_at
         ),
-        updated_at = clock_timestamp()
-    WHERE recovery_id = 'issuer_direct_oct26_dec03_v1';
+        updated_at = v_recorded
+    WHERE recovery_id = 'issuer_direct_oct26_dec03_v1'
+      AND EXISTS (
+        SELECT 1 FROM public.sec_edgar_sync_state
+        WHERE stream_key = p_stream_key
+          AND revision = v_current
+          AND ingestion_paused IS TRUE
+          AND ingestion_paused_at = v_paused_at
+      );
     GET DIAGNOSTICS v_updated = ROW_COUNT;
     RETURN v_updated = 1;
   END IF;
@@ -364,10 +404,18 @@ BEGIN
         'ok', true,
         'revision', p_revision,
         'boundary_reached', true,
-        'recorded_at', clock_timestamp()
+        'recorded_at', v_recorded,
+        'pause_started_at', v_paused_at
       ),
-      updated_at = clock_timestamp()
-  WHERE recovery_id = 'issuer_direct_oct26_dec03_v1';
+      updated_at = v_recorded
+  WHERE recovery_id = 'issuer_direct_oct26_dec03_v1'
+    AND EXISTS (
+      SELECT 1 FROM public.sec_edgar_sync_state
+      WHERE stream_key = p_stream_key
+        AND revision = v_current
+        AND ingestion_paused IS TRUE
+        AND ingestion_paused_at = v_paused_at
+    );
   GET DIAGNOSTICS v_updated = ROW_COUNT;
   RETURN v_updated = 1;
 END;
@@ -385,25 +433,31 @@ DECLARE
   v_now timestamptz := clock_timestamp();
   v_recovery public.sec_edgar_gap_recovery_state%ROWTYPE;
   v_revision bigint;
+  v_paused boolean;
+  v_paused_at timestamptz;
   v_missing integer;
+  v_updated integer;
 BEGIN
   IF p_stream_key IS DISTINCT FROM 'issuer_direct_latest_filings' THEN
     RAISE EXCEPTION 'invalid sec edgar stream key';
   END IF;
-  SELECT revision INTO v_revision
+  SELECT revision, ingestion_paused, ingestion_paused_at
+    INTO v_revision, v_paused, v_paused_at
   FROM public.sec_edgar_sync_state
   WHERE stream_key = p_stream_key
     AND revision IS NOT NULL
     AND anchor_observed_at IS NOT NULL
     AND last_success_at IS NOT NULL
     AND jsonb_typeof(anchor_accessions) = 'array'
-    AND jsonb_array_length(anchor_accessions) BETWEEN 1 AND 100;
+    AND jsonb_array_length(anchor_accessions) BETWEEN 1 AND 100
+  FOR UPDATE;
   IF v_revision IS NULL THEN
     RETURN false;
   END IF;
   SELECT * INTO v_recovery
   FROM public.sec_edgar_gap_recovery_state
-  WHERE recovery_id = 'issuer_direct_oct26_dec03_v1';
+  WHERE recovery_id = 'issuer_direct_oct26_dec03_v1'
+  FOR UPDATE;
   IF FOUND THEN
     IF v_recovery.reconciliation_status IS DISTINCT FROM 'reconciled'
        OR v_recovery.status IS DISTINCT FROM 'completed'
@@ -421,8 +475,13 @@ BEGIN
        AND (v_recovery.recovery_acceptance->>'revision')::bigint IS DISTINCT FROM v_recovery.canonical_checkpoint_revision THEN
       RETURN false;
     END IF;
+    IF v_paused IS DISTINCT FROM true OR v_paused_at IS NULL THEN
+      RETURN false;
+    END IF;
     IF COALESCE(v_recovery.independent_validation->>'ok', '') IS DISTINCT FROM 'true'
-       OR (v_recovery.independent_validation->>'revision')::bigint IS DISTINCT FROM v_revision THEN
+       OR (v_recovery.independent_validation->>'revision')::bigint IS DISTINCT FROM v_revision
+       OR (v_recovery.independent_validation->>'pause_started_at')::timestamptz IS DISTINCT FROM v_paused_at
+       OR (v_recovery.independent_validation->>'recorded_at')::timestamptz < v_paused_at THEN
       RETURN false;
     END IF;
   END IF;
@@ -431,8 +490,22 @@ BEGIN
       ingestion_pause_reason = NULL,
       consecutive_failures = 0,
       updated_at = v_now
-  WHERE stream_key = p_stream_key;
-  RETURN FOUND;
+  WHERE stream_key = p_stream_key
+    AND revision = v_revision
+    AND anchor_observed_at IS NOT NULL
+    AND last_success_at IS NOT NULL
+    AND (
+      NOT EXISTS (
+        SELECT 1 FROM public.sec_edgar_gap_recovery_state
+        WHERE recovery_id = 'issuer_direct_oct26_dec03_v1'
+      )
+      OR (
+        ingestion_paused IS TRUE
+        AND ingestion_paused_at = v_paused_at
+      )
+    );
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  RETURN v_updated = 1;
 END;
 $$;
 

@@ -9,12 +9,12 @@ const cwd = process.cwd();
 const hydrate = join(cwd, "node_modules", "@embedded-postgres", "windows-x64", "scripts", "hydrate-symlinks.js");
 if (process.platform === "win32" && existsSync(hydrate)) spawnSync("node", [hydrate], { stdio: "ignore" });
 
-const dataDir = join(cwd, ".tmp", "sec-r12-pg-v10");
+const dataDir = join(cwd, ".tmp", "sec-r12-pg-v11");
 rmSync(dataDir, { recursive: true, force: true });
-const ep = new EmbeddedPostgres({ databaseDir: dataDir, user: "postgres", password: "postgres", port: 55442, persistent: false });
+const ep = new EmbeddedPostgres({ databaseDir: dataDir, user: "postgres", password: "postgres", port: 55443, persistent: false });
 await ep.initialise();
 await ep.start();
-const client = new pg.Client({ connectionString: "postgresql://postgres:postgres@127.0.0.1:55442/postgres" });
+const client = new pg.Client({ connectionString: "postgresql://postgres:postgres@127.0.0.1:55443/postgres" });
 try {
   await client.connect();
   await client.query(`
@@ -101,7 +101,7 @@ try {
 
   const unpaused = await call(`SELECT public.extend_sec_edgar_gap_recovery_coverage_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-12-04', 15) AS ok`);
   if (unpaused.rows[0].ok) throw new Error("unpaused ingestion must block coverage extension");
-  await client.query(`UPDATE public.sec_edgar_sync_state SET ingestion_paused = true`);
+  await client.query(`UPDATE public.sec_edgar_sync_state SET ingestion_paused = true, ingestion_paused_at = '2026-10-26T16:00:04.923698+00', ingestion_pause_reason = 'consecutive_failures', consecutive_failures = 4`);
 
   const future = await call(`SELECT public.extend_sec_edgar_gap_recovery_coverage_v1('issuer_direct_oct26_dec03_v1', 'worker-a', (clock_timestamp() AT TIME ZONE 'UTC')::date, 15) AS ok`);
   if (future.rows[0].ok) throw new Error("future coverage must be rejected");
@@ -179,6 +179,17 @@ try {
   if (Number(baseline.rows[0].rows_inserted) !== 695) throw new Error(`interrupted recovery accounting expected 695, got ${baseline.rows[0].rows_inserted}`);
   if (baseline.rows[0].oct26 !== "224" || baseline.rows[0].oct27 !== "468" || baseline.rows[0].oct28 !== "3") {
     throw new Error("completed partition counts must stay immutable while the new partition uses the ledger");
+  }
+  const outcomeRow = await client.query(`SELECT partition_outcomes->'2026-10-26' AS oct26, partition_outcomes->'2026-10-27' AS oct27, partition_outcomes->'2026-10-28' AS oct28 FROM public.sec_edgar_gap_recovery_state`);
+  const oct28 = outcomeRow.rows[0].oct28;
+  if (Number(oct28.rows_inserted_this_invocation) !== 1 || Number(oct28.rows_inserted_earlier_recovery) !== 2 || Number(oct28.rows_present_before_recovery) !== 0 || Number(oct28.rows_already_present) !== 0 || Number(oct28.eligible_expected) !== 3) {
+    throw new Error(`terminal outcome must separate this invocation, earlier recovery, and pre-recovery rows: ${JSON.stringify(oct28)}`);
+  }
+  if (Number(oct28.rows_inserted_this_invocation) + Number(oct28.rows_inserted_earlier_recovery) + Number(oct28.rows_present_before_recovery) !== Number(oct28.eligible_expected)) {
+    throw new Error("terminal outcome categories must reconcile without overlap");
+  }
+  if (outcomeRow.rows[0].oct26.rows_inserted !== 224 || outcomeRow.rows[0].oct26.rows_inserted_this_invocation != null || outcomeRow.rows[0].oct27.rows_inserted !== 468) {
+    throw new Error("completed October 26 and October 27 outcomes must stay unchanged");
   }
   const accountedRetry = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-28', 0, 3, 3, '{"status":"completed"}'::jsonb, '[]'::jsonb) AS ok`);
   if (!accountedRetry.rows[0].ok) throw new Error("retrying a completed partition should succeed without another increment");
@@ -305,6 +316,25 @@ try {
   if (!resumed.rows[0].ok) throw new Error("resume should succeed after independent validation");
   const accepted = await client.query(`SELECT recovery_acceptance->>'revision' AS revision FROM public.sec_edgar_gap_recovery_state`);
   if (accepted.rows[0].revision !== "16") throw new Error("initial R12 acceptance must stay on the reconciled revision");
+
+  await client.query(`
+    UPDATE public.sec_edgar_sync_state
+    SET ingestion_paused = true,
+        ingestion_paused_at = clock_timestamp(),
+        consecutive_failures = 2,
+        ingestion_pause_reason = 'consecutive_failures'
+  `);
+  const reusedValidation = await call(`SELECT public.resume_sec_edgar_ingestion_v1('issuer_direct_latest_filings') AS ok`);
+  if (reusedValidation.rows[0].ok) throw new Error("validation recorded before this pause must not authorize resume");
+  const freshPauseValidation = await call(`SELECT public.record_sec_edgar_gap_independent_validation_v1('issuer_direct_latest_filings', 16, true) AS ok`);
+  if (!freshPauseValidation.rows[0].ok) throw new Error("fresh validation should record against the current pause");
+  const pauseResume = await call(`SELECT public.resume_sec_edgar_ingestion_v1('issuer_direct_latest_filings') AS ok`);
+  if (!pauseResume.rows[0].ok) throw new Error("fresh validation should permit a separately authorized resume");
+  const acceptanceKept = await client.query(`SELECT recovery_acceptance->>'revision' AS revision FROM public.sec_edgar_gap_recovery_state`);
+  const pauseReset = await client.query(`SELECT consecutive_failures, ingestion_paused FROM public.sec_edgar_sync_state`);
+  if (acceptanceKept.rows[0].revision !== "16" || Number(pauseReset.rows[0].consecutive_failures) !== 0 || pauseReset.rows[0].ingestion_paused !== false) {
+    throw new Error("the later resume must keep initial acceptance and reset the failure counter");
+  }
 
   await client.query(`
     UPDATE public.sec_edgar_sync_state

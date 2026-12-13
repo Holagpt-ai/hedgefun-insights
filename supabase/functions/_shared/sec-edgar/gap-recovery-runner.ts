@@ -25,6 +25,7 @@ import {
   type PartitionOutcomeRecord,
 } from "./gap-recovery-store.ts";
 import {
+  assessSecIssuerFiling,
   classifySecIssuerFiling,
   createSecRequester,
   emptySecSummary,
@@ -42,7 +43,7 @@ import { classifySecNonPublicationDay } from "./sec-non-publication-calendar.ts"
 
 export type GapRecoveryRunResult =
   | { ok: true; body: Record<string, unknown> }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; details?: Record<string, unknown> };
 
 export type GapRecoveryRunnerDeps = {
   store: GapRecoveryStore;
@@ -108,21 +109,39 @@ async function insertAccountedFilings(
   return await deps.store.insertNewRows(stamped);
 }
 
+const UNRESOLVED_DIAGNOSTIC_LIMIT = 25;
+
+function unresolvedIssuerDiagnostics(
+  entries: readonly { cik: string; accession_number: string; form_type: string; company_name: string | null; filing_date: string | null; accepted_at: string | null; filing_url: string | null; primary_document: string | null; sec_items: string[] | null }[],
+  universe: CompanyTickersExchangeUniverse,
+): Record<string, unknown> {
+  const unresolved = entries.flatMap((entry) => {
+    const assessment = assessSecIssuerFiling(entry, universe);
+    return assessment.disposition === "unresolved"
+      ? [{ cik: entry.cik, accession_number: entry.accession_number, reason: assessment.reason }]
+      : [];
+  });
+  return {
+    unresolved_count: unresolved.length,
+    unresolved_issuers: unresolved.slice(0, UNRESOLVED_DIAGNOSTIC_LIMIT),
+  };
+}
+
 async function persistBridgeFilings(
   deps: GapRecoveryRunnerDeps,
   feed: readonly { accession_number: string; form_type: string; cik: string; company_name: string | null; filing_date: string | null; accepted_at: string | null; filing_url: string | null; primary_document: string | null; sec_items: string[] | null }[],
   missing: ReadonlySet<string>,
   expectedRevision: number,
-): Promise<{ ok: true; persisted: string[] } | { ok: false; error: string }> {
+  universe: CompanyTickersExchangeUniverse,
+): Promise<{ ok: true; persisted: string[] } | { ok: false; error: string; details?: Record<string, unknown> }> {
   const needed = feed.filter((entry) => missing.has(entry.accession_number));
   if (needed.length === 0) return { ok: false, error: "BRIDGE_ELIGIBLE_UNPERSISTED" };
-  const cikResult = await deps.secFetch(SEC_COMPANY_TICKERS_EXCHANGE_URL);
-  if (!cikResult.ok) return { ok: false, error: "CIK_MAP_UNAVAILABLE" };
-  const universe = parseCompanyTickersExchangeUniverse(cikResult.json);
   const summary = deps.requestSummary ?? emptySecSummary();
   const rows = toCatalystRowsFromSec(needed, universe.map, summary);
-  const unresolved = needed.filter((entry) => classifySecIssuerFiling(entry, universe) === "unresolved");
-  if (unresolved.length > 0) return { ok: false, error: "BRIDGE_UNRESOLVED_ISSUER" };
+  const unresolved = unresolvedIssuerDiagnostics(needed, universe);
+  if (Number(unresolved.unresolved_count) > 0) {
+    return { ok: false, error: "BRIDGE_UNRESOLVED_ISSUER", details: unresolved };
+  }
   const required = needed.filter((entry) => classifySecIssuerFiling(entry, universe) === "mapped");
   const existing = await deps.store.findExistingDedupeKeys(rows.map((row) => row.dedupe_key));
   if (!existing) return { ok: false, error: "DATABASE_ERROR" };
@@ -298,6 +317,9 @@ export async function runSecGapRecoveryPartition(
         return { ok: false, status: 502, error: "CIK_MAP_UNAVAILABLE" };
       }
       const bridgeUniverse = parseCompanyTickersExchangeUniverse(universeResult.json);
+      if (!bridgeUniverse.ok) {
+        return { ok: false, status: 422, error: "ISSUER_UNIVERSE_INVALID", details: { reason: bridgeUniverse.reason } };
+      }
       const classifyEntry = (entry: { form_type: string; cik: string; accession_number: string; company_name: string | null; filing_date: string | null; accepted_at: string | null; filing_url: string | null; primary_document: string | null; sec_items: string[] | null }) => {
         const disposition = classifySecIssuerFiling(entry, bridgeUniverse);
         if (disposition === "mapped") return "eligible" as const;
@@ -320,8 +342,9 @@ export async function runSecGapRecoveryPartition(
           bridgeResult.feed,
           new Set(bridgeResult.missingEligible),
           revisionForBridge,
+          bridgeUniverse,
         );
-        if (!persisted.ok) return { ok: false, status: 409, error: persisted.error };
+        if (!persisted.ok) return { ok: false, status: 409, error: persisted.error, details: persisted.details };
         const persistedAccessions = new Set([...gapAccessions, ...persisted.persisted]);
         const retried = evaluateFreshFeedBridge({
           entries: bridgeResult.feed.map((entry) => ({
@@ -345,7 +368,14 @@ export async function runSecGapRecoveryPartition(
         };
       }
       if (!bridgeResult.ok) {
-        return { ok: false, status: 409, error: bridgeResult.error };
+        return {
+          ok: false,
+          status: 409,
+          error: bridgeResult.error,
+          details: bridgeResult.error === "BRIDGE_UNRESOLVED_ISSUER"
+            ? unresolvedIssuerDiagnostics(bridgeResult.feed, bridgeUniverse)
+            : undefined,
+        };
       }
       if (!deps.store.recordBridgeEvidence) {
         return { ok: false, status: 500, error: "BRIDGE_RPC_UNAVAILABLE" };
@@ -627,11 +657,14 @@ async function executePartitionFetchInner(
     return { ok: false, status: 502, error: "CIK_MAP_UNAVAILABLE" };
   }
   const universe = parseCompanyTickersExchangeUniverse(cikResult.json);
+  if (!universe.ok) {
+    return { ok: false, status: 422, error: "ISSUER_UNIVERSE_INVALID", details: { reason: universe.reason } };
+  }
   const summary = deps.requestSummary ?? emptySecSummary();
   const catalystRows = toCatalystRowsFromSec(parsed.entries, universe.map, summary);
   const dispositions = countIssuerDispositions(parsed.entries, universe);
   if (dispositions.unresolved > 0) {
-    return { ok: false, status: 422, error: "ISSUER_UNRESOLVED" };
+    return { ok: false, status: 422, error: "ISSUER_UNRESOLVED", details: unresolvedIssuerDiagnostics(parsed.entries, universe) };
   }
   if (dispositions.mapped > 0 && catalystRows.length === 0) {
     return { ok: false, status: 422, error: "NORMALIZATION_EMPTY" };
