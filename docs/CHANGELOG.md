@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2026-12-13 — R12 Recovery Group 2 blocked at November 2 (Lovable)
+
+- Baseline matched (ledger 97, 7/39, 2,616, 3,070 filings, issuer evidence 2,165, insertion ledger 1,924, revision 15, paused, no lease).
+- November 2 dry run sent once (pg_net 102382): **HTTP 422 `ISSUER_UNRESOLVED`**, one entry (CIK `0001696558`, accession `0001213900-26-114920`, `NO_ELIGIBLE_TICKER`). 5,353 parsed, 1,918 relevant, 543 ticker-attributed, 870 issuer-only, 504 out of scope, 1 blocking; provider 200, 200.
+- Stopped: no write, November 3 to 6 not attempted, no retry. Production state unchanged. Opened **ISS-076**. Evidence `docs/release/r12-group2-nov02-blocked/`.
+
 ## 2026-12-13 — R12 Recovery Group 1, October 28 to November 1 (Lovable)
 
 - October 28 write sent once (pg_net 102333): **625** Catalyst rows, **491** private issuer-evidence rows, both read back; recovery **3/39**.

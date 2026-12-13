@@ -1,0 +1,51 @@
+{
+  "request": {
+    "mode": "dry_run",
+    "partition_date": "2026-11-02"
+  },
+  "pg_net_request_id": 102382,
+  "sent_at": "2026-12-13T18:55:43.679Z",
+  "http_status": 422,
+  "timed_out": false,
+  "retries": 0,
+  "body": {
+    "error": "ISSUER_UNRESOLVED",
+    "details": {
+      "unresolved_count": 1,
+      "unresolved_issuers": [
+        {
+          "cik": "0001696558",
+          "accession_number": "0001213900-26-114920",
+          "reason": "NO_ELIGIBLE_TICKER"
+        }
+      ],
+      "diagnostics": {
+        "provider_requests_attempted": 2,
+        "provider_requests_completed": 2,
+        "provider_http_statuses": [
+          200,
+          200
+        ],
+        "entries_parsed": 5353,
+        "malformed_entries": 0,
+        "relevant_forms": 1918,
+        "excluded_forms": 3435,
+        "issuer_mapped_entries": 543,
+        "issuer_only_filings": 870,
+        "issuer_out_of_scope_entries": 504,
+        "issuer_unresolved_entries": 1,
+        "issuer_evidence_persisted": null,
+        "attribution_unresolved_entries": 871,
+        "deduplicated_entries": 0,
+        "normalized_rows": 543,
+        "previously_existing_rows": null,
+        "newly_inserted_rows": null,
+        "prospective_insert_rows": null,
+        "confirmed_persisted_rows": null,
+        "execution_duration_ms": 284,
+        "partition_completion": "blocked",
+        "publication_timestamps_missing": 543
+      }
+    }
+  }
+}

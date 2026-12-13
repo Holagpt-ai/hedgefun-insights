@@ -1,4 +1,12 @@
-﻿# Session handoff — December 13, 2026 (R12 Recovery Group 1: October 28 to November 1)
+﻿# Session handoff — December 13, 2026 (R12 Recovery Group 2: blocked at November 2)
+
+**Status:** `main` **`e96f8df527201af12d82d3381652b0c8b3f0364a`**; ledger **97**; no migration or deployment. Group 2 (November 2 to 6) is **BLOCKED** at the first date. The November 2 dry run (pg_net 102382, 18:55:43 UTC, sent once) returned **HTTP 422 `ISSUER_UNRESOLVED`**: one entry, CIK `0001696558`, accession `0001213900-26-114920`, reason `NO_ELIGIBLE_TICKER`. Diagnostics: 5,353 parsed, 1,918 relevant, 543 ticker-attributed, 870 issuer-only, 504 out of scope, 1 blocking. No write sent; November 3 to 6 not attempted.
+**Production after (18:56:06 UTC), unchanged:** recovery **7/39**, next **2026-11-02**, cumulative **2,616**, stored SEC filings **3,070** (md5 `1fdc600d9aea9fe0fe8ade1a4a90934e`), insertion ledger **1,924**, issuer evidence **2,165**, seven outcomes byte-identical, revision **15**, **82** anchors / 0 missing, unreconciled, paused (4 failures), no lease. Evidence `docs/release/r12-group2-nov02-blocked/`.
+**Next:** owner decision on **ISS-076** (how a filing whose explicit ticker text matches none of the CIK's mapped tickers is treated). Any change is source work on `main` plus a managed deploy; November 2 then needs a fresh dry run. No resume, reconcile, coverage extension or R02.
+
+---
+
+# Session handoff — December 13, 2026 (R12 Recovery Group 1: October 28 to November 1)
 
 **Status:** `main` **`e96f8df527201af12d82d3381652b0c8b3f0364a`**; ledger **97**; no migration or deployment in this batch. Recovery Group 1 is complete: October 28 (**625** Catalyst rows, **491** issuer evidence), October 29 (**794**, **987**), October 30 (**505**, **687**), October 31 and November 1 `no_index` (weekend, 0 provider requests). Nine requests, each sent once, all HTTP 200, no retry.
 **Production after (18:30:56 UTC):** recovery **7/39**, next **2026-11-02**, cumulative Catalyst insertions **2,616**, stored SEC filings **3,070** (md5 `1fdc600d9aea9fe0fe8ade1a4a90934e`), insertion ledger **1,924** (October 26/27 predate it), private issuer evidence **2,165** distinct identities, revision **15**, **82** anchors / 0 missing, unreconciled, ingestion paused (4 failures), no lease. Evidence `docs/release/r12-group1-oct28-nov01/`.
