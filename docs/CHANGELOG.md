@@ -1,10 +1,17 @@
 ﻿# Changelog
 
+## 2026-12-13 — ISS-075 issuer-level SEC evidence (engineering)
+
+- Keep verified issuer-level SEC filings in private `sec_edgar_issuer_filing_evidence` instead of blocking a partition when a filing has more than one candidate security. Ticker attribution is unchanged: no fan-out, no synthetic ticker, and no public Catalyst distribution.
+- `ISSUER_LEVEL_MULTI_TICKER` and `AMBIGUOUS_MULTI_CLASS` count as issuer coverage only after a durable insert and read-back. `NO_USABLE_TICKER`, `NO_ELIGIBLE_TICKER`, an invalid ticker universe, and an incomplete provider response still fail closed. Catalyst insertion baseline stays **692**.
+- Correct the applied `20261213140000` fingerprint to committed bytes: size **19,032**, blob `fc663a29b728a228dc7f21eb17d280f1a6f242b3`, SHA-256 `ae6a3c48632d2731ab6e7927c9bcd92d0ccc4f5c5550552190cab186fb5a8dee`. Forward migration `20261213170000` is unapplied. Its committed-byte SHA-256 is `672ace04f64cd950e82757232f9ad0ad97ee172e2542319ac6387e5a5f66d7af` (18,056 bytes, blob `aa964e571a8826ad3d704fd319a4c94285dc2234`).
+- Production remains ledger **96**, recovery **2/39**, next partition **2026-10-28**, with Group 1 stopped before any write. October 26 and October 27 are not replayed.
+
 ## 2026-12-13 — R12 operational closeout (engineering)
 
 - Record production through October 27: ledger **95**, recovery **2/39**, **692** insertions, **1,146** filing rows, revision **15**, next **2026-10-28**. Lovable evidence `634a423fd5eae89e99b60b508dd5b34d0cc6b129` and `5a6e083ef77710bf6d877062b0266bdbed49bd25`.
 - Add durable recovery insertion accounting, separate initial R12 acceptance from later resume validation, and return shared provider and issuer diagnostics. Migration `20261213140000` is unapplied. October 26 and October 27 outcomes stay unchanged. Publication timestamps for those daily-index rows stay null.
-- Reject an invalid or empty ticker map before classifying issuers, bind later resume validation to the current pause episode, and persist non-overlapping terminal insertion counts from the recovery ledger. Migration `20261213140000` committed-byte SHA-256 `9591bc683ba3c9887b842564169aad668af1baa3ff0a5932d6fd895368494efd` (19,552 bytes).
+- Reject an invalid or empty ticker map before classifying issuers, bind later resume validation to the current pause episode, and persist non-overlapping terminal insertion counts from the recovery ledger. The committed-byte fingerprint of `20261213140000` is SHA-256 `ae6a3c48632d2731ab6e7927c9bcd92d0ccc4f5c5550552190cab186fb5a8dee` (19,032 bytes, blob `fc663a29b728a228dc7f21eb17d280f1a6f242b3`). A 19,552-byte hash was CRLF-normalized content.
 
 ## 2026-12-12 — R12 release-blocker corrections (engineering, `3600b141`)
 

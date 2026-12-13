@@ -191,6 +191,35 @@ function createSupabaseStore(supabase: SbClient): SecEdgarStore {
         console.error("[sec-edgar-sync] sec_edgar_sync_runs insert failed");
       }
     },
+    async persistIssuerEvidence(rows) {
+      let inserted = 0;
+      const chunkSize = 200;
+      for (let i = 0; i < rows.length; i += chunkSize) {
+        const chunk = rows.slice(i, i + chunkSize);
+        const { data, error } = await supabase.rpc("insert_sec_edgar_stream_issuer_evidence_v1", {
+          p_rows: chunk,
+        });
+        if (error || typeof data !== "number") return null;
+        inserted += data;
+      }
+      return inserted;
+    },
+    async issuerEvidencePresent(identities) {
+      if (identities.length === 0) return new Set<string>();
+      const present = new Set<string>();
+      const chunkSize = 500;
+      for (let i = 0; i < identities.length; i += chunkSize) {
+        const chunk = identities.slice(i, i + chunkSize);
+        const { data, error } = await supabase.rpc("sec_edgar_issuer_evidence_present_v1", {
+          p_identities: chunk,
+        });
+        if (error || !Array.isArray(data)) return null;
+        for (const identity of data) {
+          if (typeof identity === "string") present.add(identity);
+        }
+      }
+      return present;
+    },
     async noteSyncRunOutcome(success) {
       const { data, error } = await supabase.rpc("apply_sec_edgar_sync_run_outcome_v1", {
         p_stream_key: SEC_EDGAR_STREAM_KEY,

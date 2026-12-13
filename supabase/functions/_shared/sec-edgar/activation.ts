@@ -115,6 +115,7 @@ export interface SecActivationSummary {
   rows_skipped_invalidated: number;
   rows_rejected: number;
   rows_attribution_unattributed: number;
+  issuer_only_filings?: number;
   sec_requests: number;
   forms_found: Record<string, number>;
   provider_error_code: string | null;
@@ -181,6 +182,7 @@ export function sanitizeActivationSummary(input: SecActivationSummary): SecActiv
     rows_skipped_invalidated: nn(input.rows_skipped_invalidated),
     rows_rejected: nn(input.rows_rejected),
     rows_attribution_unattributed: nn(input.rows_attribution_unattributed),
+    issuer_only_filings: nn(input.issuer_only_filings ?? 0),
     sec_requests: nn(input.sec_requests),
     forms_found: forms,
     provider_error_code: safeProviderErr,
