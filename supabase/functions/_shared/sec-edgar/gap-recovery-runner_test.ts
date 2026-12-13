@@ -16,6 +16,26 @@ class MemoryGapStore implements GapRecoveryStore {
   lease = false;
   leaseHolder: string | null = null;
 
+  async lookup() {
+    const state = await this.load();
+    return state ? { status: "found" as const, state } : { status: "absent" as const };
+  }
+  async reconcileCheckpointAtomic(input: {
+    leaseHolder: string;
+    expectedRevision: number;
+    freshAnchors: string[];
+    writeAuthorized: boolean;
+  }) {
+    if (!input.writeAuthorized) return "denied" as const;
+    if (!this.lease || this.leaseHolder !== input.leaseHolder) return "conflict" as const;
+    this.state = {
+      ...this.state,
+      reconciliation_status: "reconciled",
+      fresh_anchor_accessions: [...input.freshAnchors],
+      canonical_checkpoint_revision: input.expectedRevision + 1,
+    };
+    return "ok" as const;
+  }
   async load() {
     return {
       ...this.state,

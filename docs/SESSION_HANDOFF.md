@@ -1,4 +1,24 @@
-﻿# Session handoff — December 12, 2026 (ISS-071 complete + Edge type-check PR)
+﻿# Session handoff — December 12, 2026 (R12 release-blocker corrections)
+
+**Status:** PR **#332** corrections implemented at **`3600b141e9738bc188262e8edbd4effd199fb003`**. This continuity note is the following commit on the same branch. `main` remains **`2375d2a1`**. Ledger **94**. Checkpoint revision **15** / **1/39** / next **2026-10-27** / **224** insertions / **82** historical anchors **unchanged**. No production writes. Migration `20261212220000` **unapplied**. Committed-byte SHA-256 **`0a99a405e089af018380d06f0b02cebae9be4c75ee39300fdaf1ec340f6ed631`**.
+**Engineering:** Edge reconcile uses `p_observed_at` and SQL writes `anchor_observed_at`. Calendar `no_index` commits through the partition RPC. Historical anchor lists are recomputed and the original requirements stay. Bridge persistence is read back. Filing inserts are lease-fenced. The finalized-date ceiling is enforced in SQL. H.3 loads reviewed `tslib@2.8.1` (`ebce3cd5…`) through the Deno import map.
+**Next:** Confirm CI on **#332**, including H.3. Do not apply SQL, deploy Edge, call resume, or start R02.
+
+---
+
+# Session handoff — December 12, 2026 (R12 SEC recovery closeout) — superseded
+
+**Status:** PR **#332** closeout @ **`597a83b70e83b4ee9b909fa5766c9a2f6f70a31a`**. `main` remains **`2375d2a1`**. Ledger **94**. Checkpoint revision **15** / **1/39** / next **2026-10-27** **unchanged**. No production writes. Migration SHA-256 **`a3b232f4f64488063232b2839051c83bcc5c6ad15c17b658eba982b0dbc57a25`**.
+**Engineering:** Coverage extension is a dedicated paused, lease-checked RPC. Generic persistence cannot move coverage, anchors, revision, or completed outcomes. Fresh-feed bridge walks at most 20 Latest Filings pages and blocks reconciliation until every eligible filing before the recovered boundary is persisted. Partition completion is lease-fenced and idempotent. Reconciliation is atomic and evidence-bound. Resume requires a recorded independent dry-run validation for the reconciled revision. Migration `20261212220000` remains **unapplied**.
+**Next:** Review CI on **#332**. Do not apply SQL, deploy Edge, or call resume. Do not start R02.
+
+---
+
+# Session handoff — December 12, 2026 (ISS-071 complete + Edge type-check PR) — superseded
+
+**Status:** PR **#331** merged @ **`2375d2a1`**.
+
+---
 
 **Status:** **ISS-071 COMPLETE** — ledger **94**; migration `20261212210000` applied **2026-12-12 21:48:55 UTC** (SHA-256 `769d30d2…`); Lovable **`6c8a0f68`**, **`fdf91066`**. R10 activation ledger **93** unchanged in record (`30098cf2`). `main` @ **`bcbd8302`** (**#330** merged). R08 payment **unapplied**.
 **Engineering:** Five-file Edge **type-check reconciliation** PR pending (cherry-pick from integration `8e46441f`); **no** Edge redeploy from that PR. **66/213** anon write grants on other tables — R02 acceptance only; no blanket ACL work.

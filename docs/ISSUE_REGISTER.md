@@ -2,6 +2,8 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
+**R12 SEC recovery (Dec 12, 2026 — release-blocker corrections on PR #332 @ `3600b141`):** Production still frozen at revision **15**, **1/39**, next **2026-10-27**, **224** insertions, **82** historical anchors. ISS-052 lookup batching **FIXED in git** (PR **#306**); **runtime OPEN** until `recover-sec-edgar-gap` redeploy and Oct 27 dry run. Forward migration `20261212220000` **not applied** (SHA-256 `0a99a405…`). Reconciliation and resume stay blocked until bridge evidence and independent validation exist. H.3 tslib integrity is pinned in git; CI confirmation is still required.
+
 **R10 community/alerts/media (Dec 12, 2026 — activated):** Lovable **`30098cf2`**; ledger **93→94**; migrations `20261212153000` + `20261212210000_iss071_*` applied; four Edge functions deployed; 14/14 function ACL checks PASS. Community frontend **OFF**. **ISS-013** engineering **PARTIAL** — public Community still Coming Soon.
 
 **R10 stabilization (Dec 12, 2026 — merged #330 @ `bcbd8302`):** **ISS-053** `getUTCDate()` on `main`; blocked-storage bootstrap. **ISS-071 COMPLETE (production):** `20261212210000` applied 2026-12-12 21:48:55 UTC; SHA-256 `769d30d2…`; evidence **`6c8a0f68`**, **`fdf91066`**. Lovable warning disposition below — no duplicate ISS-049 records.
@@ -77,7 +79,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **FINAL-01 roadmap (Dec 4, 2026):** **FINAL-02** activation completed per owner record → **FINAL-03** source corrections → **SEC recovery post-launch**. SEC development **frozen** (preserve PR **#306**, **1/39**, checkpoint **15**).
 
-**ISS-052 (Dec 4, 2026 — SEC recovery dedupe lookup):** **Deferred post-launch.** Source merged PR **#306** (`main` **`a019ffdc`**); production Edge v5 still on pre-fix lookups. **OPEN** until post-FINAL-02 `recover-sec-edgar-gap` redeploy + Oct 27+ dry_run PASS. Do not reset **1/39** or replay Oct 26.
+**ISS-052 (Dec 4, 2026 — SEC recovery dedupe lookup):** **FIXED in git** (PR **#306**). Production Edge still last attested **v5**. **Runtime OPEN** until `recover-sec-edgar-gap` redeploy and Oct 27 dry run. Do not reset **1/39** or replay Oct 26.
 
 **ISS-034 (Dec 4, 2026 recurrence):** 14:25 UTC scanner execution exceeded the platform CPU limit before publishing. A pre-market snapshot published at 14:40 UTC. **FINAL-01 safeguard:** `session_kind_drift` publish refusal when observation session ≠ wall-clock session (Dec 4 PM→RTH class). **CPU stage root cause still unverified.** ISS-034 remains **OPEN** until natural-session acceptance after `sync-screener-data` deploy.
 

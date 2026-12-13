@@ -1,5 +1,20 @@
 # Project memory
 
+## Verified continuity checkpoint — December 12, 2026 (R12 release-blocker corrections on PR #332)
+
+- **GitHub `main`:** **`2375d2a166480260b25b9e433e8b3029424f4200`**. Ledger **94**. R12 corrections are PR **#332**, implemented at **`3600b141e9738bc188262e8edbd4effd199fb003`**, and are **not merged**. Migration `20261212220000` **unapplied** (SHA-256 `0a99a405e089af018380d06f0b02cebae9be4c75ee39300fdaf1ec340f6ed631`). No production SEC writes.
+- **SEC:** Revision **15**, **1/39**, October 26 completed with **224** insertions, **82** historical anchors, next **2026-10-27**, ingestion paused, job **52** preserved. H.3 tslib pin is the reviewed lock hash `ebce3cd5facb654623020337f867b426ba95f71596ba87acc9e6c6f4e55905ca`.
+
+## Verified continuity checkpoint — December 12, 2026 (R12 closeout on PR #332)
+
+- **GitHub `main`:** **`2375d2a166480260b25b9e433e8b3029424f4200`**. Ledger **94**. R12 closeout is PR **#332** @ **`597a83b70e83b4ee9b909fa5766c9a2f6f70a31a`** and is **not merged**. Migration `20261212220000` **unapplied** (SHA-256 `a3b232f4f64488063232b2839051c83bcc5c6ad15c17b658eba982b0dbc57a25`). No production SEC writes.
+- **SEC:** Revision **15**, **1/39**, October 26 completed with **224** insertions, next **2026-10-27**, ingestion paused, job **52** preserved. Bridge, partition commit, and independent-validation gates are in the unapplied migration and Edge code only.
+
+## Verified continuity checkpoint — December 12, 2026 (R12 SEC recovery engineering reopened)
+
+- **GitHub `main`:** **`2375d2a166480260b25b9e433e8b3029424f4200`** (PR **#331** merged). Vercel production check **SUCCESS**. Ledger **94**. ISS-071 closed. R08 payment migration **unapplied**. Lovable evidence through **`fdf91066`**. **66/213** anon write grants remain an R02 acceptance item.
+- **SEC:** Owner reopened recovery **engineering**. Production checkpoint still recorded at revision **15**, **1/39**, next **2026-10-27**. **Not advanced** from Cursor. ISS-052 bounded lookup is on `main` (PR **#306**); production Edge still last attested **v5** until Lovable deploy. Forward migration `20261212220000` prepared, **unapplied**.
+
 ## Verified continuity checkpoint — December 12, 2026 (R10 + ISS-071 production)
 
 - **GitHub `main`:** **`bcbd8302e5e534c4166e3bcc1e51534f7e4d4b5e`** (R10 stabilization **#330** merged). R10 Lovable evidence **`30098cf2`**; ISS-071 evidence **`6c8a0f68`**, **`fdf91066`**. Production SQL ledger **94** — `20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql` applied **2026-12-12 21:48:55 UTC** (SHA-256 **`769d30d2f6789e5c875207aec349a0014e9899820f10a3efdc70d3538f2bc561`**); anon table grants revoked on price-alert tables; authenticated/service_role + 14 R10 function ACLs intact. Prior ledger **93** migration `20261212153000` (SHA-256 `ddfe9ec4…`). Four R10 Edge functions deployed 20:56 UTC; Community UI **OFF**; fail-closed evaluator **not** deployed. R08 payment migration **unapplied**.

@@ -56,6 +56,8 @@ export type ReasonCode =
   | "LEASE_BUSY"
   | "INGESTION_PAUSED"
   | "RECOVERY_IN_PROGRESS"
+  | "RECOVERY_STATE_UNAVAILABLE"
+  | "INDEPENDENT_VALIDATION_NOT_RECORDED"
   | "CHECKPOINT_GAP"
   | "CHECKPOINT_INCONSISTENT"
   | "CHECKPOINT_CONFLICT"
@@ -111,6 +113,7 @@ export type HandlerDeps = {
   nowMs?: () => number;
   /** When gap recovery is pending/running, recurring ingestion must not race recovery. */
   loadGapRecoveryState?: () => Promise<import("../_shared/sec-edgar/gap-recovery.ts").GapRecoveryState | null>;
+  recordIndependentValidation?: (revision: number) => Promise<boolean>;
 };
 
 function isObject(x: unknown): x is Record<string, unknown> {
@@ -415,8 +418,13 @@ export async function handleSyncSecEdgarFilings(
       return respondError(409, "INGESTION_PAUSED");
     }
 
+    let gapState: import("../_shared/sec-edgar/gap-recovery.ts").GapRecoveryState | null = null;
     if (deps.loadGapRecoveryState) {
-      const gapState = await deps.loadGapRecoveryState();
+      try {
+        gapState = await deps.loadGapRecoveryState();
+      } catch {
+        return respondError(503, "RECOVERY_STATE_UNAVAILABLE");
+      }
       if (recoveryBlocksRecurringIngestion(gapState)) {
         await emitRun(deps.store, nowMs, {
           mode,
@@ -621,6 +629,15 @@ export async function handleSyncSecEdgarFilings(
           formsFound,
         },
       });
+      if (
+        gapState?.reconciliation_status === "reconciled" &&
+        walk.boundaryReached &&
+        expectedRevision !== null &&
+        deps.recordIndependentValidation
+      ) {
+        const recorded = await deps.recordIndependentValidation(expectedRevision);
+        if (!recorded) return respondError(409, "INDEPENDENT_VALIDATION_NOT_RECORDED");
+      }
       return respondJson(200, safe);
     }
 

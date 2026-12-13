@@ -186,6 +186,7 @@ type RangeQueryBuilder = {
   eq: (column: string, value: string) => RangeQueryBuilder;
   gte: (column: string, value: string) => RangeQueryBuilder;
   lte: (column: string, value: string) => RangeQueryBuilder;
+  order: (column: string, options: { ascending: boolean }) => RangeQueryBuilder;
   range: (from: number, to: number) => Promise<{ data: unknown; error: unknown }>;
 };
 
@@ -208,6 +209,7 @@ export async function selectAccessionsInFilingDateRange(
       .eq("provider", "sec_edgar")
       .gte("event_date", start)
       .lte("event_date", end)
+      .order("provider_article_id", { ascending: true })
       .range(from, to);
     if (error) {
       const classified = classifyGapRecoveryLookupError(error);
