@@ -12,7 +12,8 @@ The Catalyst Intelligence SEC bot already failed closed on `MULTIPLE_CIK_TICKERS
 | --- | --- |
 | **424B2 / S-3 / shelf family** | No CIK fan-out. Attribute only with **one** CIK listing or **explicit ticker evidence** in filing metadata. |
 | **10-K / 10-Q / 8-K** | Prefer a **single common** listing (non-preferred symbol). Multi-class without a unique common → unattributed. |
-| **Explicit `(NYSE: TICK)` evidence** | Security-specific attribution to that symbol when it exists on the CIK. |
+| **Explicit exchange-qualified ticker evidence** | Parenthetical `(NYSE: TICK)` (and peers) attributes that symbol when it exists on the CIK. Generic parenthetical corporate text is **not** security evidence (ISS-076). |
+| **Exchange-qualified ticker not on CIK** | No fabricated ticker row; private issuer evidence with `NO_ELIGIBLE_TICKER` during gap recovery (ISS-076). |
 | **Unmapped CIK** | No row (existing behavior). |
 | **Ambiguous** | Increment `rows_attribution_unattributed`; issuer identity preserved via accession + CIK in logs/facts; **no** fabricated ticker row. |
 

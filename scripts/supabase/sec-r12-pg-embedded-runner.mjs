@@ -38,6 +38,7 @@ try {
     "supabase/migrations/20261212220000_r12_sec_gap_recovery_integrity_v1.sql",
     "supabase/migrations/20261213140000_r12_recovery_accounting_and_resume_v1.sql",
     "supabase/migrations/20261213170000_r12_issuer_filing_evidence_v1.sql",
+    "supabase/migrations/20261213180000_r12_issuer_security_attribution_conflict_v1.sql",
   ];
   for (const file of migrations) await client.query(readFileSync(join(cwd, file), "utf8"));
   await client.query(`
@@ -446,6 +447,14 @@ try {
   if (Number(issuerRetry.rows[0].inserted) !== 0) throw new Error("retrying issuer evidence must not insert a duplicate");
   const present = await call(`SELECT public.sec_edgar_issuer_evidence_present_v1(ARRAY['sec:0000070858-26-000010:issuer']) AS ids`);
   if (JSON.stringify(present.rows[0].ids) !== '["sec:0000070858-26-000010:issuer"]') throw new Error("read-back must find the issuer identity");
+  const jointFilerAbsent = await call(`SELECT public.sec_edgar_issuer_evidence_present_v1(ARRAY['sec:0000070858-26-000011:issuer','sec:0001045810-26-000001:issuer']) AS ids`);
+  if (JSON.stringify(jointFilerAbsent.rows[0].ids) !== "[]") throw new Error("unrelated accession identities must not satisfy read-back");
+  const jointFilerPartial = await call(`SELECT public.sec_edgar_issuer_evidence_present_v1(ARRAY['sec:0000070858-26-000010:issuer','sec:0000070858-26-000011:issuer']) AS ids`);
+  if (JSON.stringify(jointFilerPartial.rows[0].ids) !== '["sec:0000070858-26-000010:issuer"]') {
+    throw new Error("same-CIK joint-filer collision must not impersonate a missing accession identity");
+  }
+  const prefixCollision = await call(`SELECT public.sec_edgar_issuer_evidence_present_v1(ARRAY['sec:0000070858-26-00001:issuer']) AS ids`);
+  if (JSON.stringify(prefixCollision.rows[0].ids) !== "[]") throw new Error("accession prefix must not match a longer persisted identity");
   const short = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1','worker-a','2026-10-28',0,0,0,'{"status":"completed","issuer_evidence_expected":2}'::jsonb,'[]'::jsonb) AS ok`);
   if (short.rows[0].ok) throw new Error("a short issuer-evidence count must block completion");
   const issuerCommit = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1','worker-a','2026-10-28',0,0,0,'{"status":"completed","issuer_evidence_expected":1}'::jsonb,'[]'::jsonb) AS ok`);
@@ -463,6 +472,32 @@ try {
   }
   const catalystCount = await client.query(`SELECT count(*)::integer AS filings FROM public.catalyst_events WHERE provider = 'sec_edgar' AND provider_article_id = '0000070858-26-000010'`);
   if (catalystCount.rows[0].filings !== 0) throw new Error("issuer evidence must not create a catalyst row");
+  const conflictRow = `'[{
+    "issuer_identity":"sec:0000070858-26-000099:issuer",
+    "accession_number":"0000070858-26-000099",
+    "cik":"0000070858",
+    "company_name":"Bank of America (NYSE: ZZZZ)",
+    "form_type":"8-K",
+    "filing_date":"2026-10-28",
+    "attribution_reason":"NO_ELIGIBLE_TICKER",
+    "unverified_security_symbol":"ZZZZ",
+    "candidate_securities":[{"ticker":"BAC","exchange":"NYSE","verified_filing_target":false}],
+    "publication_timestamp_status":"unavailable",
+    "partition_date":"2026-10-28"
+  }]'::jsonb`;
+  const conflictMissing = conflictRow.replace('"unverified_security_symbol":"ZZZZ",', "");
+  const rejectedConflict = await call(`SELECT public.insert_sec_edgar_issuer_filing_evidence_v1('issuer_direct_oct26_dec03_v1','worker-a',15,'gap_recovery', ${conflictMissing}) AS inserted`);
+  if (rejectedConflict.rows[0].inserted !== null) throw new Error("NO_ELIGIBLE_TICKER without conflicting symbol must be rejected");
+  const conflictInserted = await call(`SELECT public.insert_sec_edgar_issuer_filing_evidence_v1('issuer_direct_oct26_dec03_v1','worker-a',15,'gap_recovery', ${conflictRow}) AS inserted`);
+  if (Number(conflictInserted.rows[0].inserted) !== 1) throw new Error("NO_ELIGIBLE_TICKER issuer evidence should persist");
+  const conflictProvenance = await client.query(`
+    SELECT provenance->>'unverified_security_symbol' AS symbol, attribution_reason
+    FROM public.sec_edgar_issuer_filing_evidence
+    WHERE issuer_identity = 'sec:0000070858-26-000099:issuer'
+  `);
+  if (conflictProvenance.rows[0].symbol !== "ZZZZ" || conflictProvenance.rows[0].attribution_reason !== "NO_ELIGIBLE_TICKER") {
+    throw new Error("conflicting security symbol should round-trip in provenance");
+  }
   await client.query("ROLLBACK");
 
   console.log("SEC R12 PG integrity tests passed.");

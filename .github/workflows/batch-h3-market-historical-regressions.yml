@@ -24,14 +24,19 @@ on:
       - "supabase/functions/_shared/sec-edgar/r12-gap-recovery-integrity_test.ts"
       - "supabase/functions/_shared/sec-edgar/r12-operational-closeout_test.ts"
       - "supabase/functions/_shared/sec-edgar/iss075-issuer-evidence_test.ts"
+      - "supabase/functions/_shared/sec-edgar/iss076-issuer-attribution-conflict_test.ts"
+      - "supabase/functions/_shared/sec-edgar/sec-filing-attribution_test.ts"
       - "supabase/migrations/20261213170000_r12_issuer_filing_evidence_v1.sql"
+      - "supabase/migrations/20261213180000_r12_issuer_security_attribution_conflict_v1.sql"
       - "supabase/functions/_shared/sec-edgar/ingest.ts"
+      - "supabase/functions/_shared/sec-edgar/sec-filing-attribution.ts"
       - "supabase/migrations/20261213140000_r12_recovery_accounting_and_resume_v1.sql"
       - "supabase/functions/_shared/vendor/tslib-2.8.1.mjs"
       - "deno.json"
       - "supabase/functions/_shared/market-data/warm-free-float-batch*"
       - "supabase/functions/_shared/am-inbox/capture-late-session-handoffs*"
       - "src/lib/screeners/contract.ts"
+      - "scripts/supabase/sec-r12-pg-embedded-runner.mjs"
       - ".github/workflows/batch-h3-market-historical-regressions.yml"
 
 permissions:
@@ -67,6 +72,8 @@ jobs:
             supabase/functions/_shared/sec-edgar/r12-release-blockers_test.ts \
             supabase/functions/_shared/sec-edgar/r12-operational-closeout_test.ts \
             supabase/functions/_shared/sec-edgar/iss075-issuer-evidence_test.ts \
+            supabase/functions/_shared/sec-edgar/iss076-issuer-attribution-conflict_test.ts \
+            supabase/functions/_shared/sec-edgar/sec-filing-attribution_test.ts \
             supabase/functions/_shared/sec-edgar/sec-non-publication-calendar_test.ts \
             supabase/functions/_shared/sec-edgar/batch-h3-1-gap-recovery-runner_test.ts \
             supabase/functions/recover-sec-edgar-gap/config_test.ts \
@@ -76,4 +83,6 @@ jobs:
             supabase/functions/_shared/market-data/warm-free-float-batch_test.ts \
             supabase/functions/_shared/am-inbox/capture-late-session-handoffs_test.ts
       - run: npm run typecheck
+      - name: PostgreSQL — SEC R12 embedded integrity
+        run: node scripts/supabase/sec-r12-pg-embedded-runner.mjs
       - run: npx vitest run src/lib/screeners/__tests__/contract.test.ts

@@ -177,7 +177,7 @@ Deno.test("explicit ticker evidence still attributes one security", async () => 
   assertEquals(diagnostics.normalized_rows, 1);
 });
 
-Deno.test("invalid universe and an unmatched explicit ticker fail closed", async () => {
+Deno.test("invalid universe fails closed and unmatched exchange ticker keeps issuer evidence", async () => {
   const text = index([line("0000070858", "Bank of America (NYSE: ZZZZ)", "8-K", "0000070858-26-000012")]);
   const invalid = storeFor(text);
   invalid.deps.secFetch = async (url: string) => {
@@ -194,15 +194,13 @@ Deno.test("invalid universe and an unmatched explicit ticker fail closed", async
   assertEquals(diagnostics.provider_requests_attempted, null);
 
   const { deps } = storeFor(text);
-  const unresolved = await runSecGapRecoveryPartition(deps, "dry_run", "2026-10-28", false);
-  if (unresolved.ok || unresolved.error !== "ISSUER_UNRESOLVED") {
-    throw new Error(unresolved.ok ? "unmatched ticker completed" : unresolved.error);
+  const issuerConflict = await runSecGapRecoveryPartition(deps, "dry_run", "2026-10-28", false);
+  if (!issuerConflict.ok) {
+    throw new Error(issuerConflict.ok ? "" : issuerConflict.error);
   }
-  const issuers = unresolved.details?.unresolved_issuers as { reason: string }[];
-  assertEquals(issuers[0].reason, "NO_ELIGIBLE_TICKER");
-  const parsed = unresolved.details?.diagnostics as { entries_parsed: number; issuer_only_filings: number };
+  const parsed = issuerConflict.body.diagnostics as { entries_parsed: number; issuer_only_filings: number };
   assertEquals(parsed.entries_parsed, 1);
-  assertEquals(parsed.issuer_only_filings, 0);
+  assertEquals(parsed.issuer_only_filings, 1);
 });
 
 Deno.test("mixed partition completes only after issuer evidence is read back", async () => {
