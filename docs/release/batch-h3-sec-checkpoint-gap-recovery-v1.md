@@ -1,6 +1,22 @@
 # Batch H.3 — SEC checkpoint gap recovery (owner activation)
 
-**Do not** repeat the Dec 3 twenty-page Latest Filings dry run. **Do not** call `resume_sec_edgar_ingestion_v1` until recovery reconciles to **fresh** Latest Filings anchors and validation succeeds.
+**R12 (Dec 12, 2026):** Engineering reopened. Production checkpoint remains frozen at revision **15**, **1/39**, next partition **2026-10-27**. Do not reset `issuer_direct_oct26_dec03_v1`. Do not replay **2026-10-26**. Forward migration `20261212220000_r12_sec_gap_recovery_integrity_v1.sql` is **not applied** (ledger stays **94** until owner apply → **95**).
+
+**R12 gates (after merge, Lovable only):**
+
+- **A** Verify recovery row, revision 15, 224 insertions, pause, job 52, no competing lease.
+- **B** Apply `20261212220000` if approved; deploy `recover-sec-edgar-gap` and `sync-sec-edgar-filings` only. Keep pause.
+- **C** Dry-run then authorized write for **2026-10-27** only. Stop on discrepancy. Revision stays 15.
+- **D** Sequential bounded groups through the original window. No uncontrolled loop.
+- **E** `extend_sec_edgar_gap_recovery_coverage_v1` only for a finalized cutover date. Do not mark future dates complete.
+- **F** `reconcile_checkpoint` requires the write gate, `authorize_checkpoint_advance`, complete partition coverage, and durable fresh-feed bridge evidence bound to the current revision. The atomic RPC is the only checkpoint write. A page-0 overlap is not enough.
+- **G** A genuine `sync-sec-edgar-filings` dry run must reach the reconciled checkpoint and record independent validation. Separate owner approval is still required before `resume_sec_edgar_ingestion_v1`. Resume stays blocked until that validation exists. Do not duplicate job 52.
+
+Do not activate recovery from this runbook while the engineering PR is still open. The current procedure starts at the existing checkpoint and **2026-10-27**. Ledger **94** stays in place until the approved apply.
+
+Catalyst distribution stays frozen (R05 backlog unchanged).
+
+**Do not** repeat the Dec 3 twenty-page Latest Filings dry run. **Do not** call `resume_sec_edgar_ingestion_v1` until recovery reconciles to **fresh** Latest Filings anchors and an independent dry run succeeds.
 
 ## Production context (H.2 activation)
 
@@ -9,7 +25,11 @@
 - **CHECKPOINT_GAP:** 82 anchors not in 2,000-entry Latest Filings scan.
 - Job **52** active; **`ingestion_paused` true**.
 
-## Executable activation sequence (Windows PowerShell)
+## Historical activation sequence — superseded, do not execute
+
+The steps below describe the original December bootstrap. They are not the current procedure. Do not apply the already-applied recovery migrations again, do not bootstrap a new recovery row, and do not process 2026-10-26.
+
+## Executable activation sequence (Windows PowerShell) — historical record only
 
 1. **Keep ingestion paused** — confirm `ingestion_paused=true` on `sec_edgar_sync_state`; do not enable job **52** overlap with recovery (recurring sync returns `RECOVERY_IN_PROGRESS` until reconciled).
 

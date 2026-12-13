@@ -1,5 +1,20 @@
 ﻿# Changelog
 
+## 2026-12-12 — R12 release-blocker corrections (engineering, `3600b141`)
+
+- Align the reconcile RPC with `p_observed_at` / `anchor_observed_at`, commit calendar `no_index` outcomes, persist historical anchor accounting, read back bridge filings, and fence filing inserts on the recovery lease.
+- Pin H.3 `tslib@2.8.1` to the reviewed lock-matching bytes. Migration `20261212220000` remains unapplied (SHA-256 `0a99a405e089af018380d06f0b02cebae9be4c75ee39300fdaf1ec340f6ed631`). Production checkpoint unchanged.
+
+## 2026-12-12 — R12 SEC gap recovery closeout (engineering, `597a83b7`)
+
+- Coverage endpoint changes only through `extend_sec_edgar_gap_recovery_coverage_v1`. Fresh-feed bridge evidence and lease-fenced partition commit are required before atomic reconciliation. Resume requires independent dry-run validation tied to the reconciled revision.
+- Migration `20261212220000` remains unapplied. Production checkpoint unchanged (revision 15, 1/39, 224 insertions).
+
+## 2026-12-12 — R12 SEC gap recovery integrity (engineering)
+
+- Fail-closed recovery lookup; lease-fenced state apply; monotonic coverage extension; atomic checkpoint reconciliation RPC.
+- Migration `20261212220000` not applied. Production checkpoint unchanged (revision 15, 1/39).
+
 ## 2026-12-12 — ISS-071 anon price-alert table grants (production)
 
 - Migration `20261212210000` applied; ledger **94**; SHA-256 `769d30d2f6789e5c875207aec349a0014e9899820f10a3efdc70d3538f2bc561`.

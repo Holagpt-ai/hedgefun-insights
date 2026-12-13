@@ -4,12 +4,13 @@ import {
   partitionDateInRecoveryWindow,
   validateDailyIndexMaterial,
 } from "./daily-index.ts";
-import { planCheckpointReconcile, postReconcileIngestionWouldReachAnchors } from "./gap-recovery-reconcile.ts";
+import { confirmEligiblePersistence, evaluateFreshFeedBridge, walkFreshFeedBridge } from "./gap-recovery-bridge.ts";
+import { historicalAnchorsStillMissing } from "./gap-recovery-reconcile.ts";
 import {
   edgarDailyIndexUrl,
-  initialGapRecoveryState,
   latestFinalizedDailyIndexDate,
   listRecoveryPartitionDates,
+  nextMissingPartitionDate,
   recordPartitionComplete,
   type GapRecoveryState,
   type SecGapRecoveryMode,
@@ -20,7 +21,6 @@ import {
   setGapRecoveryLookupContext,
 } from "./gap-recovery-lookup-batching.ts";
 import {
-  defaultGapRecoveryBootstrap,
   type GapRecoveryStore,
   type PartitionOutcomeRecord,
 } from "./gap-recovery-store.ts";
@@ -30,6 +30,7 @@ import {
   parseCompanyTickersExchangeJson,
   partitionSecIngestRows,
   SEC_COMPANY_TICKERS_EXCHANGE_URL,
+  SEC_INCLUDED_FORMS,
   toCatalystRowsFromSec,
   type SecFetchResult,
   type SecSyncSummary,
@@ -73,20 +74,63 @@ function checkpointReadFailure(load: CheckpointAnchorLoad): GapRecoveryRunResult
   return null;
 }
 
-async function inMemoryBootstrapFromCheckpoint(
+async function insertAccountedFilings(
   deps: GapRecoveryRunnerDeps,
-): Promise<{ kind: "ready"; state: GapRecoveryState } | { kind: "fail"; result: GapRecoveryRunResult }> {
-  const checkpoint = await deps.store.loadCheckpointAnchors();
-  const failed = checkpointReadFailure(checkpoint);
-  if (failed) return { kind: "fail", result: failed };
-  if (!checkpoint.ok || checkpoint.status !== "valid") {
-    return { kind: "fail", result: { ok: false, status: 409, error: "CHECKPOINT_MISSING" } };
+  rows: Record<string, unknown>[],
+  expectedRevision: number | null,
+): Promise<number | null> {
+  if (rows.length === 0) return 0;
+  if (deps.store.insertRecoveryFilings) {
+    if (expectedRevision === null) return null;
+    return await deps.store.insertRecoveryFilings({
+      leaseHolder: deps.runId,
+      expectedRevision,
+      rows,
+    });
   }
-  const anchors = normalizeAnchorAccessions(checkpoint.anchors) ?? [];
-  return {
-    kind: "ready",
-    state: initialGapRecoveryState({ requiredAnchors: anchors, canonicalRevision: checkpoint.revision }),
-  };
+  return await deps.store.insertNewRows(rows);
+}
+
+async function persistBridgeFilings(
+  deps: GapRecoveryRunnerDeps,
+  feed: readonly { accession_number: string; form_type: string; cik: string; company_name: string | null; filing_date: string | null; accepted_at: string | null; filing_url: string | null; primary_document: string | null; sec_items: string[] | null }[],
+  missing: ReadonlySet<string>,
+  expectedRevision: number,
+): Promise<{ ok: true; persisted: string[] } | { ok: false; error: string }> {
+  const needed = feed.filter((entry) => missing.has(entry.accession_number));
+  if (needed.length === 0) return { ok: false, error: "BRIDGE_ELIGIBLE_UNPERSISTED" };
+  const cikResult = await deps.secFetch(SEC_COMPANY_TICKERS_EXCHANGE_URL);
+  if (!cikResult.ok) return { ok: false, error: "CIK_MAP_UNAVAILABLE" };
+  const summary = emptySecSummary();
+  const rows = toCatalystRowsFromSec(needed, parseCompanyTickersExchangeJson(cikResult.json), summary);
+  const produced = new Set(rows.map((row) => row.provider_article_id));
+  const unmapped = needed
+    .filter((entry) => SEC_INCLUDED_FORMS.has(entry.form_type) && !produced.has(entry.accession_number))
+    .map((entry) => entry.accession_number);
+  if (unmapped.length > 0) return { ok: false, error: "BRIDGE_PARTIAL_MAPPING" };
+  const existing = await deps.store.findExistingDedupeKeys(rows.map((row) => row.dedupe_key));
+  if (!existing) return { ok: false, error: "DATABASE_ERROR" };
+  const parts = partitionSecIngestRows(rows, existing);
+  const inserted = await insertAccountedFilings(
+    deps,
+    parts.incoming as unknown as Record<string, unknown>[],
+    expectedRevision,
+  );
+  if (inserted === null || inserted !== parts.incoming.length) {
+    return { ok: false, error: "BRIDGE_PARTIAL_WRITE" };
+  }
+  const presentAccessions = await deps.store.accessionKeysPresent(needed.map((entry) => entry.accession_number));
+  const presentKeys = await deps.store.findExistingDedupeKeys(rows.map((row) => row.dedupe_key));
+  if (presentAccessions === null || presentKeys === null) return { ok: false, error: "DATABASE_ERROR" };
+  const confirmed = confirmEligiblePersistence({
+    requiredAccessions: needed.map((entry) => entry.accession_number),
+    expectedDedupeKeys: rows.map((row) => row.dedupe_key),
+    presentAccessions,
+    presentDedupeKeys: new Set(presentKeys.keys()),
+    unmappedAccessions: unmapped,
+  });
+  if (!confirmed.ok) return { ok: false, error: confirmed.error };
+  return { ok: true, persisted: confirmed.persisted };
 }
 
 async function persistState(
@@ -94,6 +138,20 @@ async function persistState(
   state: GapRecoveryState,
   outcomes: Record<string, PartitionOutcomeRecord>,
 ): Promise<boolean> {
+  if (deps.store.commitPartitionOutcome) {
+    const completed = state.partitions_completed;
+    const date = completed[completed.length - 1];
+    const outcome = date ? outcomes[date] : undefined;
+    if (date && (outcome?.status === "completed" || outcome?.status === "no_index")) {
+      return await deps.store.commitPartitionOutcome(deps.runId, date, {
+        newlyInserted: outcome.rows_inserted ?? 0,
+        alreadyPresent: outcome.rows_already_present ?? 0,
+        expectedEligible: outcome.eligible_expected ?? 0,
+        anchorsAccounted: outcome.anchors_seen ?? [],
+        outcome,
+      });
+    }
+  }
   return await deps.store.upsert(state, outcomes, deps.runId);
 }
 
@@ -104,7 +162,14 @@ export async function runSecGapRecoveryPartition(
   authorizeCheckpointAdvance: boolean,
 ): Promise<GapRecoveryRunResult> {
   if (mode === "status") {
-    const loaded = await deps.store.load();
+    const looked = await deps.store.lookup();
+    if (looked.status === "database_unavailable") {
+      return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
+    }
+    if (looked.status === "invalid") {
+      return { ok: false, status: 422, error: "RECOVERY_STATE_INVALID" };
+    }
+    const loaded = looked.status === "found" ? looked.state : null;
     const checkpoint = await deps.store.loadCheckpointAnchors();
     const failed = checkpointReadFailure(checkpoint);
     if (failed) return failed;
@@ -134,34 +199,42 @@ export async function runSecGapRecoveryPartition(
     };
   }
 
-  const preview = await inMemoryBootstrapFromCheckpoint(deps);
-  if (preview.kind === "fail") return preview.result;
-  const previewState = preview.state;
-
   if (mode === "dry_run") {
-    if (!validateRecoveryPartitionDate(partitionDate, previewState)) {
+    const looked = await deps.store.lookup();
+    if (looked.status === "database_unavailable") {
+      return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
+    }
+    if (looked.status === "invalid") return { ok: false, status: 422, error: "RECOVERY_STATE_INVALID" };
+    if (looked.status !== "found") return { ok: false, status: 409, error: "RECOVERY_NOT_INITIALIZED" };
+    const persisted = looked.state;
+    if (!validateRecoveryPartitionDate(partitionDate, persisted)) {
       return { ok: false, status: 400, error: "VALIDATION_ERROR" };
     }
     if (partitionDate > latestFinalizedDailyIndexDate(deps.nowMs())) {
       return { ok: false, status: 422, error: "PARTITION_NOT_FINALIZED" };
     }
-    return await executePartitionFetch(deps, previewState, partitionDate, "dry_run", null);
+    return await executePartitionFetch(deps, persisted, partitionDate, "dry_run", persisted.partition_outcomes);
   }
 
   if (mode === "reconcile_checkpoint") {
     if (!authorizeCheckpointAdvance) {
       return { ok: false, status: 400, error: "AUTHORIZATION_REQUIRED" };
     }
-    let loaded = await deps.store.load();
-    if (!loaded) return { ok: false, status: 409, error: "RECOVERY_NOT_INITIALIZED" };
+    const lookedUp = await deps.store.lookup();
+    if (lookedUp.status === "database_unavailable") {
+      return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
+    }
+    if (lookedUp.status !== "found") return { ok: false, status: 409, error: "RECOVERY_NOT_INITIALIZED" };
+    let loaded = lookedUp.state;
 
     const leased = await deps.store.tryAcquireLease(deps.runId, 120);
     if (leased === null) return { ok: false, status: 500, error: "DATABASE_ERROR" };
     if (!leased) return { ok: false, status: 409, error: "RECOVERY_LEASE_BUSY" };
 
     try {
-      loaded = await deps.store.load();
-      if (!loaded) return { ok: false, status: 500, error: "DATABASE_ERROR" };
+      const reloaded = await deps.store.lookup();
+      if (reloaded.status !== "found") return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
+      loaded = reloaded.state;
       if (loaded.status !== "completed") {
         return { ok: false, status: 409, error: "RECOVERY_INCOMPLETE" };
       }
@@ -187,47 +260,84 @@ export async function runSecGapRecoveryPartition(
       if (historicalPresent === null || gapAccessions === null) {
         return { ok: false, status: 500, error: "DATABASE_ERROR" };
       }
-      const planResult = await planCheckpointReconcile({
-        state: loaded,
-        historicalAnchorsPresent: historicalPresent,
-        gapWindowAccessions: gapAccessions,
-        fetchSec: deps.secFetch,
-      });
-      if (!planResult.ok) {
-        return { ok: false, status: 409, error: planResult.error };
+      const historicalMissing = historicalAnchorsStillMissing(historical, historicalPresent, loaded.anchors_recovered);
+      if (historicalMissing.length > 0) {
+        return { ok: false, status: 409, error: "HISTORICAL_ANCHORS_UNACCOUNTED" };
       }
       const revision = loaded.canonical_checkpoint_revision;
       if (revision === null) {
         return { ok: false, status: 409, error: "CHECKPOINT_REVISION_UNKNOWN" };
       }
       const observedAt = deps.nowIso();
-      const cas = await deps.store.saveCheckpointCas(
-        revision,
-        planResult.plan.fresh_anchors,
+      if (!deps.writeEnabled) {
+        return { ok: false, status: 409, error: "WRITE_DISABLED" };
+      }
+      const revisionForBridge = loaded.canonical_checkpoint_revision;
+      if (revisionForBridge === null) {
+        return { ok: false, status: 409, error: "CHECKPOINT_REVISION_UNKNOWN" };
+      }
+      const bridge = await walkFreshFeedBridge({
+        fetchSec: deps.secFetch,
+        recoveredAccessions: gapAccessions,
+        persistedAccessions: gapAccessions,
+        expectedRevision: revisionForBridge,
+        coverageEnd: loaded.coverage_end,
+      });
+      let bridgeResult = bridge;
+      if (!bridgeResult.ok && bridgeResult.error === "BRIDGE_ELIGIBLE_UNPERSISTED") {
+        const persisted = await persistBridgeFilings(
+          deps,
+          bridgeResult.feed,
+          new Set(bridgeResult.missingEligible),
+          revisionForBridge,
+        );
+        if (!persisted.ok) return { ok: false, status: 409, error: persisted.error };
+        const persistedAccessions = new Set([...gapAccessions, ...persisted.persisted]);
+        const retried = evaluateFreshFeedBridge({
+          entries: bridgeResult.feed.map((entry) => ({
+            accession: entry.accession_number,
+            form_type: entry.form_type,
+          })),
+          recoveredAccessions: gapAccessions,
+          persistedAccessions,
+          pagesFetched: bridgeResult.pagesFetched,
+          exhaustedPageBudget: false,
+          expectedRevision: revisionForBridge,
+          coverageEnd: loaded.coverage_end,
+        });
+        if (!retried.ok) return { ok: false, status: 409, error: retried.error };
+        bridgeResult = {
+          ...retried,
+          feed: bridgeResult.feed,
+          pagesFetched: bridgeResult.pagesFetched,
+          page0Accessions: bridgeResult.page0Accessions,
+        };
+      }
+      if (!bridgeResult.ok) {
+        return { ok: false, status: 409, error: bridgeResult.error };
+      }
+      if (!deps.store.recordBridgeEvidence) {
+        return { ok: false, status: 500, error: "BRIDGE_RPC_UNAVAILABLE" };
+      }
+      const recorded = await deps.store.recordBridgeEvidence(deps.runId, bridgeResult.evidence);
+      if (!recorded) return { ok: false, status: 409, error: "BRIDGE_EVIDENCE_REJECTED" };
+      if (!deps.store.reconcileCheckpointAtomic) {
+        return { ok: false, status: 500, error: "RECONCILE_RPC_UNAVAILABLE" };
+      }
+      const freshAnchors = normalizeAnchorAccessions(bridgeResult.page0Accessions);
+      if (!freshAnchors) return { ok: false, status: 409, error: "FRESH_ANCHORS_INVALID" };
+      const headUpdatedAt = bridgeResult.feed.find((entry) => entry.accepted_at)?.accepted_at ?? null;
+      const atomic = await deps.store.reconcileCheckpointAtomic({
+        leaseHolder: deps.runId,
+        expectedRevision: revision,
+        freshAnchors,
         observedAt,
-        planResult.plan.head_updated_at,
-      );
-      if (cas !== "ok") {
-        return { ok: false, status: cas === "conflict" ? 409 : 500, error: "CHECKPOINT_CONFLICT" };
-      }
-
-      const nextState: GapRecoveryState = {
-        ...loaded,
-        reconciliation_status: "reconciled",
-        fresh_anchor_accessions: planResult.plan.fresh_anchors,
-        reconciled_at: observedAt,
-        required_anchor_accessions: loaded.historical_anchor_accessions,
-        anchors_missing: [],
-      };
-      const persisted = await persistState(deps, nextState, loaded.partition_outcomes);
-      if (!persisted) {
-        return { ok: false, status: 500, error: "RECOVERY_PERSIST_FAILED" };
-      }
-
-      const ingestionReady = postReconcileIngestionWouldReachAnchors(
-        planResult.plan.fresh_anchors,
-        planResult.plan.fresh_anchors,
-      );
+        headUpdatedAt,
+        writeAuthorized: authorizeCheckpointAdvance && deps.writeEnabled,
+      });
+      if (atomic === "denied") return { ok: false, status: 409, error: "WRITE_DISABLED" };
+      if (atomic === "conflict") return { ok: false, status: 409, error: "CHECKPOINT_CONFLICT" };
+      if (atomic !== "ok") return { ok: false, status: 500, error: "RECOVERY_PERSIST_FAILED" };
 
       return {
         ok: true,
@@ -236,12 +346,39 @@ export async function runSecGapRecoveryPartition(
           reconciled: true,
           revision_advanced_from: revision,
           historical_anchors_preserved: historical,
-          fresh_anchors: planResult.plan.fresh_anchors,
-          overlap_accessions: planResult.plan.overlap_accessions,
-          post_reconcile_ingestion_would_reach_anchors: ingestionReady,
+          fresh_anchors: freshAnchors,
+          overlap_accessions: freshAnchors.filter((accession) => gapAccessions.has(accession)),
+          reconciliation_plan_validated: true,
+          independent_ingestion_dry_run_required: true,
+          post_reconcile_ingestion_would_reach_anchors: false,
           ingestion_paused_preserved: true,
         },
       };
+    } finally {
+      await deps.store.releaseLease(deps.runId);
+    }
+  }
+
+  if (mode === "extend_coverage") {
+    if (!deps.writeEnabled) return { ok: false, status: 409, error: "WRITE_DISABLED" };
+    if (!deps.store.extendCoverage) return { ok: false, status: 500, error: "EXTEND_RPC_UNAVAILABLE" };
+    const looked = await deps.store.lookup();
+    if (looked.status === "database_unavailable") return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
+    if (looked.status !== "found") return { ok: false, status: 409, error: "RECOVERY_NOT_INITIALIZED" };
+    if (looked.state.canonical_checkpoint_revision === null) {
+      return { ok: false, status: 409, error: "CHECKPOINT_REVISION_UNKNOWN" };
+    }
+    const leased = await deps.store.tryAcquireLease(deps.runId, 120);
+    if (leased === null) return { ok: false, status: 500, error: "DATABASE_ERROR" };
+    if (!leased) return { ok: false, status: 409, error: "RECOVERY_LEASE_BUSY" };
+    try {
+      const extended = await deps.store.extendCoverage(
+        deps.runId,
+        partitionDate,
+        looked.state.canonical_checkpoint_revision,
+      );
+      if (!extended) return { ok: false, status: 409, error: "COVERAGE_EXTENSION_REJECTED" };
+      return { ok: true, body: { mode, coverage_end: partitionDate, ingestion_paused_preserved: true } };
     } finally {
       await deps.store.releaseLease(deps.runId);
     }
@@ -254,20 +391,15 @@ export async function runSecGapRecoveryPartition(
     return { ok: false, status: 409, error: "WRITE_DISABLED" };
   }
 
-  let loaded = await deps.store.load();
-  if (!loaded) {
-    const checkpoint = await deps.store.loadCheckpointAnchors();
-    const failed = checkpointReadFailure(checkpoint);
-    if (failed) return failed;
-    if (!checkpoint.ok || checkpoint.status !== "valid") {
-      return { ok: false, status: 409, error: "CHECKPOINT_MISSING" };
-    }
-    const boot = defaultGapRecoveryBootstrap(checkpoint.anchors, checkpoint.revision);
-    const inserted = await deps.store.insertRecoveryBootstrapRow(boot);
-    if (!inserted) return { ok: false, status: 500, error: "RECOVERY_BOOTSTRAP_FAILED" };
-    loaded = await deps.store.load();
-    if (!loaded) return { ok: false, status: 500, error: "RECOVERY_BOOTSTRAP_FAILED" };
+  const writeLookup = await deps.store.lookup();
+  if (writeLookup.status === "database_unavailable") {
+    return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
   }
+  if (writeLookup.status === "invalid") return { ok: false, status: 422, error: "RECOVERY_STATE_INVALID" };
+  if (writeLookup.status !== "found") {
+    return { ok: false, status: 409, error: "RECOVERY_NOT_INITIALIZED" };
+  }
+  let loaded = writeLookup.state;
 
   if (!validateRecoveryPartitionDate(partitionDate, loaded)) {
     return { ok: false, status: 400, error: "VALIDATION_ERROR" };
@@ -281,8 +413,9 @@ export async function runSecGapRecoveryPartition(
   if (!leased) return { ok: false, status: 409, error: "RECOVERY_LEASE_BUSY" };
 
   try {
-    loaded = await deps.store.load();
-    if (!loaded) return { ok: false, status: 500, error: "DATABASE_ERROR" };
+    const writeReload = await deps.store.lookup();
+    if (writeReload.status !== "found") return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
+    loaded = writeReload.state;
     let state = loaded;
     let outcomes = loaded.partition_outcomes;
     if (state.status === "pending") {
@@ -366,6 +499,27 @@ async function executePartitionFetchInner(
   mode: "dry_run" | "write",
   outcomes: Record<string, PartitionOutcomeRecord> | null,
 ): Promise<GapRecoveryRunResult> {
+  if (state.partitions_completed.includes(partitionDate)) {
+    const existing = outcomes?.[partitionDate];
+    return {
+      ok: true,
+      body: {
+        mode,
+        partition_date: partitionDate,
+        partition_status: existing?.status ?? "completed",
+        replay: "idempotent",
+        persisted: false,
+        rows_inserted: 0,
+      },
+    };
+  }
+  if (mode === "write") {
+    const next = nextMissingPartitionDate(state);
+    if (next !== partitionDate) {
+      return { ok: false, status: 409, error: "PARTITION_OUT_OF_ORDER" };
+    }
+  }
+
   const url = edgarDailyIndexUrl(partitionDate);
   const calendarClosure = classifySecNonPublicationDay(partitionDate);
   if (calendarClosure) {
@@ -439,10 +593,14 @@ async function executePartitionFetchInner(
     };
   }
 
-  const inserted = parts.incoming.length > 0
-    ? await deps.store.insertNewRows(parts.incoming as unknown as Record<string, unknown>[])
-    : 0;
-  if (inserted === null) return { ok: false, status: 500, error: "DATABASE_ERROR" };
+  const inserted = await insertAccountedFilings(
+    deps,
+    parts.incoming as unknown as Record<string, unknown>[],
+    state.canonical_checkpoint_revision,
+  );
+  if (inserted === null || inserted !== parts.incoming.length) {
+    return { ok: false, status: 500, error: "DATABASE_ERROR" };
+  }
 
   state = recordPartitionComplete(state, partitionDate, inserted, anchorsHitInPartition);
   const historicalPresent = await deps.store.accessionKeysPresent(historical);
@@ -460,6 +618,8 @@ async function executePartitionFetchInner(
       status: "completed" as const,
       entries_parsed: parsed.entries.length,
       rows_inserted: inserted,
+      rows_already_present: parts.existing.length,
+      eligible_expected: parts.incoming.length + parts.existing.length,
       anchors_seen: anchorsHitInPartition,
       validated_at: deps.nowIso(),
     },

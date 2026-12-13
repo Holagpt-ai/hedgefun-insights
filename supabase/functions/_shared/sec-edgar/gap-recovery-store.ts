@@ -11,6 +11,8 @@ export type PartitionOutcomeRecord = {
   entries_parsed?: number;
   rows_would_insert?: number;
   rows_inserted?: number;
+  rows_already_present?: number;
+  eligible_expected?: number;
   anchors_seen?: string[];
   error?: string;
   validated_at?: string;
@@ -120,7 +122,21 @@ export function gapRecoveryRowFromState(
   };
 }
 
+export type GapRecoveryLookup =
+  | {
+    status: "found";
+    state: GapRecoveryState & {
+      partition_outcomes: Record<string, PartitionOutcomeRecord>;
+      lease_holder: string | null;
+      lease_expires_at: string | null;
+    };
+  }
+  | { status: "absent" }
+  | { status: "database_unavailable" }
+  | { status: "invalid" };
+
 export type GapRecoveryStore = {
+  lookup(): Promise<GapRecoveryLookup>;
   load(): Promise<(GapRecoveryState & {
     partition_outcomes: Record<string, PartitionOutcomeRecord>;
     lease_holder: string | null;
@@ -135,6 +151,11 @@ export type GapRecoveryStore = {
   releaseLease(holderId: string): Promise<void>;
   findExistingDedupeKeys(keys: string[]): Promise<Map<string, string> | null>;
   insertNewRows(rows: Record<string, unknown>[]): Promise<number | null>;
+  insertRecoveryFilings?(input: {
+    leaseHolder: string;
+    expectedRevision: number;
+    rows: Record<string, unknown>[];
+  }): Promise<number | null>;
   loadCheckpointAnchors(): Promise<CheckpointAnchorLoad>;
   saveCheckpointCas(
     expectedRevision: number,
@@ -145,6 +166,28 @@ export type GapRecoveryStore = {
   accessionKeysPresent(accessions: string[]): Promise<Set<string> | null>;
   accessionKeysInFilingDateRange(start: string, end: string): Promise<Set<string> | null>;
   insertRecoveryBootstrapRow(state: GapRecoveryState): Promise<boolean>;
+  recordBridgeEvidence?(leaseHolder: string, evidence: Record<string, unknown>): Promise<boolean>;
+  commitPartitionOutcome?(
+    leaseHolder: string,
+    partitionDate: string,
+    input: {
+      newlyInserted: number;
+      alreadyPresent: number;
+      expectedEligible: number;
+      anchorsAccounted: string[];
+      outcome: PartitionOutcomeRecord;
+    },
+  ): Promise<boolean>;
+  countPartitionRows?(partitionDate: string): Promise<number | null>;
+  extendCoverage?(leaseHolder: string, newEnd: string, expectedRevision: number): Promise<boolean>;
+  reconcileCheckpointAtomic?(input: {
+    leaseHolder: string;
+    expectedRevision: number;
+    freshAnchors: string[];
+    observedAt: string;
+    headUpdatedAt: string | null;
+    writeAuthorized: boolean;
+  }): Promise<"ok" | "conflict" | "denied" | "error">;
 };
 
 export function defaultGapRecoveryBootstrap(requiredAnchors: string[], revision: number | null): GapRecoveryState {

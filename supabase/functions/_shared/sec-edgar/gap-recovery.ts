@@ -6,6 +6,8 @@
 export const SEC_GAP_RECOVERY_ID = "issuer_direct_oct26_dec03_v1";
 export const SEC_GAP_COVERAGE_START = "2026-10-26";
 export const SEC_GAP_COVERAGE_END = "2026-12-03";
+/** Original Oct 26–Dec 3 window (inclusive). Later dates are an explicit extension. */
+export const SEC_GAP_ORIGINAL_PARTITION_COUNT = 39;
 
 export type GapRecoveryStatus = "pending" | "running" | "paused" | "completed" | "failed";
 
@@ -97,6 +99,7 @@ export const SEC_GAP_RECOVERY_MODES = [
   "dry_run",
   "write",
   "reconcile_checkpoint",
+  "extend_coverage",
   "status",
 ] as const;
 
@@ -108,13 +111,67 @@ export function parseSecGapRecoveryMode(raw: unknown): SecGapRecoveryMode | null
   return SEC_GAP_RECOVERY_MODES.includes(mode) ? mode : null;
 }
 
+export function isRealCalendarDate(iso: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const [year, month, day] = iso.split("-").map(Number);
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  return utc.getUTCFullYear() === year && utc.getUTCMonth() === month - 1 && utc.getUTCDate() === day;
+}
+
 export function validateRecoveryPartitionDate(
   partitionDate: string,
   state: Pick<GapRecoveryState, "coverage_start" | "coverage_end">,
 ): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(partitionDate) &&
+  return isRealCalendarDate(partitionDate) &&
+    isRealCalendarDate(state.coverage_start) &&
+    isRealCalendarDate(state.coverage_end) &&
     partitionDate >= state.coverage_start &&
     partitionDate <= state.coverage_end;
+}
+
+export function accountHistoricalAnchors(input: {
+  historical: readonly string[];
+  recovered: readonly string[];
+  present: ReadonlySet<string>;
+  accounted: readonly string[];
+}): { recovered: string[]; missing: string[] } | { error: "ANCHOR_NOT_HISTORICAL" } {
+  const historical = new Set(input.historical);
+  for (const accession of input.accounted) {
+    if (input.historical.length > 0 && !historical.has(accession)) return { error: "ANCHOR_NOT_HISTORICAL" };
+  }
+  const recovered = new Set(input.recovered.filter((accession) => historical.has(accession)));
+  for (const accession of input.accounted) if (historical.has(accession)) recovered.add(accession);
+  for (const accession of input.present) if (historical.has(accession)) recovered.add(accession);
+  return {
+    recovered: [...recovered],
+    missing: input.historical.filter((accession) => !recovered.has(accession)),
+  };
+}
+
+export function validatePersistedGapRecovery(state: GapRecoveryState): string | null {
+  if (state.recovery_id !== SEC_GAP_RECOVERY_ID) return "RECOVERY_ID";
+  if (state.stream_key !== "issuer_direct_latest_filings") return "STREAM";
+  if (!isRealCalendarDate(state.coverage_start) || !isRealCalendarDate(state.coverage_end)) return "COVERAGE_DATE";
+  if (state.coverage_end < state.coverage_start) return "COVERAGE_ORDER";
+  if (!isRealCalendarDate(state.next_partition_date)) return "NEXT_DATE";
+  if (!["pending", "running", "paused", "completed", "failed"].includes(state.status)) return "STATUS";
+  if (state.canonical_checkpoint_revision !== null &&
+    (!Number.isInteger(state.canonical_checkpoint_revision) || state.canonical_checkpoint_revision < 0)) {
+    return "REVISION";
+  }
+  const dates = new Set(listRecoveryPartitionDates(state.coverage_start, state.coverage_end));
+  const seen = new Set<string>();
+  for (const part of state.partitions_completed) {
+    if (!dates.has(part) || seen.has(part)) return "PARTITION_DATES";
+    seen.add(part);
+  }
+  if (state.reconciliation_status === "reconciled" && state.fresh_anchor_accessions.length < 1) {
+    return "RECONCILE_ANCHORS";
+  }
+  if (state.reconciliation_status !== "reconciled" && state.reconciliation_status !== "unreconciled") {
+    return "RECONCILE_STATUS";
+  }
+  return null;
 }
 
 export function recoveryLeaseActive(
@@ -127,15 +184,34 @@ export function recoveryLeaseActive(
   return Number.isFinite(exp) && exp > nowMs;
 }
 
+export function nextMissingPartitionDate(
+  state: Pick<GapRecoveryState, "coverage_start" | "coverage_end" | "partitions_completed">,
+): string | null {
+  const dates = listRecoveryPartitionDates(state.coverage_start, state.coverage_end);
+  return dates.find((d) => !state.partitions_completed.includes(d)) ?? null;
+}
+
+/** Monotonic coverage end. Does not mark new dates complete. */
+export function extendRecoveryCoverageEnd(
+  state: GapRecoveryState,
+  proposedEnd: string,
+  nowMs: number,
+): { ok: true; state: GapRecoveryState } | { ok: false; error: string } {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(proposedEnd)) return { ok: false, error: "INVALID_COVERAGE_END" };
+  if (proposedEnd <= state.coverage_end) return { ok: false, error: "COVERAGE_NOT_EXTENDED" };
+  const finalized = latestFinalizedDailyIndexDate(nowMs);
+  if (proposedEnd > finalized) return { ok: false, error: "COVERAGE_END_NOT_FINALIZED" };
+  return { ok: true, state: { ...state, coverage_end: proposedEnd } };
+}
+
 export function recordPartitionComplete(
   state: GapRecoveryState,
   partitionDate: string,
   rowsInserted: number,
   recoveredAnchors: readonly string[],
 ): GapRecoveryState {
-  const partitions = state.partitions_completed.includes(partitionDate)
-    ? state.partitions_completed
-    : [...state.partitions_completed, partitionDate];
+  if (state.partitions_completed.includes(partitionDate)) return state;
+  const partitions = [...state.partitions_completed, partitionDate];
   const dates = listRecoveryPartitionDates(state.coverage_start, state.coverage_end);
   const idx = dates.indexOf(partitionDate);
   const next = idx >= 0 && idx < dates.length - 1 ? dates[idx + 1]! : partitionDate;
