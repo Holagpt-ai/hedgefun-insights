@@ -1,0 +1,9 @@
+{
+  "request": {"function": "recover-sec-edgar-gap", "body": {"mode": "dry_run", "partition_date": "2026-10-27"}, "sent_at_utc": "2026-12-13T01:44:34.095Z", "pg_net_request_id": 100938},
+  "http_status": 200,
+  "timed_out": false,
+  "upstream_service_time_ms": 795,
+  "x_deno_execution_id": "4a67c92d-05de-43a9-9259-d48895644fb4",
+  "sb_request_id": "01a26d12-bc45-7994-8d59-b625bf164ca2",
+  "response": {"mode":"dry_run","partition_date":"2026-10-27","partition_status":"dry_run_validated","daily_index_url":"https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261027.idx","persisted":false,"summary":{"feed_entries_read":5071,"relevant_forms_found":1507,"rows_validated":468,"sec_requests":0},"rows_would_insert":468,"rows_skipped_existing":0,"anchors_seen_in_partition":[],"lines_scanned":5071}
+}

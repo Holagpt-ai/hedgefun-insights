@@ -9177,11 +9177,13 @@ export type Database = {
         Row: {
           anchors_missing: NonNullable<Json>
           anchors_recovered: NonNullable<Json>
+          bridge_evidence: NonNullable<Json>
           canonical_checkpoint_revision: number | null
           coverage_end: string
           coverage_start: string
           fresh_anchor_accessions: NonNullable<Json>
           historical_anchor_accessions: NonNullable<Json>
+          independent_validation: NonNullable<Json>
           last_error: string | null
           lease_expires_at: string | null
           lease_holder: string | null
@@ -9201,11 +9203,13 @@ export type Database = {
         Insert: {
           anchors_missing?: NonNullable<Json>
           anchors_recovered?: NonNullable<Json>
+          bridge_evidence?: NonNullable<Json>
           canonical_checkpoint_revision?: number | null
           coverage_end: string
           coverage_start: string
           fresh_anchor_accessions?: NonNullable<Json>
           historical_anchor_accessions?: NonNullable<Json>
+          independent_validation?: NonNullable<Json>
           last_error?: string | null
           lease_expires_at?: string | null
           lease_holder?: string | null
@@ -9224,11 +9228,13 @@ export type Database = {
         Update: {
           anchors_missing?: NonNullable<Json>
           anchors_recovered?: NonNullable<Json>
+          bridge_evidence?: NonNullable<Json>
           canonical_checkpoint_revision?: number | null
           coverage_end?: string
           coverage_start?: string
           fresh_anchor_accessions?: NonNullable<Json>
           historical_anchor_accessions?: NonNullable<Json>
+          independent_validation?: NonNullable<Json>
           last_error?: string | null
           lease_expires_at?: string | null
           lease_holder?: string | null
@@ -11067,6 +11073,10 @@ export type Database = {
         }
         Returns: Json
       }
+      apply_sec_edgar_gap_recovery_state_v1: {
+        Args: { p_lease_holder: string; p_payload: Json; p_recovery_id: string }
+        Returns: boolean
+      }
       apply_sec_edgar_sync_run_outcome_v1: {
         Args: { p_stream_key: string; p_success: boolean }
         Returns: Json
@@ -11296,6 +11306,19 @@ export type Database = {
         Args: { p_keep_generation_id: string }
         Returns: undefined
       }
+      commit_sec_edgar_gap_partition_outcome_v1: {
+        Args: {
+          p_already_present: number
+          p_anchors_accounted: Json
+          p_expected_eligible: number
+          p_lease_holder: string
+          p_newly_inserted: number
+          p_outcome: Json
+          p_partition_date: string
+          p_recovery_id: string
+        }
+        Returns: boolean
+      }
       community_waitlist_enroll_v1: {
         Args: {
           p_consent_version: string
@@ -11454,6 +11477,15 @@ export type Database = {
       expire_screener_sync_stale_jobs_v1: {
         Args: { p_job_ttl?: string; p_now: string }
         Returns: Json
+      }
+      extend_sec_edgar_gap_recovery_coverage_v1: {
+        Args: {
+          p_expected_revision: number
+          p_lease_holder: string
+          p_new_coverage_end: string
+          p_recovery_id: string
+        }
+        Returns: boolean
       }
       fail_watchlist_analysis_v2: {
         Args: { p_error_code: string; p_request_id: string; p_user_id: string }
@@ -11615,6 +11647,15 @@ export type Database = {
           p_row: Json
         }
         Returns: boolean
+      }
+      insert_sec_edgar_gap_recovery_filings_v1: {
+        Args: {
+          p_expected_revision: number
+          p_lease_holder: string
+          p_recovery_id: string
+          p_rows: Json
+        }
+        Returns: number
       }
       intraday_episode_event_apply_batch_v1: {
         Args: { p_rows: Json }
@@ -11890,6 +11931,18 @@ export type Database = {
         }
         Returns: Json
       }
+      reconcile_sec_edgar_gap_checkpoint_v1: {
+        Args: {
+          p_expected_revision: number
+          p_fresh_anchors: Json
+          p_head_updated_at: string
+          p_lease_holder: string
+          p_observed_at: string
+          p_recovery_id: string
+          p_write_authorized: boolean
+        }
+        Returns: string
+      }
       record_screener_sync_publish_rpc_v1: {
         Args: {
           p_expected_state_version: number
@@ -11900,6 +11953,22 @@ export type Database = {
           p_sync_run_id: string
         }
         Returns: Json
+      }
+      record_sec_edgar_gap_bridge_v1: {
+        Args: {
+          p_evidence: Json
+          p_lease_holder: string
+          p_recovery_id: string
+        }
+        Returns: boolean
+      }
+      record_sec_edgar_gap_independent_validation_v1: {
+        Args: {
+          p_boundary_reached: boolean
+          p_revision: number
+          p_stream_key: string
+        }
+        Returns: boolean
       }
       record_wl_v2_baseline_written: {
         Args: { p_run_id: string; p_ticker: string }

@@ -1,0 +1,16 @@
+{
+    "captured_at_db": "2026-12-13T01:44:25.224366+00:00",
+    "max_created_at": "2026-12-04T16:42:03.953281+00:00",
+    "max_event_date": "2026-10-26",
+    "max_updated_at": "2026-12-04T16:42:03.953281+00:00",
+    "min_event_date": "2026-09-18",
+    "dedupe_keys_md5": "dc26234b4340aa27cd3f01b1a655cba0",
+    "total_sec_filings": 678,
+    "distinct_accessions": 602,
+    "oct26_by_event_date": 353,
+    "oct27_by_event_date": 0,
+    "distinct_dedupe_keys": 678,
+    "created_on_2026_12_04": 224,
+    "oct27_by_published_ny": 0,
+    "oct27_by_published_utc": 0
+}

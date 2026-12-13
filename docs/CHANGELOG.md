@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-13 — R12 Gates A–D (production, Lovable Cloud)
+
+- **SQL:** `20261212220000` applied 01:42:34 UTC; ledger **95**; SHA-256 `0a99a405e089af018380d06f0b02cebae9be4c75ee39300fdaf1ec340f6ed631`. All 8 functions service-role only.
+- **Edge:** `recover-sec-edgar-gap` (submitted `765b68dc…`), `sync-sec-edgar-filings` (submitted `6667a20b…`); runtime ids UNKNOWN.
+- **Dry run 2026-10-27:** HTTP 200, 5,071 entries, 1,507 relevant, 468 would insert, 0 existing, 795 ms; nothing persisted. Snapshot `docs/release/r12-oct27-before-snapshot/`.
+- **State:** 1/39, revision 15, 224 insertions, 678 filings, paused — unchanged. Gate E not run.
+
 ## 2026-12-12 — R12 release-blocker corrections (engineering, `3600b141`)
 
 - Align the reconcile RPC with `p_observed_at` / `anchor_observed_at`, commit calendar `no_index` outcomes, persist historical anchor accounting, read back bridge filings, and fence filing inserts on the recovery lease.

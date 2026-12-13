@@ -71,6 +71,14 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 **ISS-054 (Dec 5, 2026 — stock detail false quote on 429):** **FIXED in git (FINAL-03)** — activation pending.
 
 **ISS-053 (Dec 12, 2026 — calendar grid day number):** **CONFIRMED regression** — `buildMonthGrid` used `getDate()` on UTC-built dates; **FIXED in git** (`getUTCDate()`). **Vercel deploy** required for public calendars. (Prior FINAL-03 title fix remains; this is a distinct grid-day defect.)
+**R12 Gates A–D (Dec 13, 2026 — production):** migration `20261212220000` applied (ledger **95**, SHA-256 `0a99a405…`), 8 functions service-role only, `recover-sec-edgar-gap` + `sync-sec-edgar-filings` deployed, Oct 27 dry run HTTP 200 (468 would insert, 795 ms). **ISS-052 runtime: CLOSED** — dedupe lookup succeeded in the deployed dry run (0 existing, no database error). Checkpoint unchanged (1/39, rev 15). Gate E not run.
+
+**ISS-072 (Dec 13, 2026 — SEC recovery interrupted-write accounting):** **OPEN** — filings insert in separately committed chunks, so an interrupted write can under-report cumulative insertions. No automatic retry after a partial write; reconcile from `docs/release/r12-oct27-before-snapshot/`; no manual counter edits.
+
+**ISS-073 (Dec 13, 2026 — SEC resume lifecycle):** **OPEN (source correction required before resume)** — validation is recorded against the reconciled recovery revision while ordinary ingestion advances the canonical revision, so a later automatic pause could not be resumed. Resume not called.
+
+**ISS-074 (Dec 13, 2026 — SEC dry-run diagnostics):** **OPEN (low)** — dry-run `summary.sec_requests` reports 0 (the runner counts on a different summary object than the requester); response carries no breakdown for relevant forms without issuer mapping (1,039 of 1,507 on Oct 27).
+
 **ISS-071 (Dec 12, 2026 — anon price-alert table grants):** **COMPLETE (production)** — migration `20261212210000` applied 2026-12-12 21:48:55 UTC; SHA-256 `769d30d2f6789e5c875207aec349a0014e9899820f10a3efdc70d3538f2bc561`; ledger **94**; evidence `6c8a0f68`, `fdf91066`.
 
 **ISS-055 (Dec 5, 2026 — admin fabricated metrics):** **FIXED in git (FINAL-03)** — activation pending.

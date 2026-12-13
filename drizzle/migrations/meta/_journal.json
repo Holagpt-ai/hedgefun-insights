@@ -652,6 +652,13 @@
       "when": 1797112135809,
       "tag": "0092_iss071_revoke_anon_user_price_alert_table_grants_v1",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797126154570,
+      "tag": "0093_r12_sec_gap_recovery_integrity_v1",
+      "breakpoints": true
     }
   ]
 }
