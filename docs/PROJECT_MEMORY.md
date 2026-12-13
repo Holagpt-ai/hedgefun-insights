@@ -1,5 +1,12 @@
 # Project memory
 
+## Verified continuity checkpoint — December 13, 2026 (R12 operational closeout)
+
+- **GitHub `main`:** **`b096f9a63d3d4c79b8b581143cde3f6005fdf358`** (PR **#332** merged). Ledger **95**. R12 migration `20261212220000` **applied**. Two SEC functions deployed. R08 payment migration **unapplied**.
+- **Lovable evidence (do not reverse-merge):** Gates A–D **`634a423fd5eae89e99b60b508dd5b34d0cc6b129`**. Gates E–F **`5a6e083ef77710bf6d877062b0266bdbed49bd25`**.
+- **SEC production:** Recovery `issuer_direct_oct26_dec03_v1`, original window October 26–December 3, **2/39** completed. October 26: **224** inserted, **3,545** parsed. October 27: **468** inserted, **5,071** parsed, **2,551 ms**. Cumulative insertions **692**. Stored SEC filing rows **1,146**. Next partition **2026-10-28**. Checkpoint revision **15**. Historical anchors **82**, zero missing. Reconciliation **unreconciled**. Ingestion **paused**. Consecutive failures **4**. No active lease. Job **52** unchanged. ISS-052 source and runtime **closed**. Do not replay October 26 or October 27.
+- **Closeout (git, not production):** ISS-072, ISS-073, and ISS-074 are in forward migration `20261213140000_r12_recovery_accounting_and_resume_v1.sql` (SHA-256 `9591bc683ba3c9887b842564169aad668af1baa3ff0a5932d6fd895368494efd`) plus the two SEC functions. An invalid ticker map fails closed, resume validation is bound to the current pause episode, and a new partition outcome keeps earlier recovery insertions out of the pre-existing count. Ledger stays **95** until that migration is separately applied. October 26 and October 27 daily-index rows keep null publication timestamps.
+
 ## Verified continuity checkpoint — December 12, 2026 (R12 release-blocker corrections on PR #332)
 
 - **GitHub `main`:** **`2375d2a166480260b25b9e433e8b3029424f4200`**. Ledger **94**. R12 corrections are PR **#332**, implemented at **`3600b141e9738bc188262e8edbd4effd199fb003`**, and are **not merged**. Migration `20261212220000` **unapplied** (SHA-256 `0a99a405e089af018380d06f0b02cebae9be4c75ee39300fdaf1ec340f6ed631`). No production SEC writes.

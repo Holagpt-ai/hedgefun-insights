@@ -2,7 +2,7 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**R12 SEC recovery (Dec 12, 2026 — release-blocker corrections on PR #332 @ `3600b141`):** Production still frozen at revision **15**, **1/39**, next **2026-10-27**, **224** insertions, **82** historical anchors. ISS-052 lookup batching **FIXED in git** (PR **#306**); **runtime OPEN** until `recover-sec-edgar-gap` redeploy and Oct 27 dry run. Forward migration `20261212220000` **not applied** (SHA-256 `0a99a405…`). Reconciliation and resume stay blocked until bridge evidence and independent validation exist. H.3 tslib integrity is pinned in git; CI confirmation is still required.
+**R12 SEC recovery (Dec 13, 2026 — production through October 27; operational closeout in git):** `main` **`b096f9a6`**. Ledger **95**. Recovery **2/39**, cumulative insertions **692**, stored filings **1,146**, next **2026-10-28**, revision **15**, **82** anchors, unreconciled, ingestion paused, consecutive failures **4**. Evidence **`634a423fd5eae89e99b60b508dd5b34d0cc6b129`** and **`5a6e083ef77710bf6d877062b0266bdbed49bd25`**. **ISS-052 CLOSED** in source and runtime. **ISS-072**, **ISS-073**, and **ISS-074** are corrected in git by `20261213140000` and the SEC function changes; production behavior waits on a separate Lovable apply and the two-function deploy. Do not replay October 26 or October 27. The October 27 relevant-form remainder (**1,507 − 468**) is not reclassified from production. Daily-index publication timestamps for those partitions stay null.
 
 **R10 community/alerts/media (Dec 12, 2026 — activated):** Lovable **`30098cf2`**; ledger **93→94**; migrations `20261212153000` + `20261212210000_iss071_*` applied; four Edge functions deployed; 14/14 function ACL checks PASS. Community frontend **OFF**. **ISS-013** engineering **PARTIAL** — public Community still Coming Soon.
 
@@ -71,14 +71,6 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 **ISS-054 (Dec 5, 2026 — stock detail false quote on 429):** **FIXED in git (FINAL-03)** — activation pending.
 
 **ISS-053 (Dec 12, 2026 — calendar grid day number):** **CONFIRMED regression** — `buildMonthGrid` used `getDate()` on UTC-built dates; **FIXED in git** (`getUTCDate()`). **Vercel deploy** required for public calendars. (Prior FINAL-03 title fix remains; this is a distinct grid-day defect.)
-**R12 Gates A–D (Dec 13, 2026 — production):** migration `20261212220000` applied (ledger **95**, SHA-256 `0a99a405…`), 8 functions service-role only, `recover-sec-edgar-gap` + `sync-sec-edgar-filings` deployed, Oct 27 dry run HTTP 200 (468 would insert, 795 ms). **ISS-052 runtime: CLOSED** — dedupe lookup succeeded in the deployed dry run (0 existing, no database error). Checkpoint unchanged (1/39, rev 15). Gate E not run.
-
-**ISS-072 (Dec 13, 2026 — SEC recovery interrupted-write accounting):** **OPEN** — filings insert in separately committed chunks, so an interrupted write can under-report cumulative insertions. No automatic retry after a partial write; reconcile from `docs/release/r12-oct27-before-snapshot/`; no manual counter edits. **Dec 13 Gate E:** the Oct 27 write completed in one pass (468/468, outcome persisted); the condition did not occur. Remains open for later partitions.
-
-**ISS-073 (Dec 13, 2026 — SEC resume lifecycle):** **OPEN (source correction required before resume)** — validation is recorded against the reconciled recovery revision while ordinary ingestion advances the canonical revision, so a later automatic pause could not be resumed. Resume not called.
-
-**ISS-074 (Dec 13, 2026 — SEC dry-run diagnostics):** **OPEN (low)** — dry-run `summary.sec_requests` reports 0 (the runner counts on a different summary object than the requester); response carries no breakdown for relevant forms without issuer mapping (1,039 of 1,507 on Oct 27). **Dec 13 Gate E:** the write response also omits parsed/relevant/validated counts and provider status; the 1,039 unmapped relevant forms for Oct 27 were not recovered.
-
 **ISS-071 (Dec 12, 2026 — anon price-alert table grants):** **COMPLETE (production)** — migration `20261212210000` applied 2026-12-12 21:48:55 UTC; SHA-256 `769d30d2f6789e5c875207aec349a0014e9899820f10a3efdc70d3538f2bc561`; ledger **94**; evidence `6c8a0f68`, `fdf91066`.
 
 **ISS-055 (Dec 5, 2026 — admin fabricated metrics):** **FIXED in git (FINAL-03)** — activation pending.
@@ -87,7 +79,13 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **FINAL-01 roadmap (Dec 4, 2026):** **FINAL-02** activation completed per owner record → **FINAL-03** source corrections → **SEC recovery post-launch**. SEC development **frozen** (preserve PR **#306**, **1/39**, checkpoint **15**).
 
-**ISS-052 (Dec 4, 2026 — SEC recovery dedupe lookup):** **FIXED in git** (PR **#306**). Production Edge still last attested **v5**. **Runtime OPEN** until `recover-sec-edgar-gap` redeploy and Oct 27 dry run. Do not reset **1/39** or replay Oct 26.
+**ISS-052 (Dec 4, 2026 — SEC recovery dedupe lookup):** **CLOSED** in source and runtime. October 27 production recovery completed under the deployed function. Do not replay October 26 or October 27.
+
+**ISS-072 (Dec 13, 2026 — interrupted recovery accounting):** **FIXED in git**, production pending `20261213140000`. A committed chunk is recorded in `sec_edgar_gap_recovery_insertions` with the catalyst row. Partition completion adds that ledger total once. Completed October 26 (**224**) and October 27 (**468**) outcomes stay immutable, and the **692** baseline is not rewritten.
+
+**ISS-073 (Dec 13, 2026 — later ingestion resume):** **FIXED in git**, production pending the same migration. Initial acceptance stays on the reconciled revision. A later ordinary pause requires fresh validation at the current checkpoint revision. A new coverage gap, an invalid checkpoint, or a missing bridge still denies resume. No automatic resume.
+
+**ISS-074 (Dec 13, 2026 — recovery diagnostics):** **FIXED in git**, production pending the SEC function deploy. Dry-run and write share the provider request summary. Issuer exclusions separate out-of-scope CIKs from unresolved in-scope mappings. Out-of-scope filings do not block completion or the fresh-feed bridge. Unresolved in-scope issuers fail closed. Publication timestamps are not invented.
 
 **ISS-034 (Dec 4, 2026 recurrence):** 14:25 UTC scanner execution exceeded the platform CPU limit before publishing. A pre-market snapshot published at 14:40 UTC. **FINAL-01 safeguard:** `session_kind_drift` publish refusal when observation session ≠ wall-clock session (Dec 4 PM→RTH class). **CPU stage root cause still unverified.** ISS-034 remains **OPEN** until natural-session acceptance after `sync-screener-data` deploy.
 

@@ -10,11 +10,15 @@ export type FreshFeedBridgeEvidence = {
   eligible_required: number;
   eligible_persisted: number;
   excluded_forms: number;
+  out_of_scope_filings: number;
 };
+
+export type BridgeFilingEligibility = "eligible" | "out_of_scope" | "unresolved" | "excluded";
 
 export type BridgeFeedEntry = {
   accession: string;
   form_type: string;
+  eligibility?: BridgeFilingEligibility;
 };
 
 /** Newest-first feed. Boundary is the first accession already in recovered coverage. */
@@ -32,6 +36,7 @@ export function evaluateFreshFeedBridge(input: {
   }
   const pendingEligible: string[] = [];
   let excluded = 0;
+  let outOfScope = 0;
   for (const entry of input.entries) {
     if (input.recoveredAccessions.has(entry.accession)) {
       const missing = pendingEligible.filter((a) => !input.persistedAccessions.has(a));
@@ -49,10 +54,16 @@ export function evaluateFreshFeedBridge(input: {
           eligible_required: pendingEligible.length,
           eligible_persisted: pendingEligible.length,
           excluded_forms: excluded,
+          out_of_scope_filings: outOfScope,
         },
       };
     }
-    if (SEC_INCLUDED_FORMS.has(entry.form_type)) pendingEligible.push(entry.accession);
+    const eligibility = entry.eligibility ?? (SEC_INCLUDED_FORMS.has(entry.form_type) ? "eligible" : "excluded");
+    if (eligibility === "unresolved") {
+      return { ok: false, error: "BRIDGE_UNRESOLVED_ISSUER", missingEligible: [entry.accession] };
+    }
+    if (eligibility === "eligible") pendingEligible.push(entry.accession);
+    else if (eligibility === "out_of_scope") outOfScope += 1;
     else excluded += 1;
   }
   if (input.exhaustedPageBudget) {
@@ -67,6 +78,7 @@ export async function walkFreshFeedBridge(input: {
   persistedAccessions: ReadonlySet<string>;
   expectedRevision: number;
   coverageEnd: string;
+  classifyEntry?: (entry: SecFeedEntry) => BridgeFilingEligibility;
 }): Promise<
   | { ok: true; evidence: FreshFeedBridgeEvidence; feed: SecFeedEntry[]; pagesFetched: number; page0Accessions: string[] }
   | { ok: false; error: string; missingEligible: string[]; feed: SecFeedEntry[]; pagesFetched: number; page0Accessions: string[] }
@@ -95,7 +107,11 @@ export async function walkFreshFeedBridge(input: {
     if (page === 0) page0Accessions = parsed.map((entry) => entry.accession_number);
     for (const entry of parsed) {
       feed.push(entry);
-      entries.push({ accession: entry.accession_number, form_type: entry.form_type });
+      entries.push({
+        accession: entry.accession_number,
+        form_type: entry.form_type,
+        eligibility: input.classifyEntry?.(entry),
+      });
     }
     const evaluated = evaluateFreshFeedBridge({
       entries,

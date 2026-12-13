@@ -1,18 +1,10 @@
 ﻿# Changelog
 
-## 2026-12-13 — R12 Gates E–F (production, Lovable Cloud)
+## 2026-12-13 — R12 operational closeout (engineering)
 
-- **Write 2026-10-27:** one invocation 12:41:15.973 UTC, HTTP 200, 2,551 ms, `completed`, 468 inserted, no retry.
-- **Read-back:** filings 678 → **1,146**; 468 new unique dedupe keys/accessions, all dated 2026-10-27; 0 prior rows removed or changed.
-- **State:** **2/39**, cumulative **692**, next **2026-10-28**, revision 15, unreconciled, paused, no lease. Oct 26 unchanged (224).
-- **Protected:** ledger 95, 36 jobs, 19 secrets, MCP 404. Evidence `docs/release/r12-oct27-after-snapshot/`. Stopped after October 27.
-
-## 2026-12-13 — R12 Gates A–D (production, Lovable Cloud)
-
-- **SQL:** `20261212220000` applied 01:42:34 UTC; ledger **95**; SHA-256 `0a99a405e089af018380d06f0b02cebae9be4c75ee39300fdaf1ec340f6ed631`. All 8 functions service-role only.
-- **Edge:** `recover-sec-edgar-gap` (submitted `765b68dc…`), `sync-sec-edgar-filings` (submitted `6667a20b…`); runtime ids UNKNOWN.
-- **Dry run 2026-10-27:** HTTP 200, 5,071 entries, 1,507 relevant, 468 would insert, 0 existing, 795 ms; nothing persisted. Snapshot `docs/release/r12-oct27-before-snapshot/`.
-- **State:** 1/39, revision 15, 224 insertions, 678 filings, paused — unchanged. Gate E not run.
+- Record production through October 27: ledger **95**, recovery **2/39**, **692** insertions, **1,146** filing rows, revision **15**, next **2026-10-28**. Lovable evidence `634a423fd5eae89e99b60b508dd5b34d0cc6b129` and `5a6e083ef77710bf6d877062b0266bdbed49bd25`.
+- Add durable recovery insertion accounting, separate initial R12 acceptance from later resume validation, and return shared provider and issuer diagnostics. Migration `20261213140000` is unapplied. October 26 and October 27 outcomes stay unchanged. Publication timestamps for those daily-index rows stay null.
+- Reject an invalid or empty ticker map before classifying issuers, bind later resume validation to the current pause episode, and persist non-overlapping terminal insertion counts from the recovery ledger. Migration `20261213140000` committed-byte SHA-256 `9591bc683ba3c9887b842564169aad668af1baa3ff0a5932d6fd895368494efd` (19,552 bytes).
 
 ## 2026-12-12 — R12 release-blocker corrections (engineering, `3600b141`)
 
