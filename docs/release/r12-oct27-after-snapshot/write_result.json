@@ -1,0 +1,9 @@
+{
+  "request": {"function": "recover-sec-edgar-gap", "body": {"mode": "write", "partition_date": "2026-10-27"}, "sent_at_utc": "2026-12-13T12:41:15.973Z", "pg_net_request_id": 101853, "invocations": 1, "retries": 0},
+  "http_status": 200,
+  "timed_out": false,
+  "upstream_service_time_ms": 2551,
+  "x_deno_execution_id": "211f4794-b30b-4d5d-8af6-3cbde0c08640",
+  "sb_request_id": "01a26f6b-f5d6-7732-94a6-d81d2681127d",
+  "response": {"mode":"write","partition_date":"2026-10-27","partition_status":"completed","rows_inserted":468,"state_status":"running","anchors_missing":[],"partitions_remaining":37}
+}

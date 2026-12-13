@@ -1,0 +1,15 @@
+{
+    "new_rows": 468,
+    "captured_at_db": "2026-12-13T12:41:51.104325+00:00",
+    "dedupe_keys_md5": "589ba2fd9cab60c4247897634b83a30c",
+    "new_max_created": "2026-12-13T12:41:18.115949+00:00",
+    "new_min_created": "2026-12-13T12:41:17.324568+00:00",
+    "total_sec_filings": 1146,
+    "distinct_accessions": 1070,
+    "new_distinct_dedupe": 468,
+    "oct26_by_event_date": 353,
+    "oct27_by_event_date": 468,
+    "distinct_dedupe_keys": 1146,
+    "new_distinct_accessions": 468,
+    "updated_since_snapshot_old_rows": 0
+}

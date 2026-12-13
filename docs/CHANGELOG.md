@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-13 — R12 Gates E–F (production, Lovable Cloud)
+
+- **Write 2026-10-27:** one invocation 12:41:15.973 UTC, HTTP 200, 2,551 ms, `completed`, 468 inserted, no retry.
+- **Read-back:** filings 678 → **1,146**; 468 new unique dedupe keys/accessions, all dated 2026-10-27; 0 prior rows removed or changed.
+- **State:** **2/39**, cumulative **692**, next **2026-10-28**, revision 15, unreconciled, paused, no lease. Oct 26 unchanged (224).
+- **Protected:** ledger 95, 36 jobs, 19 secrets, MCP 404. Evidence `docs/release/r12-oct27-after-snapshot/`. Stopped after October 27.
+
 ## 2026-12-13 — R12 Gates A–D (production, Lovable Cloud)
 
 - **SQL:** `20261212220000` applied 01:42:34 UTC; ledger **95**; SHA-256 `0a99a405e089af018380d06f0b02cebae9be4c75ee39300fdaf1ec340f6ed631`. All 8 functions service-role only.

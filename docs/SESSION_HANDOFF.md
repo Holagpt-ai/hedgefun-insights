@@ -1,4 +1,17 @@
-﻿# Session handoff — December 13, 2026 (R12 Gates A–D — managed production) — executed
+﻿# Session handoff — December 13, 2026 (R12 Gates E–F — October 27 pilot write) — executed
+
+**Status:** **Gates E–F COMPLETE.** One owner-authorized write for **2026-10-27**, sent once at **12:41:15.973 UTC** (pg_net request 101853, vault `sync_secret`), no retry. Main `b096f9a6`; prior managed evidence `634a423f`. No migration, Edge deploy, secret, cron or publish.
+**Pre-write (12:40:57 UTC):** ledger 95, 36 jobs `f69f38b1…`, 678 filings / 678 dedupe keys / md5 `dc26234b…` / 0 dated Oct 27, 1/39, Oct 26 = 224, next 2026-10-27, revision 15, anchors 82/82/0, paused, no lease — identical to the before-snapshot. Write gate value unreadable; the function accepted the write (no `WRITE_DISABLED`).
+**Write:** HTTP **200**, service time **2,551 ms**, `partition_status: completed`, `rows_inserted: 468`, `partitions_remaining: 37`. Rows created 12:41:17.32–12:41:18.12 UTC; outcome persisted 12:41:18.54.
+**Read-back (Gate F):** filings **678 → 1,146**; 468 new, 468 distinct dedupe keys, 468 distinct accessions, all event date 2026-10-27, all `sec_edgar` / `SEC EDGAR` / sec.gov archive URL; 0 prior rows removed or changed (prior keys still md5 `dc26234b…`). Oct 27 outcome: completed / 468 inserted / 0 already present / 468 expected / 5,071 parsed / 0 anchors. Oct 26 outcome byte-identical (224 / 3,545). Cumulative **692**; **2/39**; next **2026-10-28**; revision **15**; anchors 82 / 0 missing; unreconciled; paused (4 failures); no lease.
+**Diagnostics:** forms 8-K 259, 6-K 79, 10-Q 66, 424B2 38, 424B5 9, 424B3 5, S-1 4, other 8; 355 symbols; all `SINGLE_CIK_TICKER`. The write response carries no parsed/relevant/validated counts or provider status (inferred from persistence + the dry run: 5,071 / 1,507 / 468). 1,039 relevant forms without issuer mapping are **not** recovered or itemised (**ISS-074**). Recovered rows have null `published_at` (same as the 224 Oct 26 rows).
+**Protected state:** ledger 95, R08 unapplied, 36 jobs same fingerprint (25/52/53/54 unchanged), 19 secrets, 12 public intel rows, 2,468 intel events, MCP 404. Not observable here: Fly, historical worker, Vercel, Massive.
+**Evidence:** `docs/release/r12-oct27-after-snapshot/`; before-snapshot unchanged.
+**Next:** STOP. October 28 and later partitions, coverage extension, reconciliation and resume each need separate authorization. **ISS-072/073/074** remain open. R02 not started.
+
+---
+
+# Session handoff — December 13, 2026 (R12 Gates A–D — managed production) — executed
 
 **Status:** **Gates A–D COMPLETE.** Gate E (October 27 write) **NOT run** — READY FOR OWNER AUTHORIZATION. Lovable Cloud only; main `b096f9a6` ancestor of editor `1fccb92e`; no publish.
 **A — SQL:** `20261212220000_r12_sec_gap_recovery_integrity_v1.sql` applied unedited **2026-12-13 01:42:34 UTC**; ledger **94 → 95**; recorded hash = file SHA-256 `0a99a405e089af018380d06f0b02cebae9be4c75ee39300fdaf1ec340f6ed631`. R08 unapplied; no historical SEC migration replayed.
