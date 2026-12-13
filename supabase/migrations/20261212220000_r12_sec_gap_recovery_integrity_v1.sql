@@ -49,8 +49,7 @@ CREATE OR REPLACE FUNCTION public.extend_sec_edgar_gap_recovery_coverage_v1(
   p_recovery_id text,
   p_lease_holder text,
   p_new_coverage_end date,
-  p_expected_revision bigint,
-  p_finalized_through date
+  p_expected_revision bigint
 )
 RETURNS boolean
 LANGUAGE plpgsql
@@ -60,8 +59,12 @@ AS $$
 DECLARE
   v_row public.sec_edgar_gap_recovery_state%ROWTYPE;
   v_missing date;
+  v_finalized date := ((clock_timestamp() AT TIME ZONE 'UTC')::date - 1);
 BEGIN
   IF p_recovery_id IS DISTINCT FROM 'issuer_direct_oct26_dec03_v1' THEN
+    RETURN false;
+  END IF;
+  IF p_lease_holder IS NULL OR length(btrim(p_lease_holder)) = 0 OR p_new_coverage_end IS NULL THEN
     RETURN false;
   END IF;
   SELECT * INTO v_row
@@ -71,7 +74,10 @@ BEGIN
   IF NOT FOUND THEN
     RETURN false;
   END IF;
-  IF v_row.lease_holder IS DISTINCT FROM p_lease_holder OR v_row.lease_expires_at <= now() THEN
+  IF v_row.lease_holder IS NULL
+     OR v_row.lease_expires_at IS NULL
+     OR v_row.lease_expires_at <= clock_timestamp()
+     OR v_row.lease_holder IS DISTINCT FROM p_lease_holder THEN
     RETURN false;
   END IF;
   IF v_row.reconciliation_status = 'reconciled' THEN
@@ -80,7 +86,7 @@ BEGIN
   IF p_new_coverage_end <= v_row.coverage_end THEN
     RETURN false;
   END IF;
-  IF p_new_coverage_end > p_finalized_through THEN
+  IF p_new_coverage_end > v_finalized THEN
     RETURN false;
   END IF;
   IF v_row.canonical_checkpoint_revision IS DISTINCT FROM p_expected_revision THEN
@@ -106,7 +112,12 @@ BEGIN
     next_partition_date = COALESCE(v_missing, next_partition_date),
     status = CASE WHEN v_missing IS NULL THEN status ELSE 'running' END,
     updated_at = now()
-  WHERE recovery_id = p_recovery_id;
+  WHERE recovery_id = p_recovery_id
+    AND lease_holder = p_lease_holder
+    AND lease_expires_at > clock_timestamp();
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
 
   RETURN true;
 END;
@@ -116,8 +127,11 @@ CREATE OR REPLACE FUNCTION public.commit_sec_edgar_gap_partition_outcome_v1(
   p_recovery_id text,
   p_lease_holder text,
   p_partition_date date,
-  p_confirmed_inserted integer,
-  p_outcome jsonb
+  p_newly_inserted integer,
+  p_already_present integer,
+  p_expected_eligible integer,
+  p_outcome jsonb,
+  p_anchors_accounted jsonb
 )
 RETURNS boolean
 LANGUAGE plpgsql
@@ -127,13 +141,30 @@ AS $$
 DECLARE
   v_row public.sec_edgar_gap_recovery_state%ROWTYPE;
   v_date text;
-  v_previous integer;
+  v_status text;
   v_next date;
+  v_accounted jsonb;
+  v_missing jsonb;
 BEGIN
   IF p_recovery_id IS DISTINCT FROM 'issuer_direct_oct26_dec03_v1' THEN
     RETURN false;
   END IF;
-  IF p_confirmed_inserted IS NULL OR p_confirmed_inserted < 0 THEN
+  IF p_newly_inserted IS NULL OR p_already_present IS NULL OR p_expected_eligible IS NULL
+     OR p_newly_inserted < 0 OR p_already_present < 0 OR p_expected_eligible < 0 THEN
+    RETURN false;
+  END IF;
+  IF p_lease_holder IS NULL OR length(btrim(p_lease_holder)) = 0 THEN
+    RETURN false;
+  END IF;
+  IF COALESCE(p_outcome->>'status', '') NOT IN ('completed', 'no_index') THEN
+    RETURN false;
+  END IF;
+  IF p_outcome->>'status' = 'no_index'
+     AND (p_newly_inserted <> 0 OR p_already_present <> 0 OR p_expected_eligible <> 0) THEN
+    RETURN false;
+  END IF;
+  IF p_outcome->>'status' = 'completed'
+     AND p_newly_inserted + p_already_present IS DISTINCT FROM p_expected_eligible THEN
     RETURN false;
   END IF;
   SELECT * INTO v_row
@@ -143,22 +174,39 @@ BEGIN
   IF NOT FOUND THEN
     RETURN false;
   END IF;
-  IF v_row.lease_holder IS DISTINCT FROM p_lease_holder OR v_row.lease_expires_at <= now() THEN
+  IF v_row.lease_holder IS NULL
+     OR v_row.lease_expires_at IS NULL
+     OR v_row.lease_expires_at <= clock_timestamp()
+     OR v_row.lease_holder IS DISTINCT FROM p_lease_holder THEN
     RETURN false;
   END IF;
   IF v_row.reconciliation_status = 'reconciled' THEN
     RETURN false;
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.sec_edgar_sync_state
+    WHERE stream_key = 'issuer_direct_latest_filings'
+      AND ingestion_paused IS TRUE
+      AND revision = v_row.canonical_checkpoint_revision
+  ) THEN
+    RETURN false;
+  END IF;
+  v_status := p_outcome->>'status';
   v_date := to_char(p_partition_date, 'YYYY-MM-DD');
   IF p_partition_date < v_row.coverage_start OR p_partition_date > v_row.coverage_end THEN
     RETURN false;
   END IF;
 
+  IF jsonb_array_length(COALESCE(v_row.historical_anchor_accessions, '[]'::jsonb)) > 0
+     AND EXISTS (
+       SELECT 1
+       FROM jsonb_array_elements_text(COALESCE(p_anchors_accounted, '[]'::jsonb)) AS accounted(elem)
+       WHERE NOT (v_row.historical_anchor_accessions @> to_jsonb(elem))
+     ) THEN
+    RETURN false;
+  END IF;
+
   IF v_row.partitions_completed @> to_jsonb(v_date) THEN
-    v_previous := COALESCE((v_row.partition_outcomes -> v_date ->> 'rows_inserted')::integer, 0);
-    IF p_confirmed_inserted < v_previous THEN
-      RETURN false;
-    END IF;
     RETURN true;
   END IF;
 
@@ -171,13 +219,36 @@ BEGIN
     RETURN false;
   END IF;
 
+  SELECT COALESCE(jsonb_agg(elem ORDER BY elem), '[]'::jsonb)
+    INTO v_accounted
+  FROM (
+    SELECT jsonb_array_elements_text(COALESCE(v_row.anchors_recovered, '[]'::jsonb)) AS elem
+    UNION
+    SELECT accounted.elem
+    FROM jsonb_array_elements_text(COALESCE(p_anchors_accounted, '[]'::jsonb)) AS accounted(elem)
+    WHERE v_row.historical_anchor_accessions @> to_jsonb(accounted.elem)
+    UNION
+    SELECT historical.elem
+    FROM jsonb_array_elements_text(COALESCE(v_row.historical_anchor_accessions, '[]'::jsonb)) AS historical(elem)
+    WHERE EXISTS (
+      SELECT 1 FROM public.catalyst_events AS filing
+      WHERE filing.provider = 'sec_edgar' AND filing.provider_article_id = historical.elem
+    )
+  ) AS accounted_anchors;
+  SELECT COALESCE(jsonb_agg(historical.elem ORDER BY historical.elem), '[]'::jsonb)
+    INTO v_missing
+  FROM jsonb_array_elements_text(COALESCE(v_row.historical_anchor_accessions, '[]'::jsonb)) AS historical(elem)
+  WHERE NOT (v_accounted @> to_jsonb(historical.elem));
+
   UPDATE public.sec_edgar_gap_recovery_state
   SET
     partitions_completed = partitions_completed || to_jsonb(v_date),
     partition_outcomes = partition_outcomes || jsonb_build_object(
-      v_date, COALESCE(p_outcome, '{}'::jsonb) || jsonb_build_object('rows_inserted', p_confirmed_inserted, 'status', 'completed')
+      v_date, COALESCE(p_outcome, '{}'::jsonb) || jsonb_build_object('rows_inserted', p_newly_inserted, 'status', v_status)
     ),
-    rows_inserted = rows_inserted + p_confirmed_inserted,
+    rows_inserted = rows_inserted + p_newly_inserted,
+    anchors_recovered = v_accounted,
+    anchors_missing = v_missing,
     next_partition_date = (
       SELECT COALESCE(MIN(gs::date), p_partition_date)
       FROM generate_series(coverage_start, coverage_end, interval '1 day') AS gs
@@ -191,9 +262,11 @@ BEGIN
         WHERE gs::date <> p_partition_date
           AND NOT (partitions_completed @> to_jsonb(to_char(gs::date, 'YYYY-MM-DD')))
       ) THEN 'completed' ELSE 'running' END,
-    updated_at = now()
-  WHERE recovery_id = p_recovery_id;
-  RETURN true;
+    updated_at = clock_timestamp()
+  WHERE recovery_id = p_recovery_id
+    AND lease_holder = p_lease_holder
+    AND lease_expires_at > clock_timestamp();
+  RETURN FOUND;
 END;
 $$;
 
@@ -283,6 +356,8 @@ AS $$
 DECLARE
   v_recovery public.sec_edgar_gap_recovery_state%ROWTYPE;
   v_missing integer;
+  v_anchor_accounted jsonb;
+  v_anchor_missing jsonb;
 BEGIN
   IF p_write_authorized IS DISTINCT FROM true THEN
     RETURN 'denied';
@@ -290,7 +365,18 @@ BEGIN
   IF p_recovery_id IS DISTINCT FROM 'issuer_direct_oct26_dec03_v1' THEN
     RETURN 'denied';
   END IF;
-  IF jsonb_typeof(p_fresh_anchors) IS DISTINCT FROM 'array' OR jsonb_array_length(p_fresh_anchors) < 1 THEN
+  IF p_lease_holder IS NULL OR length(btrim(p_lease_holder)) = 0 THEN
+    RETURN 'conflict';
+  END IF;
+  IF jsonb_typeof(p_fresh_anchors) IS DISTINCT FROM 'array'
+     OR jsonb_array_length(p_fresh_anchors) < 1
+     OR jsonb_array_length(p_fresh_anchors) > 100 THEN
+    RETURN 'denied';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM jsonb_array_elements_text(p_fresh_anchors) AS anchor(elem)
+    WHERE elem !~ '^[0-9]{10}-[0-9]{2}-[0-9]{6}$'
+  ) THEN
     RETURN 'denied';
   END IF;
 
@@ -301,7 +387,10 @@ BEGIN
   IF NOT FOUND THEN
     RETURN 'conflict';
   END IF;
-  IF v_recovery.lease_holder IS DISTINCT FROM p_lease_holder OR v_recovery.lease_expires_at <= now() THEN
+  IF v_recovery.lease_holder IS NULL
+     OR v_recovery.lease_expires_at IS NULL
+     OR v_recovery.lease_expires_at <= clock_timestamp()
+     OR v_recovery.lease_holder IS DISTINCT FROM p_lease_holder THEN
     RETURN 'conflict';
   END IF;
   IF v_recovery.reconciliation_status = 'reconciled' THEN
@@ -331,17 +420,39 @@ BEGIN
      OR COALESCE(v_recovery.bridge_evidence->>'boundary_accession', '') = '' THEN
     RETURN 'conflict';
   END IF;
-  IF jsonb_array_length(COALESCE(v_recovery.historical_anchor_accessions, '[]'::jsonb)) > 0
-     AND jsonb_array_length(COALESCE(v_recovery.anchors_missing, '[]'::jsonb)) > 0 THEN
+  SELECT COALESCE(jsonb_agg(elem ORDER BY elem), '[]'::jsonb)
+    INTO v_anchor_accounted
+  FROM (
+    SELECT jsonb_array_elements_text(COALESCE(v_recovery.anchors_recovered, '[]'::jsonb)) AS elem
+    UNION
+    SELECT historical.elem
+    FROM jsonb_array_elements_text(COALESCE(v_recovery.historical_anchor_accessions, '[]'::jsonb)) AS historical(elem)
+    WHERE EXISTS (
+      SELECT 1 FROM public.catalyst_events AS filing
+      WHERE filing.provider = 'sec_edgar' AND filing.provider_article_id = historical.elem
+    )
+  ) AS accounted_anchors;
+  SELECT COALESCE(jsonb_agg(historical.elem ORDER BY historical.elem), '[]'::jsonb)
+    INTO v_anchor_missing
+  FROM jsonb_array_elements_text(COALESCE(v_recovery.historical_anchor_accessions, '[]'::jsonb)) AS historical(elem)
+  WHERE NOT (v_anchor_accounted @> to_jsonb(historical.elem));
+  UPDATE public.sec_edgar_gap_recovery_state
+  SET anchors_recovered = v_anchor_accounted,
+      anchors_missing = v_anchor_missing,
+      updated_at = clock_timestamp()
+  WHERE recovery_id = p_recovery_id
+    AND lease_holder = p_lease_holder
+    AND lease_expires_at > clock_timestamp();
+  IF jsonb_array_length(v_anchor_missing) > 0 THEN
     RETURN 'conflict';
   END IF;
 
   UPDATE public.sec_edgar_sync_state
   SET anchor_accessions = p_fresh_anchors,
       head_updated_at = p_head_updated_at,
-      observed_at = p_observed_at,
+      anchor_observed_at = p_observed_at,
       revision = revision + 1,
-      updated_at = now()
+      updated_at = clock_timestamp()
   WHERE stream_key = 'issuer_direct_latest_filings'
     AND revision = p_expected_revision
     AND ingestion_paused IS TRUE;
@@ -419,17 +530,114 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.insert_sec_edgar_gap_recovery_filings_v1(
+  p_recovery_id text,
+  p_lease_holder text,
+  p_expected_revision bigint,
+  p_rows jsonb
+)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_row public.sec_edgar_gap_recovery_state%ROWTYPE;
+  v_item jsonb;
+  v_inserted integer := 0;
+  v_one integer;
+BEGIN
+  IF p_recovery_id IS DISTINCT FROM 'issuer_direct_oct26_dec03_v1' THEN
+    RETURN NULL;
+  END IF;
+  IF p_lease_holder IS NULL OR length(btrim(p_lease_holder)) = 0 THEN
+    RETURN NULL;
+  END IF;
+  IF jsonb_typeof(p_rows) IS DISTINCT FROM 'array' OR jsonb_array_length(p_rows) > 200 THEN
+    RETURN NULL;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM jsonb_array_elements(p_rows) AS item
+    WHERE COALESCE(item->>'provider', '') IS DISTINCT FROM 'sec_edgar'
+       OR COALESCE(item->>'dedupe_key', '') = ''
+  ) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT * INTO v_row
+  FROM public.sec_edgar_gap_recovery_state
+  WHERE recovery_id = p_recovery_id
+  FOR UPDATE;
+  IF NOT FOUND
+     OR v_row.lease_holder IS NULL
+     OR v_row.lease_expires_at IS NULL
+     OR v_row.lease_expires_at <= clock_timestamp()
+     OR v_row.lease_holder IS DISTINCT FROM p_lease_holder
+     OR v_row.canonical_checkpoint_revision IS DISTINCT FROM p_expected_revision
+     OR v_row.reconciliation_status = 'reconciled' THEN
+    RETURN NULL;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.sec_edgar_sync_state
+    WHERE stream_key = 'issuer_direct_latest_filings'
+      AND ingestion_paused IS TRUE
+      AND revision = p_expected_revision
+  ) THEN
+    RETURN NULL;
+  END IF;
+
+  FOR v_item IN SELECT value FROM jsonb_array_elements(p_rows)
+  LOOP
+    INSERT INTO public.catalyst_events (
+      dedupe_key, symbol, company_name, event_type, verification_state,
+      event_date, event_time, time_of_day, title, description, source_name,
+      source_url, provider, provider_article_id, related_symbols, facts, published_at
+    ) VALUES (
+      v_item->>'dedupe_key',
+      v_item->>'symbol',
+      v_item->>'company_name',
+      v_item->>'event_type',
+      COALESCE(v_item->>'verification_state', 'provider_reported'),
+      NULLIF(v_item->>'event_date', '')::date,
+      NULLIF(v_item->>'event_time', '')::timestamptz,
+      NULLIF(v_item->>'time_of_day', ''),
+      v_item->>'title',
+      v_item->>'description',
+      v_item->>'source_name',
+      v_item->>'source_url',
+      'sec_edgar',
+      v_item->>'provider_article_id',
+      COALESCE(
+        ARRAY(SELECT jsonb_array_elements_text(COALESCE(v_item->'related_symbols', '[]'::jsonb))),
+        '{}'::text[]
+      ),
+      COALESCE(v_item->'facts', '{}'::jsonb),
+      NULLIF(v_item->>'published_at', '')::timestamptz
+    )
+    ON CONFLICT (dedupe_key) DO NOTHING;
+    GET DIAGNOSTICS v_one = ROW_COUNT;
+    v_inserted := v_inserted + v_one;
+  END LOOP;
+  RETURN v_inserted;
+EXCEPTION
+  WHEN OTHERS THEN
+    RETURN NULL;
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.apply_sec_edgar_gap_recovery_state_v1(text, text, jsonb) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.extend_sec_edgar_gap_recovery_coverage_v1(text, text, date, bigint, date) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.commit_sec_edgar_gap_partition_outcome_v1(text, text, date, integer, jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.extend_sec_edgar_gap_recovery_coverage_v1(text, text, date, bigint) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.commit_sec_edgar_gap_partition_outcome_v1(text, text, date, integer, integer, integer, jsonb, jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.insert_sec_edgar_gap_recovery_filings_v1(text, text, bigint, jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.record_sec_edgar_gap_bridge_v1(text, text, jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.record_sec_edgar_gap_independent_validation_v1(text, bigint, boolean) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.reconcile_sec_edgar_gap_checkpoint_v1(text, text, bigint, jsonb, timestamptz, timestamptz, boolean) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.resume_sec_edgar_ingestion_v1(text) FROM PUBLIC, anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION public.apply_sec_edgar_gap_recovery_state_v1(text, text, jsonb) TO service_role;
-GRANT EXECUTE ON FUNCTION public.extend_sec_edgar_gap_recovery_coverage_v1(text, text, date, bigint, date) TO service_role;
-GRANT EXECUTE ON FUNCTION public.commit_sec_edgar_gap_partition_outcome_v1(text, text, date, integer, jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.extend_sec_edgar_gap_recovery_coverage_v1(text, text, date, bigint) TO service_role;
+GRANT EXECUTE ON FUNCTION public.commit_sec_edgar_gap_partition_outcome_v1(text, text, date, integer, integer, integer, jsonb, jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.insert_sec_edgar_gap_recovery_filings_v1(text, text, bigint, jsonb) TO service_role;
 GRANT EXECUTE ON FUNCTION public.record_sec_edgar_gap_bridge_v1(text, text, jsonb) TO service_role;
 GRANT EXECUTE ON FUNCTION public.record_sec_edgar_gap_independent_validation_v1(text, bigint, boolean) TO service_role;
 GRANT EXECUTE ON FUNCTION public.reconcile_sec_edgar_gap_checkpoint_v1(text, text, bigint, jsonb, timestamptz, timestamptz, boolean) TO service_role;

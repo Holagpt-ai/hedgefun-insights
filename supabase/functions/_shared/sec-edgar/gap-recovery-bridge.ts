@@ -68,18 +68,31 @@ export async function walkFreshFeedBridge(input: {
   expectedRevision: number;
   coverageEnd: string;
 }): Promise<
-  | { ok: true; evidence: FreshFeedBridgeEvidence; feed: SecFeedEntry[]; pagesFetched: number }
-  | { ok: false; error: string; missingEligible: string[]; feed: SecFeedEntry[]; pagesFetched: number }
+  | { ok: true; evidence: FreshFeedBridgeEvidence; feed: SecFeedEntry[]; pagesFetched: number; page0Accessions: string[] }
+  | { ok: false; error: string; missingEligible: string[]; feed: SecFeedEntry[]; pagesFetched: number; page0Accessions: string[] }
 > {
   const entries: BridgeFeedEntry[] = [];
   const feed: SecFeedEntry[] = [];
+  let page0Accessions: string[] = [];
+  let previousFirst = "";
   for (let page = 0; page < SEC_LATEST_FILINGS_MAX_PAGES; page += 1) {
     const res = await input.fetchSec(buildLatestFilingsAtomUrl(page * SEC_LATEST_FILINGS_PAGE_SIZE));
-    if (!res.ok) return { ok: false, error: res.reason ?? "PROVIDER_ERROR", missingEligible: [], feed, pagesFetched: page };
+    if (!res.ok) return { ok: false, error: res.reason ?? "PROVIDER_ERROR", missingEligible: [], feed, pagesFetched: page, page0Accessions };
     const parsed = parseLatestFilingsAtom(res.text);
-    if (page === 0 && parsed.length === 0) {
-      return { ok: false, error: "BRIDGE_EMPTY_FEED", missingEligible: [], feed, pagesFetched: page + 1 };
+    if (parsed.length > SEC_LATEST_FILINGS_PAGE_SIZE) {
+      return { ok: false, error: "BRIDGE_INCONSISTENT_PAGE", missingEligible: [], feed, pagesFetched: page + 1, page0Accessions };
     }
+    if (page === 0 && parsed.length === 0) {
+      return { ok: false, error: "BRIDGE_EMPTY_FEED", missingEligible: [], feed, pagesFetched: page + 1, page0Accessions };
+    }
+    if (page > 0 && parsed.length === 0) {
+      return { ok: false, error: "BRIDGE_INCOMPLETE_MATERIAL", missingEligible: [], feed, pagesFetched: page + 1, page0Accessions };
+    }
+    if (page > 0 && parsed[0]?.accession_number === previousFirst) {
+      return { ok: false, error: "BRIDGE_INCONSISTENT_PAGE", missingEligible: [], feed, pagesFetched: page + 1, page0Accessions };
+    }
+    previousFirst = parsed[0]?.accession_number ?? previousFirst;
+    if (page === 0) page0Accessions = parsed.map((entry) => entry.accession_number);
     for (const entry of parsed) {
       feed.push(entry);
       entries.push({ accession: entry.accession_number, form_type: entry.form_type });
@@ -93,10 +106,32 @@ export async function walkFreshFeedBridge(input: {
       expectedRevision: input.expectedRevision,
       coverageEnd: input.coverageEnd,
     });
-    if (evaluated.ok) return { ...evaluated, feed, pagesFetched: page + 1 };
+    if (evaluated.ok) return { ...evaluated, feed, pagesFetched: page + 1, page0Accessions };
     if (evaluated.error === "BRIDGE_ELIGIBLE_UNPERSISTED" || evaluated.error === "BRIDGE_BUDGET_EXHAUSTED") {
-      return { ...evaluated, feed, pagesFetched: page + 1 };
+      return { ...evaluated, feed, pagesFetched: page + 1, page0Accessions };
     }
   }
-  return { ok: false, error: "BRIDGE_BUDGET_EXHAUSTED", missingEligible: [], feed, pagesFetched: SEC_LATEST_FILINGS_MAX_PAGES };
+  return { ok: false, error: "BRIDGE_BUDGET_EXHAUSTED", missingEligible: [], feed, pagesFetched: SEC_LATEST_FILINGS_MAX_PAGES, page0Accessions };
+}
+
+export function freshAnchorsBoundToWalk(page0: readonly string[], proposed: readonly string[]): boolean {
+  return page0.length === proposed.length && page0.every((accession, index) => accession === proposed[index]);
+}
+
+export function confirmEligiblePersistence(input: {
+  requiredAccessions: readonly string[];
+  expectedDedupeKeys: readonly string[];
+  presentAccessions: ReadonlySet<string>;
+  presentDedupeKeys: ReadonlySet<string>;
+  unmappedAccessions: readonly string[];
+}): { ok: true; persisted: string[] } | { ok: false; error: string; unaccounted: string[] } {
+  if (input.unmappedAccessions.length > 0) {
+    return { ok: false, error: "BRIDGE_PARTIAL_MAPPING", unaccounted: [...input.unmappedAccessions] };
+  }
+  const unaccounted = input.requiredAccessions.filter((accession) => !input.presentAccessions.has(accession));
+  const missingKeys = input.expectedDedupeKeys.filter((key) => !input.presentDedupeKeys.has(key));
+  if (unaccounted.length > 0 || missingKeys.length > 0) {
+    return { ok: false, error: "BRIDGE_PARTIAL_WRITE", unaccounted };
+  }
+  return { ok: true, persisted: [...input.requiredAccessions] };
 }

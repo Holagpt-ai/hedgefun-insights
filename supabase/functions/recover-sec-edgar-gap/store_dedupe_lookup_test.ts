@@ -58,6 +58,9 @@ function createRangeMock(pages: Array<Array<{ provider_article_id: string }>>, f
     lte() {
       return chain;
     },
+    order() {
+      return chain;
+    },
     async range(_from: number, _to: number) {
       pageIndex += 1;
       if (failOnPage === pageIndex) {

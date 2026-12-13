@@ -53,13 +53,16 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
       if (error || count === null) return null;
       return count;
     },
-    async commitPartitionOutcome(leaseHolder, partitionDate, confirmedInserted, outcome) {
+    async commitPartitionOutcome(leaseHolder, partitionDate, input) {
       const { data, error } = await supabase.rpc("commit_sec_edgar_gap_partition_outcome_v1", {
         p_recovery_id: SEC_GAP_RECOVERY_ID,
         p_lease_holder: leaseHolder,
         p_partition_date: partitionDate,
-        p_confirmed_inserted: confirmedInserted,
-        p_outcome: outcome,
+        p_newly_inserted: input.newlyInserted,
+        p_already_present: input.alreadyPresent,
+        p_expected_eligible: input.expectedEligible,
+        p_outcome: input.outcome,
+        p_anchors_accounted: input.anchorsAccounted,
       });
       return !error && data === true;
     },
@@ -71,13 +74,12 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
       });
       return !error && data === true;
     },
-    async extendCoverage(leaseHolder, newEnd, expectedRevision, finalizedThrough) {
+    async extendCoverage(leaseHolder, newEnd, expectedRevision) {
       const { data, error } = await supabase.rpc("extend_sec_edgar_gap_recovery_coverage_v1", {
         p_recovery_id: SEC_GAP_RECOVERY_ID,
         p_lease_holder: leaseHolder,
         p_new_coverage_end: newEnd,
         p_expected_revision: expectedRevision,
-        p_finalized_through: finalizedThrough,
       });
       return !error && data === true;
     },
@@ -125,6 +127,22 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
       }
       return found;
     },
+    async insertRecoveryFilings(input) {
+      let inserted = 0;
+      const chunkSize = 200;
+      for (let i = 0; i < input.rows.length; i += chunkSize) {
+        const chunk = input.rows.slice(i, i + chunkSize);
+        const { data, error } = await supabase.rpc("insert_sec_edgar_gap_recovery_filings_v1", {
+          p_recovery_id: SEC_GAP_RECOVERY_ID,
+          p_lease_holder: input.leaseHolder,
+          p_expected_revision: input.expectedRevision,
+          p_rows: chunk,
+        });
+        if (error || typeof data !== "number") return null;
+        inserted += data;
+      }
+      return inserted;
+    },
     async insertNewRows(rows) {
       if (rows.length === 0) return 0;
       let inserted = 0;
@@ -154,7 +172,7 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
         p_lease_holder: input.leaseHolder,
         p_expected_revision: input.expectedRevision,
         p_fresh_anchors: input.freshAnchors,
-        p_anchor_observed_at: input.observedAt,
+        p_observed_at: input.observedAt,
         p_head_updated_at: input.headUpdatedAt,
         p_write_authorized: input.writeAuthorized,
       });

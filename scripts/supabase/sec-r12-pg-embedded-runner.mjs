@@ -9,12 +9,12 @@ const cwd = process.cwd();
 const hydrate = join(cwd, "node_modules", "@embedded-postgres", "windows-x64", "scripts", "hydrate-symlinks.js");
 if (process.platform === "win32" && existsSync(hydrate)) spawnSync("node", [hydrate], { stdio: "ignore" });
 
-const dataDir = join(cwd, ".tmp", "sec-r12-pg-v6");
+const dataDir = join(cwd, ".tmp", "sec-r12-pg-v9");
 rmSync(dataDir, { recursive: true, force: true });
-const ep = new EmbeddedPostgres({ databaseDir: dataDir, user: "postgres", password: "postgres", port: 55438, persistent: false });
+const ep = new EmbeddedPostgres({ databaseDir: dataDir, user: "postgres", password: "postgres", port: 55441, persistent: false });
 await ep.initialise();
 await ep.start();
-const client = new pg.Client({ connectionString: "postgresql://postgres:postgres@127.0.0.1:55438/postgres" });
+const client = new pg.Client({ connectionString: "postgresql://postgres:postgres@127.0.0.1:55441/postgres" });
 try {
   await client.connect();
   await client.query(`
@@ -23,56 +23,49 @@ try {
     CREATE ROLE service_role NOLOGIN;
     GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated;
-    CREATE TABLE public.sec_edgar_sync_state (
-      stream_key text PRIMARY KEY,
-      anchor_accessions jsonb NOT NULL DEFAULT '[]'::jsonb,
-      revision bigint NOT NULL,
-      anchor_observed_at timestamptz,
-      head_updated_at timestamptz,
-      observed_at timestamptz,
-      updated_at timestamptz NOT NULL DEFAULT now(),
-      last_success_at timestamptz,
-      ingestion_paused boolean NOT NULL DEFAULT false,
-      ingestion_pause_reason text,
-      consecutive_failures integer NOT NULL DEFAULT 0
-    );
-    INSERT INTO public.sec_edgar_sync_state (stream_key, revision, ingestion_paused) VALUES ('issuer_direct_latest_filings', 15, false);
-    CREATE TABLE public.sec_edgar_gap_recovery_state (
-      recovery_id text PRIMARY KEY,
-      stream_key text NOT NULL,
-      coverage_start date NOT NULL,
-      coverage_end date NOT NULL,
-      next_partition_date date NOT NULL,
-      status text NOT NULL,
-      canonical_checkpoint_revision bigint,
-      required_anchor_accessions jsonb NOT NULL DEFAULT '[]',
-      anchors_recovered jsonb NOT NULL DEFAULT '[]',
-      anchors_missing jsonb NOT NULL DEFAULT '[]',
-      partitions_completed jsonb NOT NULL DEFAULT '[]',
-      rows_inserted integer NOT NULL DEFAULT 0,
-      last_error text,
-      lease_holder text,
-      lease_expires_at timestamptz,
-      updated_at timestamptz NOT NULL DEFAULT now(),
-      historical_anchor_accessions jsonb NOT NULL DEFAULT '["0000320193-24-000123"]',
-      reconciliation_status text NOT NULL DEFAULT 'unreconciled',
-      fresh_anchor_accessions jsonb NOT NULL DEFAULT '[]',
-      reconciled_at timestamptz,
-      partition_outcomes jsonb NOT NULL DEFAULT '{}'
+    CREATE SCHEMA IF NOT EXISTS auth;
+    CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY);
+    CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $fn$ SELECT NULL::uuid $fn$;
+  `);
+  const migrations = [
+    "supabase/migrations/20260725164408_3a3df029-eea9-4d35-aee0-922964b6dee0.sql",
+    "supabase/migrations/20260907180000_sec_edgar_sync_state_v1.sql",
+    "supabase/migrations/20261024103000_sec_edgar_recurring_ingestion_v1.sql",
+    "supabase/migrations/20261024153000_sec_edgar_ingestion_circuit_breaker_v1.sql",
+    "supabase/migrations/20261204180000_sec_edgar_gap_recovery_state_v1.sql",
+    "supabase/migrations/20261204190000_sec_edgar_gap_recovery_partition_outcomes_v1.sql",
+    "supabase/migrations/20261204200000_sec_edgar_gap_recovery_safety_v1.sql",
+    "supabase/migrations/20261212220000_r12_sec_gap_recovery_integrity_v1.sql",
+  ];
+  for (const file of migrations) await client.query(readFileSync(join(cwd, file), "utf8"));
+  await client.query(`
+    INSERT INTO public.sec_edgar_sync_state (
+      stream_key, anchor_accessions, revision, anchor_observed_at, last_success_at, head_updated_at, pages_fetched, ingestion_paused
+    ) VALUES (
+      'issuer_direct_latest_filings',
+      '["0000320193-24-000123"]'::jsonb,
+      15,
+      '2026-10-26T16:00:00Z',
+      '2026-10-26T16:00:00Z',
+      '2026-10-26T16:00:00Z',
+      1,
+      false
     );
     INSERT INTO public.sec_edgar_gap_recovery_state (
       recovery_id, stream_key, coverage_start, coverage_end, next_partition_date, status,
-      canonical_checkpoint_revision, rows_inserted, partitions_completed, lease_holder, lease_expires_at
+      canonical_checkpoint_revision, rows_inserted, partitions_completed, lease_holder, lease_expires_at,
+      historical_anchor_accessions, anchors_recovered, anchors_missing
     ) VALUES (
       'issuer_direct_oct26_dec03_v1', 'issuer_direct_latest_filings', '2026-10-26', '2026-12-03', '2026-10-27', 'running',
-      15, 224, '["2026-10-26"]'::jsonb, 'worker-a', now() + interval '2 minutes'
+      15, 224, '["2026-10-26"]'::jsonb, 'worker-a', now() + interval '2 minutes',
+      '["0000320193-24-000123"]'::jsonb, '["0000320193-24-000123"]'::jsonb, '[]'::jsonb
     );
   `);
-  await client.query(readFileSync(join(cwd, "supabase/migrations/20261212220000_r12_sec_gap_recovery_integrity_v1.sql"), "utf8"));
   const fns = [
     "apply_sec_edgar_gap_recovery_state_v1(text, text, jsonb)",
-    "extend_sec_edgar_gap_recovery_coverage_v1(text, text, date, bigint, date)",
-    "commit_sec_edgar_gap_partition_outcome_v1(text, text, date, integer, jsonb)",
+    "extend_sec_edgar_gap_recovery_coverage_v1(text, text, date, bigint)",
+    "commit_sec_edgar_gap_partition_outcome_v1(text, text, date, integer, integer, integer, jsonb, jsonb)",
+    "insert_sec_edgar_gap_recovery_filings_v1(text, text, bigint, jsonb)",
     "record_sec_edgar_gap_bridge_v1(text, text, jsonb)",
     "record_sec_edgar_gap_independent_validation_v1(text, bigint, boolean)",
     "reconcile_sec_edgar_gap_checkpoint_v1(text, text, bigint, jsonb, timestamptz, timestamptz, boolean)",
@@ -105,17 +98,21 @@ try {
   const stale = await call(`SELECT public.apply_sec_edgar_gap_recovery_state_v1('issuer_direct_oct26_dec03_v1', 'worker-b', '{"status":"failed"}'::jsonb) AS ok`);
   if (stale.rows[0].ok) throw new Error("stale lease holder must be rejected");
 
-  const unpaused = await call(`SELECT public.extend_sec_edgar_gap_recovery_coverage_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-12-04', 15, '2026-12-04') AS ok`);
+  const unpaused = await call(`SELECT public.extend_sec_edgar_gap_recovery_coverage_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-12-04', 15) AS ok`);
   if (unpaused.rows[0].ok) throw new Error("unpaused ingestion must block coverage extension");
   await client.query(`UPDATE public.sec_edgar_sync_state SET ingestion_paused = true`);
 
-  const future = await call(`SELECT public.extend_sec_edgar_gap_recovery_coverage_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-12-12', 15, '2026-12-11') AS ok`);
+  const future = await call(`SELECT public.extend_sec_edgar_gap_recovery_coverage_v1('issuer_direct_oct26_dec03_v1', 'worker-a', (clock_timestamp() AT TIME ZONE 'UTC')::date, 15) AS ok`);
   if (future.rows[0].ok) throw new Error("future coverage must be rejected");
-  const shrink = await call(`SELECT public.extend_sec_edgar_gap_recovery_coverage_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-12-03', 15, '2026-12-11') AS ok`);
+  await client.query(`UPDATE public.sec_edgar_gap_recovery_state SET lease_holder = NULL, lease_expires_at = NULL`);
+  const missingLease = await call(`SELECT public.extend_sec_edgar_gap_recovery_coverage_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-12-04', 15) AS ok`);
+  if (missingLease.rows[0].ok) throw new Error("missing lease must be rejected");
+  await client.query(`UPDATE public.sec_edgar_gap_recovery_state SET lease_holder = 'worker-a', lease_expires_at = now() + interval '2 minutes'`);
+  const shrink = await call(`SELECT public.extend_sec_edgar_gap_recovery_coverage_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-12-03', 15) AS ok`);
   if (shrink.rows[0].ok) throw new Error("coverage shrink must be rejected");
 
   await client.query(`UPDATE public.sec_edgar_gap_recovery_state SET status = 'completed'`);
-  const extended = await call(`SELECT public.extend_sec_edgar_gap_recovery_coverage_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-12-04', 15, '2026-12-04') AS ok`);
+  const extended = await call(`SELECT public.extend_sec_edgar_gap_recovery_coverage_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-12-04', 15) AS ok`);
   if (!extended.rows[0].ok) throw new Error("authorized coverage extension should succeed");
   const afterExtend = await client.query(`SELECT coverage_end::text, status, rows_inserted, partitions_completed FROM public.sec_edgar_gap_recovery_state`);
   if (afterExtend.rows[0].coverage_end !== "2026-12-04") throw new Error("coverage end should extend");
@@ -133,20 +130,86 @@ try {
   if (terminal.rows[0].ok) throw new Error("generic persistence must not mark a terminal completed outcome");
 
   await client.query(`UPDATE public.sec_edgar_gap_recovery_state SET lease_expires_at = now() - interval '1 minute'`);
-  const expired = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-27', 5, '{"status":"completed"}'::jsonb) AS ok`);
+  const expired = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-27', 0, 0, 0, '{"status":"completed"}'::jsonb, '[]'::jsonb) AS ok`);
   if (expired.rows[0].ok) throw new Error("expired lease must be rejected at the write boundary");
   await client.query(`UPDATE public.sec_edgar_gap_recovery_state SET lease_expires_at = now() + interval '2 minutes', status = 'running'`);
 
-  const skip = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-28', 1, '{"status":"completed"}'::jsonb) AS ok`);
+  const skip = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-28', 0, 0, 0, '{"status":"completed"}'::jsonb, '[]'::jsonb) AS ok`);
   if (skip.rows[0].ok) throw new Error("commit must not skip an earlier missing date");
-  const first = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-27', 5, '{"status":"completed"}'::jsonb) AS ok`);
+  const badCount = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-27', 5, 0, 1, '{"status":"completed"}'::jsonb, '[]'::jsonb) AS ok`);
+  if (badCount.rows[0].ok) throw new Error("a total date count must not be accepted as newly inserted rows");
+  const first = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-27', 2, 0, 2, '{"status":"completed"}'::jsonb, '[]'::jsonb) AS ok`);
   if (!first.rows[0].ok) throw new Error("next missing partition commit should succeed");
-  const replayLow = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-27', 4, '{"status":"completed"}'::jsonb) AS ok`);
-  if (replayLow.rows[0].ok) throw new Error("retry must not reduce a completed partition count");
-  const replaySame = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-27', 5, '{"status":"completed"}'::jsonb) AS ok`);
+  const replaySame = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-27', 0, 2, 2, '{"status":"completed"}'::jsonb, '[]'::jsonb) AS ok`);
   if (!replaySame.rows[0].ok) throw new Error("idempotent partition retry should succeed");
-  const counted = await client.query(`SELECT rows_inserted FROM public.sec_edgar_gap_recovery_state`);
-  if (Number(counted.rows[0].rows_inserted) !== 229) throw new Error(`partition accounting expected 229, got ${counted.rows[0].rows_inserted}`);
+  const counted = await client.query(`SELECT rows_inserted, historical_anchor_accessions FROM public.sec_edgar_gap_recovery_state`);
+  if (Number(counted.rows[0].rows_inserted) !== 226) throw new Error(`partition accounting expected 226, got ${counted.rows[0].rows_inserted}`);
+  if (JSON.stringify(counted.rows[0].historical_anchor_accessions) !== '["0000320193-24-000123"]') throw new Error("historical anchors changed during partition commit");
+
+  const filing = `'[{"dedupe_key":"sec:0000320193-26-000010:AAPL","symbol":"AAPL","event_type":"sec_filing_news","verification_state":"provider_reported","event_date":"2026-10-27","source_name":"SEC EDGAR","provider":"sec_edgar","provider_article_id":"0000320193-26-000010","related_symbols":[],"facts":{}}]'::jsonb`;
+  const staleWrite = await call(`SELECT public.insert_sec_edgar_gap_recovery_filings_v1('issuer_direct_oct26_dec03_v1', 'worker-b', 15, ${filing}) AS inserted`);
+  if (staleWrite.rows[0].inserted !== null) throw new Error("stale worker must not insert filings");
+  const filed = await call(`SELECT public.insert_sec_edgar_gap_recovery_filings_v1('issuer_direct_oct26_dec03_v1', 'worker-a', 15, ${filing}) AS inserted`);
+  if (Number(filed.rows[0].inserted) !== 1) throw new Error("lease holder should insert one new filing");
+  const filedAgain = await call(`SELECT public.insert_sec_edgar_gap_recovery_filings_v1('issuer_direct_oct26_dec03_v1', 'worker-a', 15, ${filing}) AS inserted`);
+  if (Number(filedAgain.rows[0].inserted) !== 0) throw new Error("retry must not count an existing filing as a new insert");
+
+  await client.query("BEGIN");
+  await client.query(`
+    UPDATE public.sec_edgar_gap_recovery_state
+    SET historical_anchor_accessions = '["0000320193-24-000123","0000320193-26-000010"]'::jsonb,
+        anchors_recovered = '["0000320193-24-000123"]'::jsonb,
+        anchors_missing = '["0000320193-26-000010"]'::jsonb
+  `);
+  const accounted = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '2026-10-28', 0, 0, 0, '{"status":"completed"}'::jsonb, '["0000320193-26-000010"]'::jsonb) AS ok`);
+  if (!accounted.rows[0].ok) throw new Error("a later partition should account a previously missing historical anchor");
+  const accountedRow = await client.query(`SELECT historical_anchor_accessions, anchors_recovered, anchors_missing FROM public.sec_edgar_gap_recovery_state`);
+  if (JSON.stringify(accountedRow.rows[0].historical_anchor_accessions) !== '["0000320193-24-000123","0000320193-26-000010"]') {
+    throw new Error("partition accounting must not replace the original historical anchors");
+  }
+  if (JSON.stringify(accountedRow.rows[0].anchors_missing) !== "[]") throw new Error("accounted historical anchors must leave no missing list");
+  await client.query(`
+    UPDATE public.sec_edgar_gap_recovery_state
+    SET coverage_start = '2026-10-26', coverage_end = '2026-10-28', next_partition_date = '2026-10-28',
+        status = 'completed', anchors_missing = '["0000320193-26-000010"]'::jsonb
+  `);
+  const staleBridge = await call(`SELECT public.record_sec_edgar_gap_bridge_v1('issuer_direct_oct26_dec03_v1','worker-a','{"status":"complete","expected_revision":15,"coverage_end":"2026-10-28","boundary_accession":"0000320193-24-000123","eligible_required":0,"eligible_persisted":0,"pages_fetched":1}'::jsonb) AS ok`);
+  if (!staleBridge.rows[0].ok) throw new Error("bridge evidence should record before the stale-anchor reconcile");
+  const staleReconcile = await call(`SELECT public.reconcile_sec_edgar_gap_checkpoint_v1('issuer_direct_oct26_dec03_v1','worker-a',15,'["0000320193-26-000001"]'::jsonb, now(), now(), true) AS result`);
+  if (staleReconcile.rows[0].result !== "ok") throw new Error(`stale anchors_missing must not block reconciliation, got ${staleReconcile.rows[0].result}`);
+  await client.query("ROLLBACK");
+
+  await client.query("BEGIN");
+  await client.query(`
+    UPDATE public.sec_edgar_gap_recovery_state
+    SET coverage_start = '2026-10-30', coverage_end = '2026-11-02', next_partition_date = '2026-10-30',
+        partitions_completed = '[]'::jsonb, status = 'running', rows_inserted = 224
+  `);
+  for (const [date, status] of [
+    ["2026-10-30", "completed"],
+    ["2026-10-31", "no_index"],
+    ["2026-11-01", "no_index"],
+    ["2026-11-02", "completed"],
+  ]) {
+    const outcome = status === "no_index"
+      ? `'{"status":"no_index","non_publication_reason":"weekend"}'::jsonb`
+      : `'{"status":"completed"}'::jsonb`;
+    const step = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '${date}', 0, 0, 0, ${outcome}, '[]'::jsonb) AS ok`);
+    if (!step.rows[0].ok) throw new Error(`partition ${date} should commit as ${status}`);
+  }
+  const weekend = await client.query(`SELECT partition_outcomes->'2026-10-31'->>'status' AS saturday, partition_outcomes->'2026-11-02'->>'status' AS monday, rows_inserted FROM public.sec_edgar_gap_recovery_state`);
+  if (weekend.rows[0].saturday !== "no_index" || weekend.rows[0].monday !== "completed") throw new Error("no_index must stay a non-publication outcome");
+  if (Number(weekend.rows[0].rows_inserted) !== 224) throw new Error("no_index must not add filing insertions");
+  for (const holiday of ["2026-11-11", "2026-11-26"]) {
+    await client.query(`
+      UPDATE public.sec_edgar_gap_recovery_state
+      SET coverage_start = '${holiday}', coverage_end = '${holiday}', next_partition_date = '${holiday}',
+          partitions_completed = '[]'::jsonb, status = 'running'
+    `);
+    const closed = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1', 'worker-a', '${holiday}', 0, 0, 0, '{"status":"no_index","non_publication_reason":"sec_holiday"}'::jsonb, '[]'::jsonb) AS ok`);
+    if (!closed.rows[0].ok) throw new Error(`${holiday} should commit as no_index`);
+  }
+  await client.query("ROLLBACK");
 
   const missingCoverage = await call(`SELECT public.reconcile_sec_edgar_gap_checkpoint_v1('issuer_direct_oct26_dec03_v1','worker-a',15,'["0000320193-26-000001"]'::jsonb, now(), now(), true) AS result`);
   if (missingCoverage.rows[0].result === "ok") throw new Error("missing coverage must block reconciliation");
@@ -186,9 +249,13 @@ try {
 
   const success = await call(`SELECT public.reconcile_sec_edgar_gap_checkpoint_v1('issuer_direct_oct26_dec03_v1','worker-a',15,'["0000320193-26-000001"]'::jsonb, now(), now(), true) AS result`);
   if (success.rows[0].result !== "ok") throw new Error(`valid reconciliation should succeed, got ${success.rows[0].result}`);
-  const advanced = await client.query(`SELECT s.revision, s.last_success_at, g.reconciliation_status, g.anchors_missing, g.canonical_checkpoint_revision FROM public.sec_edgar_sync_state s, public.sec_edgar_gap_recovery_state g`);
+  const advanced = await client.query(`SELECT s.revision, s.last_success_at, s.anchor_observed_at, g.reconciliation_status, g.anchors_missing, g.canonical_checkpoint_revision, g.historical_anchor_accessions FROM public.sec_edgar_sync_state s, public.sec_edgar_gap_recovery_state g`);
   if (Number(advanced.rows[0].revision) !== 16) throw new Error("successful reconciliation must advance revision once");
-  if (advanced.rows[0].last_success_at !== null) throw new Error("reconciliation must not update last_success_at");
+  if (new Date(advanced.rows[0].last_success_at).toISOString() !== "2026-10-26T16:00:00.000Z") throw new Error("reconciliation must preserve last_success_at");
+  if (!advanced.rows[0].anchor_observed_at) throw new Error("reconciliation must write anchor_observed_at");
+  if (JSON.stringify(advanced.rows[0].historical_anchor_accessions) !== '["0000320193-24-000123"]') throw new Error("reconciliation must preserve historical anchors");
+  const observedColumn = await client.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'sec_edgar_sync_state' AND column_name = 'observed_at'`);
+  if (observedColumn.rows.length !== 0) throw new Error("checkpoint schema must not gain a duplicate observed_at column");
   if (advanced.rows[0].reconciliation_status !== "reconciled") throw new Error("recovery must record reconciled");
   if (JSON.stringify(advanced.rows[0].anchors_missing) !== "[]") throw new Error("reconciled state must not keep a missing-anchor list");
 

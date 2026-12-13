@@ -129,6 +129,25 @@ export function validateRecoveryPartitionDate(
     partitionDate <= state.coverage_end;
 }
 
+export function accountHistoricalAnchors(input: {
+  historical: readonly string[];
+  recovered: readonly string[];
+  present: ReadonlySet<string>;
+  accounted: readonly string[];
+}): { recovered: string[]; missing: string[] } | { error: "ANCHOR_NOT_HISTORICAL" } {
+  const historical = new Set(input.historical);
+  for (const accession of input.accounted) {
+    if (input.historical.length > 0 && !historical.has(accession)) return { error: "ANCHOR_NOT_HISTORICAL" };
+  }
+  const recovered = new Set(input.recovered.filter((accession) => historical.has(accession)));
+  for (const accession of input.accounted) if (historical.has(accession)) recovered.add(accession);
+  for (const accession of input.present) if (historical.has(accession)) recovered.add(accession);
+  return {
+    recovered: [...recovered],
+    missing: input.historical.filter((accession) => !recovered.has(accession)),
+  };
+}
+
 export function validatePersistedGapRecovery(state: GapRecoveryState): string | null {
   if (state.recovery_id !== SEC_GAP_RECOVERY_ID) return "RECOVERY_ID";
   if (state.stream_key !== "issuer_direct_latest_filings") return "STREAM";

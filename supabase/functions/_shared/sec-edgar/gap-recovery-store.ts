@@ -11,6 +11,8 @@ export type PartitionOutcomeRecord = {
   entries_parsed?: number;
   rows_would_insert?: number;
   rows_inserted?: number;
+  rows_already_present?: number;
+  eligible_expected?: number;
   anchors_seen?: string[];
   error?: string;
   validated_at?: string;
@@ -149,6 +151,11 @@ export type GapRecoveryStore = {
   releaseLease(holderId: string): Promise<void>;
   findExistingDedupeKeys(keys: string[]): Promise<Map<string, string> | null>;
   insertNewRows(rows: Record<string, unknown>[]): Promise<number | null>;
+  insertRecoveryFilings?(input: {
+    leaseHolder: string;
+    expectedRevision: number;
+    rows: Record<string, unknown>[];
+  }): Promise<number | null>;
   loadCheckpointAnchors(): Promise<CheckpointAnchorLoad>;
   saveCheckpointCas(
     expectedRevision: number,
@@ -163,11 +170,16 @@ export type GapRecoveryStore = {
   commitPartitionOutcome?(
     leaseHolder: string,
     partitionDate: string,
-    confirmedInserted: number,
-    outcome: PartitionOutcomeRecord,
+    input: {
+      newlyInserted: number;
+      alreadyPresent: number;
+      expectedEligible: number;
+      anchorsAccounted: string[];
+      outcome: PartitionOutcomeRecord;
+    },
   ): Promise<boolean>;
   countPartitionRows?(partitionDate: string): Promise<number | null>;
-  extendCoverage?(leaseHolder: string, newEnd: string, expectedRevision: number, finalizedThrough: string): Promise<boolean>;
+  extendCoverage?(leaseHolder: string, newEnd: string, expectedRevision: number): Promise<boolean>;
   reconcileCheckpointAtomic?(input: {
     leaseHolder: string;
     expectedRevision: number;
