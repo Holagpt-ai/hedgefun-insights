@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 2026-12-13 — Recovery Group 3 (November 7 to 11)
+
+- One dry run and one write per date, sent once, no retry, all HTTP 200. No migration, deployment, secret or cron change.
+- November 7 and 8: `no_index`, weekend, 0 SEC requests. November 11: `no_index`, `sec_holiday` (Veterans Day), 0 SEC requests, calendar-based.
+- November 9: 4,891 parsed, 1,704 relevant, 790 Catalyst rows, 566 issuer evidence, 348 out of scope, 0 unresolved. November 10: 5,429 parsed, 1,815 relevant, 767 Catalyst rows, 626 issuer evidence, 422 out of scope, 0 unresolved.
+- After: recovery 17/39, next 2026-11-12, 9,121 SEC Catalyst rows, 7,103 issuer evidence, insertion ledger 7,975, cumulative 8,667, ledger 98, revision 15, paused, no lease.
+- Observation: 12 November 9 Catalyst rows (BBUC) carry March to August 2026 event dates taken from the index entries; cause not confirmed.
+- Evidence: `docs/release/r12-group3-nov07-nov11/`. Pull request: none (managed operation on the integration branch). Open: ISS-072 interrupted-write and ISS-073 resume behaviour unexercised; ISS-074 reporting items deferred to R02. Next approved batch: none.
+
 ## 2026-12-13 — ISS-076 managed deployment and Recovery Group 2 (November 2 to 6)
 
 - Applied `20261213180000_r12_issuer_security_attribution_conflict_v1.sql` once, unedited (10,656 bytes, blob `949ee9932ca673bc34277e2352a5648829963d61`, SHA-256 `5decedf98ad208cc5e555ef2348a773caa85c214c7409129ec075283245d280b`). Ledger 97 to 98. R08 unapplied.

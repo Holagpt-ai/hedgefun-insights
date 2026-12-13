@@ -1,4 +1,15 @@
-﻿# Session handoff — December 13, 2026 (ISS-076 managed deployment and Recovery Group 2: November 2 to 6)
+﻿# Session handoff — December 13, 2026 (Recovery Group 3: November 7 to 11)
+
+**Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Production ledger **98**. No migration, deployment, secret or cron change in this batch.
+**Recovery Group 3 complete:** November 7 and 8 `no_index` (weekend), November 9 (**790** Catalyst rows, **566** issuer evidence), November 10 (**767**, **626**), November 11 `no_index` (`sec_holiday`, Veterans Day). Ten requests, each sent once, all HTTP 200, no retry; every write matched its dry run. No SEC request was made for the three calendar days; November 11 is calendar-based, not provider-observed.
+**Production after Group 3:** recovery **17/39**, next **2026-11-12**, SEC Catalyst rows **9,121**, private issuer evidence **7,103** (7,103 CIK-scoped identities), insertion ledger **7,975**, cumulative recovery insertions **8,667**, revision **15**, **82** anchors / 0 missing, unreconciled, ingestion paused (4 failures), no lease, job **52** unchanged, R08 unapplied.
+**Observation:** 12 of the November 9 Catalyst rows (all BBUC, eleven 6-K and one 20-F) carry event dates from March to August 2026; one November 10 row carries November 9. The stored date is the filing date on the index entry; the index lines were not captured, so the cause is not confirmed. Verify earlier rows by insertion-ledger keys, not by event date. Owner decision pending on whether this needs follow-up.
+**Evidence:** `docs/release/r12-group3-nov07-nov11/`. The seven earlier R12 evidence folders are untouched.
+**Next:** none authorized. Stop before November 12. No coverage extension, reconciliation, resume or R02.
+
+---
+
+# Session handoff — December 13, 2026 (ISS-076 managed deployment and Recovery Group 2: November 2 to 6)
 
 **Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`** (PR **#335**); integration `c07b59b2fffdad29ee8030e8a89e7fe561205102`. Production ledger **98** (`20261213180000` applied once, unedited; recorded hash `5decedf9…280b`). Both SEC functions deployed from the approved closures (`d3d085c4…bc5c7`, `422d06d7…ac75`); submitted source `a495e7a3…6fc0` and `b66dc61f…0e9d`; runtime revisions UNKNOWN.
 **Migration acceptance:** all **2,165** existing issuer-evidence rows preserved; 2,165 distinct `sec:{accession}:{cik}:issuer` identities; 0 legacy identities; non-identity fingerprint `40bcdbe1…0a0ddb95` identical before and after; identity CHECK valid; helper `sec_edgar_issuer_identity_key` closed to PUBLIC, anon, authenticated and service_role.
