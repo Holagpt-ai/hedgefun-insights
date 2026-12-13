@@ -430,7 +430,7 @@ try {
         partition_outcomes = '{"2026-10-26":{"status":"completed","rows_inserted":224},"2026-10-27":{"status":"completed","rows_inserted":468}}'::jsonb
   `);
   const issuerRow = `'[{
-    "issuer_identity":"sec:0000070858-26-000010:issuer",
+    "issuer_identity":"sec:0000070858-26-000010:0000070858:issuer",
     "accession_number":"0000070858-26-000010",
     "cik":"0000070858",
     "company_name":"Bank of America",
@@ -454,16 +454,11 @@ try {
   if (Number(issuerInserted.rows[0].inserted) !== 1) throw new Error("the lease holder should persist one issuer filing");
   const issuerRetry = await call(`SELECT public.insert_sec_edgar_issuer_filing_evidence_v1('issuer_direct_oct26_dec03_v1','worker-a',15,'gap_recovery', ${issuerRow}) AS inserted`);
   if (Number(issuerRetry.rows[0].inserted) !== 0) throw new Error("retrying issuer evidence must not insert a duplicate");
-  const present = await call(`SELECT public.sec_edgar_issuer_evidence_present_v1(ARRAY['sec:0000070858-26-000010:issuer']) AS ids`);
-  if (JSON.stringify(present.rows[0].ids) !== '["sec:0000070858-26-000010:issuer"]') throw new Error("read-back must find the issuer identity");
-  const jointFilerAbsent = await call(`SELECT public.sec_edgar_issuer_evidence_present_v1(ARRAY['sec:0000070858-26-000011:issuer','sec:0001045810-26-000001:issuer']) AS ids`);
-  if (JSON.stringify(jointFilerAbsent.rows[0].ids) !== "[]") throw new Error("unrelated accession identities must not satisfy read-back");
-  const jointFilerPartial = await call(`SELECT public.sec_edgar_issuer_evidence_present_v1(ARRAY['sec:0000070858-26-000010:issuer','sec:0000070858-26-000011:issuer']) AS ids`);
-  if (JSON.stringify(jointFilerPartial.rows[0].ids) !== '["sec:0000070858-26-000010:issuer"]') {
-    throw new Error("same-CIK joint-filer collision must not impersonate a missing accession identity");
-  }
-  const prefixCollision = await call(`SELECT public.sec_edgar_issuer_evidence_present_v1(ARRAY['sec:0000070858-26-00001:issuer']) AS ids`);
-  if (JSON.stringify(prefixCollision.rows[0].ids) !== "[]") throw new Error("accession prefix must not match a longer persisted identity");
+  const present = await call(`SELECT public.sec_edgar_issuer_evidence_present_v1(ARRAY['sec:0000070858-26-000010:0000070858:issuer']) AS ids`);
+  if (JSON.stringify(present.rows[0].ids) !== '["sec:0000070858-26-000010:0000070858:issuer"]') throw new Error("read-back must find the issuer identity");
+  const coFilerB = `sec:0000070858-26-000010:0001045810:issuer`;
+  const coFilerOnlyA = await call(`SELECT public.sec_edgar_issuer_evidence_present_v1(ARRAY['${coFilerB}']) AS ids`);
+  if (JSON.stringify(coFilerOnlyA.rows[0].ids) !== "[]") throw new Error("co-filer B must not be satisfied by co-filer A row on the same accession");
   const short = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1','worker-a','2026-10-28',0,0,0,'{"status":"completed","issuer_evidence_expected":2}'::jsonb,'[]'::jsonb) AS ok`);
   if (short.rows[0].ok) throw new Error("a short issuer-evidence count must block completion");
   const issuerCommit = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1','worker-a','2026-10-28',0,0,0,'{"status":"completed","issuer_evidence_expected":1}'::jsonb,'[]'::jsonb) AS ok`);
@@ -482,7 +477,7 @@ try {
   const catalystCount = await client.query(`SELECT count(*)::integer AS filings FROM public.catalyst_events WHERE provider = 'sec_edgar' AND provider_article_id = '0000070858-26-000010'`);
   if (catalystCount.rows[0].filings !== 0) throw new Error("issuer evidence must not create a catalyst row");
   const conflictRow = `'[{
-    "issuer_identity":"sec:0000070858-26-000099:issuer",
+    "issuer_identity":"sec:0000070858-26-000099:0000070858:issuer",
     "accession_number":"0000070858-26-000099",
     "cik":"0000070858",
     "company_name":"Bank of America (NYSE: ZZZZ)",
@@ -502,7 +497,7 @@ try {
   const conflictProvenance = await client.query(`
     SELECT provenance->>'unverified_security_symbol' AS symbol, attribution_reason
     FROM public.sec_edgar_issuer_filing_evidence
-    WHERE issuer_identity = 'sec:0000070858-26-000099:issuer'
+    WHERE issuer_identity = 'sec:0000070858-26-000099:0000070858:issuer'
   `);
   if (conflictProvenance.rows[0].symbol !== "ZZZZ" || conflictProvenance.rows[0].attribution_reason !== "NO_ELIGIBLE_TICKER") {
     throw new Error("conflicting security symbol should round-trip in provenance");

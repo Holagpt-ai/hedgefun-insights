@@ -3,6 +3,7 @@ import { evaluateFreshFeedBridge } from "./gap-recovery-bridge.ts";
 import { runSecGapRecoveryPartition } from "./gap-recovery-runner.ts";
 import { defaultGapRecoveryBootstrap, type PartitionOutcomeRecord } from "./gap-recovery-store.ts";
 import { collectSecIssuerEvidence, parseCompanyTickersExchangeUniverse, type SecFeedEntry } from "./ingest.ts";
+import { secIssuerIdentityKey } from "./sec-filing-attribution.ts";
 import { handleSyncSecEdgarFilings, resetSecEdgarCikCacheForTests } from "../../sync-sec-edgar-filings/handler.ts";
 import { SEC_EDGAR_STREAM_KEY, type SecEdgarCheckpoint } from "./checkpoint.ts";
 import { applyCheckpointCas } from "./checkpoint.ts";
@@ -239,7 +240,7 @@ Deno.test("mixed partition completes only after issuer evidence is read back", a
 
 Deno.test("a pre-seeded issuer filing is not inserted twice", async () => {
   const text = index([line("0000070858", "Bank of America", "424B5", "0000070858-26-000010")]);
-  const seeded = storeFor(text, { preseed: ["sec:0000070858-26-000010:issuer"] });
+  const seeded = storeFor(text, { preseed: [secIssuerIdentityKey("0000070858-26-000010", "0000070858")] });
   const completed = await runSecGapRecoveryPartition(seeded.deps, "write", "2026-10-28", false);
   if (!completed.ok || seeded.store.evidence.size !== 1 || completed.body.rows_inserted !== 0) {
     throw new Error("existing issuer evidence must satisfy coverage without a second row");
@@ -249,8 +250,8 @@ Deno.test("a pre-seeded issuer filing is not inserted twice", async () => {
 Deno.test("fresh-feed bridge requires persisted issuer evidence", () => {
   const missing = evaluateFreshFeedBridge({
     entries: [
-      { accession: "0000070858-26-000010", form_type: "424B5", eligibility: "issuer_only" },
-      { accession: "0000320193-24-000123", form_type: "8-K", eligibility: "eligible" },
+      { accession: "0000070858-26-000010", form_type: "424B5", cik: "0000070858", eligibility: "issuer_only" },
+      { accession: "0000320193-24-000123", form_type: "8-K", cik: "0000320193", eligibility: "eligible" },
     ],
     recoveredAccessions: new Set(["0000320193-24-000123"]),
     persistedAccessions: new Set(["0000320193-24-000123"]),
@@ -264,12 +265,12 @@ Deno.test("fresh-feed bridge requires persisted issuer evidence", () => {
   }
   const complete = evaluateFreshFeedBridge({
     entries: [
-      { accession: "0000070858-26-000010", form_type: "424B5", eligibility: "issuer_only" },
-      { accession: "0000320193-24-000123", form_type: "8-K", eligibility: "eligible" },
+      { accession: "0000070858-26-000010", form_type: "424B5", cik: "0000070858", eligibility: "issuer_only" },
+      { accession: "0000320193-24-000123", form_type: "8-K", cik: "0000320193", eligibility: "eligible" },
     ],
     recoveredAccessions: new Set(["0000320193-24-000123"]),
     persistedAccessions: new Set(["0000320193-24-000123"]),
-    persistedIssuerAccessions: new Set(["0000070858-26-000010"]),
+    persistedIssuerAccessions: new Set([secIssuerIdentityKey("0000070858-26-000010", "0000070858")]),
     pagesFetched: 1,
     exhaustedPageBudget: false,
     expectedRevision: 15,
@@ -295,7 +296,7 @@ Deno.test("issuer evidence keeps every candidate unverified", () => {
     sec_items: null,
   };
   const [row] = collectSecIssuerEvidence([entry], parsed);
-  assertEquals(row.issuer_identity, "sec:0000070858-26-000010:issuer");
+  assertEquals(row.issuer_identity, secIssuerIdentityKey("0000070858-26-000010", "0000070858"));
   assertEquals(row.attribution_reason, "ISSUER_LEVEL_MULTI_TICKER");
   assertEquals(row.candidate_securities.map((candidate) => candidate.ticker), ["BAC", "BOA"]);
   if (row.candidate_securities.some((candidate) => candidate.verified_filing_target !== false)) {

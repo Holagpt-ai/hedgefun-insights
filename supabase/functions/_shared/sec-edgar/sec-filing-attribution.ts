@@ -98,9 +98,11 @@ export function resolveSecFilingAttribution(
   return { targets: [], level: "issuer_unattributed", reason: "AMBIGUOUS_MULTI_CLASS" };
 }
 
-/** Stable issuer identity for non-ticker intelligence surfaces (not written to catalyst_events). */
-export function secIssuerIdentityKey(accessionNumber: string): string {
-  return `sec:${accessionNumber}:issuer`;
+/** Stable issuer identity per accession and CIK (joint filers share an accession, not an identity). */
+export function secIssuerIdentityKey(accessionNumber: string, cik: string): string {
+  const digits = String(cik).replace(/\D/g, "");
+  if (!digits) throw new Error("secIssuerIdentityKey requires a CIK");
+  return `sec:${accessionNumber}:${digits.padStart(10, "0")}:issuer`;
 }
 
 export function secFeedEntryFromMetadata(

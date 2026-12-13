@@ -1,4 +1,27 @@
 -- ISS-076. Verified issuer + conflicting verified security evidence -> private issuer evidence (not partition block).
+-- Joint-filer rows: issuer identity includes CIK so one co-filer cannot satisfy another on the same accession.
+
+CREATE OR REPLACE FUNCTION public.sec_edgar_issuer_identity_key(p_accession text, p_cik text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path = public
+AS $$
+  SELECT 'sec:' || btrim(COALESCE(p_accession, '')) || ':'
+    || lpad(NULLIF(regexp_replace(btrim(COALESCE(p_cik, '')), '[^0-9]', '', 'g'), ''), 10, '0')
+    || ':issuer';
+$$;
+
+UPDATE public.sec_edgar_issuer_filing_evidence
+SET issuer_identity = public.sec_edgar_issuer_identity_key(accession_number, cik)
+WHERE issuer_identity IS DISTINCT FROM public.sec_edgar_issuer_identity_key(accession_number, cik);
+
+ALTER TABLE public.sec_edgar_issuer_filing_evidence
+  DROP CONSTRAINT sec_edgar_issuer_filing_evidence_identity_chk;
+
+ALTER TABLE public.sec_edgar_issuer_filing_evidence
+  ADD CONSTRAINT sec_edgar_issuer_filing_evidence_identity_chk
+    CHECK (issuer_identity = public.sec_edgar_issuer_identity_key(accession_number, cik));
 
 ALTER TABLE public.sec_edgar_issuer_filing_evidence
   DROP CONSTRAINT sec_edgar_issuer_filing_evidence_reason_chk;
@@ -67,7 +90,10 @@ BEGIN
 
   FOR v_item IN SELECT value FROM jsonb_array_elements(p_rows)
   LOOP
-    IF COALESCE(v_item->>'issuer_identity', '') IS DISTINCT FROM 'sec:' || COALESCE(v_item->>'accession_number', '') || ':issuer'
+    IF COALESCE(v_item->>'issuer_identity', '') IS DISTINCT FROM public.sec_edgar_issuer_identity_key(
+         COALESCE(v_item->>'accession_number', ''),
+         COALESCE(v_item->>'cik', '')
+       )
        OR COALESCE(v_item->>'accession_number', '') = ''
        OR COALESCE(v_item->>'cik', '') = ''
        OR COALESCE(v_item->>'form_type', '') = ''
@@ -174,7 +200,10 @@ BEGIN
 
   FOR v_item IN SELECT value FROM jsonb_array_elements(p_rows)
   LOOP
-    IF COALESCE(v_item->>'issuer_identity', '') IS DISTINCT FROM 'sec:' || COALESCE(v_item->>'accession_number', '') || ':issuer'
+    IF COALESCE(v_item->>'issuer_identity', '') IS DISTINCT FROM public.sec_edgar_issuer_identity_key(
+         COALESCE(v_item->>'accession_number', ''),
+         COALESCE(v_item->>'cik', '')
+       )
        OR COALESCE(v_item->>'accession_number', '') = ''
        OR COALESCE(v_item->>'cik', '') = ''
        OR COALESCE(v_item->>'form_type', '') = ''

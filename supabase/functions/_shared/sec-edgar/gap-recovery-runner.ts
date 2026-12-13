@@ -39,6 +39,7 @@ import {
   type SecFetchResult,
   type SecSyncSummary,
 } from "./ingest.ts";
+import { secIssuerIdentityKey } from "./sec-filing-attribution.ts";
 import { normalizeAnchorAccessions, type CheckpointAnchorLoad } from "./checkpoint.ts";
 import { classifySecNonPublicationDay } from "./sec-non-publication-calendar.ts";
 
@@ -128,7 +129,7 @@ async function persistIssuerEvidence(
     });
     if (wrote === null) return false;
   }
-  const identities = rows.map((row) => row.issuer_identity);
+  const identities = [...new Set(rows.map((row) => row.issuer_identity))];
   const present = await deps.store.issuerEvidencePresent(identities);
   return present !== null && identities.every((identity) => present.has(identity));
 }
@@ -382,7 +383,9 @@ export async function runSecGapRecoveryPartition(
         } else if (bridgeResult.error === "BRIDGE_ISSUER_EVIDENCE_UNPERSISTED") {
           const missing = new Set(bridgeResult.missingEligible);
           const drafts = collectSecIssuerEvidence(
-            bridgeResult.feed.filter((entry) => missing.has(entry.accession_number)),
+            bridgeResult.feed.filter((entry) =>
+              missing.has(secIssuerIdentityKey(entry.accession_number, entry.cik))
+            ),
             bridgeUniverse,
           );
           if (drafts.length !== missing.size || drafts.some((row) => row.partition_date == null)) {
@@ -390,7 +393,7 @@ export async function runSecGapRecoveryPartition(
           }
           const saved = await persistIssuerEvidence(deps, drafts, revisionForBridge, "fresh_feed_bridge");
           if (!saved) return { ok: false, status: 500, error: "DATABASE_ERROR" };
-          persistedIssuer = new Set([...persistedIssuer, ...drafts.map((row) => row.accession_number)]);
+          persistedIssuer = new Set([...persistedIssuer, ...drafts.map((row) => row.issuer_identity)]);
         } else {
           break;
         }
@@ -398,6 +401,7 @@ export async function runSecGapRecoveryPartition(
           entries: bridgeResult.feed.map((entry) => ({
             accession: entry.accession_number,
             form_type: entry.form_type,
+            cik: entry.cik,
             eligibility: classifyEntry(entry),
           })),
           recoveredAccessions: gapAccessions,

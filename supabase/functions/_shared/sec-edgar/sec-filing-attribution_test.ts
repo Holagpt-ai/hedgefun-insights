@@ -104,7 +104,7 @@ Deno.test("repeated accession ingestion keeps single dedupe key per attributed s
 });
 
 Deno.test("issuer identity key is stable for non-ticker surfaces", () => {
-  assertEquals(secIssuerIdentityKey("0001114446-26-000001"), "sec:0001114446-26-000001:issuer");
+  assertEquals(secIssuerIdentityKey("0001114446-26-000001", "0001114446"), "sec:0001114446-26-000001:0001114446:issuer");
 });
 
 Deno.test("generic parenthetical corporate text is not verified security evidence", () => {

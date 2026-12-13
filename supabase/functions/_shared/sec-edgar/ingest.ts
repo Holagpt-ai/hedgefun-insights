@@ -458,7 +458,7 @@ export function collectSecIssuerEvidence(
     if (!ISSUER_ONLY_REASONS.has(assessment.reason)) continue;
     const attributionReason = assessment.reason as SecIssuerEvidenceDraft["attribution_reason"];
     const draft: SecIssuerEvidenceDraft = {
-      issuer_identity: secIssuerIdentityKey(entry.accession_number),
+      issuer_identity: secIssuerIdentityKey(entry.accession_number, entry.cik),
       accession_number: entry.accession_number,
       cik: entry.cik,
       company_name: entry.company_name,

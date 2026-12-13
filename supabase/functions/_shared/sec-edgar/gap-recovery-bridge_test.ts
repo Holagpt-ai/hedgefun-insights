@@ -5,8 +5,8 @@ Deno.test("fresh-feed bridge requires every eligible filing before the recovered
   const recovered = new Set(["0000320193-24-000123"]);
   const incomplete = evaluateFreshFeedBridge({
     entries: [
-      { accession: "0001045810-26-000099", form_type: "8-K" },
-      { accession: "0000320193-24-000123", form_type: "10-Q" },
+      { accession: "0001045810-26-000099", form_type: "8-K", cik: "0001045810" },
+      { accession: "0000320193-24-000123", form_type: "10-Q", cik: "0000320193" },
     ],
     recoveredAccessions: recovered,
     persistedAccessions: recovered,
@@ -21,9 +21,9 @@ Deno.test("fresh-feed bridge requires every eligible filing before the recovered
 
   const complete = evaluateFreshFeedBridge({
     entries: [
-      { accession: "0001045810-26-000050", form_type: "4" },
-      { accession: "0001045810-26-000099", form_type: "8-K" },
-      { accession: "0000320193-24-000123", form_type: "10-Q" },
+      { accession: "0001045810-26-000050", form_type: "4", cik: "0001045810" },
+      { accession: "0001045810-26-000099", form_type: "8-K", cik: "0001045810" },
+      { accession: "0000320193-24-000123", form_type: "10-Q", cik: "0000320193" },
     ],
     recoveredAccessions: recovered,
     persistedAccessions: new Set(["0000320193-24-000123", "0001045810-26-000099"]),
@@ -43,7 +43,7 @@ Deno.test("fresh-feed bridge requires every eligible filing before the recovered
 
 Deno.test("fresh-feed bridge stops when the page budget cannot reach a recovered boundary", () => {
   const result = evaluateFreshFeedBridge({
-    entries: [{ accession: "0001045810-26-000099", form_type: "8-K" }],
+    entries: [{ accession: "0001045810-26-000099", form_type: "8-K", cik: "0001045810" }],
     recoveredAccessions: new Set(["0000320193-24-000123"]),
     persistedAccessions: new Set(),
     pagesFetched: 20,
