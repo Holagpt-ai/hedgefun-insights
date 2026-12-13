@@ -84,5 +84,7 @@ jobs:
             supabase/functions/_shared/am-inbox/capture-late-session-handoffs_test.ts
       - run: npm run typecheck
       - name: PostgreSQL — SEC R12 embedded integrity
-        run: node scripts/supabase/sec-r12-pg-embedded-runner.mjs
+        run: |
+          npm rebuild @embedded-postgres/linux-x64
+          node scripts/supabase/sec-r12-pg-embedded-runner.mjs
       - run: npx vitest run src/lib/screeners/__tests__/contract.test.ts

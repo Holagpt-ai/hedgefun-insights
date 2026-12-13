@@ -6,12 +6,21 @@ import pg from "pg";
 import EmbeddedPostgres from "embedded-postgres";
 
 const cwd = process.cwd();
-const hydrate = join(cwd, "node_modules", "@embedded-postgres", "windows-x64", "scripts", "hydrate-symlinks.js");
-if (process.platform === "win32" && existsSync(hydrate)) spawnSync("node", [hydrate], { stdio: "ignore" });
+const embeddedPlatform =
+  process.platform === "win32" ? "windows-x64" : process.platform === "linux" ? "linux-x64" : "darwin-arm64";
+const hydrate = join(cwd, "node_modules", "@embedded-postgres", embeddedPlatform, "scripts", "hydrate-symlinks.js");
+if (existsSync(hydrate)) spawnSync("node", [hydrate], { stdio: "ignore" });
 
 const dataDir = join(cwd, ".tmp", "sec-r12-pg-v13");
 rmSync(dataDir, { recursive: true, force: true });
-const ep = new EmbeddedPostgres({ databaseDir: dataDir, user: "postgres", password: "postgres", port: 55445, persistent: false });
+const ep = new EmbeddedPostgres({
+  databaseDir: dataDir,
+  user: "postgres",
+  password: "postgres",
+  port: 55445,
+  persistent: false,
+  autoRehydrateSymlinks: true,
+});
 await ep.initialise();
 await ep.start();
 const client = new pg.Client({ connectionString: "postgresql://postgres:postgres@127.0.0.1:55445/postgres" });
