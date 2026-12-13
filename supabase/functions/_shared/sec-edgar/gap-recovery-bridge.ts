@@ -9,11 +9,13 @@ export type FreshFeedBridgeEvidence = {
   pages_fetched: number;
   eligible_required: number;
   eligible_persisted: number;
+  issuer_only_required: number;
+  issuer_only_persisted: number;
   excluded_forms: number;
   out_of_scope_filings: number;
 };
 
-export type BridgeFilingEligibility = "eligible" | "out_of_scope" | "unresolved" | "excluded";
+export type BridgeFilingEligibility = "eligible" | "issuer_only" | "out_of_scope" | "unresolved" | "excluded";
 
 export type BridgeFeedEntry = {
   accession: string;
@@ -26,6 +28,7 @@ export function evaluateFreshFeedBridge(input: {
   entries: readonly BridgeFeedEntry[];
   recoveredAccessions: ReadonlySet<string>;
   persistedAccessions: ReadonlySet<string>;
+  persistedIssuerAccessions?: ReadonlySet<string>;
   pagesFetched: number;
   exhaustedPageBudget: boolean;
   expectedRevision: number;
@@ -34,7 +37,9 @@ export function evaluateFreshFeedBridge(input: {
   if (input.pagesFetched < 1 || input.pagesFetched > SEC_LATEST_FILINGS_MAX_PAGES) {
     return { ok: false, error: "BRIDGE_PAGE_BUDGET", missingEligible: [] };
   }
+  const persistedIssuer = input.persistedIssuerAccessions ?? new Set<string>();
   const pendingEligible: string[] = [];
+  const pendingIssuer: string[] = [];
   let excluded = 0;
   let outOfScope = 0;
   for (const entry of input.entries) {
@@ -42,6 +47,10 @@ export function evaluateFreshFeedBridge(input: {
       const missing = pendingEligible.filter((a) => !input.persistedAccessions.has(a));
       if (missing.length > 0) {
         return { ok: false, error: "BRIDGE_ELIGIBLE_UNPERSISTED", missingEligible: missing };
+      }
+      const missingIssuer = pendingIssuer.filter((a) => !persistedIssuer.has(a));
+      if (missingIssuer.length > 0) {
+        return { ok: false, error: "BRIDGE_ISSUER_EVIDENCE_UNPERSISTED", missingEligible: missingIssuer };
       }
       return {
         ok: true,
@@ -53,6 +62,8 @@ export function evaluateFreshFeedBridge(input: {
           pages_fetched: input.pagesFetched,
           eligible_required: pendingEligible.length,
           eligible_persisted: pendingEligible.length,
+          issuer_only_required: pendingIssuer.length,
+          issuer_only_persisted: pendingIssuer.length,
           excluded_forms: excluded,
           out_of_scope_filings: outOfScope,
         },
@@ -63,6 +74,7 @@ export function evaluateFreshFeedBridge(input: {
       return { ok: false, error: "BRIDGE_UNRESOLVED_ISSUER", missingEligible: [entry.accession] };
     }
     if (eligibility === "eligible") pendingEligible.push(entry.accession);
+    else if (eligibility === "issuer_only") pendingIssuer.push(entry.accession);
     else if (eligibility === "out_of_scope") outOfScope += 1;
     else excluded += 1;
   }
@@ -76,6 +88,7 @@ export async function walkFreshFeedBridge(input: {
   fetchSec: (url: string) => Promise<SecFetchResult>;
   recoveredAccessions: ReadonlySet<string>;
   persistedAccessions: ReadonlySet<string>;
+  persistedIssuerAccessions?: ReadonlySet<string>;
   expectedRevision: number;
   coverageEnd: string;
   classifyEntry?: (entry: SecFeedEntry) => BridgeFilingEligibility;
@@ -117,13 +130,19 @@ export async function walkFreshFeedBridge(input: {
       entries,
       recoveredAccessions: input.recoveredAccessions,
       persistedAccessions: input.persistedAccessions,
+      persistedIssuerAccessions: input.persistedIssuerAccessions,
       pagesFetched: page + 1,
       exhaustedPageBudget: page + 1 >= SEC_LATEST_FILINGS_MAX_PAGES,
       expectedRevision: input.expectedRevision,
       coverageEnd: input.coverageEnd,
     });
     if (evaluated.ok) return { ...evaluated, feed, pagesFetched: page + 1, page0Accessions };
-    if (evaluated.error === "BRIDGE_ELIGIBLE_UNPERSISTED" || evaluated.error === "BRIDGE_BUDGET_EXHAUSTED") {
+    if (
+      evaluated.error === "BRIDGE_ELIGIBLE_UNPERSISTED" ||
+      evaluated.error === "BRIDGE_ISSUER_EVIDENCE_UNPERSISTED" ||
+      evaluated.error === "BRIDGE_UNRESOLVED_ISSUER" ||
+      evaluated.error === "BRIDGE_BUDGET_EXHAUSTED"
+    ) {
       return { ...evaluated, feed, pagesFetched: page + 1, page0Accessions };
     }
   }

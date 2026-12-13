@@ -359,7 +359,7 @@ Deno.test("unresolved issuers return the blocking CIK, accession, and reason", a
         return {
           ok: true as const,
           status: 200,
-          json: { data: [[70858, "Bank of America", "BAC", "NYSE"], [70858, "Bank of America", "BOA", "NYSE"]] },
+          json: { data: [[70858, "Bank of America", "", "NYSE"]] },
           text: "",
         };
       }
@@ -372,7 +372,11 @@ Deno.test("unresolved issuers return the blocking CIK, accession, and reason", a
   }, "dry_run", "2026-10-28", false);
   if (result.ok || result.error !== "ISSUER_UNRESOLVED") throw new Error(result.ok ? "unresolved issuer completed" : result.error);
   const issuers = result.details?.unresolved_issuers as { cik: string; accession_number: string; reason: string }[];
-  if (!issuers || issuers.length !== 1 || issuers[0].cik !== "0000070858" || issuers[0].accession_number !== "0000070858-26-000099" || issuers[0].reason !== "AMBIGUOUS_MULTI_CLASS") {
+  if (!issuers || issuers.length !== 1 || issuers[0].cik !== "0000070858" || issuers[0].accession_number !== "0000070858-26-000099" || issuers[0].reason !== "NO_USABLE_TICKER") {
     throw new Error(`missing unresolved evidence: ${JSON.stringify(result.details)}`);
+  }
+  const diagnostics = result.details?.diagnostics as { entries_parsed?: number; issuer_unresolved_entries?: number; provider_requests_attempted?: number | null };
+  if (diagnostics?.entries_parsed !== 1 || diagnostics.issuer_unresolved_entries !== 1 || diagnostics.provider_requests_attempted !== null) {
+    throw new Error(`blocked diagnostics must report the parsed index without inventing provider status: ${JSON.stringify(result.details)}`);
   }
 });
