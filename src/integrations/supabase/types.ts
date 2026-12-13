@@ -9277,6 +9277,61 @@ export type Database = {
         }
         Relationships: []
       }
+      sec_edgar_issuer_filing_evidence: {
+        Row: {
+          accepted_at: string | null
+          accession_number: string
+          attribution_reason: string
+          candidate_securities: NonNullable<Json>
+          cik: string
+          company_name: string | null
+          created_at: string
+          filing_date: string | null
+          form_type: string
+          issuer_identity: string
+          partition_date: string | null
+          provenance: NonNullable<Json>
+          publication_timestamp_status: string
+          recovery_id: string | null
+          source_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          accession_number: string
+          attribution_reason: string
+          candidate_securities: NonNullable<Json>
+          cik: string
+          company_name?: string | null
+          created_at?: string
+          filing_date?: string | null
+          form_type: string
+          issuer_identity: string
+          partition_date?: string | null
+          provenance: NonNullable<Json>
+          publication_timestamp_status: string
+          recovery_id?: string | null
+          source_url?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          accession_number?: string
+          attribution_reason?: string
+          candidate_securities?: NonNullable<Json>
+          cik?: string
+          company_name?: string | null
+          created_at?: string
+          filing_date?: string | null
+          form_type?: string
+          issuer_identity?: string
+          partition_date?: string | null
+          provenance?: NonNullable<Json>
+          publication_timestamp_status?: string
+          recovery_id?: string | null
+          source_url?: string | null
+        }
+        Relationships: []
+      }
       sec_edgar_sync_lease: {
         Row: {
           acquired_at: string
@@ -11682,6 +11737,20 @@ export type Database = {
         }
         Returns: number
       }
+      insert_sec_edgar_issuer_filing_evidence_v1: {
+        Args: {
+          p_expected_revision: number
+          p_lease_holder: string
+          p_recovery_id: string
+          p_rows: Json
+          p_source: string
+        }
+        Returns: number
+      }
+      insert_sec_edgar_stream_issuer_evidence_v1: {
+        Args: { p_rows: Json }
+        Returns: number
+      }
       intraday_episode_event_apply_batch_v1: {
         Args: { p_rows: Json }
         Returns: Json
@@ -12162,6 +12231,10 @@ export type Database = {
           >
         }
         Returns: Json
+      }
+      sec_edgar_issuer_evidence_present_v1: {
+        Args: { p_identities: string[] }
+        Returns: string[]
       }
       sec_edgar_sync_cron_should_invoke_v1: {
         Args: Record<PropertyKey, never>

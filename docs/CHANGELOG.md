@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-13 — ISS-075 managed deployment and October 28 dry run (Lovable)
+
+- Applied `20261213170000_r12_issuer_filing_evidence_v1.sql` once, unedited (18,056 bytes, blob `aa964e571a8826ad3d704fd319a4c94285dc2234`, SHA-256 `672ace04f64cd950e82757232f9ad0ad97ee172e2542319ac6387e5a5f66d7af`); ledger **96 → 97**, recorded hash identical. R08 unapplied.
+- Effective privileges verified: issuer-evidence table has no direct access for PUBLIC, anon, authenticated or service_role, RLS on, no policies, 0 rows; insertion ledger grants service_role SELECT and INSERT only; 11 R12 routines service-only.
+- Deployed `recover-sec-edgar-gap` (closure `91a9bbec…`, submitted `5efe89fc8ee3be3939aeb70fc65b546dcc5406e1d81d768c339e7917bdce2cf9`) and `sync-sec-edgar-filings` (closure `3f3ec222…`, submitted `2cf47e2f083b263b1580aa2e126f39358715585cbb1ec1ab0f20e335239b4784`) at 18:14 UTC. Runtime revisions UNKNOWN.
+- One October 28 dry run: HTTP 200, 625 ticker-attributed prospective rows, 491 issuer-only filings, 311 out of scope, 0 unresolved, 625 missing publication timestamps. No write sent; recovery **2/39**, **692**, **1,146** filings, revision **15**, ingestion paused. Evidence `docs/release/r12-iss075-oct28-dry-run/`.
+
 ## 2026-12-13 — ISS-075 issuer-level SEC evidence (engineering)
 
 - Keep verified issuer-level SEC filings in private `sec_edgar_issuer_filing_evidence` instead of blocking a partition when a filing has more than one candidate security. Ticker attribution is unchanged: no fan-out, no synthetic ticker, and no public Catalyst distribution.
