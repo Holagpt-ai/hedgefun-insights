@@ -1,5 +1,10 @@
 # Project memory
 
+## Verified continuity checkpoint — December 12, 2026 (R12 release-blocker corrections on PR #332)
+
+- **GitHub `main`:** **`2375d2a166480260b25b9e433e8b3029424f4200`**. Ledger **94**. R12 corrections are PR **#332**, implemented at **`3600b141e9738bc188262e8edbd4effd199fb003`**, and are **not merged**. Migration `20261212220000` **unapplied** (SHA-256 `0a99a405e089af018380d06f0b02cebae9be4c75ee39300fdaf1ec340f6ed631`). No production SEC writes.
+- **SEC:** Revision **15**, **1/39**, October 26 completed with **224** insertions, **82** historical anchors, next **2026-10-27**, ingestion paused, job **52** preserved. H.3 tslib pin is the reviewed lock hash `ebce3cd5facb654623020337f867b426ba95f71596ba87acc9e6c6f4e55905ca`.
+
 ## Verified continuity checkpoint — December 12, 2026 (R12 closeout on PR #332)
 
 - **GitHub `main`:** **`2375d2a166480260b25b9e433e8b3029424f4200`**. Ledger **94**. R12 closeout is PR **#332** @ **`597a83b70e83b4ee9b909fa5766c9a2f6f70a31a`** and is **not merged**. Migration `20261212220000` **unapplied** (SHA-256 `a3b232f4f64488063232b2839051c83bcc5c6ad15c17b658eba982b0dbc57a25`). No production SEC writes.
