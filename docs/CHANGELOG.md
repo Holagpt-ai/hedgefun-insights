@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-13 — R12 Recovery Group 1, October 28 to November 1 (Lovable)
+
+- October 28 write sent once (pg_net 102333): **625** Catalyst rows, **491** private issuer-evidence rows, both read back; recovery **3/39**.
+- October 29: dry run then write, **794** Catalyst rows and **987** issuer-evidence rows. October 30: dry run then write, **505** and **687**. October 31 and November 1: dry run then write, `no_index` (weekend), 0 provider requests.
+- After: recovery **7/39**, next **2026-11-02**, cumulative Catalyst insertions **2,616**, stored SEC filings **3,070**, insertion ledger **1,924** distinct keys, issuer evidence **2,165** distinct identities (`ISSUER_LEVEL_MULTI_TICKER` 1,870, `AMBIGUOUS_MULTI_CLASS` 295). The 1,146 earlier rows and the October 26/27 outcomes are unchanged. Revision **15**, ingestion paused, no lease, ledger **97**, 36 jobs unchanged.
+- No migration, deployment, coverage extension, reconciliation or resume. Evidence `docs/release/r12-group1-oct28-nov01/`.
+
 ## 2026-12-13 — ISS-075 managed deployment and October 28 dry run (Lovable)
 
 - Applied `20261213170000_r12_issuer_filing_evidence_v1.sql` once, unedited (18,056 bytes, blob `aa964e571a8826ad3d704fd319a4c94285dc2234`, SHA-256 `672ace04f64cd950e82757232f9ad0ad97ee172e2542319ac6387e5a5f66d7af`); ledger **96 → 97**, recorded hash identical. R08 unapplied.

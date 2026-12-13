@@ -1,4 +1,12 @@
-﻿# Session handoff — December 13, 2026 (ISS-075 managed deployment and October 28 dry run)
+﻿# Session handoff — December 13, 2026 (R12 Recovery Group 1: October 28 to November 1)
+
+**Status:** `main` **`e96f8df527201af12d82d3381652b0c8b3f0364a`**; ledger **97**; no migration or deployment in this batch. Recovery Group 1 is complete: October 28 (**625** Catalyst rows, **491** issuer evidence), October 29 (**794**, **987**), October 30 (**505**, **687**), October 31 and November 1 `no_index` (weekend, 0 provider requests). Nine requests, each sent once, all HTTP 200, no retry.
+**Production after (18:30:56 UTC):** recovery **7/39**, next **2026-11-02**, cumulative Catalyst insertions **2,616**, stored SEC filings **3,070** (md5 `1fdc600d9aea9fe0fe8ade1a4a90934e`), insertion ledger **1,924** (October 26/27 predate it), private issuer evidence **2,165** distinct identities, revision **15**, **82** anchors / 0 missing, unreconciled, ingestion paused (4 failures), no lease. Evidence `docs/release/r12-group1-oct28-nov01/`.
+**Next:** November 2 onward needs a new owner authorization. No resume, reconcile, coverage extension or R02. Open items: 1,425 relevant forms out of scope across the three index days are not itemised by reason; recovered rows have null publication timestamps; interrupted-write and resume behaviour remain unexercised in production.
+
+---
+
+# Session handoff — December 13, 2026 (ISS-075 managed deployment and October 28 dry run)
 
 **Status:** `main` **`e96f8df527201af12d82d3381652b0c8b3f0364a`** (PR **#334**); Lovable editor `4178b5e6a6272db2aa81ae5a9346c1fc8be45773`. Migration `20261213170000` applied once, unedited, 18:12:59 UTC; ledger **96 → 97**; recorded hash `672ace04f64cd950e82757232f9ad0ad97ee172e2542319ac6387e5a5f66d7af`. `recover-sec-edgar-gap` and `sync-sec-edgar-filings` deployed 18:14 UTC (closures `91a9bbec…` / `3f3ec222…`; submitted `5efe89fc…` / `2cf47e2f…`; runtime revisions UNKNOWN). Issuer-evidence table is private (no direct role access, RLS on, 0 rows); all 11 R12 routines are service-only; insertion ledger is service SELECT/INSERT only.
 **October 28 dry run (once, 18:14:50 UTC):** HTTP 200 `dry_run_validated`. 4,473 parsed, 1,427 relevant, **625** ticker-attributed (625 prospective new rows, 0 existing), **491** issuer-only, 311 out of scope, **0** unresolved. Nothing written: recovery **2/39**, **692**, **1,146** filings (same fingerprint), issuer evidence **0**, insertion ledger **0**, revision **15**, paused, no lease. Evidence: `docs/release/r12-iss075-oct28-dry-run/`.

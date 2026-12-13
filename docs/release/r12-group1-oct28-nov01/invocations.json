@@ -1,0 +1,441 @@
+[
+ {
+  "request": {
+   "mode": "write",
+   "partition_date": "2026-10-28"
+  },
+  "pg_net_request_id": 102333,
+  "sent_at": "2026-12-13T18:27:20.252Z",
+  "http_status": 200,
+  "body": {
+   "mode": "write",
+   "partition_date": "2026-10-28",
+   "partition_status": "completed",
+   "rows_inserted": 625,
+   "state_status": "running",
+   "anchors_missing": [],
+   "partitions_remaining": 36,
+   "diagnostics": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "malformed_entries": 0,
+    "issuer_unresolved_entries": 0,
+    "deduplicated_entries": 0,
+    "previously_existing_rows": 0,
+    "entries_parsed": 4473,
+    "relevant_forms": 1427,
+    "excluded_forms": 3046,
+    "issuer_mapped_entries": 625,
+    "issuer_only_filings": 491,
+    "issuer_out_of_scope_entries": 311,
+    "issuer_evidence_persisted": 491,
+    "attribution_unresolved_entries": 491,
+    "normalized_rows": 625,
+    "newly_inserted_rows": 625,
+    "prospective_insert_rows": null,
+    "confirmed_persisted_rows": 625,
+    "execution_duration_ms": 3466,
+    "partition_completion": "completed",
+    "publication_timestamps_missing": 625
+   }
+  },
+  "timed_out": false,
+  "retries": 0
+ },
+ {
+  "request": {
+   "mode": "dry_run",
+   "partition_date": "2026-10-29"
+  },
+  "pg_net_request_id": 102335,
+  "sent_at": "2026-12-13T18:28:24.351Z",
+  "http_status": 200,
+  "body": {
+   "mode": "dry_run",
+   "partition_date": "2026-10-29",
+   "partition_status": "dry_run_validated",
+   "daily_index_url": "https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261029.idx",
+   "persisted": false,
+   "summary": {
+    "feed_entries_read": 5554,
+    "relevant_forms_found": 2451,
+    "rows_validated": 794,
+    "sec_requests": 2
+   },
+   "rows_would_insert": 794,
+   "rows_skipped_existing": 0,
+   "anchors_seen_in_partition": [],
+   "lines_scanned": 5554,
+   "diagnostics": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "malformed_entries": 0,
+    "issuer_unresolved_entries": 0,
+    "deduplicated_entries": 0,
+    "previously_existing_rows": 0,
+    "entries_parsed": 5554,
+    "relevant_forms": 2451,
+    "excluded_forms": 3103,
+    "issuer_mapped_entries": 794,
+    "issuer_only_filings": 987,
+    "issuer_out_of_scope_entries": 670,
+    "issuer_evidence_persisted": null,
+    "attribution_unresolved_entries": 987,
+    "normalized_rows": 794,
+    "newly_inserted_rows": null,
+    "prospective_insert_rows": 794,
+    "confirmed_persisted_rows": null,
+    "execution_duration_ms": 1113,
+    "partition_completion": "dry_run_validated",
+    "publication_timestamps_missing": 794
+   }
+  },
+  "timed_out": false,
+  "retries": 0
+ },
+ {
+  "request": {
+   "mode": "write",
+   "partition_date": "2026-10-29"
+  },
+  "pg_net_request_id": 102336,
+  "sent_at": "2026-12-13T18:28:38.647Z",
+  "http_status": 200,
+  "body": {
+   "mode": "write",
+   "partition_date": "2026-10-29",
+   "partition_status": "completed",
+   "rows_inserted": 794,
+   "state_status": "running",
+   "anchors_missing": [],
+   "partitions_remaining": 35,
+   "diagnostics": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "malformed_entries": 0,
+    "issuer_unresolved_entries": 0,
+    "deduplicated_entries": 0,
+    "previously_existing_rows": 0,
+    "entries_parsed": 5554,
+    "relevant_forms": 2451,
+    "excluded_forms": 3103,
+    "issuer_mapped_entries": 794,
+    "issuer_only_filings": 987,
+    "issuer_out_of_scope_entries": 670,
+    "issuer_evidence_persisted": 987,
+    "attribution_unresolved_entries": 987,
+    "normalized_rows": 794,
+    "newly_inserted_rows": 794,
+    "prospective_insert_rows": null,
+    "confirmed_persisted_rows": 794,
+    "execution_duration_ms": 2953,
+    "partition_completion": "completed",
+    "publication_timestamps_missing": 794
+   }
+  },
+  "timed_out": false,
+  "retries": 0
+ },
+ {
+  "request": {
+   "mode": "dry_run",
+   "partition_date": "2026-10-30"
+  },
+  "pg_net_request_id": 102337,
+  "sent_at": "2026-12-13T18:29:05.940Z",
+  "http_status": 200,
+  "body": {
+   "mode": "dry_run",
+   "partition_date": "2026-10-30",
+   "partition_status": "dry_run_validated",
+   "daily_index_url": "https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261030.idx",
+   "persisted": false,
+   "summary": {
+    "feed_entries_read": 5958,
+    "relevant_forms_found": 1636,
+    "rows_validated": 505,
+    "sec_requests": 2
+   },
+   "rows_would_insert": 505,
+   "rows_skipped_existing": 0,
+   "anchors_seen_in_partition": [],
+   "lines_scanned": 5958,
+   "diagnostics": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "malformed_entries": 0,
+    "issuer_unresolved_entries": 0,
+    "deduplicated_entries": 0,
+    "previously_existing_rows": 0,
+    "entries_parsed": 5958,
+    "relevant_forms": 1636,
+    "excluded_forms": 4322,
+    "issuer_mapped_entries": 505,
+    "issuer_only_filings": 687,
+    "issuer_out_of_scope_entries": 444,
+    "issuer_evidence_persisted": null,
+    "attribution_unresolved_entries": 687,
+    "normalized_rows": 505,
+    "newly_inserted_rows": null,
+    "prospective_insert_rows": 505,
+    "confirmed_persisted_rows": null,
+    "execution_duration_ms": 691,
+    "partition_completion": "dry_run_validated",
+    "publication_timestamps_missing": 505
+   }
+  },
+  "timed_out": false,
+  "retries": 0
+ },
+ {
+  "request": {
+   "mode": "write",
+   "partition_date": "2026-10-30"
+  },
+  "pg_net_request_id": 102338,
+  "sent_at": "2026-12-13T18:29:19.822Z",
+  "http_status": 200,
+  "body": {
+   "mode": "write",
+   "partition_date": "2026-10-30",
+   "partition_status": "completed",
+   "rows_inserted": 505,
+   "state_status": "running",
+   "anchors_missing": [],
+   "partitions_remaining": 34,
+   "diagnostics": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "malformed_entries": 0,
+    "issuer_unresolved_entries": 0,
+    "deduplicated_entries": 0,
+    "previously_existing_rows": 0,
+    "entries_parsed": 5958,
+    "relevant_forms": 1636,
+    "excluded_forms": 4322,
+    "issuer_mapped_entries": 505,
+    "issuer_only_filings": 687,
+    "issuer_out_of_scope_entries": 444,
+    "issuer_evidence_persisted": 687,
+    "attribution_unresolved_entries": 687,
+    "normalized_rows": 505,
+    "newly_inserted_rows": 505,
+    "prospective_insert_rows": null,
+    "confirmed_persisted_rows": 505,
+    "execution_duration_ms": 2289,
+    "partition_completion": "completed",
+    "publication_timestamps_missing": 505
+   }
+  },
+  "timed_out": false,
+  "retries": 0
+ },
+ {
+  "request": {
+   "mode": "dry_run",
+   "partition_date": "2026-10-31"
+  },
+  "pg_net_request_id": 102339,
+  "sent_at": "2026-12-13T18:29:52.620Z",
+  "http_status": 200,
+  "body": {
+   "mode": "dry_run",
+   "partition_date": "2026-10-31",
+   "partition_status": "non_publication_calendar_preview",
+   "daily_index_url": "https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261031.idx",
+   "persisted": false,
+   "non_publication_reason": "weekend",
+   "non_publication_label": "Saturday or Sunday (UTC calendar day)",
+   "non_publication_evidence": "EDGAR daily master indices are published for business filing days only.",
+   "calendar_authority": "https://www.sec.gov/about/opm-status",
+   "observed_http_status": null,
+   "provider_failure": false,
+   "diagnostics": {
+    "provider_requests_attempted": 0,
+    "provider_requests_completed": 0,
+    "provider_http_statuses": [],
+    "entries_parsed": 0,
+    "malformed_entries": 0,
+    "relevant_forms": 0,
+    "excluded_forms": 0,
+    "issuer_mapped_entries": 0,
+    "issuer_only_filings": 0,
+    "issuer_out_of_scope_entries": 0,
+    "issuer_unresolved_entries": 0,
+    "issuer_evidence_persisted": null,
+    "attribution_unresolved_entries": 0,
+    "deduplicated_entries": 0,
+    "normalized_rows": 0,
+    "previously_existing_rows": 0,
+    "newly_inserted_rows": null,
+    "prospective_insert_rows": null,
+    "confirmed_persisted_rows": null,
+    "execution_duration_ms": 0,
+    "partition_completion": "no_index",
+    "publication_timestamps_missing": 0
+   }
+  },
+  "timed_out": false,
+  "retries": 0
+ },
+ {
+  "request": {
+   "mode": "write",
+   "partition_date": "2026-10-31"
+  },
+  "pg_net_request_id": 102347,
+  "sent_at": "2026-12-13T18:30:06.495Z",
+  "http_status": 200,
+  "body": {
+   "mode": "write",
+   "partition_date": "2026-10-31",
+   "partition_status": "no_index",
+   "non_publication_reason": "weekend",
+   "non_publication_label": "Saturday or Sunday (UTC calendar day)",
+   "non_publication_evidence": "EDGAR daily master indices are published for business filing days only.",
+   "calendar_authority": "https://www.sec.gov/about/opm-status",
+   "observed_http_status": null,
+   "provider_failure": false,
+   "diagnostics": {
+    "provider_requests_attempted": 0,
+    "provider_requests_completed": 0,
+    "provider_http_statuses": [],
+    "entries_parsed": 0,
+    "malformed_entries": 0,
+    "relevant_forms": 0,
+    "excluded_forms": 0,
+    "issuer_mapped_entries": 0,
+    "issuer_only_filings": 0,
+    "issuer_out_of_scope_entries": 0,
+    "issuer_unresolved_entries": 0,
+    "issuer_evidence_persisted": null,
+    "attribution_unresolved_entries": 0,
+    "deduplicated_entries": 0,
+    "normalized_rows": 0,
+    "previously_existing_rows": 0,
+    "newly_inserted_rows": 0,
+    "prospective_insert_rows": null,
+    "confirmed_persisted_rows": 0,
+    "execution_duration_ms": 123,
+    "partition_completion": "no_index",
+    "publication_timestamps_missing": 0
+   }
+  },
+  "timed_out": false,
+  "retries": 0
+ },
+ {
+  "request": {
+   "mode": "dry_run",
+   "partition_date": "2026-11-01"
+  },
+  "pg_net_request_id": 102348,
+  "sent_at": "2026-12-13T18:30:23.063Z",
+  "http_status": 200,
+  "body": {
+   "mode": "dry_run",
+   "partition_date": "2026-11-01",
+   "partition_status": "non_publication_calendar_preview",
+   "daily_index_url": "https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261101.idx",
+   "persisted": false,
+   "non_publication_reason": "weekend",
+   "non_publication_label": "Saturday or Sunday (UTC calendar day)",
+   "non_publication_evidence": "EDGAR daily master indices are published for business filing days only.",
+   "calendar_authority": "https://www.sec.gov/about/opm-status",
+   "observed_http_status": null,
+   "provider_failure": false,
+   "diagnostics": {
+    "provider_requests_attempted": 0,
+    "provider_requests_completed": 0,
+    "provider_http_statuses": [],
+    "entries_parsed": 0,
+    "malformed_entries": 0,
+    "relevant_forms": 0,
+    "excluded_forms": 0,
+    "issuer_mapped_entries": 0,
+    "issuer_only_filings": 0,
+    "issuer_out_of_scope_entries": 0,
+    "issuer_unresolved_entries": 0,
+    "issuer_evidence_persisted": null,
+    "attribution_unresolved_entries": 0,
+    "deduplicated_entries": 0,
+    "normalized_rows": 0,
+    "previously_existing_rows": 0,
+    "newly_inserted_rows": null,
+    "prospective_insert_rows": null,
+    "confirmed_persisted_rows": null,
+    "execution_duration_ms": 0,
+    "partition_completion": "no_index",
+    "publication_timestamps_missing": 0
+   }
+  },
+  "timed_out": false,
+  "retries": 0
+ },
+ {
+  "request": {
+   "mode": "write",
+   "partition_date": "2026-11-01"
+  },
+  "pg_net_request_id": 102349,
+  "sent_at": "2026-12-13T18:30:37.523Z",
+  "http_status": 200,
+  "body": {
+   "mode": "write",
+   "partition_date": "2026-11-01",
+   "partition_status": "no_index",
+   "non_publication_reason": "weekend",
+   "non_publication_label": "Saturday or Sunday (UTC calendar day)",
+   "non_publication_evidence": "EDGAR daily master indices are published for business filing days only.",
+   "calendar_authority": "https://www.sec.gov/about/opm-status",
+   "observed_http_status": null,
+   "provider_failure": false,
+   "diagnostics": {
+    "provider_requests_attempted": 0,
+    "provider_requests_completed": 0,
+    "provider_http_statuses": [],
+    "entries_parsed": 0,
+    "malformed_entries": 0,
+    "relevant_forms": 0,
+    "excluded_forms": 0,
+    "issuer_mapped_entries": 0,
+    "issuer_only_filings": 0,
+    "issuer_out_of_scope_entries": 0,
+    "issuer_unresolved_entries": 0,
+    "issuer_evidence_persisted": null,
+    "attribution_unresolved_entries": 0,
+    "deduplicated_entries": 0,
+    "normalized_rows": 0,
+    "previously_existing_rows": 0,
+    "newly_inserted_rows": 0,
+    "prospective_insert_rows": null,
+    "confirmed_persisted_rows": 0,
+    "execution_duration_ms": 127,
+    "partition_completion": "no_index",
+    "publication_timestamps_missing": 0
+   }
+  },
+  "timed_out": false,
+  "retries": 0
+ }
+]
