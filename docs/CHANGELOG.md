@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-13 — R12 operational closeout (managed production; Group 1 blocked at October 28)
+
+- Applied only `20261213140000_r12_recovery_accounting_and_resume_v1.sql`, unedited, 15:16:22 UTC; ledger **95 → 96**; recorded hash `ae6a3c48…5a8dee` (committed LF bytes, 19,032 bytes, blob `fc663a29`; the stated `9591bc68…` is the CRLF rendering of the same content).
+- Insertion ledger table private (RLS on, no policies, service-only), 0 rows; eight R12 functions service-role only; `recovery_acceptance` present.
+- Deployed `recover-sec-edgar-gap` (submitted `601ed0d9…`) and `sync-sec-edgar-filings` (submitted `edef80ac…`) 15:17:35–15:17:53 UTC; closures match the approved hashes; runtime IDs UNKNOWN.
+- October 28 dry run: HTTP 422 `ISSUER_UNRESOLVED` (491 entries). Group stopped; no write; recovery stays 2/39, 692, 1,146 filings, revision 15, paused. ISS-075 opened.
+
 ## 2026-12-13 — R12 operational closeout (engineering)
 
 - Record production through October 27: ledger **95**, recovery **2/39**, **692** insertions, **1,146** filing rows, revision **15**, next **2026-10-28**. Lovable evidence `634a423fd5eae89e99b60b508dd5b34d0cc6b129` and `5a6e083ef77710bf6d877062b0266bdbed49bd25`.

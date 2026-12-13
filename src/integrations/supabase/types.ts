@@ -9173,6 +9173,28 @@ export type Database = {
         }
         Relationships: []
       }
+      sec_edgar_gap_recovery_insertions: {
+        Row: {
+          dedupe_key: string
+          inserted_at: string
+          partition_date: string
+          recovery_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          dedupe_key: string
+          inserted_at?: string
+          partition_date: string
+          recovery_id: string
+        }
+        Update: {
+          dedupe_key?: string
+          inserted_at?: string
+          partition_date?: string
+          recovery_id?: string
+        }
+        Relationships: []
+      }
       sec_edgar_gap_recovery_state: {
         Row: {
           anchors_missing: NonNullable<Json>
@@ -9192,6 +9214,7 @@ export type Database = {
           partitions_completed: NonNullable<Json>
           reconciled_at: string | null
           reconciliation_status: string
+          recovery_acceptance: NonNullable<Json>
           recovery_id: string
           required_anchor_accessions: NonNullable<Json>
           rows_inserted: number
@@ -9218,6 +9241,7 @@ export type Database = {
           partitions_completed?: NonNullable<Json>
           reconciled_at?: string | null
           reconciliation_status?: string
+          recovery_acceptance?: NonNullable<Json>
           recovery_id?: string
           required_anchor_accessions?: NonNullable<Json>
           rows_inserted?: number
@@ -9243,6 +9267,7 @@ export type Database = {
           partitions_completed?: NonNullable<Json>
           reconciled_at?: string | null
           reconciliation_status?: string
+          recovery_acceptance?: NonNullable<Json>
           recovery_id?: string
           required_anchor_accessions?: NonNullable<Json>
           rows_inserted?: number

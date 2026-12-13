@@ -1,4 +1,20 @@
-﻿# Session handoff — December 13, 2026 (R12 operational closeout)
+﻿# Session handoff — December 13, 2026 (R12 operational closeout — managed production, Group 1 BLOCKED at October 28) — executed
+
+**Status:** **PARTIAL.** Lovable Cloud only; editor `d990db64` (main `36591150` ancestor). Steps A–D complete, Group 1 **blocked on its first date**. Migration `20261213140000` applied once, unedited, **2026-12-13 15:16:22 UTC**; ledger **95 → 96**; recorded hash `ae6a3c48632d2731ab6e7927c9bcd92d0ccc4f5c5550552190cab186fb5a8dee` = committed LF bytes (19,032 bytes, blob `fc663a29`). The assignment's `9591bc68…` / 19,552 bytes is the same content with CRLF line endings (reproduced exactly). R08 unapplied.
+
+**Security:** `sec_edgar_gap_recovery_insertions` has RLS on, no policies, primary key `(recovery_id, dedupe_key)`, 0 rows; PUBLIC/anon/authenticated hold no privilege; service_role retains access (full table privileges from the default ACL, broader than the SELECT/INSERT the migration grants; the platform sandbox role holds SELECT/INSERT). All eight R12 privileged functions: PUBLIC/anon/authenticated EXECUTE false, service_role true. `recovery_acceptance` exists (`{}`). Default privileges untouched.
+
+**Deployments (15:17:35–15:17:53 UTC):** `recover-sec-edgar-gap` closure `f4591ba3…8d287b` (17 files), submitted `601ed0d96e956038d2037ae4490a90eda3fb08a5f399c2dcad4ca049e61f0440`; `sync-sec-edgar-filings` closure `894223ca…924451` (11 files), submitted `edef80acd97c932aeec0d0c06e2aeb33224f565c1c67f8f2feee1f0443333a9e`. Runtime revisions UNKNOWN. OPTIONS 200/200; unauthenticated POST 401 / 403. No recovery call between migration and deploy.
+
+**Group 1:** October 28 dry run (15:18:08 UTC, once) returned **HTTP 422 `ISSUER_UNRESOLVED`**, 491 unresolved in-scope entries (first 25 itemised: `ISSUER_LEVEL_MULTI_TICKER`, `AMBIGUOUS_MULTI_CLASS`). Stop condition; **no write sent; Oct 29–Nov 1 not attempted.** Evidence `docs/release/r12-group1-oct28-blocked/` (ISS-075).
+
+**State preserved:** recovery **2/39**, **692**, stored filings **1,146** (md5 `589ba2fd…`), next **2026-10-28**, revision **15**, 82 anchors / 0 missing, unreconciled, paused (4), no lease, insertion ledger 0 rows, Oct 26 = 224 and Oct 27 = 468 unchanged. 36 jobs (`f69f38b1…`; 25/52/53/54 identical), 12 public intel rows, 2,468 intel events, MCP 404. No resume, extension, reconciliation, secret, cron, publish.
+
+**Next:** owner decision on ISS-075 (source correction or policy for multi-ticker / multi-class issuers on `main`). R02 stabilization item: register the canonical overlay-policy allowance for `docs/release/r12-oct27-before-snapshot/` and `docs/release/r12-oct27-after-snapshot/`.
+
+---
+
+# Session handoff — December 13, 2026 (R12 operational closeout)
 
 **Status:** Production is `main` **`b096f9a63d3d4c79b8b581143cde3f6005fdf358`**. Ledger **95**. R12 migration applied. Recovery **2/39**, cumulative insertions **692**, stored filings **1,146**, next partition **2026-10-28**, revision **15**, **82** historical anchors, unreconciled, ingestion paused, consecutive failures **4**, job **52** unchanged. Lovable evidence **`634a423fd5eae89e99b60b508dd5b34d0cc6b129`** (Gates A–D) and **`5a6e083ef77710bf6d877062b0266bdbed49bd25`** (Gates E–F). October 27 write matched the dry run at **2,551 ms** (468 inserted, 5,071 parsed). ISS-052 source and runtime are closed. Do not replay October 26 or October 27.
 **Engineering:** This branch adds `20261213140000_r12_recovery_accounting_and_resume_v1.sql` (committed-byte SHA-256 `9591bc683ba3c9887b842564169aad668af1baa3ff0a5932d6fd895368494efd`, 19,552 bytes) without editing the applied R12 migration. A recovery insertion ledger distinguishes pre-existing rows from recovery inserts. A new partition outcome separates this invocation, earlier recovery insertions, and rows present before recovery. `recovery_acceptance` stays on the reconciled revision, and resume validation must match the current checkpoint revision and the current `ingestion_paused_at`. An invalid ticker map cannot classify CIKs as out of scope. The migration is **unapplied**. Ledger stays **95**.
