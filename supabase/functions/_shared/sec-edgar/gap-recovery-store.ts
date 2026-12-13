@@ -159,6 +159,15 @@ export type GapRecoveryStore = {
   accessionKeysPresent(accessions: string[]): Promise<Set<string> | null>;
   accessionKeysInFilingDateRange(start: string, end: string): Promise<Set<string> | null>;
   insertRecoveryBootstrapRow(state: GapRecoveryState): Promise<boolean>;
+  recordBridgeEvidence?(leaseHolder: string, evidence: Record<string, unknown>): Promise<boolean>;
+  commitPartitionOutcome?(
+    leaseHolder: string,
+    partitionDate: string,
+    confirmedInserted: number,
+    outcome: PartitionOutcomeRecord,
+  ): Promise<boolean>;
+  countPartitionRows?(partitionDate: string): Promise<number | null>;
+  extendCoverage?(leaseHolder: string, newEnd: string, expectedRevision: number, finalizedThrough: string): Promise<boolean>;
   reconcileCheckpointAtomic?(input: {
     leaseHolder: string;
     expectedRevision: number;

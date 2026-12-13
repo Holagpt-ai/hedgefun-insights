@@ -5,7 +5,7 @@ import {
   interpretCheckpointQuery,
   normalizeAnchorAccessions,
 } from "../_shared/sec-edgar/checkpoint.ts";
-import { SEC_GAP_RECOVERY_ID, type GapRecoveryState } from "../_shared/sec-edgar/gap-recovery.ts";
+import { SEC_GAP_RECOVERY_ID, validatePersistedGapRecovery, type GapRecoveryState } from "../_shared/sec-edgar/gap-recovery.ts";
 import {
   selectAccessionsInFilingDateRange,
   selectCatalystRowsByInBatches,
@@ -29,7 +29,7 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
       if (!data) return { status: "absent" as const };
       try {
         const state = gapRecoveryStateFromRow(data as never);
-        if (state.recovery_id !== SEC_GAP_RECOVERY_ID) return { status: "invalid" as const };
+        if (validatePersistedGapRecovery(state)) return { status: "invalid" as const };
         return { status: "found" as const, state };
       } catch {
         return { status: "invalid" as const };
@@ -43,6 +43,43 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
       const row = gapRecoveryRowFromState(state, {});
       const { error } = await supabase.from("sec_edgar_gap_recovery_state").insert(row);
       return !error;
+    },
+    async countPartitionRows(partitionDate: string) {
+      const { count, error } = await supabase
+        .from("catalyst_events")
+        .select("id", { count: "exact", head: true })
+        .eq("provider", "sec_edgar")
+        .eq("event_date", partitionDate);
+      if (error || count === null) return null;
+      return count;
+    },
+    async commitPartitionOutcome(leaseHolder, partitionDate, confirmedInserted, outcome) {
+      const { data, error } = await supabase.rpc("commit_sec_edgar_gap_partition_outcome_v1", {
+        p_recovery_id: SEC_GAP_RECOVERY_ID,
+        p_lease_holder: leaseHolder,
+        p_partition_date: partitionDate,
+        p_confirmed_inserted: confirmedInserted,
+        p_outcome: outcome,
+      });
+      return !error && data === true;
+    },
+    async recordBridgeEvidence(leaseHolder, evidence) {
+      const { data, error } = await supabase.rpc("record_sec_edgar_gap_bridge_v1", {
+        p_recovery_id: SEC_GAP_RECOVERY_ID,
+        p_lease_holder: leaseHolder,
+        p_evidence: evidence,
+      });
+      return !error && data === true;
+    },
+    async extendCoverage(leaseHolder, newEnd, expectedRevision, finalizedThrough) {
+      const { data, error } = await supabase.rpc("extend_sec_edgar_gap_recovery_coverage_v1", {
+        p_recovery_id: SEC_GAP_RECOVERY_ID,
+        p_lease_holder: leaseHolder,
+        p_new_coverage_end: newEnd,
+        p_expected_revision: expectedRevision,
+        p_finalized_through: finalizedThrough,
+      });
+      return !error && data === true;
     },
     async upsert(state, partitionOutcomes, leaseHolder) {
       const payload = gapRecoveryRowFromState(state, partitionOutcomes);

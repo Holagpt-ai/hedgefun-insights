@@ -1,5 +1,10 @@
 # Project memory
 
+## Verified continuity checkpoint — December 12, 2026 (R12 closeout on PR #332)
+
+- **GitHub `main`:** **`2375d2a166480260b25b9e433e8b3029424f4200`**. Ledger **94**. R12 closeout is PR **#332** and is **not merged**. Migration `20261212220000` **unapplied**. No production SEC writes.
+- **SEC:** Revision **15**, **1/39**, October 26 completed with **224** insertions, next **2026-10-27**, ingestion paused, job **52** preserved. Bridge, partition commit, and independent-validation gates are in the unapplied migration and Edge code only.
+
 ## Verified continuity checkpoint — December 12, 2026 (R12 SEC recovery engineering reopened)
 
 - **GitHub `main`:** **`2375d2a166480260b25b9e433e8b3029424f4200`** (PR **#331** merged). Vercel production check **SUCCESS**. Ledger **94**. ISS-071 closed. R08 payment migration **unapplied**. Lovable evidence through **`fdf91066`**. **66/213** anon write grants remain an R02 acceptance item.

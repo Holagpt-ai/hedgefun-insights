@@ -99,6 +99,7 @@ export const SEC_GAP_RECOVERY_MODES = [
   "dry_run",
   "write",
   "reconcile_checkpoint",
+  "extend_coverage",
   "status",
 ] as const;
 
@@ -110,13 +111,48 @@ export function parseSecGapRecoveryMode(raw: unknown): SecGapRecoveryMode | null
   return SEC_GAP_RECOVERY_MODES.includes(mode) ? mode : null;
 }
 
+export function isRealCalendarDate(iso: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const [year, month, day] = iso.split("-").map(Number);
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  return utc.getUTCFullYear() === year && utc.getUTCMonth() === month - 1 && utc.getUTCDate() === day;
+}
+
 export function validateRecoveryPartitionDate(
   partitionDate: string,
   state: Pick<GapRecoveryState, "coverage_start" | "coverage_end">,
 ): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(partitionDate) &&
+  return isRealCalendarDate(partitionDate) &&
+    isRealCalendarDate(state.coverage_start) &&
+    isRealCalendarDate(state.coverage_end) &&
     partitionDate >= state.coverage_start &&
     partitionDate <= state.coverage_end;
+}
+
+export function validatePersistedGapRecovery(state: GapRecoveryState): string | null {
+  if (state.recovery_id !== SEC_GAP_RECOVERY_ID) return "RECOVERY_ID";
+  if (state.stream_key !== "issuer_direct_latest_filings") return "STREAM";
+  if (!isRealCalendarDate(state.coverage_start) || !isRealCalendarDate(state.coverage_end)) return "COVERAGE_DATE";
+  if (state.coverage_end < state.coverage_start) return "COVERAGE_ORDER";
+  if (!isRealCalendarDate(state.next_partition_date)) return "NEXT_DATE";
+  if (!["pending", "running", "paused", "completed", "failed"].includes(state.status)) return "STATUS";
+  if (state.canonical_checkpoint_revision !== null &&
+    (!Number.isInteger(state.canonical_checkpoint_revision) || state.canonical_checkpoint_revision < 0)) {
+    return "REVISION";
+  }
+  const dates = new Set(listRecoveryPartitionDates(state.coverage_start, state.coverage_end));
+  const seen = new Set<string>();
+  for (const part of state.partitions_completed) {
+    if (!dates.has(part) || seen.has(part)) return "PARTITION_DATES";
+    seen.add(part);
+  }
+  if (state.reconciliation_status === "reconciled" && state.fresh_anchor_accessions.length < 1) {
+    return "RECONCILE_ANCHORS";
+  }
+  if (state.reconciliation_status !== "reconciled" && state.reconciliation_status !== "unreconciled") {
+    return "RECONCILE_STATUS";
+  }
+  return null;
 }
 
 export function recoveryLeaseActive(

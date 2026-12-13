@@ -1,0 +1,102 @@
+import { SEC_LATEST_FILINGS_MAX_PAGES } from "./checkpoint.ts";
+import { buildLatestFilingsAtomUrl, parseLatestFilingsAtom, SEC_INCLUDED_FORMS, SEC_LATEST_FILINGS_PAGE_SIZE, type SecFeedEntry, type SecFetchResult } from "./ingest.ts";
+
+export type FreshFeedBridgeEvidence = {
+  status: "complete";
+  expected_revision: number;
+  coverage_end: string;
+  boundary_accession: string;
+  pages_fetched: number;
+  eligible_required: number;
+  eligible_persisted: number;
+  excluded_forms: number;
+};
+
+export type BridgeFeedEntry = {
+  accession: string;
+  form_type: string;
+};
+
+/** Newest-first feed. Boundary is the first accession already in recovered coverage. */
+export function evaluateFreshFeedBridge(input: {
+  entries: readonly BridgeFeedEntry[];
+  recoveredAccessions: ReadonlySet<string>;
+  persistedAccessions: ReadonlySet<string>;
+  pagesFetched: number;
+  exhaustedPageBudget: boolean;
+  expectedRevision: number;
+  coverageEnd: string;
+}): { ok: true; evidence: FreshFeedBridgeEvidence } | { ok: false; error: string; missingEligible: string[] } {
+  if (input.pagesFetched < 1 || input.pagesFetched > SEC_LATEST_FILINGS_MAX_PAGES) {
+    return { ok: false, error: "BRIDGE_PAGE_BUDGET", missingEligible: [] };
+  }
+  const pendingEligible: string[] = [];
+  let excluded = 0;
+  for (const entry of input.entries) {
+    if (input.recoveredAccessions.has(entry.accession)) {
+      const missing = pendingEligible.filter((a) => !input.persistedAccessions.has(a));
+      if (missing.length > 0) {
+        return { ok: false, error: "BRIDGE_ELIGIBLE_UNPERSISTED", missingEligible: missing };
+      }
+      return {
+        ok: true,
+        evidence: {
+          status: "complete",
+          expected_revision: input.expectedRevision,
+          coverage_end: input.coverageEnd,
+          boundary_accession: entry.accession,
+          pages_fetched: input.pagesFetched,
+          eligible_required: pendingEligible.length,
+          eligible_persisted: pendingEligible.length,
+          excluded_forms: excluded,
+        },
+      };
+    }
+    if (SEC_INCLUDED_FORMS.has(entry.form_type)) pendingEligible.push(entry.accession);
+    else excluded += 1;
+  }
+  if (input.exhaustedPageBudget) {
+    return { ok: false, error: "BRIDGE_BUDGET_EXHAUSTED", missingEligible: pendingEligible };
+  }
+  return { ok: false, error: "BRIDGE_BOUNDARY_NOT_FOUND", missingEligible: pendingEligible };
+}
+
+export async function walkFreshFeedBridge(input: {
+  fetchSec: (url: string) => Promise<SecFetchResult>;
+  recoveredAccessions: ReadonlySet<string>;
+  persistedAccessions: ReadonlySet<string>;
+  expectedRevision: number;
+  coverageEnd: string;
+}): Promise<
+  | { ok: true; evidence: FreshFeedBridgeEvidence; feed: SecFeedEntry[]; pagesFetched: number }
+  | { ok: false; error: string; missingEligible: string[]; feed: SecFeedEntry[]; pagesFetched: number }
+> {
+  const entries: BridgeFeedEntry[] = [];
+  const feed: SecFeedEntry[] = [];
+  for (let page = 0; page < SEC_LATEST_FILINGS_MAX_PAGES; page += 1) {
+    const res = await input.fetchSec(buildLatestFilingsAtomUrl(page * SEC_LATEST_FILINGS_PAGE_SIZE));
+    if (!res.ok) return { ok: false, error: res.reason ?? "PROVIDER_ERROR", missingEligible: [], feed, pagesFetched: page };
+    const parsed = parseLatestFilingsAtom(res.text);
+    if (page === 0 && parsed.length === 0) {
+      return { ok: false, error: "BRIDGE_EMPTY_FEED", missingEligible: [], feed, pagesFetched: page + 1 };
+    }
+    for (const entry of parsed) {
+      feed.push(entry);
+      entries.push({ accession: entry.accession_number, form_type: entry.form_type });
+    }
+    const evaluated = evaluateFreshFeedBridge({
+      entries,
+      recoveredAccessions: input.recoveredAccessions,
+      persistedAccessions: input.persistedAccessions,
+      pagesFetched: page + 1,
+      exhaustedPageBudget: page + 1 >= SEC_LATEST_FILINGS_MAX_PAGES,
+      expectedRevision: input.expectedRevision,
+      coverageEnd: input.coverageEnd,
+    });
+    if (evaluated.ok) return { ...evaluated, feed, pagesFetched: page + 1 };
+    if (evaluated.error === "BRIDGE_ELIGIBLE_UNPERSISTED" || evaluated.error === "BRIDGE_BUDGET_EXHAUSTED") {
+      return { ...evaluated, feed, pagesFetched: page + 1 };
+    }
+  }
+  return { ok: false, error: "BRIDGE_BUDGET_EXHAUSTED", missingEligible: [], feed, pagesFetched: SEC_LATEST_FILINGS_MAX_PAGES };
+}

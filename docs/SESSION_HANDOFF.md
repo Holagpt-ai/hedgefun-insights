@@ -1,8 +1,8 @@
-﻿# Session handoff — December 12, 2026 (R12 SEC recovery engineering)
+﻿# Session handoff — December 12, 2026 (R12 SEC recovery closeout)
 
-**Status:** Owner reopened SEC recovery engineering. `main` @ **`2375d2a1`** (PR **#331**). Ledger **94**. Checkpoint revision **15** / **1/39** / next **2026-10-27** **unchanged** (no production writes). ISS-052 source fix remains; runtime validation pending until deploy + Oct 27 dry run.
-**Engineering:** Fail-closed recovery lookup, lease-fenced `apply_sec_edgar_gap_recovery_state_v1`, monotonic `extend_sec_edgar_gap_recovery_coverage_v1`, atomic `reconcile_sec_edgar_gap_checkpoint_v1`. Migration **not applied**. Runbook `docs/release/batch-h3-sec-checkpoint-gap-recovery-v1.md`.
-**Next:** Merge R12 PR. Lovable applies `20261212220000` and deploys `recover-sec-edgar-gap` + `sync-sec-edgar-filings` only after Gate A. No resume RPC. No Catalyst distribution.
+**Status:** PR **#332** closeout on `cursor/r12-sec-edgar-recovery`. `main` remains **`2375d2a1`**. Ledger **94**. Checkpoint revision **15** / **1/39** / next **2026-10-27** **unchanged**. No production writes.
+**Engineering:** Coverage extension is a dedicated paused, lease-checked RPC. Generic persistence cannot move coverage, anchors, revision, or completed outcomes. Fresh-feed bridge walks at most 20 Latest Filings pages and blocks reconciliation until every eligible filing before the recovered boundary is persisted. Partition completion is lease-fenced and idempotent. Reconciliation is atomic and evidence-bound. Resume requires a recorded independent dry-run validation for the reconciled revision. Migration `20261212220000` remains **unapplied**.
+**Next:** Review CI on **#332**. Do not apply SQL, deploy Edge, or call resume. Do not start R02.
 
 ---
 

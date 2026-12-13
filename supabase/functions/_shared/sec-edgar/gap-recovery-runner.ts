@@ -4,6 +4,7 @@ import {
   partitionDateInRecoveryWindow,
   validateDailyIndexMaterial,
 } from "./daily-index.ts";
+import { evaluateFreshFeedBridge, walkFreshFeedBridge } from "./gap-recovery-bridge.ts";
 import { planCheckpointReconcile } from "./gap-recovery-reconcile.ts";
 import {
   edgarDailyIndexUrl,
@@ -72,11 +73,43 @@ function checkpointReadFailure(load: CheckpointAnchorLoad): GapRecoveryRunResult
   return null;
 }
 
+async function persistBridgeFilings(
+  deps: GapRecoveryRunnerDeps,
+  feed: readonly { accession_number: string; form_type: string; cik: string; company_name: string | null; filing_date: string | null; accepted_at: string | null; filing_url: string | null; primary_document: string | null; sec_items: string[] | null }[],
+  missing: ReadonlySet<string>,
+): Promise<boolean> {
+  const needed = feed.filter((entry) => missing.has(entry.accession_number));
+  if (needed.length === 0) return false;
+  const cikResult = await deps.secFetch(SEC_COMPANY_TICKERS_EXCHANGE_URL);
+  if (!cikResult.ok) return false;
+  const summary = emptySecSummary();
+  const rows = toCatalystRowsFromSec(needed, parseCompanyTickersExchangeJson(cikResult.json), summary);
+  if (rows.length === 0) return false;
+  const existing = await deps.store.findExistingDedupeKeys(rows.map((row) => row.dedupe_key));
+  if (!existing) return false;
+  const parts = partitionSecIngestRows(rows, existing);
+  if (parts.incoming.length === 0) return true;
+  const inserted = await deps.store.insertNewRows(parts.incoming as unknown as Record<string, unknown>[]);
+  return inserted !== null && inserted === parts.incoming.length;
+}
+
 async function persistState(
   deps: GapRecoveryRunnerDeps,
   state: GapRecoveryState,
   outcomes: Record<string, PartitionOutcomeRecord>,
 ): Promise<boolean> {
+  if (deps.store.commitPartitionOutcome) {
+    const completed = state.partitions_completed;
+    const date = completed[completed.length - 1];
+    const outcome = date ? outcomes[date] : undefined;
+    if (date && outcome?.status === "completed") {
+      const confirmed = deps.store.countPartitionRows
+        ? await deps.store.countPartitionRows(date)
+        : outcome.rows_inserted;
+      if (typeof confirmed !== "number") return false;
+      return await deps.store.commitPartitionOutcome(deps.runId, date, confirmed, outcome);
+    }
+  }
   return await deps.store.upsert(state, outcomes, deps.runId);
 }
 
@@ -202,6 +235,49 @@ export async function runSecGapRecoveryPartition(
       if (!deps.writeEnabled) {
         return { ok: false, status: 409, error: "WRITE_DISABLED" };
       }
+      const revisionForBridge = loaded.canonical_checkpoint_revision;
+      if (revisionForBridge === null) {
+        return { ok: false, status: 409, error: "CHECKPOINT_REVISION_UNKNOWN" };
+      }
+      const bridge = await walkFreshFeedBridge({
+        fetchSec: deps.secFetch,
+        recoveredAccessions: gapAccessions,
+        persistedAccessions: gapAccessions,
+        expectedRevision: revisionForBridge,
+        coverageEnd: loaded.coverage_end,
+      });
+      let bridgeResult = bridge;
+      if (!bridgeResult.ok && bridgeResult.error === "BRIDGE_ELIGIBLE_UNPERSISTED") {
+        const persisted = await persistBridgeFilings(deps, bridgeResult.feed, new Set(bridgeResult.missingEligible));
+        if (!persisted) return { ok: false, status: 409, error: "BRIDGE_PERSIST_FAILED" };
+        const persistedAccessions = new Set([...gapAccessions, ...bridgeResult.missingEligible]);
+        const retried = evaluateFreshFeedBridge({
+          entries: bridgeResult.feed.map((entry) => ({
+            accession: entry.accession_number,
+            form_type: entry.form_type,
+          })),
+          recoveredAccessions: gapAccessions,
+          persistedAccessions,
+          pagesFetched: bridgeResult.pagesFetched,
+          exhaustedPageBudget: false,
+          expectedRevision: revisionForBridge,
+          coverageEnd: loaded.coverage_end,
+        });
+        if (!retried.ok) return { ok: false, status: 409, error: retried.error };
+        bridgeResult = {
+          ...retried,
+          feed: bridgeResult.feed,
+          pagesFetched: bridgeResult.pagesFetched,
+        };
+      }
+      if (!bridgeResult.ok) {
+        return { ok: false, status: 409, error: bridgeResult.error };
+      }
+      if (!deps.store.recordBridgeEvidence) {
+        return { ok: false, status: 500, error: "BRIDGE_RPC_UNAVAILABLE" };
+      }
+      const recorded = await deps.store.recordBridgeEvidence(deps.runId, bridgeResult.evidence);
+      if (!recorded) return { ok: false, status: 409, error: "BRIDGE_EVIDENCE_REJECTED" };
       if (!deps.store.reconcileCheckpointAtomic) {
         return { ok: false, status: 500, error: "RECONCILE_RPC_UNAVAILABLE" };
       }
@@ -232,6 +308,32 @@ export async function runSecGapRecoveryPartition(
           ingestion_paused_preserved: true,
         },
       };
+    } finally {
+      await deps.store.releaseLease(deps.runId);
+    }
+  }
+
+  if (mode === "extend_coverage") {
+    if (!deps.writeEnabled) return { ok: false, status: 409, error: "WRITE_DISABLED" };
+    if (!deps.store.extendCoverage) return { ok: false, status: 500, error: "EXTEND_RPC_UNAVAILABLE" };
+    const looked = await deps.store.lookup();
+    if (looked.status === "database_unavailable") return { ok: false, status: 503, error: "RECOVERY_STATE_UNAVAILABLE" };
+    if (looked.status !== "found") return { ok: false, status: 409, error: "RECOVERY_NOT_INITIALIZED" };
+    if (looked.state.canonical_checkpoint_revision === null) {
+      return { ok: false, status: 409, error: "CHECKPOINT_REVISION_UNKNOWN" };
+    }
+    const leased = await deps.store.tryAcquireLease(deps.runId, 120);
+    if (leased === null) return { ok: false, status: 500, error: "DATABASE_ERROR" };
+    if (!leased) return { ok: false, status: 409, error: "RECOVERY_LEASE_BUSY" };
+    try {
+      const extended = await deps.store.extendCoverage(
+        deps.runId,
+        partitionDate,
+        looked.state.canonical_checkpoint_revision,
+        latestFinalizedDailyIndexDate(deps.nowMs()),
+      );
+      if (!extended) return { ok: false, status: 409, error: "COVERAGE_EXTENSION_REJECTED" };
+      return { ok: true, body: { mode, coverage_end: partitionDate, ingestion_paused_preserved: true } };
     } finally {
       await deps.store.releaseLease(deps.runId);
     }

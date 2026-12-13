@@ -9,8 +9,10 @@
 - **C** Dry-run then authorized write for **2026-10-27** only. Stop on discrepancy. Revision stays 15.
 - **D** Sequential bounded groups through the original window. No uncontrolled loop.
 - **E** `extend_sec_edgar_gap_recovery_coverage_v1` only for a finalized cutover date. Do not mark future dates complete.
-- **F** `reconcile_checkpoint` requires write gate **and** `authorize_checkpoint_advance`. Atomic RPC. Then a separate ordinary `sync-sec-edgar-filings` dry run. Self-comparison is not proof.
-- **G** Separate owner approval before `resume_sec_edgar_ingestion_v1` and one bounded ordinary write. Do not duplicate job 52.
+- **F** `reconcile_checkpoint` requires the write gate, `authorize_checkpoint_advance`, complete partition coverage, and durable fresh-feed bridge evidence bound to the current revision. The atomic RPC is the only checkpoint write. A page-0 overlap is not enough.
+- **G** A genuine `sync-sec-edgar-filings` dry run must reach the reconciled checkpoint and record independent validation. Separate owner approval is still required before `resume_sec_edgar_ingestion_v1`. Resume stays blocked until that validation exists. Do not duplicate job 52.
+
+Do not activate recovery from this runbook while the engineering PR is still open. The current procedure starts at the existing checkpoint and **2026-10-27**. Ledger **94** stays in place until the approved apply.
 
 Catalyst distribution stays frozen (R05 backlog unchanged).
 
@@ -23,7 +25,11 @@ Catalyst distribution stays frozen (R05 backlog unchanged).
 - **CHECKPOINT_GAP:** 82 anchors not in 2,000-entry Latest Filings scan.
 - Job **52** active; **`ingestion_paused` true**.
 
-## Executable activation sequence (Windows PowerShell)
+## Historical activation sequence — superseded, do not execute
+
+The steps below describe the original December bootstrap. They are not the current procedure. Do not apply the already-applied recovery migrations again, do not bootstrap a new recovery row, and do not process 2026-10-26.
+
+## Executable activation sequence (Windows PowerShell) — historical record only
 
 1. **Keep ingestion paused** — confirm `ingestion_paused=true` on `sec_edgar_sync_state`; do not enable job **52** overlap with recovery (recurring sync returns `RECOVERY_IN_PROGRESS` until reconciled).
 

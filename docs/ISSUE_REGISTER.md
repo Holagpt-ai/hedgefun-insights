@@ -2,7 +2,7 @@
 
 Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirmed**, **reported**, **deferred**.
 
-**R12 SEC recovery (Dec 12, 2026 — engineering reopened):** Production still frozen at revision **15**, **1/39**, next **2026-10-27**. ISS-052 lookup batching **FIXED in git** (PR **#306**); **runtime OPEN** until `recover-sec-edgar-gap` redeploy and Oct 27 dry run. Forward migration `20261212220000` **not applied**.
+**R12 SEC recovery (Dec 12, 2026 — closeout on PR #332):** Production still frozen at revision **15**, **1/39**, next **2026-10-27**, **224** insertions. ISS-052 lookup batching **FIXED in git** (PR **#306**); **runtime OPEN** until `recover-sec-edgar-gap` redeploy and Oct 27 dry run. Forward migration `20261212220000` **not applied**. Reconciliation and resume stay blocked until bridge evidence and independent validation exist.
 
 **R10 community/alerts/media (Dec 12, 2026 — activated):** Lovable **`30098cf2`**; ledger **93→94**; migrations `20261212153000` + `20261212210000_iss071_*` applied; four Edge functions deployed; 14/14 function ACL checks PASS. Community frontend **OFF**. **ISS-013** engineering **PARTIAL** — public Community still Coming Soon.
 

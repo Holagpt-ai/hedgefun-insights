@@ -1,4 +1,4 @@
-﻿> **2026-12-12 R12 SEC recovery (engineering, not activated):** `main` **`2375d2a1`** (PR **#331**). Ledger **94**. Migration `20261212220000_r12_sec_gap_recovery_integrity_v1.sql` **unapplied**. SEC checkpoint **not** advanced. Edge `recover-sec-edgar-gap` remains pre-ISS-052 **v5** until owner deploy.
+﻿> **2026-12-12 R12 closeout (engineering, not activated):** PR **#332**. `main` **`2375d2a1`**. Ledger **94**. Migration `20261212220000_r12_sec_gap_recovery_integrity_v1.sql` **unapplied**. SEC checkpoint **not** advanced. Edge `recover-sec-edgar-gap` remains pre-ISS-052 **v5** until owner deploy.
 >
 > **2026-12-12 ISS-071 (activated):** Lovable evidence **`6c8a0f68`**, **`fdf91066`**. Migration `20261212210000_iss071_revoke_anon_user_price_alert_table_grants_v1.sql` applied **2026-12-12 21:48:55 UTC** (SHA-256 `769d30d2f6789e5c875207aec349a0014e9899820f10a3efdc70d3538f2bc561`). SQL ledger **94**. Anon table grants revoked on `user_price_alerts` / `user_price_alert_triggers`; R10 function ACLs intact. R08 payment migration **unapplied**.
 >

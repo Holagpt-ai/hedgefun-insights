@@ -241,5 +241,13 @@ serve(async (req) => {
     fetchFn: fetch,
     store,
     loadGapRecoveryState,
+    recordIndependentValidation: async (revision) => {
+      const { data, error } = await supabase.rpc("record_sec_edgar_gap_independent_validation_v1", {
+        p_stream_key: "issuer_direct_latest_filings",
+        p_revision: revision,
+        p_boundary_reached: true,
+      });
+      return !error && data === true;
+    },
   });
 });
