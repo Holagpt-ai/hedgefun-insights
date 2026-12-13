@@ -65,6 +65,9 @@ export interface SecSyncSummary {
   rows_rejected: number;
   rows_attribution_unattributed: number;
   sec_requests: number;
+  sec_requests_completed?: number;
+  entries_deduplicated?: number;
+  sec_http_statuses?: Array<number | null>;
 }
 
 export function emptySecSummary(): SecSyncSummary {
@@ -80,6 +83,9 @@ export function emptySecSummary(): SecSyncSummary {
     rows_rejected: 0,
     rows_attribution_unattributed: 0,
     sec_requests: 0,
+    sec_requests_completed: 0,
+    entries_deduplicated: 0,
+    sec_http_statuses: [],
   };
 }
 
@@ -98,6 +104,11 @@ export function sanitizeSecSummary(input: SecSyncSummary): SecSyncSummary {
     rows_rejected: nn(input.rows_rejected),
     rows_attribution_unattributed: nn(input.rows_attribution_unattributed),
     sec_requests: nn(input.sec_requests),
+    sec_requests_completed: nn(input.sec_requests_completed ?? 0),
+    entries_deduplicated: nn(input.entries_deduplicated ?? 0),
+    sec_http_statuses: Array.isArray(input.sec_http_statuses)
+      ? input.sec_http_statuses.filter((status) => status === null || (typeof status === "number" && Number.isInteger(status) && status >= 0))
+      : [],
   };
 }
 
@@ -324,25 +335,78 @@ export function parseLatestFilingsAtom(xml: string): SecFeedEntry[] {
   return entries;
 }
 
-export function parseCompanyTickersExchangeJson(payload: unknown): CikTickerMap {
-  const out = new Map<string, SecTickerRow[]>();
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return out;
-  const p = payload as { data?: unknown };
-  if (!Array.isArray(p.data)) return out;
-  for (const row of p.data) {
-    if (!Array.isArray(row) || row.length < 4) continue;
+export type CompanyTickersExchangeUniverse = {
+  ok: true;
+  map: CikTickerMap;
+  ciksSeen: Set<string>;
+};
+
+export type CompanyTickersExchangeUniverseResult =
+  | CompanyTickersExchangeUniverse
+  | { ok: false; reason: "missing" | "malformed" | "empty" | "invalid_rows" };
+
+export function parseCompanyTickersExchangeUniverse(payload: unknown): CompanyTickersExchangeUniverseResult {
+  if (payload == null) return { ok: false, reason: "missing" };
+  if (typeof payload !== "object" || Array.isArray(payload)) return { ok: false, reason: "malformed" };
+  const data = (payload as { data?: unknown }).data;
+  if (!Array.isArray(data)) return { ok: false, reason: "malformed" };
+  if (data.length === 0) return { ok: false, reason: "empty" };
+  const map = new Map<string, SecTickerRow[]>();
+  const ciksSeen = new Set<string>();
+  for (const row of data) {
+    if (!Array.isArray(row) || row.length < 4) return { ok: false, reason: "invalid_rows" };
     const cik = normalizeCik(row[0]);
+    if (!cik) return { ok: false, reason: "invalid_rows" };
+    ciksSeen.add(cik);
     const ticker = typeof row[2] === "string" ? row[2].trim().toUpperCase() : "";
     const exchange = typeof row[3] === "string" ? row[3].trim() : null;
-    if (!cik || !ticker || !isValidTicker(ticker)) continue;
-    const list = out.get(cik) ?? [];
+    if (!ticker || !isValidTicker(ticker)) continue;
+    const list = map.get(cik) ?? [];
     if (!list.some((it) => it.ticker === ticker)) {
       list.push({ ticker, exchange });
       list.sort((a, b) => a.ticker.localeCompare(b.ticker));
-      out.set(cik, list);
+      map.set(cik, list);
     }
   }
-  return out;
+  if (ciksSeen.size === 0) return { ok: false, reason: "invalid_rows" };
+  return { ok: true, map, ciksSeen };
+}
+
+export function parseCompanyTickersExchangeJson(payload: unknown): CikTickerMap {
+  const parsed = parseCompanyTickersExchangeUniverse(payload);
+  return parsed.ok ? parsed.map : new Map();
+}
+
+export type SecIssuerFilingDisposition = "excluded_form" | "mapped" | "out_of_scope" | "unresolved";
+
+export type SecIssuerFilingAssessment = {
+  disposition: SecIssuerFilingDisposition;
+  reason: string;
+};
+
+/** Included forms outside a validated exchange universe are out of scope. A CIK seen in that file without a usable ticker, or with no attribution target, stays unresolved. */
+export function assessSecIssuerFiling(
+  entry: SecFeedEntry,
+  universe: CompanyTickersExchangeUniverse,
+): SecIssuerFilingAssessment {
+  if (!SEC_INCLUDED_FORMS.has(entry.form_type)) return { disposition: "excluded_form", reason: "EXCLUDED_FORM" };
+  const mapped = universe.map.get(entry.cik) ?? [];
+  if (mapped.length > 0) {
+    const attribution = resolveSecFilingAttribution(entry, mapped);
+    return attribution.targets.length > 0
+      ? { disposition: "mapped", reason: attribution.reason ?? "MAPPED" }
+      : { disposition: "unresolved", reason: attribution.reason ?? "UNRESOLVED" };
+  }
+  return universe.ciksSeen.has(entry.cik)
+    ? { disposition: "unresolved", reason: "NO_USABLE_TICKER" }
+    : { disposition: "out_of_scope", reason: "OUT_OF_SCOPE" };
+}
+
+export function classifySecIssuerFiling(
+  entry: SecFeedEntry,
+  universe: CompanyTickersExchangeUniverse,
+): SecIssuerFilingDisposition {
+  return assessSecIssuerFiling(entry, universe).disposition;
 }
 
 export function secDedupeKey(accessionNumber: string, symbol: string): string {
@@ -362,6 +426,7 @@ function secFacts(
     accession_number: entry.accession_number,
     filing_date: entry.filing_date,
     accepted_at: entry.accepted_at,
+    publication_timestamp_status: entry.accepted_at ? "provider_accepted_at" : "unavailable",
     report_date: null,
     primary_document: entry.primary_document,
     sec_items: entry.sec_items,
@@ -434,7 +499,10 @@ export function toCatalystRowsFromSec(
     const related = mapped.map((m) => m.ticker);
     for (const target of attribution.targets) {
       const dedupe = secDedupeKey(entry.accession_number, target.ticker);
-      if (seen.has(dedupe)) continue;
+      if (seen.has(dedupe)) {
+        summary.entries_deduplicated = (summary.entries_deduplicated ?? 0) + 1;
+        continue;
+      }
       seen.add(dedupe);
 
       const eventDate =
@@ -525,6 +593,8 @@ export function createSecRequester(
       if (waitMs > 0) await sleepFn(waitMs);
 
       summary.sec_requests += 1;
+      summary.sec_requests_completed ??= 0;
+      summary.sec_http_statuses ??= [];
       lastRequestAt = nowMs();
 
       let res: Response;
@@ -538,6 +608,7 @@ export function createSecRequester(
           },
         });
       } catch (err) {
+        summary.sec_http_statuses.push(null);
         const timedOut = isTimeoutOrAbort(err);
         if (attempt < SEC_BACKOFF_MS.length - 1) {
           await sleepFn(SEC_BACKOFF_MS[attempt]);
@@ -545,6 +616,9 @@ export function createSecRequester(
         }
         return secFailure(timedOut ? "PROVIDER_TIMEOUT" : "PROVIDER_ERROR", null);
       }
+
+      summary.sec_requests_completed += 1;
+      summary.sec_http_statuses.push(res.status);
 
       if (res.status === 429) {
         const retryAfterSeconds = parseSecRetryAfterSeconds(res.headers.get("retry-after"), nowMs());

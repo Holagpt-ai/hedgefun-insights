@@ -161,7 +161,7 @@ Deno.test("weekend and holiday partitions advance without a provider request", a
     secFetch: async (url: string) => {
       fetches.push(url);
       if (url.includes("company_tickers_exchange")) {
-        return { ok: true as const, status: 200, text: "", json: { data: [] } };
+        return { ok: true as const, status: 200, text: "", json: { data: [[320193, "Apple Inc.", "AAPL", "Nasdaq"]] } };
       }
       const date = url.match(/(\d{8})\.idx/)?.[1];
       const iso = date ? `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6)}` : "2026-10-30";
