@@ -6,12 +6,21 @@ import pg from "pg";
 import EmbeddedPostgres from "embedded-postgres";
 
 const cwd = process.cwd();
-const hydrate = join(cwd, "node_modules", "@embedded-postgres", "windows-x64", "scripts", "hydrate-symlinks.js");
-if (process.platform === "win32" && existsSync(hydrate)) spawnSync("node", [hydrate], { stdio: "ignore" });
+const embeddedPlatform =
+  process.platform === "win32" ? "windows-x64" : process.platform === "linux" ? "linux-x64" : "darwin-arm64";
+const hydrate = join(cwd, "node_modules", "@embedded-postgres", embeddedPlatform, "scripts", "hydrate-symlinks.js");
+if (existsSync(hydrate)) spawnSync("node", [hydrate], { stdio: "ignore" });
 
 const dataDir = join(cwd, ".tmp", "sec-r12-pg-v13");
 rmSync(dataDir, { recursive: true, force: true });
-const ep = new EmbeddedPostgres({ databaseDir: dataDir, user: "postgres", password: "postgres", port: 55445, persistent: false });
+const ep = new EmbeddedPostgres({
+  databaseDir: dataDir,
+  user: "postgres",
+  password: "postgres",
+  port: 55445,
+  persistent: false,
+  autoRehydrateSymlinks: true,
+});
 await ep.initialise();
 await ep.start();
 const client = new pg.Client({ connectionString: "postgresql://postgres:postgres@127.0.0.1:55445/postgres" });
@@ -38,8 +47,101 @@ try {
     "supabase/migrations/20261212220000_r12_sec_gap_recovery_integrity_v1.sql",
     "supabase/migrations/20261213140000_r12_recovery_accounting_and_resume_v1.sql",
     "supabase/migrations/20261213170000_r12_issuer_filing_evidence_v1.sql",
+    "supabase/migrations/20261213180000_r12_issuer_security_attribution_conflict_v1.sql",
   ];
-  for (const file of migrations) await client.query(readFileSync(join(cwd, file), "utf8"));
+  const migrationIss076 = "supabase/migrations/20261213180000_r12_issuer_security_attribution_conflict_v1.sql";
+  for (const file of migrations.filter((path) => path !== migrationIss076)) {
+    await client.query(readFileSync(join(cwd, file), "utf8"));
+  }
+
+  const legacyProvenance = JSON.stringify({ source: "gap_recovery", recovery_id: "issuer_direct_oct26_dec03_v1" });
+  await client.query(`
+    INSERT INTO public.sec_edgar_issuer_filing_evidence (
+      issuer_identity, recovery_id, partition_date, accession_number, cik, company_name,
+      form_type, filing_date, attribution_reason, candidate_securities,
+      publication_timestamp_status, provenance, created_at
+    ) VALUES
+    (
+      'sec:0000070858-26-000001:issuer',
+      'issuer_direct_oct26_dec03_v1',
+      '2026-10-26'::date,
+      '0000070858-26-000001',
+      '0000070858',
+      'Bank of America',
+      '424B5',
+      '2026-10-26'::date,
+      'ISSUER_LEVEL_MULTI_TICKER',
+      '[{"ticker":"BAC","exchange":"NYSE","verified_filing_target":false}]'::jsonb,
+      'unavailable',
+      $1::jsonb,
+      '2026-11-01T12:00:00+00'::timestamptz
+    ),
+    (
+      'sec:0001045810-26-000002:issuer',
+      'issuer_direct_oct26_dec03_v1',
+      '2026-11-02'::date,
+      '0001045810-26-000002',
+      '0001045810',
+      'NVIDIA CORP',
+      '424B5',
+      '2026-11-02'::date,
+      'ISSUER_LEVEL_MULTI_TICKER',
+      '[{"ticker":"NVDA","exchange":"Nasdaq","verified_filing_target":false}]'::jsonb,
+      'unavailable',
+      $1::jsonb,
+      '2026-11-01T12:00:00+00'::timestamptz
+    )
+  `, [legacyProvenance]);
+  const beforeBackfill = await client.query(`
+    SELECT count(*)::integer AS row_count,
+           jsonb_agg(jsonb_build_object(
+             'accession_number', accession_number,
+             'cik', cik,
+             'attribution_reason', attribution_reason,
+             'provenance', provenance,
+             'created_at', created_at
+           ) ORDER BY accession_number) AS preserved
+    FROM public.sec_edgar_issuer_filing_evidence
+  `);
+  if (beforeBackfill.rows[0].row_count !== 2) throw new Error("ledger-97 legacy issuer seed must insert two rows");
+
+  await client.query(readFileSync(join(cwd, migrationIss076), "utf8"));
+
+  const afterBackfill = await client.query(`
+    SELECT count(*)::integer AS row_count,
+           bool_and(issuer_identity = public.sec_edgar_issuer_identity_key(accession_number, cik)) AS identities_valid,
+           jsonb_agg(jsonb_build_object(
+             'accession_number', accession_number,
+             'cik', cik,
+             'attribution_reason', attribution_reason,
+             'provenance', provenance,
+             'created_at', created_at
+           ) ORDER BY accession_number) AS preserved
+    FROM public.sec_edgar_issuer_filing_evidence
+  `);
+  if (afterBackfill.rows[0].row_count !== 2) throw new Error("ISS-076 backfill must retain every issuer evidence row");
+  if (!afterBackfill.rows[0].identities_valid) throw new Error("ISS-076 backfill must produce CIK-scoped issuer identities");
+  if (JSON.stringify(afterBackfill.rows[0].preserved) !== JSON.stringify(beforeBackfill.rows[0].preserved)) {
+    throw new Error("ISS-076 backfill must not mutate non-identity issuer evidence fields");
+  }
+  const coFilerOnlyB = await client.query(`
+    SELECT public.sec_edgar_issuer_evidence_present_v1(
+      ARRAY['sec:0000070858-26-000001:0001045810:issuer']
+    ) AS ids
+  `);
+  if (JSON.stringify(coFilerOnlyB.rows[0].ids) !== "[]") {
+    throw new Error("legacy backfill rows must not false-satisfy a different co-filer identity");
+  }
+  try {
+    await client.query("SET ROLE anon");
+    await client.query(`SELECT public.sec_edgar_issuer_identity_key('0000070858-26-000010', '70858')`);
+    throw new Error("anon must not execute sec_edgar_issuer_identity_key");
+  } catch (error) {
+    if (!(error instanceof Error) || !/permission denied|must not execute/i.test(error.message)) throw error;
+  } finally {
+    await client.query("RESET ROLE");
+  }
+  console.log("ISS-076 populated-table migration backfill ok (2 legacy rows).");
   await client.query(`
     INSERT INTO public.sec_edgar_sync_state (
       stream_key, anchor_accessions, revision, anchor_observed_at, last_success_at, head_updated_at, pages_fetched, ingestion_paused
@@ -420,7 +522,7 @@ try {
         partition_outcomes = '{"2026-10-26":{"status":"completed","rows_inserted":224},"2026-10-27":{"status":"completed","rows_inserted":468}}'::jsonb
   `);
   const issuerRow = `'[{
-    "issuer_identity":"sec:0000070858-26-000010:issuer",
+    "issuer_identity":"sec:0000070858-26-000010:0000070858:issuer",
     "accession_number":"0000070858-26-000010",
     "cik":"0000070858",
     "company_name":"Bank of America",
@@ -444,8 +546,11 @@ try {
   if (Number(issuerInserted.rows[0].inserted) !== 1) throw new Error("the lease holder should persist one issuer filing");
   const issuerRetry = await call(`SELECT public.insert_sec_edgar_issuer_filing_evidence_v1('issuer_direct_oct26_dec03_v1','worker-a',15,'gap_recovery', ${issuerRow}) AS inserted`);
   if (Number(issuerRetry.rows[0].inserted) !== 0) throw new Error("retrying issuer evidence must not insert a duplicate");
-  const present = await call(`SELECT public.sec_edgar_issuer_evidence_present_v1(ARRAY['sec:0000070858-26-000010:issuer']) AS ids`);
-  if (JSON.stringify(present.rows[0].ids) !== '["sec:0000070858-26-000010:issuer"]') throw new Error("read-back must find the issuer identity");
+  const present = await call(`SELECT public.sec_edgar_issuer_evidence_present_v1(ARRAY['sec:0000070858-26-000010:0000070858:issuer']) AS ids`);
+  if (JSON.stringify(present.rows[0].ids) !== '["sec:0000070858-26-000010:0000070858:issuer"]') throw new Error("read-back must find the issuer identity");
+  const coFilerB = `sec:0000070858-26-000010:0001045810:issuer`;
+  const coFilerOnlyA = await call(`SELECT public.sec_edgar_issuer_evidence_present_v1(ARRAY['${coFilerB}']) AS ids`);
+  if (JSON.stringify(coFilerOnlyA.rows[0].ids) !== "[]") throw new Error("co-filer B must not be satisfied by co-filer A row on the same accession");
   const short = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1','worker-a','2026-10-28',0,0,0,'{"status":"completed","issuer_evidence_expected":2}'::jsonb,'[]'::jsonb) AS ok`);
   if (short.rows[0].ok) throw new Error("a short issuer-evidence count must block completion");
   const issuerCommit = await call(`SELECT public.commit_sec_edgar_gap_partition_outcome_v1('issuer_direct_oct26_dec03_v1','worker-a','2026-10-28',0,0,0,'{"status":"completed","issuer_evidence_expected":1}'::jsonb,'[]'::jsonb) AS ok`);
@@ -463,6 +568,32 @@ try {
   }
   const catalystCount = await client.query(`SELECT count(*)::integer AS filings FROM public.catalyst_events WHERE provider = 'sec_edgar' AND provider_article_id = '0000070858-26-000010'`);
   if (catalystCount.rows[0].filings !== 0) throw new Error("issuer evidence must not create a catalyst row");
+  const conflictRow = `'[{
+    "issuer_identity":"sec:0000070858-26-000099:0000070858:issuer",
+    "accession_number":"0000070858-26-000099",
+    "cik":"0000070858",
+    "company_name":"Bank of America (NYSE: ZZZZ)",
+    "form_type":"8-K",
+    "filing_date":"2026-10-28",
+    "attribution_reason":"NO_ELIGIBLE_TICKER",
+    "unverified_security_symbol":"ZZZZ",
+    "candidate_securities":[{"ticker":"BAC","exchange":"NYSE","verified_filing_target":false}],
+    "publication_timestamp_status":"unavailable",
+    "partition_date":"2026-10-28"
+  }]'::jsonb`;
+  const conflictMissing = conflictRow.replace('"unverified_security_symbol":"ZZZZ",', "");
+  const rejectedConflict = await call(`SELECT public.insert_sec_edgar_issuer_filing_evidence_v1('issuer_direct_oct26_dec03_v1','worker-a',15,'gap_recovery', ${conflictMissing}) AS inserted`);
+  if (rejectedConflict.rows[0].inserted !== null) throw new Error("NO_ELIGIBLE_TICKER without conflicting symbol must be rejected");
+  const conflictInserted = await call(`SELECT public.insert_sec_edgar_issuer_filing_evidence_v1('issuer_direct_oct26_dec03_v1','worker-a',15,'gap_recovery', ${conflictRow}) AS inserted`);
+  if (Number(conflictInserted.rows[0].inserted) !== 1) throw new Error("NO_ELIGIBLE_TICKER issuer evidence should persist");
+  const conflictProvenance = await client.query(`
+    SELECT provenance->>'unverified_security_symbol' AS symbol, attribution_reason
+    FROM public.sec_edgar_issuer_filing_evidence
+    WHERE issuer_identity = 'sec:0000070858-26-000099:0000070858:issuer'
+  `);
+  if (conflictProvenance.rows[0].symbol !== "ZZZZ" || conflictProvenance.rows[0].attribution_reason !== "NO_ELIGIBLE_TICKER") {
+    throw new Error("conflicting security symbol should round-trip in provenance");
+  }
   await client.query("ROLLBACK");
 
   console.log("SEC R12 PG integrity tests passed.");

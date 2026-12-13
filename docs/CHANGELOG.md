@@ -1,29 +1,15 @@
 ﻿# Changelog
 
-## 2026-12-13 — R12 Recovery Group 2 blocked at November 2 (Lovable)
+## 2026-12-13 — ISS-076 security attribution conflict (engineering)
 
-- Baseline matched (ledger 97, 7/39, 2,616, 3,070 filings, issuer evidence 2,165, insertion ledger 1,924, revision 15, paused, no lease).
-- November 2 dry run sent once (pg_net 102382): **HTTP 422 `ISSUER_UNRESOLVED`**, one entry (CIK `0001696558`, accession `0001213900-26-114920`, `NO_ELIGIBLE_TICKER`). 5,353 parsed, 1,918 relevant, 543 ticker-attributed, 870 issuer-only, 504 out of scope, 1 blocking; provider 200, 200.
-- Stopped: no write, November 3 to 6 not attempted, no retry. Production state unchanged. Opened **ISS-076**. Evidence `docs/release/r12-group2-nov02-blocked/`.
-
-## 2026-12-13 — R12 Recovery Group 1, October 28 to November 1 (Lovable)
-
-- October 28 write sent once (pg_net 102333): **625** Catalyst rows, **491** private issuer-evidence rows, both read back; recovery **3/39**.
-- October 29: dry run then write, **794** Catalyst rows and **987** issuer-evidence rows. October 30: dry run then write, **505** and **687**. October 31 and November 1: dry run then write, `no_index` (weekend), 0 provider requests.
-- After: recovery **7/39**, next **2026-11-02**, cumulative Catalyst insertions **2,616**, stored SEC filings **3,070**, insertion ledger **1,924** distinct keys, issuer evidence **2,165** distinct identities (`ISSUER_LEVEL_MULTI_TICKER` 1,870, `AMBIGUOUS_MULTI_CLASS` 295). The 1,146 earlier rows and the October 26/27 outcomes are unchanged. Revision **15**, ingestion paused, no lease, ledger **97**, 36 jobs unchanged.
-- No migration, deployment, coverage extension, reconciliation or resume. Evidence `docs/release/r12-group1-oct28-nov01/`.
-
-## 2026-12-13 — ISS-075 managed deployment and October 28 dry run (Lovable)
-
-- Applied `20261213170000_r12_issuer_filing_evidence_v1.sql` once, unedited (18,056 bytes, blob `aa964e571a8826ad3d704fd319a4c94285dc2234`, SHA-256 `672ace04f64cd950e82757232f9ad0ad97ee172e2542319ac6387e5a5f66d7af`); ledger **96 → 97**, recorded hash identical. R08 unapplied.
-- Effective privileges verified: issuer-evidence table has no direct access for PUBLIC, anon, authenticated or service_role, RLS on, no policies, 0 rows; insertion ledger grants service_role SELECT and INSERT only; 11 R12 routines service-only.
-- Deployed `recover-sec-edgar-gap` (closure `91a9bbec…`, submitted `5efe89fc8ee3be3939aeb70fc65b546dcc5406e1d81d768c339e7917bdce2cf9`) and `sync-sec-edgar-filings` (closure `3f3ec222…`, submitted `2cf47e2f083b263b1580aa2e126f39358715585cbb1ec1ab0f20e335239b4784`) at 18:14 UTC. Runtime revisions UNKNOWN.
-- One October 28 dry run: HTTP 200, 625 ticker-attributed prospective rows, 491 issuer-only filings, 311 out of scope, 0 unresolved, 625 missing publication timestamps. No write sent; recovery **2/39**, **692**, **1,146** filings, revision **15**, ingestion paused. Evidence `docs/release/r12-iss075-oct28-dry-run/`.
+- Treat only exchange-qualified parenthetical ticker text as verified security evidence; ignore generic parenthetical corporate text for attribution (fixes false `NO_ELIGIBLE_TICKER` on November 2 recovery dry run per managed evidence `docs/release/r12-group2-nov02-blocked/`).
+- When issuer identity is valid but an exchange-qualified symbol does not match CIK listings, persist private issuer evidence with `NO_ELIGIBLE_TICKER` and record the conflicting symbol in provenance. No Catalyst fan-out and no fallback ticker.
+- Forward migration `20261213180000_r12_issuer_security_attribution_conflict_v1.sql` extends issuer-evidence allowlists, backfills issuer identity to `sec:{accession}:{cik}:issuer` for joint-filer safety (drops the legacy identity CHECK before UPDATE, then validates the CIK-scoped CHECK), revokes helper EXECUTE from client roles, and records conflicting symbols in provenance. H.3 seeds ledger-97 rows in the old identity format and applies `20261213180000` against a populated `sec_edgar_issuer_filing_evidence` table. Committed Git blob **10,656** bytes, blob `949ee9932ca673bc34277e2352a5648829963d61`, SHA-256 `5decedf98ad208cc5e555ef2348a773caa85c214c7409129ec075283245d280b`. Production already has `20261213170000` (ledger **97**); apply only `20261213180000` (ledger **98**), then deploy both SEC Edge functions. Fresh November 2 dry run after deploy.
 
 ## 2026-12-13 — ISS-075 issuer-level SEC evidence (engineering)
 
 - Keep verified issuer-level SEC filings in private `sec_edgar_issuer_filing_evidence` instead of blocking a partition when a filing has more than one candidate security. Ticker attribution is unchanged: no fan-out, no synthetic ticker, and no public Catalyst distribution.
-- `ISSUER_LEVEL_MULTI_TICKER` and `AMBIGUOUS_MULTI_CLASS` count as issuer coverage only after a durable insert and read-back. `NO_USABLE_TICKER`, `NO_ELIGIBLE_TICKER`, an invalid ticker universe, and an incomplete provider response still fail closed. Catalyst insertion baseline stays **692**.
+- `ISSUER_LEVEL_MULTI_TICKER` and `AMBIGUOUS_MULTI_CLASS` count as issuer coverage only after a durable insert and read-back. `NO_USABLE_TICKER`, an invalid ticker universe, and an incomplete provider response still fail closed. Catalyst insertion baseline stays **692**. ISS-076 adjusts `NO_ELIGIBLE_TICKER` handling (see entry above).
 - Correct the applied `20261213140000` fingerprint to committed bytes: size **19,032**, blob `fc663a29b728a228dc7f21eb17d280f1a6f242b3`, SHA-256 `ae6a3c48632d2731ab6e7927c9bcd92d0ccc4f5c5550552190cab186fb5a8dee`. Forward migration `20261213170000` is unapplied. Its committed-byte SHA-256 is `672ace04f64cd950e82757232f9ad0ad97ee172e2542319ac6387e5a5f66d7af` (18,056 bytes, blob `aa964e571a8826ad3d704fd319a4c94285dc2234`).
 - Production remains ledger **96**, recovery **2/39**, next partition **2026-10-28**, with Group 1 stopped before any write. October 26 and October 27 are not replayed.
 

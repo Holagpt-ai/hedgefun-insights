@@ -1,5 +1,6 @@
 import { SEC_LATEST_FILINGS_MAX_PAGES } from "./checkpoint.ts";
 import { buildLatestFilingsAtomUrl, parseLatestFilingsAtom, SEC_INCLUDED_FORMS, SEC_LATEST_FILINGS_PAGE_SIZE, type SecFeedEntry, type SecFetchResult } from "./ingest.ts";
+import { secIssuerIdentityKey } from "./sec-filing-attribution.ts";
 
 export type FreshFeedBridgeEvidence = {
   status: "complete";
@@ -20,6 +21,7 @@ export type BridgeFilingEligibility = "eligible" | "issuer_only" | "out_of_scope
 export type BridgeFeedEntry = {
   accession: string;
   form_type: string;
+  cik: string;
   eligibility?: BridgeFilingEligibility;
 };
 
@@ -28,6 +30,7 @@ export function evaluateFreshFeedBridge(input: {
   entries: readonly BridgeFeedEntry[];
   recoveredAccessions: ReadonlySet<string>;
   persistedAccessions: ReadonlySet<string>;
+  /** Issuer identity keys (`sec:{accession}:{cik}:issuer`), not bare accessions. */
   persistedIssuerAccessions?: ReadonlySet<string>;
   pagesFetched: number;
   exhaustedPageBudget: boolean;
@@ -74,7 +77,9 @@ export function evaluateFreshFeedBridge(input: {
       return { ok: false, error: "BRIDGE_UNRESOLVED_ISSUER", missingEligible: [entry.accession] };
     }
     if (eligibility === "eligible") pendingEligible.push(entry.accession);
-    else if (eligibility === "issuer_only") pendingIssuer.push(entry.accession);
+    else if (eligibility === "issuer_only") {
+      pendingIssuer.push(secIssuerIdentityKey(entry.accession, entry.cik));
+    }
     else if (eligibility === "out_of_scope") outOfScope += 1;
     else excluded += 1;
   }
@@ -88,6 +93,7 @@ export async function walkFreshFeedBridge(input: {
   fetchSec: (url: string) => Promise<SecFetchResult>;
   recoveredAccessions: ReadonlySet<string>;
   persistedAccessions: ReadonlySet<string>;
+  /** Issuer identity keys (`sec:{accession}:{cik}:issuer`), not bare accessions. */
   persistedIssuerAccessions?: ReadonlySet<string>;
   expectedRevision: number;
   coverageEnd: string;
@@ -123,6 +129,7 @@ export async function walkFreshFeedBridge(input: {
       entries.push({
         accession: entry.accession_number,
         form_type: entry.form_type,
+        cik: entry.cik,
         eligibility: input.classifyEntry?.(entry),
       });
     }

@@ -36,7 +36,14 @@ export type SecFilingAttribution = {
 };
 
 const EXCHANGE_TICKER_RE = /\((?:NYSE|Nasdaq|NYSE American|AMEX|OTC(?:QB|QX)?|BATS)[:\s]+([A-Z][A-Z0-9.^\-]{0,12})\)/i;
-const PAREN_TICKER_RE = /\(([A-Z][A-Z0-9.-]{1,9})\)/g;
+
+/** Verified security attribution: exchange-qualified parenthetical ticker only. */
+export function extractVerifiedSecurityTickerEvidence(entry: SecFeedEntry): string | null {
+  const haystack = `${entry.company_name ?? ""}\n${entry.form_type}`;
+  const exchange = haystack.match(EXCHANGE_TICKER_RE);
+  if (exchange?.[1]) return exchange[1].trim().toUpperCase();
+  return null;
+}
 
 export function isPreferredOrStructuredTicker(ticker: string): boolean {
   const t = ticker.trim().toUpperCase();
@@ -48,17 +55,9 @@ export function isPreferredOrStructuredTicker(ticker: string): boolean {
   return false;
 }
 
+/** @deprecated Use {@link extractVerifiedSecurityTickerEvidence}. Generic parentheticals are not security evidence. */
 export function extractExplicitTickerEvidence(entry: SecFeedEntry): string | null {
-  const haystack = `${entry.company_name ?? ""}\n${entry.form_type}`;
-  const exchange = haystack.match(EXCHANGE_TICKER_RE);
-  if (exchange?.[1]) return exchange[1].trim().toUpperCase();
-  for (const match of haystack.matchAll(PAREN_TICKER_RE)) {
-    const candidate = match[1]?.trim().toUpperCase();
-    if (!candidate || /^\d{10}$/.test(candidate)) continue;
-    if (candidate === "ISSUER" || candidate === "FILER") continue;
-    if (/^[A-Z][A-Z0-9.-]{0,9}$/.test(candidate)) return candidate;
-  }
-  return null;
+  return extractVerifiedSecurityTickerEvidence(entry);
 }
 
 function commonShareCandidates(mapped: readonly SecTickerRow[]): SecTickerRow[] {
@@ -73,7 +72,7 @@ export function resolveSecFilingAttribution(
     return { targets: [], level: "issuer_unattributed", reason: "UNMAPPED_CIK" };
   }
 
-  const explicit = extractExplicitTickerEvidence(entry);
+  const explicit = extractVerifiedSecurityTickerEvidence(entry);
   if (explicit) {
     const hit = mapped.find((row) => row.ticker === explicit);
     if (hit) {
@@ -99,9 +98,11 @@ export function resolveSecFilingAttribution(
   return { targets: [], level: "issuer_unattributed", reason: "AMBIGUOUS_MULTI_CLASS" };
 }
 
-/** Stable issuer identity for non-ticker intelligence surfaces (not written to catalyst_events). */
-export function secIssuerIdentityKey(accessionNumber: string): string {
-  return `sec:${accessionNumber}:issuer`;
+/** Stable issuer identity per accession and CIK (joint filers share an accession, not an identity). */
+export function secIssuerIdentityKey(accessionNumber: string, cik: string): string {
+  const digits = String(cik).replace(/\D/g, "");
+  if (!digits) throw new Error("secIssuerIdentityKey requires a CIK");
+  return `sec:${accessionNumber}:${digits.padStart(10, "0")}:issuer`;
 }
 
 export function secFeedEntryFromMetadata(
