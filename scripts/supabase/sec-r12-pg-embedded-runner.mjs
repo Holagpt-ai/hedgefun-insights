@@ -49,7 +49,99 @@ try {
     "supabase/migrations/20261213170000_r12_issuer_filing_evidence_v1.sql",
     "supabase/migrations/20261213180000_r12_issuer_security_attribution_conflict_v1.sql",
   ];
-  for (const file of migrations) await client.query(readFileSync(join(cwd, file), "utf8"));
+  const migrationIss076 = "supabase/migrations/20261213180000_r12_issuer_security_attribution_conflict_v1.sql";
+  for (const file of migrations.filter((path) => path !== migrationIss076)) {
+    await client.query(readFileSync(join(cwd, file), "utf8"));
+  }
+
+  const legacyProvenance = JSON.stringify({ source: "gap_recovery", recovery_id: "issuer_direct_oct26_dec03_v1" });
+  await client.query(`
+    INSERT INTO public.sec_edgar_issuer_filing_evidence (
+      issuer_identity, recovery_id, partition_date, accession_number, cik, company_name,
+      form_type, filing_date, attribution_reason, candidate_securities,
+      publication_timestamp_status, provenance, created_at
+    ) VALUES
+    (
+      'sec:0000070858-26-000001:issuer',
+      'issuer_direct_oct26_dec03_v1',
+      '2026-10-26'::date,
+      '0000070858-26-000001',
+      '0000070858',
+      'Bank of America',
+      '424B5',
+      '2026-10-26'::date,
+      'ISSUER_LEVEL_MULTI_TICKER',
+      '[{"ticker":"BAC","exchange":"NYSE","verified_filing_target":false}]'::jsonb,
+      'unavailable',
+      $1::jsonb,
+      '2026-11-01T12:00:00+00'::timestamptz
+    ),
+    (
+      'sec:0001045810-26-000002:issuer',
+      'issuer_direct_oct26_dec03_v1',
+      '2026-11-02'::date,
+      '0001045810-26-000002',
+      '0001045810',
+      'NVIDIA CORP',
+      '424B5',
+      '2026-11-02'::date,
+      'ISSUER_LEVEL_MULTI_TICKER',
+      '[{"ticker":"NVDA","exchange":"Nasdaq","verified_filing_target":false}]'::jsonb,
+      'unavailable',
+      $1::jsonb,
+      '2026-11-01T12:00:00+00'::timestamptz
+    )
+  `, [legacyProvenance]);
+  const beforeBackfill = await client.query(`
+    SELECT count(*)::integer AS row_count,
+           jsonb_agg(jsonb_build_object(
+             'accession_number', accession_number,
+             'cik', cik,
+             'attribution_reason', attribution_reason,
+             'provenance', provenance,
+             'created_at', created_at
+           ) ORDER BY accession_number) AS preserved
+    FROM public.sec_edgar_issuer_filing_evidence
+  `);
+  if (beforeBackfill.rows[0].row_count !== 2) throw new Error("ledger-97 legacy issuer seed must insert two rows");
+
+  await client.query(readFileSync(join(cwd, migrationIss076), "utf8"));
+
+  const afterBackfill = await client.query(`
+    SELECT count(*)::integer AS row_count,
+           bool_and(issuer_identity = public.sec_edgar_issuer_identity_key(accession_number, cik)) AS identities_valid,
+           jsonb_agg(jsonb_build_object(
+             'accession_number', accession_number,
+             'cik', cik,
+             'attribution_reason', attribution_reason,
+             'provenance', provenance,
+             'created_at', created_at
+           ) ORDER BY accession_number) AS preserved
+    FROM public.sec_edgar_issuer_filing_evidence
+  `);
+  if (afterBackfill.rows[0].row_count !== 2) throw new Error("ISS-076 backfill must retain every issuer evidence row");
+  if (!afterBackfill.rows[0].identities_valid) throw new Error("ISS-076 backfill must produce CIK-scoped issuer identities");
+  if (JSON.stringify(afterBackfill.rows[0].preserved) !== JSON.stringify(beforeBackfill.rows[0].preserved)) {
+    throw new Error("ISS-076 backfill must not mutate non-identity issuer evidence fields");
+  }
+  const coFilerOnlyB = await client.query(`
+    SELECT public.sec_edgar_issuer_evidence_present_v1(
+      ARRAY['sec:0000070858-26-000001:0001045810:issuer']
+    ) AS ids
+  `);
+  if (JSON.stringify(coFilerOnlyB.rows[0].ids) !== "[]") {
+    throw new Error("legacy backfill rows must not false-satisfy a different co-filer identity");
+  }
+  try {
+    await client.query("SET ROLE anon");
+    await client.query(`SELECT public.sec_edgar_issuer_identity_key('0000070858-26-000010', '70858')`);
+    throw new Error("anon must not execute sec_edgar_issuer_identity_key");
+  } catch (error) {
+    if (!(error instanceof Error) || !/permission denied|must not execute/i.test(error.message)) throw error;
+  } finally {
+    await client.query("RESET ROLE");
+  }
+  console.log("ISS-076 populated-table migration backfill ok (2 legacy rows).");
   await client.query(`
     INSERT INTO public.sec_edgar_sync_state (
       stream_key, anchor_accessions, revision, anchor_observed_at, last_success_at, head_updated_at, pages_fetched, ingestion_paused

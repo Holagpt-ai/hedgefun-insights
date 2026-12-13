@@ -12,16 +12,19 @@ AS $$
     || ':issuer';
 $$;
 
+ALTER TABLE public.sec_edgar_issuer_filing_evidence
+  DROP CONSTRAINT sec_edgar_issuer_filing_evidence_identity_chk;
+
 UPDATE public.sec_edgar_issuer_filing_evidence
 SET issuer_identity = public.sec_edgar_issuer_identity_key(accession_number, cik)
 WHERE issuer_identity IS DISTINCT FROM public.sec_edgar_issuer_identity_key(accession_number, cik);
 
 ALTER TABLE public.sec_edgar_issuer_filing_evidence
-  DROP CONSTRAINT sec_edgar_issuer_filing_evidence_identity_chk;
-
-ALTER TABLE public.sec_edgar_issuer_filing_evidence
   ADD CONSTRAINT sec_edgar_issuer_filing_evidence_identity_chk
     CHECK (issuer_identity = public.sec_edgar_issuer_identity_key(accession_number, cik));
+
+REVOKE ALL ON FUNCTION public.sec_edgar_issuer_identity_key(text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.sec_edgar_issuer_identity_key(text, text) FROM anon, authenticated, service_role;
 
 ALTER TABLE public.sec_edgar_issuer_filing_evidence
   DROP CONSTRAINT sec_edgar_issuer_filing_evidence_reason_chk;
