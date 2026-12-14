@@ -1,0 +1,175 @@
+{
+ "authorization": "R12 \u2014 AUTHORIZED RECOVERY GROUP 6 (November 22 to 26, 2026)",
+ "verdict": "PARTIAL",
+ "authorization_text_note": "The authorization text received ends mid-sentence in section 5 (\"Distinguish calendar-based non-publication\", 3,570 bytes). The established stop conditions and report format were applied for anything after that point.",
+ "source": {
+  "main": "bdfcf6f3403276762ddf2649b2dbdd8003ec997e",
+  "latest_managed_evidence_before": "1886d8fed87399520b5702f8160e3eba997abd5c"
+ },
+ "baseline_utc": "2026-12-14T14:58:32Z",
+ "baseline": {
+  "ledger": 98,
+  "r08_applied": 0,
+  "recovery_done": 27,
+  "next": "2026-11-22",
+  "cumulative": 12905,
+  "outcome_sum": 12905,
+  "sec_catalyst_rows": 13359,
+  "sec_keys_md5": "93ebf300cf11a8289b4a1b361662a82d",
+  "issuer_evidence": 11228,
+  "issuer_identities": 11228,
+  "issuer_rows_md5": "c8c21b1b6ca22a6b6b6c4add6f74b9c5",
+  "insertion_ledger": 12213,
+  "insertion_ledger_distinct_keys": 12213,
+  "insertion_ledger_orphans": 0,
+  "outcomes": 27,
+  "outcomes_md5": "0d307d8e50304772c4621bf20ea067e5",
+  "revision": 15,
+  "anchors": 82,
+  "anchors_missing": 0,
+  "reconciliation": "unreconciled",
+  "paused": true,
+  "consecutive_failures": 4,
+  "lease": null,
+  "sync_lease_rows": 0,
+  "jobs": 36,
+  "jobs_md5": "f2db48c550ea65091b3b84aeb2002a8f",
+  "intel_events": 2469,
+  "intu_record_present": true,
+  "recovery_requests_after_104627": 0
+ },
+ "partitions": {
+  "2026-11-22": {
+   "outcome": "no_index",
+   "reason": "weekend",
+   "label": "Saturday or Sunday (UTC calendar day)",
+   "calendar_authority": "https://www.sec.gov/about/opm-status",
+   "provider_requests": 0,
+   "observed_http_status": null,
+   "rows": 0,
+   "issuer_evidence": 0,
+   "write_duration_ms": 126,
+   "earlier_outcomes_md5_before_and_after": "0d307d8e50304772c4621bf20ea067e5"
+  },
+  "2026-11-23": {
+   "outcome": "none (stopped)",
+   "dry_run_http_status": 429,
+   "dry_run_error": "PROVIDER_RATE_LIMITED",
+   "diagnostics_returned": false,
+   "write_sent": false,
+   "dry_run_repeated": false,
+   "observed": [
+    "HTTP 429 with body {\"error\":\"PROVIDER_RATE_LIMITED\"}",
+    "no Retry-After value in the response",
+    "x-envoy-upstream-service-time 274 ms",
+    "state, inventories and ledger unchanged after the response"
+   ],
+   "from_source_not_observed": [
+    "gap-recovery-runner.ts returns 429 PROVIDER_RATE_LIMITED only when the daily-index fetch result has status 429",
+    "the recovery requester is created with retryRateLimit false, so it stops on the first 429 without an internal retry",
+    "a dry run does not persist a failure state"
+   ],
+   "unknown": [
+    "number of SEC requests made",
+    "SEC Retry-After value",
+    "whether the limit came from recovery traffic or other SEC traffic from the same platform"
+   ]
+  },
+  "2026-11-24": {
+   "outcome": "not attempted"
+  },
+  "2026-11-25": {
+   "outcome": "not attempted"
+  },
+  "2026-11-26": {
+   "outcome": "not attempted",
+   "calendar_source_note": "sec-non-publication-calendar.ts lists 2026-11-26 as Thanksgiving Day (federal holiday); not exercised"
+  }
+ },
+ "group6_totals": {
+  "catalyst_rows": 0,
+  "issuer_evidence": 0,
+  "requests": 3,
+  "terminal_outcomes_added": 1
+ },
+ "after_utc": "2026-12-14T15:00:56Z",
+ "after": {
+  "ledger": 98,
+  "r08_applied": 0,
+  "recovery_done": 28,
+  "next": "2026-11-23",
+  "cumulative": 12905,
+  "outcome_sum": 12905,
+  "sec_catalyst_rows": 13359,
+  "sec_keys_md5": "93ebf300cf11a8289b4a1b361662a82d",
+  "issuer_evidence": 11228,
+  "issuer_identities": 11228,
+  "issuer_rows_md5": "c8c21b1b6ca22a6b6b6c4add6f74b9c5",
+  "insertion_ledger": 12213,
+  "insertion_ledger_distinct_keys": 12213,
+  "insertion_ledger_orphans": 0,
+  "outcomes": 28,
+  "outcomes_md5": "55abff92a2dd8d19c46f1f1b4c52f155",
+  "revision": 15,
+  "anchors": 82,
+  "anchors_missing": 0,
+  "reconciliation": "unreconciled",
+  "paused": true,
+  "consecutive_failures": 4,
+  "lease": null,
+  "sync_lease_rows": 0,
+  "jobs": 36,
+  "jobs_md5": "f2db48c550ea65091b3b84aeb2002a8f",
+  "intel_events": 2469,
+  "intu_record_present": true,
+  "has_2026_11_23_outcome": false,
+  "earlier_27_outcomes_md5": "0d307d8e50304772c4621bf20ea067e5",
+  "issuer_ciks": 880,
+  "issuer_bad_identity": 0,
+  "issuer_publication_not_unavailable": 0,
+  "issuer_accepted_at_non_null": 0,
+  "reasons": {
+   "ISSUER_LEVEL_MULTI_TICKER": 9153,
+   "AMBIGUOUS_MULTI_CLASS": 2075
+  },
+  "all_candidates": 96622,
+  "all_candidates_verified_false": 96622,
+  "insertion_ledger_after_nov20": 0,
+  "issuer_evidence_after_nov20": 0,
+  "job52": "cd310b0a2be870788ef67388b5bc8bee",
+  "intel_public": 12,
+  "distribution": {
+   "observation": 2453,
+   "ready": 16
+  },
+  "intel_latest_created": "2026-12-14T14:15:05.187178Z",
+  "intel_latest_updated": "2026-12-14T14:15:05.603725Z",
+  "off_date_rows_group3": "13 9b348f0fa1c24ccf9d57d44ef1ed34c0",
+  "recovery_status_label": "running (stored label, not an active execution)",
+  "last_error": null,
+  "state_updated_at": "2026-12-14T14:59:10.577705Z",
+  "net_queue": 0,
+  "recovery_requests_in_group": [
+   104674,
+   104675,
+   104676
+  ]
+ },
+ "r02_items_recorded": [
+  "targeted verification of the creation path of ci:INTU:OTHER_MATERIAL_EVENT:e8dd5fae5d69",
+  "return provider diagnostics (request count, statuses, Retry-After) on rate-limited recovery responses"
+ ],
+ "not_rechecked": [
+  "secrets",
+  "Fly Radar",
+  "feature switches other than those above",
+  "runtime revisions (UNKNOWN)"
+ ],
+ "limitations": [
+  "the 429 response carries no diagnostics, so request count and Retry-After are unknown",
+  "function logs show only the boot lines for this invocation",
+  "the interpretation of the 429 comes from reading source, not from the response",
+  "request bodies written field by field from the stored responses, not byte-copied",
+  "authorization text was received truncated"
+ ]
+}

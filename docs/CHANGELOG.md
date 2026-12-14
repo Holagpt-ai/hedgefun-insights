@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 2026-12-14 — Recovery Group 6 (November 22 recorded; stopped at November 23)
+
+- Three requests, each sent once, no operator retry. No source change, migration, deployment, secret, cron or retry-setting change.
+- November 22: `no_index`, weekend, 0 SEC requests, 0 rows (recovery 28/39).
+- November 23 dry run (104676): HTTP 429 `PROVIDER_RATE_LIMITED`, no diagnostics, no Retry-After value. Stop condition applied: no write, dry run not repeated. November 24, 25 and 26 not attempted.
+- After: recovery 28/39, next 2026-11-23, 13,359 SEC Catalyst rows, 11,228 issuer evidence, insertion ledger 12,213, cumulative 12,905 (all identical to the baseline), ledger 98, revision 15, paused, no lease. Intelligence events 2,469 with the INTU record preserved; public intel rows 12.
+- Recorded for R02, not implemented: verification of the INTU creation path; provider diagnostics on rate-limited recovery responses.
+- Evidence: `docs/release/r12-group6-nov22-nov23-stopped/`. Pull request: none (managed operation on the integration branch). Open: owner decision on the November 23 rate-limit stop; ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
+
 ## 2026-12-14 — Recovery Group 5 (November 17 to 21)
 
 - Ten requests, each sent once, all HTTP 200. No source change, migration, deployment, secret, cron or retry-setting change.
