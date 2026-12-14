@@ -1,4 +1,15 @@
-﻿# Session handoff — December 14, 2026 (Final continuation BLOCKED at December 7)
+﻿# Session handoff — December 14, 2026 (R12.3 deployment STOPPED before deployment)
+
+**Verdict: STOPPED FOR REVIEW — 0 of 9 Edge Functions deployed.** (1) Catalyst SEC polling is effectively enabled: cron job 50 active every 5 minutes, bot `sec` and the SEC source both enabled; it contacts the SEC about once an hour (run at 23:35:03 UTC made 20 SEC HTTP attempts, status 200, `checkpoint_gap`, failure count 1138). (2) Canonical main `b7c04a40551cc28611721b9eb5472c7a0432e8c8` is not in the editor; Lovable-side `main` is `10454bda`, editor at `2ad76778`.
+
+**State:** nothing written by this batch; no SEC request by this batch. Job 52 read active and unchanged in shape. Recovery 42/49, ledger 98, revision 15 and the pause were not re-read (last verified 20:26:53 UTC).
+
+**Evidence:** `docs/release/r12.3-predeploy-stopped/`; head SHA is the commit containing this entry. Pull request: none; deployment: none.
+**Open / next:** owner disposition of Catalyst SEC polling, and forward sync of `b7c04a40` into `cursor/lovable-sync-from-main-20261024`, before R12.3 is re-authorized.
+
+---
+
+# Session handoff — December 14, 2026 (Final continuation BLOCKED at December 7)
 
 **Verdict: BLOCKED / PARTIAL.** The owner confirmed SEC User-Agent company/contact compliance (“Yes, proceed”) and authorized a fresh December 7 dry run after 20:25:08 UTC. Baseline matched at 20:26:08 UTC. Request **105693**, sent **20:26:34.374838 UTC**, returned **HTTP 403 `PROVIDER_FORBIDDEN`**. Stop applied: no write, no retry, no December 8–13 invocation, no repeated completed partition. Exact SEC refusal reason UNKNOWN; no provider diagnostics or Retry-After returned. Source returns immediately on SEC 403 without internal retry. Stored User-Agent text was not accessible; owner confirmation plus required-and-sent source behavior is the compliance evidence.
 

@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-14 — R12.3 deployment stopped before deployment
+
+- Pre-deployment check: Catalyst SEC polling effectively enabled (job 50 active, bot and SEC source enabled; scheduled run 23:35:03 UTC made 20 SEC HTTP attempts, status 200, `checkpoint_gap`). Stopped for review as instructed.
+- Canonical main `b7c04a40` absent from the editor (Lovable-side `main` `10454bda`); forward sync not possible from Lovable.
+- 0 of 9 functions deployed; nothing written; no SEC request by this batch. Recovery/ledger/revision/pause not re-read; job 52 read active.
+- Evidence `docs/release/r12.3-predeploy-stopped/`; head SHA is the commit containing this entry; PR none; deployment none.
+
 ## 2026-12-14 — Final continuation (renewed December 7 SEC refusal)
 
 - Owner confirmed User-Agent company/contact compliance; stored value not read. Required-and-sent source behavior checked, no setting changed.
