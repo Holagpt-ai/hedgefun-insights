@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-14 — Final continuation (renewed December 7 SEC refusal)
+
+- Owner confirmed User-Agent company/contact compliance; stored value not read. Required-and-sent source behavior checked, no setting changed.
+- One fresh dry run (105693) sent 20:26:34 UTC, after authorized 20:25:08 UTC and more than two hours after previous refusal. HTTP 403 `PROVIDER_FORBIDDEN`; no transport timeout, no Retry-After, no returned provider diagnostics. Exact cause UNKNOWN.
+- Stop applied: no write, no retry, December 8–13 not attempted, completed dates not repeated. No engineering, migration, deployment, reconciliation or resume.
+- Final live read 20:26:53 UTC unchanged: recovery 42/49, next December 7, SEC rows 16,089, issuer evidence 16,743, insertion ledger 14,943 (0 orphans), cumulative 15,635; revision 15, paused, no lease, ledger 98. Full-row, evidence and outcome fingerprints preserved.
+- Evidence `docs/release/r12-final-continuation-dec07-stopped/`; head SHA is the commit containing this entry (reported in chat); PR none; deployment not made or checked. Open: renewed refusal, seven remaining dates. Next approved execution: none pending owner disposition.
+
 ## 2026-12-14 — Final consolidated recovery (December 2 to 6; stopped at December 7)
 
 - Twelve requests, each sent once, no operator retry: eleven HTTP 200, one HTTP 403. No source change, migration, deployment, secret, cron or retry-setting change.

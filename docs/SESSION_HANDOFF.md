@@ -1,4 +1,15 @@
-﻿# Session handoff — December 14, 2026 (Final consolidated recovery PARTIAL: 42/49, stopped at December 7)
+﻿# Session handoff — December 14, 2026 (Final continuation BLOCKED at December 7)
+
+**Verdict: BLOCKED / PARTIAL.** The owner confirmed SEC User-Agent company/contact compliance (“Yes, proceed”) and authorized a fresh December 7 dry run after 20:25:08 UTC. Baseline matched at 20:26:08 UTC. Request **105693**, sent **20:26:34.374838 UTC**, returned **HTTP 403 `PROVIDER_FORBIDDEN`**. Stop applied: no write, no retry, no December 8–13 invocation, no repeated completed partition. Exact SEC refusal reason UNKNOWN; no provider diagnostics or Retry-After returned. Source returns immediately on SEC 403 without internal retry. Stored User-Agent text was not accessible; owner confirmation plus required-and-sent source behavior is the compliance evidence.
+
+**Final verified 20:26:53 UTC:** recovery **42/49**, next **2026-12-07**, coverage end **2026-12-13**, SEC rows **16,089**, issuer evidence **16,743 / 16,743 identities**, insertion ledger **14,943 / 0 orphans**, cumulative **15,635** (outcome sum matches). Full SEC rows, evidence and outcomes keep baseline fingerprints. Revision **15**, **82** anchors / **0** missing, unreconciled, paused (4 failures), no recovery or sync lease. Ledger **98**, R08 unapplied, 36 jobs and job 52 unchanged; intel **2,469**, public intel **12**. No changes to source, settings, deployments, migrations, reconciliation or resume.
+
+**Evidence:** `docs/release/r12-final-continuation-dec07-stopped/`; evidence head SHA is the commit containing this entry, returned in chat. Pull request: none; no deployment made or checked. Fifteen earlier R12 evidence folders untouched.
+**Open / next:** seven remaining dates (December 7–13), renewed SEC refusal with unknown cause; new owner disposition required before any further request. No next execution authorized. R02 remains unstarted.
+
+---
+
+# Session handoff — December 14, 2026 (Final consolidated recovery PARTIAL: 42/49, stopped at December 7)
 
 **Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Production ledger **98**. No source change, migration, deployment, secret, cron or retry-setting change in this batch.
 **Final consolidated recovery PARTIAL:** December 2 (**252** Catalyst rows, **888** issuer evidence) and December 3 (**311** / **387**) completed the original range at **39/39**. Coverage extended through **2026-12-13** (request 105268, HTTP 200; 49 dates; no data change). December 4 (**295** / **327**) completed; December 5 and 6 recorded `no_index`, weekend, calendar-based, 0 SEC requests. Every completed business-day dry run and write: 2 attempted, 2 completed, `[200, 200]`, no internal retry, 0 malformed, 0 unresolved, 0 already present, 0 off-date.

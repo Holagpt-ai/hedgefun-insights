@@ -1,0 +1,26 @@
+[
+  {
+    "partition_date": "2026-12-07",
+    "mode": "dry_run",
+    "request_id": 105693,
+    "sent_at": "2026-12-14T20:26:34.374838Z",
+    "response_created": "2026-12-14T20:26:34.378394Z",
+    "response_date_header": "Mon, 14 Dec 2026 20:26:35 GMT",
+    "status_code": 403,
+    "timed_out": false,
+    "error_msg": null,
+    "content": {
+      "error": "PROVIDER_FORBIDDEN"
+    },
+    "retry_after_header": null,
+    "sb_request_id": "01a2763c-5217-756c-a622-67f3b0f113ca",
+    "execution_id": "565bcf1b-fb53-4fb0-8bc9-21a5d138c001",
+    "cf_ray": "a69ff1bcee490a98-IAD",
+    "operator_retries": 0,
+    "write_sent": false,
+    "provider_diagnostics_returned": false,
+    "exact_sec_refusal_reason": "UNKNOWN",
+    "internal_retry_count": 0,
+    "internal_retry_evidence": "Source returns immediately on SEC 403; no invocation-level attempt diagnostics returned."
+  }
+]
