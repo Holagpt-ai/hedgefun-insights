@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-14 — Recovery Group 6 conditional continuation (November 23 to 26)
+
+- Eight requests, each sent once, all HTTP 200, no operator retry. No source change, migration, deployment, secret, cron or retry-setting change. Cooldown respected: nothing before 15:29:35 UTC; first request 16:42:38 UTC.
+- November 23: 386 Catalyst rows, 547 issuer evidence. November 24: 375 / 743. November 25: 279 / 627. Every business-day dry run and write: 2 SEC requests attempted and completed, `[200, 200]`, no internal retry, 0 malformed, 0 unresolved.
+- November 26: `no_index`, `sec_holiday` (Thanksgiving), calendar-based, 0 SEC requests, 0 rows.
+- After: recovery 32/39, next 2026-11-27, 14,399 SEC Catalyst rows, 13,145 issuer evidence, insertion ledger 13,253, cumulative 13,945, ledger 98, revision 15, paused, no lease. Intelligence events 2,469; public intel rows 12. Pre-group rows and issuer evidence keep their fingerprints.
+- Evidence: `docs/release/r12-group6-continuation-nov23-nov26/`. Pull request: none (managed operation on the integration branch). Open: cause of the earlier November 23 HTTP 429 unknown; ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
+
 ## 2026-12-14 — Recovery Group 6 (November 22 recorded; stopped at November 23)
 
 - Three requests, each sent once, no operator retry. No source change, migration, deployment, secret, cron or retry-setting change.

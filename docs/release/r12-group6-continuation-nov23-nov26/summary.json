@@ -1,0 +1,284 @@
+{
+ "authorization": "R12 \u2014 GROUP 6 CONDITIONAL CONTINUATION (November 23 to 26, 2026)",
+ "verdict": "COMPLETE",
+ "source": {
+  "main": "bdfcf6f3403276762ddf2649b2dbdd8003ec997e",
+  "latest_managed_evidence_before": "f394f2caf01e20e6a19d0865d59bec76d2772f91"
+ },
+ "cooldown": {
+  "previous_429_utc": "2026-12-14T14:59:34Z",
+  "earliest_allowed_utc": "2026-12-14T15:29:35Z",
+  "first_request_utc": "2026-12-14T16:42:38Z",
+  "recovery_requests_between": 0,
+  "provider_required_cooldown": "none returned (no Retry-After value on the 429)"
+ },
+ "baseline_utc": "2026-12-14T16:42:30Z",
+ "baseline": {
+  "ledger": 98,
+  "r08_applied": 0,
+  "recovery_done": 28,
+  "next": "2026-11-23",
+  "cumulative": 12905,
+  "outcome_sum": 12905,
+  "sec_catalyst_rows": 13359,
+  "sec_keys_md5": "93ebf300cf11a8289b4a1b361662a82d",
+  "issuer_evidence": 11228,
+  "issuer_identities": 11228,
+  "issuer_rows_md5": "c8c21b1b6ca22a6b6b6c4add6f74b9c5",
+  "insertion_ledger": 12213,
+  "insertion_ledger_distinct_keys": 12213,
+  "insertion_ledger_orphans": 0,
+  "outcomes": 28,
+  "outcomes_md5": "55abff92a2dd8d19c46f1f1b4c52f155",
+  "revision": 15,
+  "anchors": 82,
+  "anchors_missing": 0,
+  "reconciliation": "unreconciled",
+  "paused": true,
+  "consecutive_failures": 4,
+  "lease": null,
+  "sync_lease_rows": 0,
+  "jobs": 36,
+  "jobs_md5": "f2db48c550ea65091b3b84aeb2002a8f",
+  "job52_md5": "cd310b0a2be870788ef67388b5bc8bee",
+  "intel_events": 2469,
+  "intel_public_rows": 12,
+  "distribution": {
+   "observation": 2453,
+   "ready": 16
+  },
+  "recovery_requests_after_104676": 0,
+  "net_queue": 0
+ },
+ "partitions": {
+  "2026-11-23": {
+   "outcome": "completed",
+   "catalyst_rows": 386,
+   "keys": 386,
+   "insertion_ledger_entries": 386,
+   "keys_md5": "fb570ff8d11b1e416c1dde76631ac5ec",
+   "symbols": 302,
+   "event_dates_off_partition": 0,
+   "published_at_null": 386,
+   "issuer_evidence": 547,
+   "issuer_identities": 547,
+   "exact_cik_scoped_keys": 547,
+   "issuer_identity_md5": "1e4241b06c7ea135161af447e972095d",
+   "ciks": 90,
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 471,
+    "AMBIGUOUS_MULTI_CLASS": 76
+   },
+   "filing_dates_off_partition": 0,
+   "accepted_at_null": 547,
+   "publication_status_unavailable": 547,
+   "candidates": 4834,
+   "candidates_verified_filing_target_false": 4834,
+   "joint_filer_accessions": 0,
+   "entries_parsed": 4927,
+   "relevant_forms": 1275,
+   "out_of_scope": 342,
+   "malformed": 0,
+   "unresolved": 0,
+   "provider_statuses_dry_run": [
+    200,
+    200
+   ],
+   "provider_statuses_write": [
+    200,
+    200
+   ],
+   "internal_retry": false,
+   "dry_run_duration_ms": 946,
+   "write_duration_ms": 2734,
+   "validated_at": "2026-12-14T16:43:05.927Z"
+  },
+  "2026-11-24": {
+   "outcome": "completed",
+   "catalyst_rows": 375,
+   "keys": 375,
+   "insertion_ledger_entries": 375,
+   "keys_md5": "edff38dac8d4dd8d9e6b19efebed3ee1",
+   "symbols": 287,
+   "event_dates_off_partition": 0,
+   "published_at_null": 375,
+   "issuer_evidence": 743,
+   "issuer_identities": 743,
+   "exact_cik_scoped_keys": 743,
+   "issuer_identity_md5": "2495e6e71350f96c80be36a3b2d10dcf",
+   "ciks": 69,
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 692,
+    "AMBIGUOUS_MULTI_CLASS": 51
+   },
+   "filing_dates_off_partition": 0,
+   "accepted_at_null": 743,
+   "publication_status_unavailable": 743,
+   "candidates": 6753,
+   "candidates_verified_filing_target_false": 6753,
+   "joint_filer_accessions": 0,
+   "entries_parsed": 6471,
+   "relevant_forms": 1628,
+   "out_of_scope": 510,
+   "malformed": 0,
+   "unresolved": 0,
+   "provider_statuses_dry_run": [
+    200,
+    200
+   ],
+   "provider_statuses_write": [
+    200,
+    200
+   ],
+   "internal_retry": false,
+   "dry_run_duration_ms": 996,
+   "write_duration_ms": 2573,
+   "validated_at": "2026-12-14T16:44:07.720Z"
+  },
+  "2026-11-25": {
+   "outcome": "completed",
+   "catalyst_rows": 279,
+   "keys": 279,
+   "insertion_ledger_entries": 279,
+   "keys_md5": "521a96213c8c34174d0f34d106921aa1",
+   "symbols": 231,
+   "event_dates_off_partition": 0,
+   "published_at_null": 279,
+   "issuer_evidence": 627,
+   "issuer_identities": 627,
+   "exact_cik_scoped_keys": 627,
+   "issuer_identity_md5": "d673070a502bf38f372ac5f538d22c0e",
+   "ciks": 93,
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 552,
+    "AMBIGUOUS_MULTI_CLASS": 75
+   },
+   "filing_dates_off_partition": 0,
+   "accepted_at_null": 627,
+   "publication_status_unavailable": 627,
+   "candidates": 5367,
+   "candidates_verified_filing_target_false": 5367,
+   "joint_filer_accessions": 0,
+   "entries_parsed": 5883,
+   "relevant_forms": 1264,
+   "out_of_scope": 358,
+   "malformed": 0,
+   "unresolved": 0,
+   "provider_statuses_dry_run": [
+    200,
+    200
+   ],
+   "provider_statuses_write": [
+    200,
+    200
+   ],
+   "internal_retry": false,
+   "dry_run_duration_ms": 1786,
+   "write_duration_ms": 2462,
+   "validated_at": "2026-12-14T16:45:10.533Z"
+  },
+  "2026-11-26": {
+   "outcome": "no_index",
+   "reason": "sec_holiday",
+   "label": "Thanksgiving Day (federal holiday)",
+   "calendar_authority": "https://www.sec.gov/about/opm-status",
+   "basis": "calendar, not provider-observed",
+   "provider_requests": 0,
+   "observed_http_status": null,
+   "provider_failure": false,
+   "rows": 0,
+   "issuer_evidence": 0,
+   "write_duration_ms": 162
+  }
+ },
+ "chain": {
+  "sec_rows_md5_after": {
+   "2026-11-23": "dcb3ecf7ef6e3cbd25ef0212c2e84280",
+   "2026-11-24": "462abf25817b77e637d1049da9085c78",
+   "2026-11-25": "70601cbe3ffc4b653603d8777c571027"
+  },
+  "issuer_rows_md5_after": {
+   "2026-11-23": "a667dacdf810c988cd9a8c641cc4d959",
+   "2026-11-24": "cf3f758f442443d75e758603bba34ad4",
+   "2026-11-25": "d3fdfea1e72dc27c06d9c69a29e2da1f"
+  },
+  "outcomes_md5_after": {
+   "2026-11-23": "2e38cba5a8f36ba975fe05d8e69f6ee2",
+   "2026-11-24": "c1aafb41bb75713ff138b6068b51165d",
+   "2026-11-25": "3da58d1c8e3d5b6dbe2836793a73b203",
+   "2026-11-26": "cc4e7c4dda84c947ff3a1cad3e7f5aaa"
+  },
+  "note": "each date's read-back confirmed the rows, issuer evidence and outcomes that existed before it kept the previous fingerprint"
+ },
+ "totals": {
+  "catalyst_rows_inserted": 1040,
+  "issuer_evidence_inserted": 1917
+ },
+ "final_utc": "2026-12-14T16:46:32Z",
+ "final": {
+  "ledger": 98,
+  "r08_applied": 0,
+  "recovery_done": 32,
+  "next": "2026-11-27",
+  "has_2026_11_27_outcome": false,
+  "cumulative": 13945,
+  "outcome_sum": 13945,
+  "sec_catalyst_rows": 14399,
+  "sec_keys_md5": "70601cbe3ffc4b653603d8777c571027",
+  "pre_group_sec_rows": "13359 93ebf300cf11a8289b4a1b361662a82d",
+  "issuer_evidence": 13145,
+  "issuer_identities": 13145,
+  "issuer_ciks": 896,
+  "issuer_rows_md5": "d3fdfea1e72dc27c06d9c69a29e2da1f",
+  "pre_group_issuer_rows": "11228 c8c21b1b6ca22a6b6b6c4add6f74b9c5",
+  "reasons": {
+   "ISSUER_LEVEL_MULTI_TICKER": 10868,
+   "AMBIGUOUS_MULTI_CLASS": 2277
+  },
+  "non_exact_identities": 0,
+  "publication_status_not_unavailable": 0,
+  "accepted_at_set": 0,
+  "candidates": 113576,
+  "candidates_verified_filing_target_false": 113576,
+  "insertion_ledger": 13253,
+  "insertion_ledger_distinct_keys": 13253,
+  "insertion_ledger_orphans": 0,
+  "insertion_ledger_after_nov25": 0,
+  "outcomes": 32,
+  "outcomes_md5": "cc4e7c4dda84c947ff3a1cad3e7f5aaa",
+  "pre_group_outcomes_md5": "55abff92a2dd8d19c46f1f1b4c52f155",
+  "stored_status_label": "running",
+  "last_error": null,
+  "revision": 15,
+  "anchors": 82,
+  "anchors_missing": 0,
+  "reconciliation": "unreconciled",
+  "paused": true,
+  "consecutive_failures": 4,
+  "lease": null,
+  "sync_lease_rows": 0,
+  "jobs": 36,
+  "jobs_md5": "f2db48c550ea65091b3b84aeb2002a8f",
+  "job52_md5": "cd310b0a2be870788ef67388b5bc8bee",
+  "intel_events": 2469,
+  "intel_latest_created": "2026-12-14T14:15:05.187178Z",
+  "distribution": {
+   "observation": 2453,
+   "ready": 16
+  },
+  "intel_public_rows": 12,
+  "group3_off_date_rows": "13 9b348f0fa1c24ccf9d57d44ef1ed34c0",
+  "off_date_rows_total": 14,
+  "new_off_date_rows": 0,
+  "net_queue": 0,
+  "recovery_requests_after_104944": 0
+ },
+ "limitations": [
+  "publication times are not available for recovered filings",
+  "1,210 out-of-scope forms were counted, not itemised",
+  "runtime revisions UNKNOWN",
+  "secrets, Fly and other switches not re-checked",
+  "November 26 is calendar-based; no SEC request was made to observe it",
+  "the cause of the earlier 429 remains unknown"
+ ]
+}

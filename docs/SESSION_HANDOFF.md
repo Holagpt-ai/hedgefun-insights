@@ -1,4 +1,17 @@
-﻿# Session handoff — December 14, 2026 (Recovery Group 6 stopped at November 23: SEC rate limit)
+﻿# Session handoff — December 14, 2026 (Recovery Group 6 complete: November 22 to 26)
+
+**Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Production ledger **98**. No source change, migration, deployment, secret, cron or retry-setting change in this batch.
+**Recovery Group 6 COMPLETE (conditional continuation):** after the owner's cooldown (no request before 15:29:35 UTC; first request 16:42:38 UTC, none in between), the one fresh November 23 dry run was clean and the group finished: November 23 (**386** Catalyst rows, **547** issuer evidence), November 24 (**375** / **743**), November 25 (**279** / **627**), November 26 (`no_index`, `sec_holiday`, Thanksgiving, calendar-based, 0 SEC requests). Eight requests, each sent once, all HTTP 200; every business-day dry run and write had 2 attempted, 2 completed, `[200, 200]`, no internal retry; each write matched its dry run. November 22 (`no_index`, weekend) was recorded earlier the same day. The cause of the earlier November 23 HTTP 429 (request 104676) remains unknown.
+**Production after Group 6:** recovery **32/39**, next **2026-11-27**, SEC Catalyst rows **14,399**, private issuer evidence **13,145** (13,145 CIK-scoped identities), insertion ledger **13,253**, cumulative recovery insertions **13,945**, revision **15**, **82** anchors / 0 missing, unreconciled, ingestion paused (4 failures), no recovery or sync lease, job **52** unchanged, R08 unapplied.
+**Intelligence events:** **2,469** (2,453 observation / 16 ready), public intel rows **12**; no new or updated intelligence row during the continuation. The INTU record is preserved; its creating process remains unverified (R02 item, not implemented).
+**Off-date filings (owner disposition):** preserve unchanged; verify inventory by inserted keys. No new off-date row in November 23 to 25. The 13 Group 3 rows and the Group 5 GOTV row are unchanged (14 in total).
+**R02 items (recorded, not implemented):** provider diagnostics on rate-limited recovery responses; retained exception category and retry delay; INTU creation-path verification; historical filings recovered through later indexes must not generate false current-day Catalyst freshness, scanner signals or alerts.
+**Evidence:** `docs/release/r12-group6-continuation-nov23-nov26/`. The twelve earlier R12 evidence folders are untouched.
+**Next:** none authorized. Stop before November 27; seven dates remain (November 27 to December 3). No coverage extension, reconciliation, resume or R02.
+
+---
+
+# Session handoff — December 14, 2026 (Recovery Group 6 stopped at November 23: SEC rate limit)
 
 **Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Production ledger **98**. No source change, migration, deployment, secret, cron or retry-setting change in this batch.
 **Recovery Group 6 PARTIAL (stopped):** November 22 recorded as `no_index` (weekend, 0 SEC requests, 0 rows). The single November 23 dry run (request 104676) returned **HTTP 429 `PROVIDER_RATE_LIMITED`** with no diagnostics and no Retry-After value. Stop condition applied: no write, dry run not repeated, November 24 to 26 not attempted, state and inventories unchanged. From source (not observed): the runner returns this only when the SEC daily-index request itself answered 429, and the recovery requester does not retry a 429. **R02 reporting improvement (recorded, not implemented):** return provider diagnostics on rate-limited recovery responses. The authorization text was received truncated in section 5.
