@@ -315,6 +315,81 @@ Deno.test("classifySecProviderRefusalText keeps a class and reference, not the p
   assertEquals(JSON.stringify(classified).includes("Undeclared Automated Tool"), false);
   assertEquals(classifySecProviderRefusalText("Access Denied").classification, "access_denied");
   assertEquals(classifySecProviderRefusalText("").classification, "empty");
+  assertEquals(
+    classifySecProviderRefusalText("request rate exceeded 123456789").providerReference,
+    null,
+  );
+  assertEquals(
+    classifySecProviderRefusalText("Reference ID: AccessDenied").providerReference,
+    null,
+  );
+});
+
+Deno.test("403 keeps Retry-After and the status when the refusal body cannot be read", async () => {
+  const harness = requesterHarness();
+  const summary = emptySecSummary();
+  let pulled = 0;
+  const secFetch = createSecRequester("Stocksist/1.0 test@example.com", summary, {
+    ...harness,
+    retryRateLimit: false,
+    fetchFn: () => {
+      const stream = new ReadableStream({
+        pull(controller) {
+          pulled += 1;
+          if (pulled > 1) throw new Error("body read failed");
+          controller.enqueue(new Uint8Array(32));
+        },
+      });
+      return Promise.resolve(new Response(stream, {
+        status: 403,
+        headers: { "retry-after": "45" },
+      }));
+    },
+  });
+  const res = await secFetch("https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261207.idx");
+  assertEquals(res.ok, false);
+  if (!res.ok) {
+    assertEquals(res.reason, "PROVIDER_FORBIDDEN");
+    assertEquals(res.status, 403);
+    assertEquals(res.retryAfterSeconds, 45);
+    assertEquals(res.refusal?.classification, "empty");
+  }
+  assertEquals(pulled, 2);
+});
+
+Deno.test("refusal body read stops after the byte cap", async () => {
+  const harness = requesterHarness();
+  const summary = emptySecSummary();
+  let pulled = 0;
+  let cancelled = false;
+  const secFetch = createSecRequester("Stocksist/1.0 test@example.com", summary, {
+    ...harness,
+    retryRateLimit: false,
+    fetchFn: () => {
+      const stream = new ReadableStream({
+        pull(controller) {
+          if (pulled >= 64_000) {
+            controller.close();
+            return;
+          }
+          controller.enqueue(new Uint8Array(4096));
+          pulled += 4096;
+        },
+        cancel() {
+          cancelled = true;
+        },
+      });
+      return Promise.resolve(new Response(stream, { status: 429, headers: { "retry-after": "5" } }));
+    },
+  });
+  const res = await secFetch("https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261207.idx");
+  assertEquals(res.ok, false);
+  if (!res.ok) {
+    assertEquals(res.reason, "PROVIDER_RATE_LIMITED");
+    assertEquals(res.retryAfterSeconds, 5);
+  }
+  assertEquals(cancelled, true);
+  assert(pulled <= 8_192);
 });
 
 Deno.test("createSecRequester returns PROVIDER_FORBIDDEN on 403 without retrying", async () => {

@@ -654,13 +654,53 @@ export function classifySecProviderRefusalText(text: string): SecProviderRefusal
     lower.includes("too many requests") ||
     lower.includes("fair access")
   ) classification = "rate_or_fair_access";
-  const ref = compact.match(/\b(?:reference|request)(?:\s+id)?[:\s#]+([A-Za-z0-9-]{8,64})\b/i);
-  return { classification, providerReference: ref?.[1] ?? null };
+  return { classification, providerReference: sanitizeProviderReference(compact) };
 }
 
-async function readCappedResponseText(res: Response, maxChars: number): Promise<string> {
-  const text = await res.text();
-  return text.slice(0, maxChars);
+/** A reference token only. Page text, emails, and all-letter phrases are dropped. */
+function sanitizeProviderReference(compact: string): string | null {
+  const match = compact.match(/\b(?:reference|request)\s+id\s*[:=#]\s*([A-Za-z0-9-]{8,32})\b/i);
+  const token = match?.[1] ?? "";
+  if (!/^[A-Za-z0-9-]{8,32}$/.test(token)) return null;
+  if (/^[A-Za-z-]+$/.test(token)) return null;
+  if (/@|https?:|www\.|sec\.gov/i.test(token)) return null;
+  return token;
+}
+
+async function readCappedResponseText(res: Response, maxBytes: number): Promise<string> {
+  const reader = res.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  try {
+    while (received < maxBytes) {
+      const step = await reader.read();
+      if (step.done) break;
+      const room = maxBytes - received;
+      const slice = step.value.byteLength > room ? step.value.subarray(0, room) : step.value;
+      if (slice.byteLength > 0) chunks.push(slice);
+      received += slice.byteLength;
+      if (step.value.byteLength > room) break;
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+  const bytes = new Uint8Array(received);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+async function readRefusalText(res: Response): Promise<string> {
+  try {
+    return await readCappedResponseText(res, SEC_REFUSAL_TEXT_CAP);
+  } catch {
+    await res.body?.cancel().catch(() => undefined);
+    return "";
+  }
 }
 
 /** Retry-After as delta-seconds, or an HTTP-date relative to `nowMs`. Unusable values stay null. */
@@ -734,19 +774,18 @@ export function createSecRequester(
       summary.sec_requests_completed += 1;
       summary.sec_http_statuses.push(res.status);
 
-      if (res.status === 429) {
+      if (res.status === 429 || res.status === 403) {
         const retryAfterSeconds = parseSecRetryAfterSeconds(res.headers.get("retry-after"), nowMs());
-        const refusal = classifySecProviderRefusalText(await readCappedResponseText(res, SEC_REFUSAL_TEXT_CAP));
+        const refusal = classifySecProviderRefusalText(await readRefusalText(res));
+        if (res.status === 403) {
+          return secFailure("PROVIDER_FORBIDDEN", 403, retryAfterSeconds, refusal);
+        }
         const stopForCatalyst = deps.retryRateLimit === false;
         if (stopForCatalyst || attempt >= SEC_BACKOFF_MS.length - 1) {
           return secFailure("PROVIDER_RATE_LIMITED", 429, retryAfterSeconds, refusal);
         }
         await sleepFn(SEC_BACKOFF_MS[attempt]);
         continue;
-      }
-      if (res.status === 403) {
-        const refusal = classifySecProviderRefusalText(await readCappedResponseText(res, SEC_REFUSAL_TEXT_CAP));
-        return secFailure("PROVIDER_FORBIDDEN", res.status, null, refusal);
       }
       if (res.status >= 500) {
         await res.body?.cancel().catch(() => undefined);

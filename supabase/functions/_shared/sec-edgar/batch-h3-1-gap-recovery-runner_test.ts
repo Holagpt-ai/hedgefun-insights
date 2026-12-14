@@ -218,6 +218,46 @@ Deno.test("403 refusal details keep request counts and a sanitized class", async
   assertEquals(JSON.stringify(details).includes("User-Agent"), false);
 });
 
+Deno.test("ticker-map 403 keeps refusal diagnostics", async () => {
+  const store = new MemoryGapStore();
+  const summary = emptySecSummary();
+  const result = await runSecGapRecoveryPartition(
+    {
+      ...runnerDeps(store, async (url) => {
+        summary.sec_requests += 1;
+        summary.sec_requests_completed = (summary.sec_requests_completed ?? 0) + 1;
+        if (url.includes("company_tickers_exchange")) {
+          summary.sec_http_statuses = [...(summary.sec_http_statuses ?? []), 403];
+          return {
+            ok: false,
+            status: 403,
+            reason: "PROVIDER_FORBIDDEN",
+            retryAfterSeconds: 15,
+            refusal: { classification: "access_denied", providerReference: "MAP123456" },
+          };
+        }
+        summary.sec_http_statuses = [...(summary.sec_http_statuses ?? []), 200];
+        return defaultSecFetch(url);
+      }),
+      requestSummary: summary,
+    },
+    "dry_run",
+    "2026-10-27",
+    false,
+  );
+  assertEquals(result.ok, false);
+  if (result.ok) return;
+  assertEquals(result.status, 403);
+  assertEquals(result.error, "PROVIDER_FORBIDDEN");
+  const details = result.details as {
+    retry_after_seconds: number;
+    provider_refusal: { classification: string; providerReference: string };
+  };
+  assertEquals(details.retry_after_seconds, 15);
+  assertEquals(details.provider_refusal.classification, "access_denied");
+  assertEquals(details.provider_refusal.providerReference, "MAP123456");
+});
+
 Deno.test("39-partition window dry_run covers holidays and weekends on 404", async () => {
   const partitions = listRecoveryPartitionDates(SEC_GAP_COVERAGE_START, SEC_GAP_COVERAGE_END);
   assertEquals(partitions.length, 39);
