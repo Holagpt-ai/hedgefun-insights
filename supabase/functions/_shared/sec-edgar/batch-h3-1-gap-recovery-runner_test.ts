@@ -12,7 +12,7 @@ import {
   SEC_GAP_COVERAGE_START,
 } from "./gap-recovery.ts";
 import { classifySecNonPublicationDay } from "./sec-non-publication-calendar.ts";
-import type { SecFetchResult } from "./ingest.ts";
+import { emptySecSummary, type SecFetchResult } from "./ingest.ts";
 
 class MemoryGapStore implements GapRecoveryStore {
   state = defaultGapRecoveryBootstrap(["0000320193-24-000123"], 3);
@@ -175,7 +175,87 @@ Deno.test("403 and 429 are provider failures not no_index success", async () => 
     assertEquals(result.ok, false);
     if (result.ok) return;
     assertEquals(result.status, status);
+    const details = result.details as { retry_after_seconds: number | null; provider_refusal: unknown };
+    assertEquals(details.retry_after_seconds, null);
+    assertEquals(details.provider_refusal, null);
   }
+});
+
+Deno.test("403 refusal details keep request counts and a sanitized class", async () => {
+  const store = new MemoryGapStore();
+  const summary = emptySecSummary();
+  summary.sec_requests = 1;
+  summary.sec_requests_completed = 1;
+  summary.sec_http_statuses = [403];
+  const result = await runSecGapRecoveryPartition(
+    {
+      ...runnerDeps(store, async () => ({
+        ok: false,
+        status: 403,
+        reason: "PROVIDER_FORBIDDEN",
+        retryAfterSeconds: null,
+        refusal: { classification: "undeclared_automation", providerReference: "REF123456" },
+      })),
+      requestSummary: summary,
+    },
+    "dry_run",
+    "2026-10-27",
+    false,
+  );
+  assertEquals(result.ok, false);
+  if (result.ok) return;
+  assertEquals(result.error, "PROVIDER_FORBIDDEN");
+  const details = result.details as {
+    provider_requests_attempted: number;
+    provider_http_statuses: number[];
+    retry_after_seconds: null;
+    provider_refusal: { classification: string; providerReference: string };
+  };
+  assertEquals(details.provider_requests_attempted, 1);
+  assertEquals(details.provider_http_statuses, [403]);
+  assertEquals(details.provider_refusal.classification, "undeclared_automation");
+  assertEquals(details.provider_refusal.providerReference, "REF123456");
+  assertEquals(JSON.stringify(details).includes("User-Agent"), false);
+});
+
+Deno.test("ticker-map 403 keeps refusal diagnostics", async () => {
+  const store = new MemoryGapStore();
+  const summary = emptySecSummary();
+  const result = await runSecGapRecoveryPartition(
+    {
+      ...runnerDeps(store, async (url) => {
+        summary.sec_requests += 1;
+        summary.sec_requests_completed = (summary.sec_requests_completed ?? 0) + 1;
+        if (url.includes("company_tickers_exchange")) {
+          summary.sec_http_statuses = [...(summary.sec_http_statuses ?? []), 403];
+          return {
+            ok: false,
+            status: 403,
+            reason: "PROVIDER_FORBIDDEN",
+            retryAfterSeconds: 15,
+            refusal: { classification: "access_denied", providerReference: "MAP123456" },
+          };
+        }
+        summary.sec_http_statuses = [...(summary.sec_http_statuses ?? []), 200];
+        return defaultSecFetch(url);
+      }),
+      requestSummary: summary,
+    },
+    "dry_run",
+    "2026-10-27",
+    false,
+  );
+  assertEquals(result.ok, false);
+  if (result.ok) return;
+  assertEquals(result.status, 403);
+  assertEquals(result.error, "PROVIDER_FORBIDDEN");
+  const details = result.details as {
+    retry_after_seconds: number;
+    provider_refusal: { classification: string; providerReference: string };
+  };
+  assertEquals(details.retry_after_seconds, 15);
+  assertEquals(details.provider_refusal.classification, "access_denied");
+  assertEquals(details.provider_refusal.providerReference, "MAP123456");
 });
 
 Deno.test("39-partition window dry_run covers holidays and weekends on 404", async () => {

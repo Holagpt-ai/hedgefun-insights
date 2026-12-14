@@ -1,4 +1,12 @@
-﻿# Session handoff — December 13, 2026 (ISS-076 security attribution conflict)
+﻿# Session handoff — December 14, 2026 (R12.1 SEC access diagnostics)
+
+**Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Production evidence **`2ad76778429aa323642410df0baa4fb3c480f8b0`**. Recovery **42/49** (original window **39/39** complete). Next partition **2026-12-07**. Coverage end **2026-12-13**. Catalyst rows **16,089**. Issuer evidence **16,743**. Insertion ledger **14,943**. Cumulative insertions **15,635**. Ledger **98**. Revision **15**. **82** anchors. Ingestion paused. No lease. Job **52** unchanged. December 14 refusals: HTTP 429 at 14:59:34 UTC, HTTP 403 at 18:25:07 UTC and 20:26:34 UTC. Cause of the SEC refusal is still unknown because those responses omitted the provider page.
+**Engineering:** Sanitized provider-refusal classification on the next recovery response. AI Analyst direct SEC document fetches fail closed (`sec_access_deferred`) until the provider restriction is resolved. The SEC reason and egress IP are still unknown. No production request, migration, deploy, or resume from this change.
+**Next:** SEC webmaster request with the egress IP once the operator can read it from the platform. Do not call the blocked endpoint again from Cursor. Remaining December 7–13 partitions stay with Lovable after access is restored.
+
+---
+
+# Session handoff — December 13, 2026 (ISS-076 security attribution conflict)
 
 **Status:** Canonical `main` **`e96f8df527201af12d82d3381652b0c8b3f0364a`**. Production ledger **97** (`20261213170000` applied). Recovery **7/39**, SEC Catalyst rows **3,070**, private issuer evidence **2,165**, insertion ledger **1,924**, cumulative recovery insertions **2,616**, next **2026-11-02**, revision **15**, **82** anchors, paused, job **52** unchanged, R08 unapplied. November 2 dry run blocked on one false `NO_ELIGIBLE_TICKER` (CIK `0001696558`, accession `0001213900-26-114920`); evidence `docs/release/r12-group2-nov02-blocked/` @ **`09ea5c53`** (integration).
 **Engineering (ISS-076 PR #335):** Head **`d1e49bcccdd80a4ddbd3d02d64994f9131a55e0f`**. Migration `20261213180000` drops legacy identity CHECK before backfill; H.3 seeds populated legacy rows. Exchange-qualified security evidence only; CIK-scoped issuer identity; forward migration **`20261213180000` only** (ledger **98**). Do **not** reapply `20261213170000`.

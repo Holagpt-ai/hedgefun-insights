@@ -62,6 +62,24 @@ export function isBlockedHostname(hostname: string): boolean {
   return false;
 }
 
+/**
+ * AI Analyst document fetch stays off sec.gov while the December 14 access
+ * restriction is unresolved. The dedicated SEC requester is a separate path.
+ */
+export const SEC_DIRECT_DOCUMENT_FETCH_RESTRICTED = true;
+
+export function isSecDestinationHost(hostname: string): boolean {
+  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase().replace(/\.$/, "");
+  return host === "sec.gov" || host.endsWith(".sec.gov");
+}
+
+function rejectRestrictedSecDestination(url: URL, blockSecDestinations: boolean): void {
+  if (!blockSecDestinations || !SEC_DIRECT_DOCUMENT_FETCH_RESTRICTED) return;
+  if (isSecDestinationHost(url.hostname)) {
+    throw new SourceFetchError("sec_access_restricted", null, false);
+  }
+}
+
 export function assertPublicHttpsUrl(raw: string): URL {
   let url: URL;
   try {
@@ -107,12 +125,16 @@ export async function safeFetch(input: {
   timeoutMs?: number;
   maxBytes?: number;
   nowMs?: number;
+  /** When set, sec.gov and its subdomains are refused before any request, including after a redirect. */
+  blockSecDestinations?: boolean;
 }): Promise<SafeFetchResult> {
   const nowMs = input.nowMs ?? Date.now();
   const fetchImpl = input.fetchImpl ?? fetch;
   const timeoutMs = input.timeoutMs ?? FETCH_TIMEOUT_MS;
   const maxBytes = input.maxBytes ?? MAX_RESPONSE_BYTES;
+  const blockSecDestinations = input.blockSecDestinations === true;
   let current = assertPublicHttpsUrl(input.url);
+  rejectRestrictedSecDestination(current, blockSecDestinations);
   await rejectPrivateDns(current.hostname);
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
@@ -157,6 +179,7 @@ export async function safeFetch(input: {
       if (hop === MAX_REDIRECTS) throw new SourceFetchError("redirect", res.status, false);
       const next = new URL(location, current);
       current = assertPublicHttpsUrl(next.toString());
+      rejectRestrictedSecDestination(current, blockSecDestinations);
       await rejectPrivateDns(current.hostname);
       continue;
     }
