@@ -1,0 +1,160 @@
+[
+ {
+  "request_id": 102886,
+  "sent_at": "2026-12-14T00:36:38.845533Z",
+  "request": {
+   "mode": "dry_run",
+   "partition_date": "2026-11-12"
+  },
+  "http_status": 200,
+  "timed_out": false,
+  "retries": 0,
+  "body": {
+   "mode": "dry_run",
+   "partition_date": "2026-11-12",
+   "partition_status": "dry_run_validated",
+   "daily_index_url": "https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261112.idx",
+   "persisted": false,
+   "summary": {
+    "feed_entries_read": 7805,
+    "relevant_forms_found": 2331,
+    "rows_validated": 1101,
+    "sec_requests": 2
+   },
+   "rows_would_insert": 1101,
+   "rows_skipped_existing": 0,
+   "anchors_seen_in_partition": [],
+   "lines_scanned": 7805,
+   "diagnostics": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "entries_parsed": 7805,
+    "malformed_entries": 0,
+    "relevant_forms": 2331,
+    "excluded_forms": 5474,
+    "issuer_mapped_entries": 1101,
+    "issuer_only_filings": 769,
+    "issuer_out_of_scope_entries": 461,
+    "issuer_unresolved_entries": 0,
+    "issuer_evidence_persisted": null,
+    "attribution_unresolved_entries": 769,
+    "deduplicated_entries": 0,
+    "normalized_rows": 1101,
+    "previously_existing_rows": 0,
+    "newly_inserted_rows": null,
+    "prospective_insert_rows": 1101,
+    "confirmed_persisted_rows": null,
+    "execution_duration_ms": 1722,
+    "partition_completion": "dry_run_validated",
+    "publication_timestamps_missing": 1101
+   }
+  }
+ },
+ {
+  "request_id": 102887,
+  "sent_at": "2026-12-14T00:36:53.836616Z",
+  "request": {
+   "mode": "write",
+   "partition_date": "2026-11-12"
+  },
+  "http_status": 200,
+  "timed_out": false,
+  "retries": 0,
+  "body": {
+   "mode": "write",
+   "partition_date": "2026-11-12",
+   "partition_status": "completed",
+   "rows_inserted": 1101,
+   "state_status": "running",
+   "anchors_missing": [],
+   "partitions_remaining": 21,
+   "diagnostics": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "entries_parsed": 7805,
+    "malformed_entries": 0,
+    "relevant_forms": 2331,
+    "excluded_forms": 5474,
+    "issuer_mapped_entries": 1101,
+    "issuer_only_filings": 769,
+    "issuer_out_of_scope_entries": 461,
+    "issuer_unresolved_entries": 0,
+    "issuer_evidence_persisted": 769,
+    "attribution_unresolved_entries": 769,
+    "deduplicated_entries": 0,
+    "normalized_rows": 1101,
+    "previously_existing_rows": 0,
+    "newly_inserted_rows": 1101,
+    "prospective_insert_rows": null,
+    "confirmed_persisted_rows": 1101,
+    "execution_duration_ms": 3919,
+    "partition_completion": "completed",
+    "publication_timestamps_missing": 1101
+   }
+  }
+ },
+ {
+  "request_id": 102888,
+  "sent_at": "2026-12-14T00:37:23.094102Z",
+  "request": {
+   "mode": "dry_run",
+   "partition_date": "2026-11-13"
+  },
+  "http_status": 200,
+  "timed_out": false,
+  "retries": 0,
+  "body": {
+   "mode": "dry_run",
+   "partition_date": "2026-11-13",
+   "partition_status": "dry_run_validated",
+   "daily_index_url": "https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261113.idx",
+   "persisted": false,
+   "summary": {
+    "feed_entries_read": 7471,
+    "relevant_forms_found": 1665,
+    "rows_validated": 737,
+    "sec_requests": 3
+   },
+   "rows_would_insert": 737,
+   "rows_skipped_existing": 0,
+   "anchors_seen_in_partition": [],
+   "lines_scanned": 7471,
+   "diagnostics": {
+    "provider_requests_attempted": 3,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     null,
+     200,
+     200
+    ],
+    "entries_parsed": 7471,
+    "malformed_entries": 0,
+    "relevant_forms": 1665,
+    "excluded_forms": 5806,
+    "issuer_mapped_entries": 737,
+    "issuer_only_filings": 623,
+    "issuer_out_of_scope_entries": 305,
+    "issuer_unresolved_entries": 0,
+    "issuer_evidence_persisted": null,
+    "attribution_unresolved_entries": 623,
+    "deduplicated_entries": 0,
+    "normalized_rows": 737,
+    "previously_existing_rows": 0,
+    "newly_inserted_rows": null,
+    "prospective_insert_rows": 737,
+    "confirmed_persisted_rows": null,
+    "execution_duration_ms": 11897,
+    "partition_completion": "dry_run_validated",
+    "publication_timestamps_missing": 737
+   }
+  }
+ }
+]

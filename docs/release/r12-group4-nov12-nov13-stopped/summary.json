@@ -1,0 +1,180 @@
+{
+ "authorization": "R12 \u2014 AUTHORIZED RECOVERY GROUP 4 (November 12 to 16, 2026)",
+ "verdict": "PARTIAL",
+ "source": {
+  "main": "bdfcf6f3403276762ddf2649b2dbdd8003ec997e",
+  "latest_managed_evidence_before": "0cac32d3610537bf0399c0c96fb183beec532b8a"
+ },
+ "baseline_utc": "2026-12-14T00:36:26Z",
+ "baseline": {
+  "ledger": 98,
+  "r08_applied": 0,
+  "recovery_done": 17,
+  "next": "2026-11-12",
+  "cumulative": 8667,
+  "outcome_sum": 8667,
+  "sec_catalyst_rows": 9121,
+  "sec_keys_md5": "52ea33970c11a18d8fe57cf6a3f195e9",
+  "issuer_evidence": 7103,
+  "issuer_identities": 7103,
+  "issuer_non_cik_scoped": 0,
+  "issuer_rows_md5": "818b1bd8f210686520458962f5f21a96",
+  "insertion_ledger": 7975,
+  "insertion_ledger_distinct_keys": 7975,
+  "insertion_ledger_md5": "97e8be442014e199ab92f90b4abb5e23",
+  "revision": 15,
+  "anchors": 82,
+  "anchors_missing": 0,
+  "reconciliation": "unreconciled",
+  "paused": true,
+  "consecutive_failures": 4,
+  "lease": null,
+  "jobs": "36 f2db48c550ea65091b3b84aeb2002a8f",
+  "job52": "cd310b0a2be870788ef67388b5bc8bee",
+  "intel_events": 2468,
+  "intel_public": 12,
+  "distribution": {
+   "observation": 2453,
+   "ready": 15
+  }
+ },
+ "partitions": {
+  "2026-11-12": {
+   "outcome": "completed",
+   "provider_http_statuses": [
+    200,
+    200
+   ],
+   "parsed": 7805,
+   "malformed": 0,
+   "relevant": 2331,
+   "excluded": 5474,
+   "catalyst_rows": 1101,
+   "issuer_evidence": 769,
+   "out_of_scope": 461,
+   "unresolved": 0,
+   "catalyst_keys": 1101,
+   "catalyst_symbols": 768,
+   "catalyst_keys_md5": "eb2e31446dec60f6d608316015472028",
+   "insertion_ledger_rows": 1101,
+   "insertion_ledger_keys_md5": "eb2e31446dec60f6d608316015472028",
+   "event_dates": {
+    "2026-11-12": 1101
+   },
+   "published_at_null": 1101,
+   "issuer_identities": 769,
+   "issuer_exact_cik_scoped": 769,
+   "issuer_accessions": 769,
+   "issuer_ciks": 197,
+   "issuer_identity_md5": "2cc6ef54aa1dd6bf06aa7020ba0a72eb",
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 548,
+    "AMBIGUOUS_MULTI_CLASS": 221
+   },
+   "issuer_filing_date_differs": 0,
+   "issuer_accepted_at_null": 769,
+   "issuer_publication_unavailable": 769,
+   "candidate_securities": 5705,
+   "candidates_verified_filing_target_true": 0,
+   "joint_filer_accessions": 0,
+   "write_duration_ms": 3919,
+   "validated_at": "2026-12-14T00:36:57.996Z",
+   "outcome_md5": "7c5c66582430207998426a3b387315e5",
+   "prior_inventory_check": {
+    "sec_rows_excluding_partition_keys": "9121 52ea33970c11a18d8fe57cf6a3f195e9",
+    "issuer_rows_before_partition": "7103 818b1bd8f210686520458962f5f21a96"
+   }
+  },
+  "2026-11-13": {
+   "outcome": "not written",
+   "dry_run": {
+    "partition_status": "dry_run_validated",
+    "provider_requests_attempted": 3,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     null,
+     200,
+     200
+    ],
+    "parsed": 7471,
+    "malformed": 0,
+    "relevant": 1665,
+    "excluded": 5806,
+    "would_insert": 737,
+    "issuer_only": 623,
+    "out_of_scope": 305,
+    "unresolved": 0,
+    "execution_duration_ms": 11897
+   },
+   "stop_reason": "One of the three SEC requests in the dry run received no HTTP response (status null) and was repeated inside the function. The requester (supabase/functions/_shared/sec-edgar/ingest.ts, createSecRequester) records null when fetch throws, for a timeout (8,000 ms limit) or a network error, and does not record which. The 11,897 ms duration against 1,722 ms for the November 12 dry run is consistent with an 8-second timeout, but that is an inference. The authorization lists 'Provider timeout' as an immediate stop condition, so no write was sent and the dry run was not repeated.",
+   "state_after_dry_run": "unchanged: next 2026-11-13, 18 outcomes, no 2026-11-13 outcome, no lease"
+  },
+  "2026-11-14": {
+   "outcome": "not attempted"
+  },
+  "2026-11-15": {
+   "outcome": "not attempted"
+  },
+  "2026-11-16": {
+   "outcome": "not attempted"
+  }
+ },
+ "group3_off_date_rows": {
+  "count": 13,
+  "key_and_date_md5": "9b348f0fa1c24ccf9d57d44ef1ed34c0",
+  "note": "12 BBUC rows from partition 2026-11-09 and one row from 2026-11-10 still present; they are inside the 9,121 pre-group keys whose fingerprint is unchanged. No field-level before/after hash of these rows was taken in Group 3, so 'unchanged' rests on key presence and the fact that Group 4 sent no update."
+ },
+ "new_off_date_observations": "none on 2026-11-12 (1,101 of 1,101 Catalyst rows and 769 of 769 issuer rows dated 2026-11-12)",
+ "after_utc": "2026-12-14T00:38:44Z",
+ "after": {
+  "ledger": 98,
+  "r08_applied": 0,
+  "recovery_done": 18,
+  "next": "2026-11-13",
+  "cumulative": 9768,
+  "outcome_sum": 9768,
+  "outcome_count": 18,
+  "earlier_17_outcomes": "byte-identical md5 per date",
+  "sec_catalyst_rows": 10222,
+  "sec_keys_md5": "e04f60a014844c8d51ed0081abb433ab",
+  "pre_group_rows_still_present": "9121 52ea33970c11a18d8fe57cf6a3f195e9",
+  "issuer_evidence": 7872,
+  "issuer_identities": 7872,
+  "issuer_distinct_ciks": 676,
+  "issuer_non_cik_scoped": 0,
+  "issuer_pre_group_rows": "7103 818b1bd8f210686520458962f5f21a96",
+  "issuer_rows_md5": "3f355ffd2b3dbe2ba6ca7f14c402c35b",
+  "issuer_reasons": {
+   "ISSUER_LEVEL_MULTI_TICKER": 6497,
+   "AMBIGUOUS_MULTI_CLASS": 1375
+  },
+  "publication_status_not_unavailable": 0,
+  "accepted_at_not_null": 0,
+  "insertion_ledger": 9076,
+  "insertion_ledger_distinct_keys": 9076,
+  "insertion_ledger_without_catalyst_row": 0,
+  "rows_for_partitions_after_2026-11-12": 0,
+  "revision": 15,
+  "anchors": 82,
+  "anchors_missing": 0,
+  "reconciliation": "unreconciled",
+  "paused": true,
+  "consecutive_failures": 4,
+  "lease": null,
+  "sync_lease_rows": 0,
+  "jobs": "36 f2db48c550ea65091b3b84aeb2002a8f",
+  "job52": "cd310b0a2be870788ef67388b5bc8bee",
+  "intel_events": 2468,
+  "intel_public": 12,
+  "distribution": {
+   "observation": 2453,
+   "ready": 15
+  }
+ },
+ "not_rechecked": [
+  "secrets",
+  "Fly Radar",
+  "feature switches other than those read from the database above",
+  "function runtime revisions (UNKNOWN)"
+ ]
+}

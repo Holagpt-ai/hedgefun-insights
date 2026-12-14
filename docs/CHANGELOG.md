@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 2026-12-14 — Recovery Group 4 (November 12 recovered, stopped at November 13)
+
+- Three requests, each sent once, all HTTP 200. No migration, deployment, secret or cron change.
+- November 12: 7,805 parsed, 2,331 relevant, 1,101 Catalyst rows, 769 issuer evidence, 461 out of scope, 0 unresolved; write matched the dry run.
+- November 13: dry run validated (7,471 parsed, 1,665 relevant, 737 would insert, 623 issuer evidence, 305 out of scope, 0 unresolved) but one of three SEC requests got no HTTP response and was repeated inside the function (11,897 ms). Write withheld under the "Provider timeout" stop condition; dry run not repeated. November 14 to 16 not attempted.
+- After: recovery 18/39, next 2026-11-13, 10,222 SEC Catalyst rows, 7,872 issuer evidence, insertion ledger 9,076, cumulative 9,768, ledger 98, revision 15, paused, no lease.
+- Off-date filings: owner disposition recorded (preserve, do not rewrite filing dates); none new on November 12. R02 acceptance item added for false current-day freshness from historical filings.
+- Evidence: `docs/release/r12-group4-nov12-nov13-stopped/`. Pull request: none (managed operation on the integration branch). Open: owner decision on the November 13 stop; ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
+
 ## 2026-12-13 — Recovery Group 3 (November 7 to 11)
 
 - One dry run and one write per date, sent once, no retry, all HTTP 200. No migration, deployment, secret or cron change.

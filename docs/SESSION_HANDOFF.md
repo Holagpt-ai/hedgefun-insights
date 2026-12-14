@@ -1,4 +1,16 @@
-﻿# Session handoff — December 13, 2026 (Recovery Group 3: November 7 to 11)
+﻿# Session handoff — December 14, 2026 (Recovery Group 4: November 12 recovered, stopped at November 13)
+
+**Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Production ledger **98**. No migration, deployment, secret or cron change in this batch.
+**Recovery Group 4 PARTIAL:** November 12 complete (**1,101** Catalyst rows, **769** issuer evidence; write matched its dry run; all rows dated November 12). November 13 dry run returned `dry_run_validated` (737 would insert, 623 issuer evidence, 0 unresolved) but one of its three SEC requests got no HTTP response (`provider_http_statuses` `[null, 200, 200]`, 11,897 ms) and was repeated inside the function. The requester does not record whether that was a timeout or a network error. "Provider timeout" is a stop condition, so the November 13 write was **not sent** and the dry run was not repeated. November 14, 15 and 16 not attempted.
+**Production after Group 4:** recovery **18/39**, next **2026-11-13**, SEC Catalyst rows **10,222**, private issuer evidence **7,872** (7,872 CIK-scoped identities), insertion ledger **9,076**, cumulative recovery insertions **9,768**, revision **15**, **82** anchors / 0 missing, unreconciled, ingestion paused (4 failures), no lease, job **52** unchanged, R08 unapplied.
+**Off-date filings (owner disposition, Group 4 authorization):** preserve unchanged; never rewrite original SEC filing dates to the partition date; keep filing date, partition date and publication time distinct; an off-date entry alone is not a blocker; verify inventory by inserted keys. None new on November 12.
+**R02 acceptance item (recorded, not implemented):** verify historical filings recovered through later indexes cannot generate false current-day Catalyst freshness, scanner signals or alerts.
+**Evidence:** `docs/release/r12-group4-nov12-nov13-stopped/`. The eight earlier R12 evidence folders are untouched.
+**Next:** none authorized. Owner decision needed on whether an SEC request with no response that succeeds on the function's own repeat is a stop; then a fresh November 13 dry run. No coverage extension, reconciliation, resume or R02.
+
+---
+
+# Session handoff — December 13, 2026 (Recovery Group 3: November 7 to 11)
 
 **Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Production ledger **98**. No migration, deployment, secret or cron change in this batch.
 **Recovery Group 3 complete:** November 7 and 8 `no_index` (weekend), November 9 (**790** Catalyst rows, **566** issuer evidence), November 10 (**767**, **626**), November 11 `no_index` (`sec_holiday`, Veterans Day). Ten requests, each sent once, all HTTP 200, no retry; every write matched its dry run. No SEC request was made for the three calendar days; November 11 is calendar-based, not provider-observed.
