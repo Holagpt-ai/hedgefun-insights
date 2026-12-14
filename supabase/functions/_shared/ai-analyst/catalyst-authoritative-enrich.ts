@@ -15,6 +15,8 @@ export interface AuthoritativeFetchResult {
   httpStatus: number | null;
   contentType: string | null;
   body: string;
+  /** Set when a live SEC document fetch is refused. No document body is invented. */
+  deferredReason?: "sec_access_restricted";
 }
 
 export type AuthoritativeContentFetch = (url: string) => Promise<AuthoritativeFetchResult | null>;
@@ -28,7 +30,8 @@ export type CatalystFetchOutcome =
   | "rss_skipped"
   | "oversized"
   | "fetch_failed"
-  | "invalid_url";
+  | "invalid_url"
+  | "sec_access_deferred";
 
 export interface CatalystSourceFetchAttempt {
   url: string;
@@ -43,7 +46,7 @@ export interface AuthoritativeEnrichmentResult {
   contentFetchedUrls: string[];
   fetchErrors: string[];
   fetchAttempts: CatalystSourceFetchAttempt[];
-  deliveryStatus: "facts_delivered" | "no_verifiable_facts" | "not_attempted";
+  deliveryStatus: "facts_delivered" | "no_verifiable_facts" | "not_attempted" | "sec_access_deferred";
 }
 
 export const AUTHORITATIVE_ENRICH_MAX_FETCHES = 3;
@@ -144,6 +147,17 @@ async function fetchAndExtract(input: {
   }
 
   const { httpStatus, contentType, body } = fetched;
+  if (fetched.deferredReason === "sec_access_restricted") {
+    input.fetchErrors.push(`${url}: sec_access_deferred`);
+    input.fetchAttempts.push({
+      url,
+      httpStatus: null,
+      contentType: null,
+      factCount: 0,
+      outcome: "sec_access_deferred",
+    });
+    return null;
+  }
   if (httpStatus != null && httpStatus >= 400) {
     input.fetchErrors.push(`${url}: http_${httpStatus}`);
     input.fetchAttempts.push({
@@ -269,8 +283,19 @@ export async function enrichAuthoritativeCatalystFacts(input: {
     contentFetchedUrls,
     fetchErrors,
     fetchAttempts,
-    deliveryStatus: deduped.length > 0 ? "facts_delivered" : "no_verifiable_facts",
+    deliveryStatus: deliveryStatusFor(deduped.length, fetchAttempts),
   };
+}
+
+function deliveryStatusFor(
+  factCount: number,
+  fetchAttempts: readonly CatalystSourceFetchAttempt[],
+): AuthoritativeEnrichmentResult["deliveryStatus"] {
+  if (factCount > 0) return "facts_delivered";
+  if (fetchAttempts.some((attempt) => attempt.outcome === "sec_access_deferred")) {
+    return "sec_access_deferred";
+  }
+  return "no_verifiable_facts";
 }
 
 function dedupeByKey(facts: CatalystStructuredFact[]): CatalystStructuredFact[] {
@@ -296,6 +321,8 @@ export function attachEvidenceFactsToAnalysis(
       ? ` Verified event facts (${catalystEvidenceFacts.length}) are in catalystEvidenceFacts — cite them in KEY DETAILS with source URLs.`
       : enrichment.fetchAttempts.some((a) => a.outcome === "ok_no_facts" || a.outcome === "http_error")
       ? " Authoritative sources were fetched but did not contain verifiable numeric guidance in body text — do not invent figures."
+      : enrichment.deliveryStatus === "sec_access_deferred"
+      ? " SEC document retrieval is deferred while provider access is restricted. Do not invent filing facts. Stored filing references stay references only."
       : enrichment.fetchErrors.length > 0
       ? " Authoritative document fetch did not return verifiable numeric guidance — do not invent figures."
       : "";

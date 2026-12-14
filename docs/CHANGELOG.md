@@ -5,6 +5,7 @@
 - HTTP 403 and 429 from EDGAR were returned as `PROVIDER_FORBIDDEN` or `PROVIDER_RATE_LIMITED` with the response body discarded, so the December 14 recovery stops could not be classified.
 - The requester now keeps a sanitized class (`undeclared_automation`, `access_denied`, `rate_or_fair_access`, `access_denied_unclassified`, or `empty`), an optional provider reference token, and `Retry-After` seconds. Gap recovery includes those fields with the existing request counts and status list. The provider page text and the User-Agent are not returned.
 - No rate, identity, proxy, or endpoint change. Production stays at the December 14 stopped checkpoint until a separately authorized recovery.
+- Confirmed bypass: AI Analyst document enrichment called `safeFetch` with the generic Catalyst User-Agent and could request `sec.gov`, a subdomain, or a redirect onto those hosts outside `createSecRequester`. While the December 14 provider restriction is unresolved, that path fails closed with `sec_access_deferred` and does not invent filing facts. Stored filing rows, search-result URLs, and non-SEC page fetches stay in place. The Fly SEC gateway stays inactive.
 
 ## 2026-12-13 — ISS-076 security attribution conflict (engineering)
 
