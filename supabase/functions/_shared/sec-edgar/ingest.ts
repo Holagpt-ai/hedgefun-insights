@@ -616,6 +616,19 @@ export function toCatalystRowsFromSec(
 
 type FetchLike = typeof fetch;
 
+export type SecProviderRefusalClassification =
+  | "undeclared_automation"
+  | "access_denied"
+  | "rate_or_fair_access"
+  | "access_denied_unclassified"
+  | "empty";
+
+/** Classification only. The provider body is not retained. */
+export type SecProviderRefusal = {
+  classification: SecProviderRefusalClassification;
+  providerReference: string | null;
+};
+
 export type SecFetchResult =
   | { ok: true; status: number; text: string; json: unknown }
   | {
@@ -623,7 +636,32 @@ export type SecFetchResult =
     reason: "PROVIDER_TIMEOUT" | "PROVIDER_RATE_LIMITED" | "PROVIDER_FORBIDDEN" | "PROVIDER_ERROR";
     status: number | null;
     retryAfterSeconds: number | null;
+    refusal?: SecProviderRefusal;
   };
+
+const SEC_REFUSAL_TEXT_CAP = 2_048;
+
+/** Map a provider refusal page to a stable class. Does not return the page text. */
+export function classifySecProviderRefusalText(text: string): SecProviderRefusal {
+  const compact = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 500);
+  if (!compact) return { classification: "empty", providerReference: null };
+  const lower = compact.toLowerCase();
+  let classification: SecProviderRefusalClassification = "access_denied_unclassified";
+  if (lower.includes("undeclared automated tool")) classification = "undeclared_automation";
+  else if (lower.includes("access denied")) classification = "access_denied";
+  else if (
+    lower.includes("request rate") ||
+    lower.includes("too many requests") ||
+    lower.includes("fair access")
+  ) classification = "rate_or_fair_access";
+  const ref = compact.match(/\b(?:reference|request)(?:\s+id)?[:\s#]+([A-Za-z0-9-]{8,64})\b/i);
+  return { classification, providerReference: ref?.[1] ?? null };
+}
+
+async function readCappedResponseText(res: Response, maxChars: number): Promise<string> {
+  const text = await res.text();
+  return text.slice(0, maxChars);
+}
 
 /** Retry-After as delta-seconds, or an HTTP-date relative to `nowMs`. Unusable values stay null. */
 export function parseSecRetryAfterSeconds(header: string | null, nowMs: number): number | null {
@@ -698,17 +736,17 @@ export function createSecRequester(
 
       if (res.status === 429) {
         const retryAfterSeconds = parseSecRetryAfterSeconds(res.headers.get("retry-after"), nowMs());
-        await res.body?.cancel().catch(() => undefined);
+        const refusal = classifySecProviderRefusalText(await readCappedResponseText(res, SEC_REFUSAL_TEXT_CAP));
         const stopForCatalyst = deps.retryRateLimit === false;
         if (stopForCatalyst || attempt >= SEC_BACKOFF_MS.length - 1) {
-          return secFailure("PROVIDER_RATE_LIMITED", 429, retryAfterSeconds);
+          return secFailure("PROVIDER_RATE_LIMITED", 429, retryAfterSeconds, refusal);
         }
         await sleepFn(SEC_BACKOFF_MS[attempt]);
         continue;
       }
       if (res.status === 403) {
-        await res.body?.cancel().catch(() => undefined);
-        return secFailure("PROVIDER_FORBIDDEN", res.status);
+        const refusal = classifySecProviderRefusalText(await readCappedResponseText(res, SEC_REFUSAL_TEXT_CAP));
+        return secFailure("PROVIDER_FORBIDDEN", res.status, null, refusal);
       }
       if (res.status >= 500) {
         await res.body?.cancel().catch(() => undefined);
@@ -740,6 +778,9 @@ function secFailure(
   reason: "PROVIDER_TIMEOUT" | "PROVIDER_RATE_LIMITED" | "PROVIDER_FORBIDDEN" | "PROVIDER_ERROR",
   status: number | null,
   retryAfterSeconds: number | null = null,
+  refusal?: SecProviderRefusal,
 ): SecFetchResult {
-  return { ok: false, reason, status, retryAfterSeconds };
+  return refusal
+    ? { ok: false, reason, status, retryAfterSeconds, refusal }
+    : { ok: false, reason, status, retryAfterSeconds };
 }

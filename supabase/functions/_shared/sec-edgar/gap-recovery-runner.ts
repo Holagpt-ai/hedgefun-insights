@@ -688,11 +688,13 @@ async function executePartitionFetchInner(
   const fetchResult = await deps.secFetch(url);
 
   if (!fetchResult.ok) {
-    if (fetchResult.status === 403) {
-      return { ok: false, status: 403, error: "PROVIDER_FORBIDDEN" };
-    }
-    if (fetchResult.status === 429) {
-      return { ok: false, status: 429, error: "PROVIDER_RATE_LIMITED" };
+    if (fetchResult.status === 403 || fetchResult.status === 429) {
+      return {
+        ok: false,
+        status: fetchResult.status,
+        error: fetchResult.status === 403 ? "PROVIDER_FORBIDDEN" : "PROVIDER_RATE_LIMITED",
+        details: providerRefusalDetails(deps, fetchResult),
+      };
     }
     const kind = classifyDailyIndexHttpStatus(fetchResult.status ?? 500);
     if (kind === "no_index") {
@@ -909,6 +911,17 @@ function countIssuerDispositions(entries: readonly { form_type: string; cik: str
     else counts.unresolved += 1;
   }
   return counts;
+}
+
+function providerRefusalDetails(
+  deps: GapRecoveryRunnerDeps,
+  fetchResult: Extract<SecFetchResult, { ok: false }>,
+): Record<string, unknown> {
+  return {
+    ...observedProviderDiagnostics(deps),
+    retry_after_seconds: fetchResult.retryAfterSeconds,
+    provider_refusal: fetchResult.refusal ?? null,
+  };
 }
 
 function observedProviderDiagnostics(deps: GapRecoveryRunnerDeps): Record<string, unknown> {

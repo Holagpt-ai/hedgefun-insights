@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
+  classifySecProviderRefusalText,
   createSecRequester,
   emptySecSummary,
   extractSecItems,
@@ -305,6 +306,17 @@ Deno.test("createSecRequester classifies generic fetch failure as PROVIDER_ERROR
   if (!res.ok) assertEquals(res.reason, "PROVIDER_ERROR");
 });
 
+Deno.test("classifySecProviderRefusalText keeps a class and reference, not the page", () => {
+  const page = "<html>Undeclared Automated Tool</html> Reference ID: ABCD1234 contact@sec.example";
+  const classified = classifySecProviderRefusalText(page);
+  assertEquals(classified.classification, "undeclared_automation");
+  assertEquals(classified.providerReference, "ABCD1234");
+  assertEquals(JSON.stringify(classified).includes("contact@"), false);
+  assertEquals(JSON.stringify(classified).includes("Undeclared Automated Tool"), false);
+  assertEquals(classifySecProviderRefusalText("Access Denied").classification, "access_denied");
+  assertEquals(classifySecProviderRefusalText("").classification, "empty");
+});
+
 Deno.test("createSecRequester returns PROVIDER_FORBIDDEN on 403 without retrying", async () => {
   const harness = requesterHarness();
   const summary = emptySecSummary();
@@ -313,12 +325,17 @@ Deno.test("createSecRequester returns PROVIDER_FORBIDDEN on 403 without retrying
     ...harness,
     fetchFn: () => {
       calls += 1;
-      return Promise.resolve(new Response("forbidden", { status: 403 }));
+      return Promise.resolve(new Response("Access Denied. Reference ID: REF998877", { status: 403 }));
     },
   });
   const res = await secFetch("https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&output=atom");
   assertEquals(res.ok, false);
-  if (!res.ok) assertEquals(res.reason, "PROVIDER_FORBIDDEN");
+  if (!res.ok) {
+    assertEquals(res.reason, "PROVIDER_FORBIDDEN");
+    assertEquals(res.refusal?.classification, "access_denied");
+    assertEquals(res.refusal?.providerReference, "REF998877");
+    assertEquals(JSON.stringify(res).includes("Access Denied"), false);
+  }
   assertEquals(calls, 1);
 });
 
