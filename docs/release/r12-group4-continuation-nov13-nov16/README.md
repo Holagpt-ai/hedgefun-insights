@@ -1,0 +1,24 @@
+# R12 Recovery Group 4 — conditional continuation, November 13 to 16 (managed evidence)
+
+- Authorization: "R12 — GROUP 4 CONDITIONAL CONTINUATION AUTHORIZATION". Canonical main `bdfcf6f3403276762ddf2649b2dbdd8003ec997e`; previous managed evidence `962b1cbd2bf2745e8653c85ff9fb27c6f297a238`. No source change, migration, deployment, secret, cron or retry-setting change.
+- **Verdict: COMPLETE.** With November 12 from the first Group 4 run (`docs/release/r12-group4-nov12-nov13-stopped/`), all five Group 4 dates are recovered. Stopped before November 17.
+- Baseline (00:54:17 UTC, Dec 14, 2026) matched the approved values: ledger 98, R08 unapplied, recovery 18/39, 10,222 SEC Catalyst rows (md5 `e04f60a0…`), issuer evidence 7,872 / 7,872 identities (md5 `3f355ffd…`), insertion ledger 9,076, cumulative 9,768, next 2026-11-13, revision 15, 82 anchors / 0 missing, unreconciled, paused (4 failures), no recovery or sync lease, job 52 unchanged. November 12 outcome present and unchanged; not replayed.
+- Eight requests to `recover-sec-edgar-gap`, sequential, one worker, each sent once through `net.http_post`, no operator retry, all HTTP 200. Bodies: `invocations.json` (written field by field from the stored responses). Figures: `summary.json`.
+
+| Date | Outcome | SEC requests (dry run / write) | Parsed | Relevant | Catalyst rows | Issuer evidence | Out of scope | Unresolved |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-13 | completed | 2 [200, 200] / 2 [200, 200] | 7,471 | 1,665 | 737 | 623 | 305 | 0 |
+| 2026-11-14 (Sat) | no_index, weekend | 0 / 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2026-11-15 (Sun) | no_index, weekend | 0 / 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2026-11-16 | completed | 2 [200, 200] / 2 [200, 200] | 11,068 | 2,077 | 924 | 697 | 456 | 0 |
+
+- Clean-invocation gate: the fresh November 13 dry run (request 102915) reported 2 attempted, 2 completed, statuses `[200, 200]`, no null status, no internal retry, 0 malformed, 0 unresolved, 948 ms, and the same classification figures as the earlier retried dry run (737 / 623 / 305). The November 13 write, the November 16 dry run and the November 16 write were equally clean.
+- November 13: 737 Catalyst rows = 737 insertion-ledger rows with the same key fingerprint (`db09cb18…`), 570 symbols, all dated 2026-11-13, all `published_at` null. 623 issuer-evidence rows = 623 identities = 623 CIK-scoped keys, 204 CIKs, 407 `ISSUER_LEVEL_MULTI_TICKER` / 216 `AMBIGUOUS_MULTI_CLASS`, all filing dates 2026-11-13, `accepted_at` null, publication status `unavailable`. 4,473 candidate securities, all `verified_filing_target: false`. No joint-filer accession.
+- November 16: 924 Catalyst rows = 924 insertion-ledger rows (`e98dd2a0…`), 713 symbols, all dated 2026-11-16, all `published_at` null. 697 issuer-evidence rows = 697 identities = 697 CIK-scoped keys, 221 CIKs, 474 / 223, all filing dates 2026-11-16. 5,382 candidate securities, all `verified_filing_target: false`. No joint-filer accession.
+- Weekend dates: decided from the calendar, `provider_requests_attempted: 0`, `observed_http_status` null, 0 rows, 0 issuer evidence.
+- Earlier inventory, verified by inserted keys before each write and at the end: the 10,222 pre-continuation Catalyst keys keep fingerprint `e04f60a0…`; the 7,872 pre-continuation issuer rows keep full-row fingerprint `3f355ffd…`; the 18 earlier partition outcomes keep fingerprint `58c95973…`.
+- November 13 historical exception (request 102888, earlier run): **confirmed fetch exception before an HTTP response; exact exception category UNKNOWN; one successful internal retry; zero operator retries.** No returned HTTP 403, 429 or 5xx was observed. R02 reporting improvement recorded, not implemented: retain the exception category, attempt outcome and retry delay.
+- Off-date filings: none new (0 of the 1,661 new Catalyst rows, 0 of the 1,320 new issuer rows). The 13 Group 3 off-date rows are still present with fingerprint `9b348f0f…`; nothing was sent to them.
+- After (00:58:02 UTC): recovery 22/39, next 2026-11-17, cumulative 11,429 (equals the sum of 22 outcomes), 11,883 SEC Catalyst rows (md5 `37a2ec1c…`), insertion ledger 10,737 (10,737 distinct keys, none without a Catalyst row, none after November 16), issuer evidence 9,192 / 9,192 identities / 855 CIKs (7,378 multi-ticker, 1,814 multi-class), revision 15, 82 anchors / 0 missing, unreconciled, paused (4 failures), no recovery lease, 0 sync-lease rows, ledger 98, R08 unapplied. The stored recovery status reads `running`; that is the stored label, not an active execution.
+- Protected state: 36 jobs with the same fingerprint (`f2db48c5…`), job 52 unchanged, 2,468 intel events, 12 public intel rows, distribution 2,453 observation / 15 ready. No recovery request exists after 102927. Secrets, Fly and the other switches were not re-checked. Runtime revisions UNKNOWN.
+- Not done: November 17 onward, coverage extension, reconciliation, ordinary ingestion, resume, R02.

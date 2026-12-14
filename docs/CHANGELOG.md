@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## 2026-12-14 — Recovery Group 4 conditional continuation (November 13 to 16)
+
+- Eight requests, each sent once, all HTTP 200. No source change, migration, deployment, secret, cron or retry-setting change.
+- November 13: fresh dry run clean (2 SEC requests, `[200, 200]`, no internal retry, 948 ms) with the same figures as the earlier retried dry run; write stored 737 Catalyst rows and 623 issuer evidence (7,471 parsed, 1,665 relevant, 305 out of scope, 0 unresolved).
+- November 14 and 15: `no_index`, weekend, 0 SEC requests, 0 rows.
+- November 16: 11,068 parsed, 2,077 relevant, 924 Catalyst rows, 697 issuer evidence, 456 out of scope, 0 unresolved; dry run and write both clean; write matched the dry run.
+- November 13 historical exception recorded: confirmed fetch exception before an HTTP response, category UNKNOWN, one successful internal retry, zero operator retries. R02 reporting improvement added (retain exception category, attempt outcome and retry delay); not implemented.
+- After: recovery 22/39, next 2026-11-17, 11,883 SEC Catalyst rows, 9,192 issuer evidence, insertion ledger 10,737, cumulative 11,429, ledger 98, revision 15, paused, no lease.
+- Evidence: `docs/release/r12-group4-continuation-nov13-nov16/`. Pull request: none (managed operation on the integration branch). Open: ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
+
 ## 2026-12-14 — Recovery Group 4 (November 12 recovered, stopped at November 13)
 
 - Three requests, each sent once, all HTTP 200. No migration, deployment, secret or cron change.

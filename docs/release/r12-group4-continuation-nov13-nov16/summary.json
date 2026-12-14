@@ -1,0 +1,241 @@
+{
+ "authorization": "R12 — GROUP 4 CONDITIONAL CONTINUATION AUTHORIZATION (November 13 to 16, 2026)",
+ "verdict": "COMPLETE",
+ "source": {
+  "main": "bdfcf6f3403276762ddf2649b2dbdd8003ec997e",
+  "latest_managed_evidence_before": "962b1cbd2bf2745e8653c85ff9fb27c6f297a238"
+ },
+ "baseline_utc": "2026-12-14T00:54:17Z",
+ "baseline": {
+  "ledger": 98,
+  "r08_applied": 0,
+  "recovery_done": 18,
+  "next": "2026-11-13",
+  "cumulative": 9768,
+  "outcome_sum": 9768,
+  "sec_catalyst_rows": 10222,
+  "sec_keys_md5": "e04f60a014844c8d51ed0081abb433ab",
+  "issuer_evidence": 7872,
+  "issuer_identities": 7872,
+  "issuer_rows_md5": "3f355ffd2b3dbe2ba6ca7f14c402c35b",
+  "insertion_ledger": 9076,
+  "insertion_ledger_distinct_keys": 9076,
+  "outcomes_md5": "58c95973353fa090434f2d7050c03a51",
+  "revision": 15,
+  "anchors": 82,
+  "anchors_missing": 0,
+  "reconciliation": "unreconciled",
+  "paused": true,
+  "consecutive_failures": 4,
+  "lease": null,
+  "sync_lease_rows": 0,
+  "jobs": 36,
+  "job52": "cd310b0a2be870788ef67388b5bc8bee",
+  "intel_events": 2468,
+  "intel_public": 12
+ },
+ "partitions": {
+  "2026-11-13": {
+   "outcome": "completed",
+   "dry_run": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "internal_retry": false,
+    "duration_ms": 948
+   },
+   "write": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "internal_retry": false,
+    "duration_ms": 2910
+   },
+   "parsed": 7471,
+   "malformed": 0,
+   "relevant": 1665,
+   "excluded": 5806,
+   "catalyst_rows": 737,
+   "issuer_evidence": 623,
+   "out_of_scope": 305,
+   "unresolved": 0,
+   "catalyst_keys": 737,
+   "catalyst_symbols": 570,
+   "catalyst_keys_md5": "db09cb18bd548be03e23596f32fd58ee",
+   "insertion_ledger_rows": 737,
+   "insertion_ledger_keys_md5": "db09cb18bd548be03e23596f32fd58ee",
+   "event_dates": {
+    "2026-11-13": 737
+   },
+   "published_at_null": 737,
+   "issuer_identities": 623,
+   "issuer_exact_cik_scoped": 623,
+   "issuer_accessions": 623,
+   "issuer_ciks": 204,
+   "issuer_identity_md5": "abaa1239d18900197604cff0380ad9e1",
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 407,
+    "AMBIGUOUS_MULTI_CLASS": 216
+   },
+   "issuer_filing_date_differs": 0,
+   "issuer_accepted_at_null": 623,
+   "issuer_publication_unavailable": 623,
+   "candidate_securities": 4473,
+   "candidates_verified_filing_target_false": 4473,
+   "joint_filer_accessions": 0,
+   "validated_at": "2026-12-14T00:54:55.814Z",
+   "prior_inventory_check": {
+    "sec_rows_excluding_partition_keys": "10222 e04f60a014844c8d51ed0081abb433ab",
+    "issuer_rows_before_partition": "7872 3f355ffd2b3dbe2ba6ca7f14c402c35b",
+    "earlier_outcomes_md5": "58c95973353fa090434f2d7050c03a51"
+   }
+  },
+  "2026-11-14": {
+   "outcome": "no_index",
+   "reason": "weekend",
+   "provider_requests": 0,
+   "rows": 0,
+   "issuer_evidence": 0,
+   "earlier_outcomes_md5_before_and_after": "7a581cf086ce45c885c66f48df8223e4"
+  },
+  "2026-11-15": {
+   "outcome": "no_index",
+   "reason": "weekend",
+   "provider_requests": 0,
+   "rows": 0,
+   "issuer_evidence": 0,
+   "earlier_outcomes_md5_before_and_after": "ce5b49b7410814cc3d40b5520d82c7f2"
+  },
+  "2026-11-16": {
+   "outcome": "completed",
+   "dry_run": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "internal_retry": false,
+    "duration_ms": 1303
+   },
+   "write": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "internal_retry": false,
+    "duration_ms": 2998
+   },
+   "parsed": 11068,
+   "malformed": 0,
+   "relevant": 2077,
+   "excluded": 8991,
+   "catalyst_rows": 924,
+   "issuer_evidence": 697,
+   "out_of_scope": 456,
+   "unresolved": 0,
+   "catalyst_keys": 924,
+   "catalyst_symbols": 713,
+   "catalyst_keys_md5": "e98dd2a05e9bba9ceefac7d40cd5d0f2",
+   "insertion_ledger_rows": 924,
+   "insertion_ledger_keys_md5": "e98dd2a05e9bba9ceefac7d40cd5d0f2",
+   "event_dates": {
+    "2026-11-16": 924
+   },
+   "published_at_null": 924,
+   "issuer_identities": 697,
+   "issuer_exact_cik_scoped": 697,
+   "issuer_accessions": 697,
+   "issuer_ciks": 221,
+   "issuer_identity_md5": "8b703938c20c21b53423917f052847b4",
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 474,
+    "AMBIGUOUS_MULTI_CLASS": 223
+   },
+   "issuer_filing_date_differs": 0,
+   "issuer_accepted_at_null": 697,
+   "issuer_publication_unavailable": 697,
+   "candidate_securities": 5382,
+   "candidates_verified_filing_target_false": 5382,
+   "joint_filer_accessions": 0,
+   "validated_at": "2026-12-14T00:57:19.292Z",
+   "prior_inventory_check": {
+    "sec_rows_excluding_partition_keys": "10959 99977f17d3b75f3ba26be5a1e0c8e340",
+    "issuer_rows_before_partition": "8495 c7540ab5e8b6c782b9e7e587c26e8ec7",
+    "earlier_outcomes_md5": "eb28e4d8b4e3dfbb0dfdeb66f316a00b"
+   }
+  }
+ },
+ "nov13_historical_exception": {
+  "request_id": 102888,
+  "classification": "Confirmed fetch exception before an HTTP response",
+  "exception_category": "UNKNOWN",
+  "internal_retries": 1,
+  "internal_retry_result": "HTTP 200",
+  "operator_retries": 0,
+  "returned_http_error": "none observed (no 403, 429 or 5xx)"
+ },
+ "off_date": {
+  "group3_rows_still_present": "13 9b348f0fa1c24ccf9d57d44ef1ed34c0",
+  "new_in_this_continuation": 0
+ },
+ "after_utc": "2026-12-14T00:58:02Z",
+ "after": {
+  "ledger": 98,
+  "r08_applied": 0,
+  "recovery_done": 22,
+  "outcomes": 22,
+  "next": "2026-11-17",
+  "cumulative": 11429,
+  "outcome_sum": 11429,
+  "sec_catalyst_rows": 11883,
+  "sec_keys_md5": "37a2ec1cb8dc67636b44ce2a9e5fdc11",
+  "pre_continuation_sec_rows": "10222 e04f60a014844c8d51ed0081abb433ab",
+  "issuer_evidence": 9192,
+  "issuer_identities": 9192,
+  "issuer_ciks": 855,
+  "issuer_non_cik_scoped": 0,
+  "issuer_publication_not_unavailable": 0,
+  "issuer_accepted_at_non_null": 0,
+  "issuer_rows_md5": "ce6658dbc16328ae5cef725bf8c2fb92",
+  "pre_continuation_issuer_rows": "7872 3f355ffd2b3dbe2ba6ca7f14c402c35b",
+  "reasons": {
+   "ISSUER_LEVEL_MULTI_TICKER": 7378,
+   "AMBIGUOUS_MULTI_CLASS": 1814
+  },
+  "insertion_ledger": 10737,
+  "insertion_ledger_distinct_keys": 10737,
+  "insertion_ledger_without_catalyst_row": 0,
+  "insertion_ledger_after_nov16": 0,
+  "pre_continuation_outcomes_md5": "58c95973353fa090434f2d7050c03a51",
+  "revision": 15,
+  "anchors": 82,
+  "anchors_missing": 0,
+  "reconciliation": "unreconciled",
+  "paused": true,
+  "consecutive_failures": 4,
+  "lease": null,
+  "sync_lease_rows": 0,
+  "stored_status": "running",
+  "jobs": "36 f2db48c550ea65091b3b84aeb2002a8f",
+  "job52": "cd310b0a2be870788ef67388b5bc8bee",
+  "intel_events": 2468,
+  "intel_public": 12,
+  "recovery_calls_after_102927": 0
+ },
+ "not_rechecked": [
+  "secrets",
+  "Fly",
+  "runtime revisions (UNKNOWN)",
+  "publication timestamps (none available)",
+  "out-of-scope forms not itemised (305 + 456)"
+ ]
+}
