@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-14 — Final consolidated recovery (December 2 to 6; stopped at December 7)
+
+- Twelve requests, each sent once, no operator retry: eleven HTTP 200, one HTTP 403. No source change, migration, deployment, secret, cron or retry-setting change.
+- December 2: 252 Catalyst rows, 888 issuer evidence. December 3: 311 / 387; original range complete at 39/39. Coverage extended through 2026-12-13 (49 dates), no data change. December 4: 295 / 327. December 5 and 6: `no_index`, `weekend`, calendar-based, 0 SEC requests.
+- December 7 dry run: HTTP 403 `PROVIDER_FORBIDDEN`. Stop applied: no retry, no write, December 7 to 13 not attempted. Cause not observed.
+- After: recovery 42/49, next 2026-12-07, 16,089 SEC Catalyst rows, 16,743 issuer evidence, insertion ledger 14,943, cumulative 15,635, ledger 98, revision 15, paused, no lease. Intelligence events 2,469; public intel rows 12. Pre-run rows and issuer evidence keep their fingerprints.
+- Evidence: `docs/release/r12-final-dec02-dec06-stopped/`. Pull request: none (managed operation on the integration branch). Open: December 7 stop awaiting owner decision; cause of the 403 not observed; ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
+
 ## 2026-12-14 — Recovery Group 7 (November 27 to December 1)
 
 - Ten requests, each sent once, all HTTP 200, no operator retry. No source change, migration, deployment, secret, cron or retry-setting change.
