@@ -1,0 +1,320 @@
+{
+ "authorization": "R12 \u2014 AUTHORIZED RECOVERY GROUP 7 (November 27 to December 1, 2026)",
+ "verdict": "COMPLETE",
+ "source": {
+  "main": "bdfcf6f3403276762ddf2649b2dbdd8003ec997e",
+  "latest_managed_evidence_before": "c5013b2491016d01f28134fa1783cae219ecf97d"
+ },
+ "baseline_utc": "2026-12-14T17:56:04Z",
+ "baseline": {
+  "ledger": 98,
+  "r08_applied": 0,
+  "recovery_done": 32,
+  "next": "2026-11-27",
+  "cumulative": 13945,
+  "outcome_sum": 13945,
+  "sec_catalyst_rows": 14399,
+  "sec_keys_md5": "70601cbe3ffc4b653603d8777c571027",
+  "issuer_evidence": 13145,
+  "issuer_identities": 13145,
+  "issuer_rows_md5": "d3fdfea1e72dc27c06d9c69a29e2da1f",
+  "insertion_ledger": 13253,
+  "insertion_ledger_distinct_keys": 13253,
+  "insertion_ledger_orphans": 0,
+  "outcomes": 32,
+  "outcomes_md5": "cc4e7c4dda84c947ff3a1cad3e7f5aaa",
+  "revision": 15,
+  "anchors": 82,
+  "anchors_missing": 0,
+  "reconciliation": "unreconciled",
+  "paused": true,
+  "consecutive_failures": 4,
+  "lease": null,
+  "sync_lease_rows": 0,
+  "jobs": 36,
+  "jobs_md5": "f2db48c550ea65091b3b84aeb2002a8f",
+  "job52_md5": "cd310b0a2be870788ef67388b5bc8bee",
+  "intel_events": 2469,
+  "intel_latest_created": "2026-12-14T14:15:05.187178Z",
+  "intel_public_rows": 12,
+  "distribution": {
+   "observation": 2453,
+   "ready": 16
+  },
+  "off_date_rows": 14,
+  "off_date_md5": "56ff43359d4c1a4b57d7b25ec6e385a1",
+  "recovery_requests_after_104944": 0,
+  "net_queue": 0
+ },
+ "partitions": {
+  "2026-11-27": {
+   "outcome": "completed",
+   "catalyst_rows": 182,
+   "keys": 182,
+   "insertion_ledger_entries": 182,
+   "keys_md5": "36e810316a4230b44e8fbf596f13061f",
+   "symbols": 143,
+   "event_dates_off_partition": 0,
+   "published_at_null": 182,
+   "issuer_evidence": 858,
+   "issuer_identities": 858,
+   "exact_cik_scoped_keys": 858,
+   "issuer_identity_md5": "9a3be10bd2449d25eb48a61df0c56634",
+   "ciks": 61,
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 810,
+    "AMBIGUOUS_MULTI_CLASS": 48
+   },
+   "filing_dates_off_partition": 0,
+   "accepted_at_null": 858,
+   "publication_status_unavailable": 858,
+   "candidates": 8662,
+   "candidates_verified_filing_target_false": 8662,
+   "joint_filer_accessions": 0,
+   "entries_parsed": 4637,
+   "relevant_forms": 1601,
+   "out_of_scope": 561,
+   "malformed": 0,
+   "unresolved": 0,
+   "provider_statuses_dry_run": [
+    200,
+    200
+   ],
+   "provider_statuses_write": [
+    200,
+    200
+   ],
+   "internal_retry": false,
+   "dry_run_duration_ms": 422,
+   "write_duration_ms": 3828,
+   "validated_at": "2026-12-14T17:56:39.619Z",
+   "rows_already_present": 0
+  },
+  "2026-11-28": {
+   "outcome": "no_index",
+   "reason": "weekend",
+   "label": "Saturday or Sunday (UTC calendar day)",
+   "calendar_authority": "https://www.sec.gov/about/opm-status",
+   "basis": "calendar, not provider-observed",
+   "provider_requests": 0,
+   "observed_http_status": null,
+   "provider_failure": false,
+   "rows": 0,
+   "issuer_evidence": 0,
+   "write_duration_ms": 146
+  },
+  "2026-11-29": {
+   "outcome": "no_index",
+   "reason": "weekend",
+   "label": "Saturday or Sunday (UTC calendar day)",
+   "calendar_authority": "https://www.sec.gov/about/opm-status",
+   "basis": "calendar, not provider-observed",
+   "provider_requests": 0,
+   "observed_http_status": null,
+   "provider_failure": false,
+   "rows": 0,
+   "issuer_evidence": 0,
+   "write_duration_ms": 157
+  },
+  "2026-11-30": {
+   "outcome": "completed",
+   "catalyst_rows": 318,
+   "keys": 318,
+   "insertion_ledger_entries": 318,
+   "keys_md5": "e94a087aaf3513b890eb2dc718756454",
+   "symbols": 257,
+   "event_dates_off_partition": 0,
+   "published_at_null": 318,
+   "issuer_evidence": 567,
+   "issuer_identities": 567,
+   "exact_cik_scoped_keys": 567,
+   "issuer_identity_md5": "11e888d66d5f20417606558909174d63",
+   "ciks": 91,
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 485,
+    "AMBIGUOUS_MULTI_CLASS": 82
+   },
+   "filing_dates_off_partition": 0,
+   "accepted_at_null": 567,
+   "publication_status_unavailable": 567,
+   "candidates": 4874,
+   "candidates_verified_filing_target_false": 4874,
+   "joint_filer_accessions": 0,
+   "entries_parsed": 4922,
+   "relevant_forms": 1231,
+   "out_of_scope": 346,
+   "malformed": 0,
+   "unresolved": 0,
+   "provider_statuses_dry_run": [
+    200,
+    200
+   ],
+   "provider_statuses_write": [
+    200,
+    200
+   ],
+   "internal_retry": false,
+   "dry_run_duration_ms": 792,
+   "write_duration_ms": 2346,
+   "validated_at": "2026-12-14T17:59:07.925Z",
+   "rows_already_present": 0
+  },
+  "2026-12-01": {
+   "outcome": "completed",
+   "catalyst_rows": 332,
+   "keys": 332,
+   "insertion_ledger_entries": 332,
+   "keys_md5": "fbffaab36bc0ee225dc01840d8ba05c2",
+   "symbols": 271,
+   "event_dates_off_partition": 1,
+   "published_at_null": 332,
+   "issuer_evidence": 571,
+   "issuer_identities": 571,
+   "exact_cik_scoped_keys": 571,
+   "issuer_identity_md5": "dae6c2860d338d7f278519fb04589aa6",
+   "ciks": 108,
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 472,
+    "AMBIGUOUS_MULTI_CLASS": 99
+   },
+   "filing_dates_off_partition": 0,
+   "accepted_at_null": 571,
+   "publication_status_unavailable": 571,
+   "candidates": 4190,
+   "candidates_verified_filing_target_false": 4190,
+   "joint_filer_accessions": 0,
+   "entries_parsed": 4784,
+   "relevant_forms": 1210,
+   "out_of_scope": 306,
+   "malformed": 0,
+   "unresolved": 0,
+   "provider_statuses_dry_run": [
+    200,
+    200
+   ],
+   "provider_statuses_write": [
+    200,
+    200
+   ],
+   "internal_retry": false,
+   "dry_run_duration_ms": 1052,
+   "write_duration_ms": 3237,
+   "validated_at": "2026-12-14T18:01:10.140Z",
+   "eligible_expected": 333,
+   "rows_already_present": 1,
+   "confirmed_persisted_rows": 333,
+   "already_present_row": {
+    "count": 1,
+    "key": "NOT IDENTIFIED (the response does not list it)",
+    "known": "no SEC Catalyst row dated 2026-12-01 or later existed before the write, so the existing row carries an earlier event date",
+    "unchanged_evidence": "full-row fingerprint of all 14,899 pre-write SEC Catalyst rows: a43e9ce2913ef8c52477e91baab1e44a before (18:00:48 UTC) and after (18:01:40 UTC)"
+   },
+   "by_event_date": {
+    "2026-12-01": 331,
+    "2025-08-26": 1
+   },
+   "off_date_rows": [
+    {
+     "key": "sec:0001139020-25-000275:GLEI",
+     "title": "GLEI filed Form 10-K/A",
+     "event_date": "2025-08-26",
+     "cause": "not observed (index line not captured)"
+    }
+   ]
+  }
+ },
+ "chain": {
+  "sec_rows_md5_after": {
+   "2026-11-27": "467dad1789cc805bb495427672d22743",
+   "2026-11-30": "d0b13d929902ccad6bb4532598341946",
+   "2026-12-01": "58ee5e13641bc22aa1273f515002516f"
+  },
+  "issuer_rows_md5_after": {
+   "2026-11-27": "65951da4c73a240f3a05cc4ad82ae313",
+   "2026-11-30": "7346dbef2ba282c4f95876ca73275a83",
+   "2026-12-01": "503d26bd858c3dcfa478bddb5dc23f62"
+  },
+  "outcomes_md5_after": {
+   "2026-11-27": "06e3fa26fdb9e3a5fadf99a3bcbda9ca",
+   "2026-11-28": "01c377b6cfe5c222a582632ff434f9fd",
+   "2026-11-29": "260845dddb6542e098ef767b22fe1a02",
+   "2026-11-30": "25498bf481e4fb788f44a92328a18b23",
+   "2026-12-01": "cedfa175eccb2db5a1f794ac232fa8f9"
+  },
+  "note": "each date's read-back confirmed the rows, issuer evidence and outcomes that existed before it kept the previous fingerprint"
+ },
+ "totals": {
+  "catalyst_rows_inserted": 832,
+  "issuer_evidence_inserted": 1996,
+  "out_of_scope": 1213
+ },
+ "final_utc": "2026-12-14T18:02:09Z",
+ "final": {
+  "ledger": 98,
+  "r08_applied": 0,
+  "recovery_done": 37,
+  "next": "2026-12-02",
+  "has_2026_12_02_outcome": false,
+  "cumulative": 14777,
+  "outcome_sum": 14777,
+  "sec_catalyst_rows": 15231,
+  "sec_keys_md5": "58ee5e13641bc22aa1273f515002516f",
+  "pre_group_sec_rows": "14399 70601cbe3ffc4b653603d8777c571027",
+  "issuer_evidence": 15141,
+  "issuer_identities": 15141,
+  "issuer_ciks": 906,
+  "issuer_rows_md5": "503d26bd858c3dcfa478bddb5dc23f62",
+  "pre_group_issuer_rows": "13145 d3fdfea1e72dc27c06d9c69a29e2da1f",
+  "reasons": {
+   "ISSUER_LEVEL_MULTI_TICKER": 12635,
+   "AMBIGUOUS_MULTI_CLASS": 2506
+  },
+  "non_exact_identities": 0,
+  "publication_status_not_unavailable": 0,
+  "accepted_at_set": 0,
+  "candidates": 131302,
+  "candidates_verified_filing_target_false": 131302,
+  "insertion_ledger": 14085,
+  "insertion_ledger_distinct_keys": 14085,
+  "insertion_ledger_orphans": 0,
+  "insertion_ledger_after_dec01": 0,
+  "outcomes": 37,
+  "outcomes_md5": "cedfa175eccb2db5a1f794ac232fa8f9",
+  "pre_group_outcomes_md5": "cc4e7c4dda84c947ff3a1cad3e7f5aaa",
+  "last_error": null,
+  "stored_status": "running (stored label, not an active execution)",
+  "revision": 15,
+  "anchors": 82,
+  "anchors_missing": 0,
+  "reconciliation": "unreconciled",
+  "paused": true,
+  "consecutive_failures": 4,
+  "lease": null,
+  "sync_lease_rows": 0,
+  "jobs": 36,
+  "jobs_md5": "f2db48c550ea65091b3b84aeb2002a8f",
+  "job52_md5": "cd310b0a2be870788ef67388b5bc8bee",
+  "intel_events": 2469,
+  "intel_latest_created": "2026-12-14T14:15:05.187178Z",
+  "intel_public_rows": 12,
+  "distribution": {
+   "observation": 2453,
+   "ready": 16
+  },
+  "off_date_rows": 15,
+  "pre_group_off_date_rows": "14 56ff43359d4c1a4b57d7b25ec6e385a1",
+  "group3_off_date_rows": "13 9b348f0fa1c24ccf9d57d44ef1ed34c0",
+  "recovery_requests_after_105194": 0,
+  "net_queue_recovery_requests": 0,
+  "net_queue_note": "3 queued requests at 18:02:09 UTC, 0 at 18:02:24 UTC; their targets were not read; none was a recovery request at 18:02:24 and no stored response after 105194 is a recovery response"
+ },
+ "limitations": [
+  "publication times are not available for recovered filings",
+  "1,213 out-of-scope forms were counted, not itemised",
+  "the one already-present December 1 filing was not identified by key",
+  "the cause of the GLEI off-date filing was not observed",
+  "runtime revisions UNKNOWN",
+  "secrets, Fly and other switches not re-checked",
+  "November 28 and 29 are calendar-based; no SEC request was made to observe them"
+ ]
+}

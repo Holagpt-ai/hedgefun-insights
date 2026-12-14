@@ -1,4 +1,18 @@
-﻿# Session handoff — December 14, 2026 (Recovery Group 6 complete: November 22 to 26)
+﻿# Session handoff — December 14, 2026 (Recovery Group 7 complete: November 27 to December 1)
+
+**Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Production ledger **98**. No source change, migration, deployment, secret, cron or retry-setting change in this batch.
+**Recovery Group 7 COMPLETE:** November 27 (**182** Catalyst rows, **858** issuer evidence), November 28 and 29 (`no_index`, weekend, calendar-based, 0 SEC requests), November 30 (**318** / **567**), December 1 (**332** / **571**). Ten requests, each sent once, all HTTP 200; every business-day dry run and write had 2 attempted, 2 completed, `[200, 200]`, no internal retry, 0 malformed, 0 unresolved; each write matched its dry run.
+**December 1 observations:** (1) one of 333 eligible filings was already stored (`rows_already_present: 1`), so 332 were inserted and the existing row was skipped, not written; it was not identified by key; the full-row fingerprint of all 14,899 pre-write SEC Catalyst rows is unchanged. (2) New off-date filing `sec:0001139020-25-000275:GLEI` (10-K/A) stored with event date 2025-08-26; preserved; cause not observed.
+**Production after Group 7:** recovery **37/39**, next **2026-12-02**, SEC Catalyst rows **15,231**, private issuer evidence **15,141** (15,141 CIK-scoped identities), insertion ledger **14,085** (0 orphans), cumulative recovery insertions **14,777**, revision **15**, **82** anchors / 0 missing, unreconciled, ingestion paused (4 failures), no recovery or sync lease, job **52** unchanged, R08 unapplied.
+**Intelligence events:** **2,469** (2,453 observation / 16 ready), public intel rows **12**; no new or updated intelligence row during the group. The INTU record is preserved; its creating process remains unverified (R02 item, not implemented).
+**Off-date filings (owner disposition):** preserve unchanged; verify inventory by inserted keys. 15 in total: the 13 Group 3 rows, GOTV (Group 5) and GLEI (Group 7); the 14 earlier rows are unchanged.
+**R02 items (recorded, not implemented):** provider diagnostics on rate-limited recovery responses; retained exception category and retry delay; INTU creation-path verification; historical filings recovered through later indexes must not generate false current-day Catalyst freshness, scanner signals or alerts.
+**Evidence:** `docs/release/r12-group7-nov27-dec01/`. The thirteen earlier R12 evidence folders are untouched.
+**Next:** none authorized. Stop before December 2; two dates remain (December 2 and 3). No coverage extension, reconciliation, resume or R02.
+
+---
+
+# Session handoff — December 14, 2026 (Recovery Group 6 complete: November 22 to 26)
 
 **Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Production ledger **98**. No source change, migration, deployment, secret, cron or retry-setting change in this batch.
 **Recovery Group 6 COMPLETE (conditional continuation):** after the owner's cooldown (no request before 15:29:35 UTC; first request 16:42:38 UTC, none in between), the one fresh November 23 dry run was clean and the group finished: November 23 (**386** Catalyst rows, **547** issuer evidence), November 24 (**375** / **743**), November 25 (**279** / **627**), November 26 (`no_index`, `sec_holiday`, Thanksgiving, calendar-based, 0 SEC requests). Eight requests, each sent once, all HTTP 200; every business-day dry run and write had 2 attempted, 2 completed, `[200, 200]`, no internal retry; each write matched its dry run. November 22 (`no_index`, weekend) was recorded earlier the same day. The cause of the earlier November 23 HTTP 429 (request 104676) remains unknown.

@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## 2026-12-14 — Recovery Group 7 (November 27 to December 1)
+
+- Ten requests, each sent once, all HTTP 200, no operator retry. No source change, migration, deployment, secret, cron or retry-setting change.
+- November 27: 182 Catalyst rows, 858 issuer evidence. November 30: 318 / 567. December 1: 332 / 571. Every business-day dry run and write: 2 SEC requests attempted and completed, `[200, 200]`, no internal retry, 0 malformed, 0 unresolved.
+- November 28 and 29: `no_index`, `weekend`, calendar-based, 0 SEC requests, 0 rows.
+- December 1: 1 of 333 eligible filings was already stored and was skipped (332 inserted; existing row not identified by key; all 14,899 pre-write rows keep their full-row fingerprint). New off-date filing `sec:0001139020-25-000275:GLEI` (10-K/A, event date 2025-08-26), preserved.
+- After: recovery 37/39, next 2026-12-02, 15,231 SEC Catalyst rows, 15,141 issuer evidence, insertion ledger 14,085, cumulative 14,777, ledger 98, revision 15, paused, no lease. Intelligence events 2,469; public intel rows 12. Pre-group rows and issuer evidence keep their fingerprints.
+- Evidence: `docs/release/r12-group7-nov27-dec01/`. Pull request: none (managed operation on the integration branch). Open: cause of the GLEI off-date filing not observed; ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
+
 ## 2026-12-14 — Recovery Group 6 conditional continuation (November 23 to 26)
 
 - Eight requests, each sent once, all HTTP 200, no operator retry. No source change, migration, deployment, secret, cron or retry-setting change. Cooldown respected: nothing before 15:29:35 UTC; first request 16:42:38 UTC.
