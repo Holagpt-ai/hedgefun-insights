@@ -1,14 +1,14 @@
-﻿# Session handoff — December 14, 2026 (Recovery Group 4 complete: November 12 to 16)
+﻿# Session handoff — December 14, 2026 (Recovery Group 5 complete: November 17 to 21)
 
 **Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Production ledger **98**. No source change, migration, deployment, secret, cron or retry-setting change in this batch.
-**Recovery Group 4 COMPLETE:** November 12 (**1,101** Catalyst rows, **769** issuer evidence) from the first run; under the conditional continuation, November 13 (**737** / **623**), November 14 and 15 (`no_index`, weekend, 0 SEC requests) and November 16 (**924** / **697**). Every dry run and write in the continuation was a clean provider invocation (2 attempted, 2 completed, `[200, 200]`, no internal retry); each write matched its dry run; all new rows carry their partition date.
+**Recovery Group 5 COMPLETE:** November 17 (**406** Catalyst rows, **697** issuer evidence), November 18 (**336** / **447**), November 19 (**392** / **471**), November 20 (**342** / **421**), November 21 (`no_index`, weekend, 0 SEC requests). Every business-day dry run and write was a clean provider invocation (2 attempted, 2 completed, `[200, 200]`, no internal retry); each write matched its dry run. Group 4 (November 12 to 16) was completed earlier the same day.
+**Production after Group 5:** recovery **27/39**, next **2026-11-22**, SEC Catalyst rows **13,359**, private issuer evidence **11,228** (11,228 CIK-scoped identities), insertion ledger **12,213**, cumulative recovery insertions **12,905**, revision **15**, **82** anchors / 0 missing, unreconciled, ingestion paused (4 failures), no recovery or sync lease, job **52** unchanged, R08 unapplied.
+**Intelligence events (REPORTED, outside the recovery):** **2,469**, not 2,468, before any Group 5 request. The extra row is an Intuit item from `investors.intuit.com` created 14:15:05 UTC Dec 14 with status `ready` (distribution 2,453 observation / 16 ready). Public intel rows remain **12**. The writing process was not traced; owner review needed.
+**Off-date filings (owner disposition):** preserve unchanged; never rewrite original SEC filing dates to the partition date; keep filing date, partition date and publication time distinct; an off-date entry alone is not a blocker; verify inventory by inserted keys. One new in Group 5: `sec:0001493152-26-052463:GOTV` (10-Q) stored from the November 17 partition with event date November 16. The 13 Group 3 rows are unchanged.
 **November 13 historical exception (request 102888):** confirmed fetch exception before an HTTP response; exact exception category **UNKNOWN**; one successful internal retry; zero operator retries; no returned 403, 429 or 5xx. **R02 reporting improvement (recorded, not implemented):** retain the exception category, attempt outcome and retry delay.
-**Production after Group 4:** recovery **22/39**, next **2026-11-17**, SEC Catalyst rows **11,883**, private issuer evidence **9,192** (9,192 CIK-scoped identities), insertion ledger **10,737**, cumulative recovery insertions **11,429**, revision **15**, **82** anchors / 0 missing, unreconciled, ingestion paused (4 failures), no recovery or sync lease, job **52** unchanged, R08 unapplied.
-**Off-date filings (owner disposition):** preserve unchanged; never rewrite original SEC filing dates to the partition date; keep filing date, partition date and publication time distinct; an off-date entry alone is not a blocker; verify inventory by inserted keys. None new on November 12, 13 or 16; the 13 Group 3 rows are unchanged.
 **R02 acceptance item (recorded, not implemented):** verify historical filings recovered through later indexes cannot generate false current-day Catalyst freshness, scanner signals or alerts.
-**Evidence:** `docs/release/r12-group4-continuation-nov13-nov16/` and `docs/release/r12-group4-nov12-nov13-stopped/`. The earlier R12 evidence folders are untouched.
-**Next:** none authorized. Recovery stops before November 17. No coverage extension, reconciliation, resume or R02.
-
+**Evidence:** `docs/release/r12-group5-nov17-nov21/`. The ten earlier R12 evidence folders are untouched.
+**Next:** none authorized. Recovery stops before November 22. No coverage extension, reconciliation, resume or R02.
 ---
 
 # Session handoff — December 13, 2026 (Recovery Group 3: November 7 to 11)

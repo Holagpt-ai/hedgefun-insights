@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## 2026-12-14 — Recovery Group 5 (November 17 to 21)
+
+- Ten requests, each sent once, all HTTP 200. No source change, migration, deployment, secret, cron or retry-setting change.
+- November 17: 5,333 parsed, 1,549 relevant, 406 Catalyst rows, 697 issuer evidence, 446 out of scope, 0 unresolved. November 18: 4,269 / 1,025 / 336 / 447 / 242 / 0. November 19: 4,022 / 1,329 / 392 / 471 / 466 / 0. November 20: 4,136 / 1,060 / 342 / 421 / 297 / 0. All dry runs and writes clean (2 SEC requests, `[200, 200]`, no internal retry); each write matched its dry run.
+- November 21: `no_index`, weekend, 0 SEC requests, 0 rows.
+- One new off-date filing: `sec:0001493152-26-052463:GOTV` (10-Q) stored from the November 17 partition with event date November 16; preserved as stored. The 13 Group 3 off-date rows are unchanged.
+- Reported, outside the recovery: intelligence events were 2,469 (authorization states 2,468) before any Group 5 request; the extra Intuit row was created 14:15:05 UTC by another process, status `ready`. Public intel rows stayed 12.
+- After: recovery 27/39, next 2026-11-22, 13,359 SEC Catalyst rows, 11,228 issuer evidence, insertion ledger 12,213, cumulative 12,905, ledger 98, revision 15, paused, no lease.
+- Evidence: `docs/release/r12-group5-nov17-nov21/`. Pull request: none (managed operation on the integration branch). Open: intelligence-event count review; ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
+
 ## 2026-12-14 — Recovery Group 4 conditional continuation (November 13 to 16)
 
 - Eight requests, each sent once, all HTTP 200. No source change, migration, deployment, secret, cron or retry-setting change.

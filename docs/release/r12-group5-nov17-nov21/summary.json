@@ -1,0 +1,406 @@
+{
+ "authorization": "R12 — AUTHORIZED RECOVERY GROUP 5 (November 17 to 21, 2026)",
+ "verdict": "COMPLETE",
+ "source": {
+  "main": "bdfcf6f3403276762ddf2649b2dbdd8003ec997e",
+  "latest_managed_evidence_before": "3791a000debdaa603d2da14aeb809ba43ed7fab9"
+ },
+ "baseline_utc": "2026-12-14T14:34:51Z",
+ "baseline": {
+  "ledger": 98,
+  "r08_applied": 0,
+  "recovery_done": 22,
+  "next": "2026-11-17",
+  "cumulative": 11429,
+  "outcome_sum": 11429,
+  "sec_catalyst_rows": 11883,
+  "sec_keys_md5": "37a2ec1cb8dc67636b44ce2a9e5fdc11",
+  "issuer_evidence": 9192,
+  "issuer_identities": 9192,
+  "issuer_rows_md5": "ce6658dbc16328ae5cef725bf8c2fb92",
+  "insertion_ledger": 10737,
+  "insertion_ledger_distinct_keys": 10737,
+  "insertion_ledger_orphans": 0,
+  "outcomes": 22,
+  "outcomes_md5": "cb7974f797a3eda3efbb532bbe21cca6",
+  "revision": 15,
+  "anchors": 82,
+  "anchors_missing": 0,
+  "reconciliation": "unreconciled",
+  "paused": true,
+  "consecutive_failures": 4,
+  "lease": null,
+  "sync_lease_rows": 0,
+  "jobs": 36,
+  "jobs_md5": "f2db48c550ea65091b3b84aeb2002a8f",
+  "job52": "cd310b0a2be870788ef67388b5bc8bee",
+  "intel_events": 2469,
+  "intel_public": 12,
+  "distribution": {
+   "observation": 2453,
+   "ready": 16
+  },
+  "off_date_rows": "13 9b348f0fa1c24ccf9d57d44ef1ed34c0"
+ },
+ "baseline_difference_outside_recovery": {
+  "item": "catalyst_intel_events count",
+  "authorization_value": 2468,
+  "observed_before_any_group5_request": 2469,
+  "new_row": {
+   "id": "829ae18f-93f3-47f1-92c7-aeefee175aac",
+   "canonical_key": "ci:INTU:OTHER_MATERIAL_EVENT:e8dd5fae5d69",
+   "title": "Intuit TurboTax and Chime Bring Trusted, Free Tax Filing Directly Into the Chime App",
+   "created_at": "2026-12-14T14:15:05.187178Z",
+   "source_identity": "investors.intuit.com",
+   "distribution_status": "ready"
+  },
+  "note": "Created 20 minutes before the first Group 5 request by a process other than the recovery. Which scheduled process wrote it was not traced. Public intel rows stayed 12. Not modified."
+ },
+ "partitions": {
+  "2026-11-17": {
+   "outcome": "completed",
+   "dry_run": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "internal_retry": false,
+    "duration_ms": 1222
+   },
+   "write": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "internal_retry": false,
+    "duration_ms": 3979
+   },
+   "parsed": 5333,
+   "malformed": 0,
+   "relevant": 1549,
+   "excluded": 3784,
+   "catalyst_rows": 406,
+   "issuer_evidence": 697,
+   "out_of_scope": 446,
+   "unresolved": 0,
+   "catalyst_keys": 406,
+   "catalyst_symbols": 306,
+   "catalyst_keys_md5": "b99745ad8fa9ea179bb7cb62efbe1ecc",
+   "insertion_ledger_rows": 406,
+   "insertion_ledger_keys_md5": "b99745ad8fa9ea179bb7cb62efbe1ecc",
+   "event_dates": {
+    "2026-11-16": 1,
+    "2026-11-17": 405
+   },
+   "published_at_null": 406,
+   "issuer_identities": 697,
+   "issuer_exact_cik_scoped": 697,
+   "issuer_accessions": 697,
+   "issuer_ciks": 87,
+   "issuer_identity_md5": "0ba6411265b6d856f30a54507fcd917c",
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 628,
+    "AMBIGUOUS_MULTI_CLASS": 69
+   },
+   "issuer_filing_date_differs": 0,
+   "issuer_accepted_at_null": 697,
+   "issuer_publication_unavailable": 697,
+   "candidate_securities": 6598,
+   "candidates_verified_filing_target_false": 6598,
+   "joint_filer_accessions": 0,
+   "validated_at": "2026-12-14T14:35:42.605Z",
+   "prior_inventory_check": {
+    "sec_rows_excluding_partition_keys": "11883 37a2ec1cb8dc67636b44ce2a9e5fdc11",
+    "issuer_rows_outside_partition": "9192 ce6658dbc16328ae5cef725bf8c2fb92",
+    "earlier_outcomes_md5": "cb7974f797a3eda3efbb532bbe21cca6"
+   }
+  },
+  "2026-11-18": {
+   "outcome": "completed",
+   "dry_run": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "internal_retry": false,
+    "duration_ms": 1024
+   },
+   "write": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "internal_retry": false,
+    "duration_ms": 2742
+   },
+   "parsed": 4269,
+   "malformed": 0,
+   "relevant": 1025,
+   "excluded": 3244,
+   "catalyst_rows": 336,
+   "issuer_evidence": 447,
+   "out_of_scope": 242,
+   "unresolved": 0,
+   "catalyst_keys": 336,
+   "catalyst_symbols": 291,
+   "catalyst_keys_md5": "3adebaec717f3c73327ad26b9f02f195",
+   "insertion_ledger_rows": 336,
+   "insertion_ledger_keys_md5": "3adebaec717f3c73327ad26b9f02f195",
+   "event_dates": {
+    "2026-11-18": 336
+   },
+   "published_at_null": 336,
+   "issuer_identities": 447,
+   "issuer_exact_cik_scoped": 447,
+   "issuer_accessions": 447,
+   "issuer_ciks": 77,
+   "issuer_identity_md5": "b5efe12b2d6caa3d784f77c60164451d",
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 383,
+    "AMBIGUOUS_MULTI_CLASS": 64
+   },
+   "issuer_filing_date_differs": 0,
+   "issuer_accepted_at_null": 447,
+   "issuer_publication_unavailable": 447,
+   "candidate_securities": 3842,
+   "candidates_verified_filing_target_false": 3842,
+   "joint_filer_accessions": 0,
+   "validated_at": "2026-12-14T14:36:49.820Z",
+   "prior_inventory_check": {
+    "sec_rows_excluding_partition_keys": "12289 681880cf7ff53ae751e199a386176bc4",
+    "issuer_rows_outside_partition": "9889 27e1c012bb5eedaf1493d3874b5100df",
+    "earlier_outcomes_md5": "86015e05cb4d112e3aa982d0267ea75d"
+   }
+  },
+  "2026-11-19": {
+   "outcome": "completed",
+   "dry_run": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "internal_retry": false,
+    "duration_ms": 557
+   },
+   "write": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "internal_retry": false,
+    "duration_ms": 2653
+   },
+   "parsed": 4022,
+   "malformed": 0,
+   "relevant": 1329,
+   "excluded": 2693,
+   "catalyst_rows": 392,
+   "issuer_evidence": 471,
+   "out_of_scope": 466,
+   "unresolved": 0,
+   "catalyst_keys": 392,
+   "catalyst_symbols": 312,
+   "catalyst_keys_md5": "5c9e64dab25f16c8e271b97f2278dcd3",
+   "insertion_ledger_rows": 392,
+   "insertion_ledger_keys_md5": "5c9e64dab25f16c8e271b97f2278dcd3",
+   "event_dates": {
+    "2026-11-19": 392
+   },
+   "published_at_null": 392,
+   "issuer_identities": 471,
+   "issuer_exact_cik_scoped": 471,
+   "issuer_accessions": 471,
+   "issuer_ciks": 77,
+   "issuer_identity_md5": "fae73efd58e2aed7cb38b03ed4c5b6e8",
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 407,
+    "AMBIGUOUS_MULTI_CLASS": 64
+   },
+   "issuer_filing_date_differs": 0,
+   "issuer_accepted_at_null": 471,
+   "issuer_publication_unavailable": 471,
+   "candidate_securities": 4017,
+   "candidates_verified_filing_target_false": 4017,
+   "joint_filer_accessions": 0,
+   "validated_at": "2026-12-14T14:37:48.867Z",
+   "prior_inventory_check": {
+    "sec_rows_excluding_partition_keys": "12625 626faaf34e50d5db8c68dc3becf16d9a",
+    "issuer_rows_outside_partition": "10336 0cf9d430c13b2d3c6def36df1e38f28b",
+    "earlier_outcomes_md5": "2f30d80d68a2e1979a39581e114b2d0f"
+   }
+  },
+  "2026-11-20": {
+   "outcome": "completed",
+   "dry_run": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "internal_retry": false,
+    "duration_ms": 1474
+   },
+   "write": {
+    "provider_requests_attempted": 2,
+    "provider_requests_completed": 2,
+    "provider_http_statuses": [
+     200,
+     200
+    ],
+    "internal_retry": false,
+    "duration_ms": 3003
+   },
+   "parsed": 4136,
+   "malformed": 0,
+   "relevant": 1060,
+   "excluded": 3076,
+   "catalyst_rows": 342,
+   "issuer_evidence": 421,
+   "out_of_scope": 297,
+   "unresolved": 0,
+   "catalyst_keys": 342,
+   "catalyst_symbols": 285,
+   "catalyst_keys_md5": "3eb93e550951261107eccfe03131a064",
+   "insertion_ledger_rows": 342,
+   "insertion_ledger_keys_md5": "3eb93e550951261107eccfe03131a064",
+   "event_dates": {
+    "2026-11-20": 342
+   },
+   "published_at_null": 342,
+   "issuer_identities": 421,
+   "issuer_exact_cik_scoped": 421,
+   "issuer_accessions": 421,
+   "issuer_ciks": 73,
+   "issuer_identity_md5": "7c899f050b344987fd153141fe28a2a0",
+   "reasons": {
+    "ISSUER_LEVEL_MULTI_TICKER": 357,
+    "AMBIGUOUS_MULTI_CLASS": 64
+   },
+   "issuer_filing_date_differs": 0,
+   "issuer_accepted_at_null": 421,
+   "issuer_publication_unavailable": 421,
+   "candidate_securities": 3627,
+   "candidates_verified_filing_target_false": 3627,
+   "joint_filer_accessions": 0,
+   "validated_at": "2026-12-14T14:38:48.929Z",
+   "prior_inventory_check": {
+    "sec_rows_excluding_partition_keys": "13017 14905f413d266f2d8f6633d0a76508a3",
+    "issuer_rows_outside_partition": "10807 fc18ce285f8fc33fe1bfaacf5e50cfa1",
+    "earlier_outcomes_md5": "a111e1132a79f12b1ddd80a61174dd55"
+   }
+  },
+  "2026-11-21": {
+   "outcome": "no_index",
+   "reason": "weekend",
+   "provider_requests": 0,
+   "observed_http_status": null,
+   "rows": 0,
+   "issuer_evidence": 0,
+   "earlier_outcomes_md5_before": "b3c24d9a2001a5c3bdefff9f69104352"
+  }
+ },
+ "group5_totals": {
+  "catalyst_rows": 1476,
+  "issuer_evidence": 2036,
+  "parsed": 17760,
+  "relevant": 4963,
+  "out_of_scope": 1451,
+  "unresolved": 0,
+  "candidate_securities": 18084,
+  "requests": 10
+ },
+ "off_date": {
+  "earlier_13_rows": "13 9b348f0fa1c24ccf9d57d44ef1ed34c0 (unchanged)",
+  "new": [
+   {
+    "key": "sec:0001493152-26-052463:GOTV",
+    "symbol": "GOTV",
+    "title": "GOTV filed Form 10-Q",
+    "event_date": "2026-11-16",
+    "partition_date": "2026-11-17"
+   }
+  ],
+  "new_issuer_evidence_off_date": 0,
+  "cause": "not observed; the index line was not captured"
+ },
+ "after_utc": "2026-12-14T14:40:17Z",
+ "after": {
+  "ledger": 98,
+  "r08_applied": 0,
+  "recovery_done": 27,
+  "next": "2026-11-22",
+  "has_2026_11_22_outcome": false,
+  "cumulative": 12905,
+  "outcome_sum": 12905,
+  "outcomes": 27,
+  "pre_group5_outcomes_md5": "cb7974f797a3eda3efbb532bbe21cca6",
+  "sec_catalyst_rows": 13359,
+  "sec_keys_md5": "93ebf300cf11a8289b4a1b361662a82d",
+  "sec_pre_group5": "11883 37a2ec1cb8dc67636b44ce2a9e5fdc11",
+  "issuer_evidence": 11228,
+  "issuer_identities": 11228,
+  "issuer_ciks": 880,
+  "issuer_bad_identity": 0,
+  "issuer_rows_md5": "c8c21b1b6ca22a6b6b6c4add6f74b9c5",
+  "issuer_pre_group5": "9192 ce6658dbc16328ae5cef725bf8c2fb92",
+  "issuer_publication_not_unavailable": 0,
+  "issuer_accepted_at_non_null": 0,
+  "reasons": {
+   "ISSUER_LEVEL_MULTI_TICKER": 9153,
+   "AMBIGUOUS_MULTI_CLASS": 2075
+  },
+  "all_candidates": 96622,
+  "all_candidates_verified_false": 96622,
+  "insertion_ledger": 12213,
+  "insertion_ledger_distinct_keys": 12213,
+  "insertion_ledger_orphans": 0,
+  "insertion_ledger_after_nov20": 0,
+  "revision": 15,
+  "anchors": 82,
+  "anchors_missing": 0,
+  "reconciliation": "unreconciled",
+  "paused": true,
+  "consecutive_failures": 4,
+  "lease": null,
+  "lease_expires_at": null,
+  "sync_lease_rows": 0,
+  "stored_status": "running (stored label, not an active execution)",
+  "jobs": 36,
+  "jobs_md5": "f2db48c550ea65091b3b84aeb2002a8f",
+  "job52": "cd310b0a2be870788ef67388b5bc8bee",
+  "intel_events": 2469,
+  "intel_public": 12,
+  "distribution": {
+   "observation": 2453,
+   "ready": 16
+  },
+  "recovery_requests_queued": 0,
+  "last_recovery_request": 104627
+ },
+ "not_rechecked": [
+  "secrets",
+  "Fly Radar",
+  "feature switches other than those above",
+  "runtime revisions (UNKNOWN)"
+ ],
+ "limitations": [
+  "no publication timestamps exist for any stored row",
+  "1,451 out-of-scope forms counted, not itemised",
+  "request bodies written field by field from the stored responses, not byte-copied",
+  "cause of the one off-date filing not observed",
+  "origin process of the extra intelligence event not traced"
+ ]
+}
