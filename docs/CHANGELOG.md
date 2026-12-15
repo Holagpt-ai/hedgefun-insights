@@ -134,6 +134,10 @@
 - **Constants:** `CONFIRMED_EQUITY_23X5_EXCHANGE_EFFECTIVE_DATE=2026-12-07`. `OVERNIGHT_SCANNER_PIPELINE_READY` remains **false**.
 - **Runbook:** `docs/release/r07-managed-production-activation.md`. No Fly deploy, migrations, or production feed activation.
 
+## 2026-12-15 — R04 checkpoint confirmed on the original workstation
+
+- The owner supplied read-only verification of the live checkpoint and backups. Machine `827400b7394d58` exited 1 without terminal evidence after a statement timeout. Option B retired execution 19 at 2026-12-02T18:35:20Z (journal sequence 2, `execution_retired`). Executions completed 19, last reconciled 18. No pending run. The 2,500 uncertain requests remain inside 10,014 reserved. With 9,071 used, the remaining allowance is 30,915 of 50,000. Campaign halted at DTCX.
+
 ## 2026-12-15 — R05 economic source health (ISS-070)
 
 - Separate future-month Fed 404s into pending_fed_months when the current ET calendar matches and both providers succeed. Keep failed fetches, current or past 404s and partial-source failures visible.
