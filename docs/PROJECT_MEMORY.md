@@ -85,7 +85,7 @@ ISS-068/069 add separate opt-in source keys for publisher-filtered Polygon news 
 - **GitHub `main`:** `8f002d1f8376e7aefa8deb6a6b2d4c0bda485591` (PR **#322** merged). **Lovable integration Git:** `20f3d19cb42a94efa1a8b760eabc950dfeda0a4b` (forward-sync workflow **`48675925102`** SUCCESS). **Lovable evidence:** editor **`dfc37f84`**, managed commit **`9cd2f863`**.
 - **ISS-058 / MCP:** **CLOSED** — runtime **undeployed** 2026-12-11 ~14:11–14:12 UTC; MCP routes **404**; git closure SHA-256 **`448d620960f9d23db4a17cd93ea1569c4a2f40665e298a19645bce71891d293e`**. **Do not publish Lovable frontend** (would redeploy MCP).
 - **Security incidents (ISS-056 / legacy RPC):** **CONTAINED** (ledgers **89–91**); historical unauthorized access **UNVERIFIED** — owner qualified disposition pending.
-- **R03 public platform:** GTM bootstrap correction on branch (standard `GTM-MZP5DFWF` head snippet; **no** duplicate inline GA4). ISS-064 Resend/consent, GSC submit, GTM/GA4 DebugView — **owner pending**. Vercel production may trail `main` until owner deploy.
+- **R03 (Dec 15):** GTM-MZP5DFWF loader merged in #323. The inspected workspace had no tags and Search Console listed no submitted sitemaps for the domain property. No matching GA4 destination confirmed. Keep delivery off. ISS-064 preview and signed-in renewal changes require Edge deployment. R06 credit purchase reported, runtime remains unverified.
 - **Protected:** ledger **92**, jobs **35**, Penny publisher **ON**, Catalyst auto distribution **OFF**, newsletter delivery gates **OFF**, SEC **1/39** rev **15**, historical halt preserved.
 
 ## Verified continuity checkpoint — December 10, 2026 (Closeout Assignment 3 — launch readiness; development freeze)

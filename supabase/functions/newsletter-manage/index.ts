@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { classifySubscriberRow } from "../_shared/newsletter/subscriber-lifecycle.ts";
-import { NEWSLETTER_CONSENT_VERSION } from "../_shared/newsletter/consent.ts";
+import { hasDurableNewsletterConsent, NEWSLETTER_CONSENT_VERSION } from "../_shared/newsletter/consent.ts";
 import { resolveSupabaseUserAuthConfig } from "../_shared/supabase/user-auth-config.ts";
 
 const corsHeaders = {
@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
   if (req.method === "GET") {
     const { data, error } = await admin
       .from("newsletter_subscribers")
-      .select("unsubscribed_at")
+      .select("unsubscribed_at, consent_at, consent_version")
       .eq("email", email)
       .maybeSingle();
     if (error) {
@@ -66,11 +66,11 @@ Deno.serve(async (req) => {
       return json({ subscribed: false, unsubscribed_at: null, list_state: "not_on_list" });
     }
     const phase = classifySubscriberRow(data);
-    const subscribed = phase === "active";
+    const subscribed = hasDurableNewsletterConsent(data);
     return json({
       subscribed,
       unsubscribed_at: data.unsubscribed_at,
-      list_state: phase,
+      list_state: phase === "active" && !subscribed ? "consent_required" : phase,
     });
   }
 
@@ -85,11 +85,15 @@ Deno.serve(async (req) => {
     return json({ error: "Invalid JSON" }, 400);
   }
 
+  if (!body || typeof body !== "object" ||
+    [...Object.keys(body), ...new URL(req.url).searchParams.keys()].some((k) => /^(?:dry[-_]?run|preview|mode)$/i.test(k))) {
+    return json({ error: "Invalid request" }, 400);
+  }
   const action = body?.action;
   if (action === "unsubscribe") {
     const { data: read, error: readErr } = await admin
       .from("newsletter_subscribers")
-      .select("unsubscribed_at")
+      .select("unsubscribed_at, consent_at, consent_version")
       .eq("email", email)
       .maybeSingle();
     if (readErr) {
@@ -123,7 +127,7 @@ Deno.serve(async (req) => {
 
     const { data: existing, error: readErr } = await admin
       .from("newsletter_subscribers")
-      .select("unsubscribed_at")
+      .select("unsubscribed_at, consent_at, consent_version")
       .eq("email", email)
       .maybeSingle();
     if (readErr) {
@@ -133,7 +137,24 @@ Deno.serve(async (req) => {
 
     const phase = classifySubscriberRow(existing);
     if (phase === "active") {
-      return json({ success: true, status: "already_subscribed" });
+      if (existing && hasDurableNewsletterConsent(existing)) {
+        return json({ success: true, status: "already_subscribed" });
+      }
+      // Only the signed-in address with a fresh opt-in can renew legacy consent.
+      // A concurrent unsubscribe or another opt-in must win.
+      const renewal = admin.from("newsletter_subscribers")
+        .update({ consent_at: new Date().toISOString(), consent_version: NEWSLETTER_CONSENT_VERSION,
+          source: "account_settings" })
+        .eq("email", email)
+        .is("unsubscribed_at", null)
+        .is("consent_at", null);
+      const guarded = existing?.consent_version == null
+        ? renewal.is("consent_version", null)
+        : renewal.eq("consent_version", existing.consent_version);
+      const { data: renewed, error } = await guarded.select("email").maybeSingle();
+      if (error) return json({ error: "Subscribe failed" }, 500);
+      if (!renewed) return json({ error: "Subscription changed. Refresh and retry." }, 409);
+      return json({ success: true, status: "subscribed", subscription_persisted: true, welcome_sent: false });
     }
 
     if (phase === "unsubscribed") {
@@ -156,10 +177,10 @@ Deno.serve(async (req) => {
       if (!updated) {
         const { data: reread } = await admin
           .from("newsletter_subscribers")
-          .select("unsubscribed_at")
+          .select("unsubscribed_at, consent_at, consent_version")
           .eq("email", email)
           .maybeSingle();
-        if (classifySubscriberRow(reread) === "active") {
+        if (reread && hasDurableNewsletterConsent(reread)) {
           return json({ success: true, status: "already_subscribed" });
         }
         return json({ error: "Subscribe failed" }, 500);

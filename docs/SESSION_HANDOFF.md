@@ -148,7 +148,7 @@ R04 recovery closed per the owner-supplied workstation report. Journal sequence 
 
 **Status:** Merged PR **#323** @ `d3ad841` — restores standard GTM head snippet (`GTM-MZP5DFWF`). **Deploy:** Vercel from GitHub `main` after merge — not Lovable publish.
 **Continuity synced:** PR **#322** @ `8f002d1f`; integration **`20f3d19`** / workflow **`48675925102`**; Lovable **`9cd2f863`**; ISS-058 MCP undeploy; R01 complete; security impact UNVERIFIED.
-**Owner still pending:** GSC sitemap, GTM container publish + final R02 conversion verify, ISS-064 credentials; newsletter delivery stays **off**.
+**Dec 15 update:** Search Console had zero submitted sitemaps for stocksist.com. GTM-MZP5DFWF showed no tags. Confirm a Stocksist GA4 destination before configuration. Reserve conversion testing for R02. The newsletter operators must use the updated handlers before any preview. Delivery stays off. The Dec 14 Anthropic receipt proves a credit purchase only. R06 authenticated acceptance remains outstanding.
 
 ---
 
