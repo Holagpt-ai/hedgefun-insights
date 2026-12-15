@@ -1,7 +1,7 @@
 // Public/publishable keys only — private keys go in Lovable Cloud secrets
 import { BRAND } from '@/config/brand';
 
-export const GA_MEASUREMENT_ID = 'G-BK613PL2H1';
+export const GA_MEASUREMENT_ID = 'G-R6SRCT2JB0';
 export const GTM_ID = 'GTM-MZP5DFWF';
 export const APP_URL = BRAND.url;
 export const APP_NAME = BRAND.name;
