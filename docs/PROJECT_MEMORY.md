@@ -1,5 +1,11 @@
 # Project memory
 
+## December 15, 2026 — R02-SYNC
+
+PR #336 merged at b7c04a40551cc28611721b9eb5472c7a0432e8c8. Managed evidence 912858482223af27fbbb1b7cae62b147719c4021 records nine Edge deployments from 8107fdf48e44d978644e87a721314784a8b048f7. Runtime bundle bytes were unavailable. Ledger 98, revision 15, jobs 50 and 52 unchanged. Original window 39/39, extended recovery 42/49 through the Dec 13 target. Dec 7–13 remain outstanding. Ingestion stays paused and unreconciled. Catalyst sec-latest-filings.enabled = false. Job 50 attempted zero sources. SEC access restoration remains unverified.
+
+Owner direction on Dec 15 is to finish the site before returning to SEC. Preserve containment and the stale coverage warning. No probes or checkpoint edits. Continue only outstanding R03 delivery and consent, R05 non-SEC sources and R06 provider readiness. Reserve authenticated checks and security for one final R02 pass. No acceptance verdict yet. The Dec 15 workstation report closes R04 recovery. Run #19 was conservatively retired at journal sequence 2 on Dec 2. Keep the DTCX halt and Run #20 suspension.
+
 ## Verified continuity checkpoint — December 14, 2026 (R12.1 SEC access diagnostics)
 
 - **GitHub `main`:** **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Managed evidence **`2ad76778429aa323642410df0baa4fb3c480f8b0`**. SQL ledger **98**. R08 **unapplied**.

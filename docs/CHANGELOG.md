@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## 2026-12-15 — R02-SYNC and R12 containment
+
+- When main is already an ancestor, validate a repair candidate for main-owned continuity drift. Keep unrelated changes blocked and preserve read-only checks.
+- Registered 59 exact integration evidence paths from 18 R12 directories in the forward-sync policy. Main retains ownership of continuity files and release manifests.
+- PR #336 merged at b7c04a40551cc28611721b9eb5472c7a0432e8c8. Managed evidence 912858482223af27fbbb1b7cae62b147719c4021 records nine Edge deployments from 8107fdf48e44d978644e87a721314784a8b048f7. Runtime bundle bytes were unavailable. Ledger 98, revision 15, jobs 50 and 52 unchanged. Original window 39/39, extended recovery 42/49 through the Dec 13 target. Dec 7–13 remain outstanding. Ingestion stays paused and unreconciled. Catalyst sec-latest-filings.enabled = false. Job 50 attempted zero sources. SEC access restoration remains unverified.
+- Earlier ISS-075 group 1 stop at 2/39 was superseded. October 27 snapshots and October 28 blocked-run evidence remain on integration.
+
 ## 2026-12-14 — R12.1 SEC provider-refusal diagnostics (engineering)
 
 - HTTP 403 and 429 from EDGAR were returned as `PROVIDER_FORBIDDEN` or `PROVIDER_RATE_LIMITED` with the response body discarded, so the December 14 recovery stops could not be classified.
