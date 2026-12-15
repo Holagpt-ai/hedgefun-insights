@@ -1,0 +1,59 @@
+{
+  "authorization": "R12.3 — SEC diagnostics & containment deployment (resumed)",
+  "verdict": "CONTAINED / DEPLOYED 9 of 9 / PROTECTED STATE UNCHANGED",
+  "executed_by": "Lovable Cloud",
+  "source": {
+    "integration_head": "8107fdf48e44d978644e87a721314784a8b048f7",
+    "contains_canonical_main": "b7c04a40551cc28611721b9eb5472c7a0432e8c8",
+    "contains_managed_evidence": ["2ad76778429aa323642410df0baa4fb3c480f8b0", "fa744e09117ea4f70a60ff34d00490b124f6b375"],
+    "working_tree_clean_at_deploy": true
+  },
+  "containment": {
+    "action": "catalyst_intel_sources.enabled true -> false, one row only",
+    "source_id": "c6dd7075-4dc4-4147-a591-9d0a336c013f",
+    "source_key": "sec-latest-filings",
+    "applied_at": "2026-12-15T00:33:45.896087Z",
+    "backoff_would_have_expired_at": "2026-12-15T00:35:03.31Z",
+    "failure_count_unchanged": 1138,
+    "bot_config_sec_enabled": true,
+    "other_sources_unchanged": {"hpe-events-calendar-ics": true, "intu-press-releases-rss": true, "globenewswire-earnings-rss": false},
+    "verification_run": {
+      "cron_job": 50, "start": "2026-12-15T00:35:00.245542Z", "cron_status": "succeeded",
+      "net_response_id": 106544, "http_status": 200,
+      "run_id": "d6086c6c-a9db-4c1e-bbf6-80f950f50ee1",
+      "sources_attempted": 0, "sources_failed": 0, "raw_items_seen": 0
+    }
+  },
+  "deployment": {
+    "count": 9, "failures": 0,
+    "submitted_source_sha256": {
+      "recover-sec-edgar-gap": "1cdb524550570c7858fe5d065574683a4f34fc7f9c020955c8cda719f97a6f84",
+      "sync-sec-edgar-filings": "4f588fe843d5a4e3e88a2e1d965f601c15041bfed1b87930bbb8520913f0a308",
+      "chat": "218b7e0007f0ef908bdef19c67293475428fd28a570f61200f4b0bd32a59f062",
+      "sync-catalyst-sec": "dbff7a197f67c79a21cab2e5174796148178a04a90db107187e725fa096b81c4",
+      "sync-catalyst-ir": "cb6650825835acd21edd85c3d320189f83ead218f4230f5ee658977e0fd3b294",
+      "sync-catalyst-news": "41adc6788bd53897344e0f9c7a20d4bc212f82e4aa0417aca3c5e3b1decd75fc",
+      "sync-catalyst-company-events": "ca5e8d2c24f498cfbe911623cc239843a3a95e6a0ad57f13103a7e52c3f7743a",
+      "sync-catalyst-reactions": "1b4ebb1417a3edbc7df85778d69108bf1c08888283ce275de852cb2304dc0531",
+      "sync-catalyst-reconcile": "570a7df7535702c1bec38d2abaebd61347c42df606ac67c3e2d6082518f356c1"
+    },
+    "source_consistency": "Deployed from the clean working tree at 8107fdf4; hashes are the platform's submitted-source hashes. Live bundle bytes were not independently read back.",
+    "health_checks": "CORS preflight (OPTIONS) to each of the nine functions at 00:35:10 UTC: HTTP 200 x9. No function body executed by this batch; no provider contacted."
+  },
+  "protected_state": {
+    "before_at": "2026-12-15T00:34:14.267585Z",
+    "after_at": "2026-12-15T00:36:11.138315Z",
+    "identical_before_after": true,
+    "recovery": "42/49", "next_partition": "2026-12-07", "coverage_end": "2026-12-13",
+    "cumulative_insertions": 15635, "outcomes_md5": "02ee8bb4bf259449d6605877cb9ab567",
+    "sec_rows": 16089, "sec_keys_md5": "27b8b989de289790f0309faab2d09509",
+    "issuer_evidence": 16743, "insertion_ledger": 14943,
+    "ledger": 98, "revision": 15, "ingestion_paused": true, "consecutive_failures": 4,
+    "recovery_lease": null, "sync_lease_rows": 0,
+    "jobs": 36, "jobs_md5": "f2db48c550ea65091b3b84aeb2002a8f",
+    "job52_md5": "cd310b0a2be870788ef67388b5bc8bee",
+    "job50_md5": "dedf3403140a0763c74f99dc612b8d14",
+    "intel_events": 2469
+  },
+  "not_done": ["SEC request by this batch", "migration", "cron change", "secret change", "gateway activation", "AI generation", "frontend publish", "recovery", "reconciliation", "ingestion resume"]
+}

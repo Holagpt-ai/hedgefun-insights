@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 2026-12-15 — R12.3 SEC containment and nine-function deployment
+
+- Forward sync present: integration head `8107fdf48e44d978644e87a721314784a8b048f7` contains main `b7c04a40` and managed evidence.
+- Containment: `catalyst_intel_sources` `sec-latest-filings` disabled at 00:33:45 UTC, that row only. Jobs 50 and 52 unchanged; job 50 run at 00:35:00 UTC `sources_attempted 0`.
+- Deployed 9 of 9 (`recover-sec-edgar-gap`, `sync-sec-edgar-filings`, `chat`, `sync-catalyst-sec`, `-ir`, `-news`, `-company-events`, `-reactions`, `-reconcile`), 0 failures; CORS preflight 200 on each. Live bundle bytes not read back.
+- Protected state identical before/after: recovery 42/49, ledger 98, revision 15, paused, job 52 unchanged.
+- Evidence `docs/release/r12.3-containment-deployment/`; head SHA is the commit containing this entry (reported in chat); PR none. No SEC request, migration, cron, secret, gateway, AI, publish, recovery or resume.
+
 ## 2026-12-14 — R12.1 SEC provider-refusal diagnostics (engineering)
 
 - HTTP 403 and 429 from EDGAR were returned as `PROVIDER_FORBIDDEN` or `PROVIDER_RATE_LIMITED` with the response body discarded, so the December 14 recovery stops could not be classified.

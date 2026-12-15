@@ -1,4 +1,15 @@
-﻿# Session handoff — December 14, 2026 (R12.1 SEC access diagnostics)
+﻿# Session handoff — December 15, 2026 (R12.3 containment and deployment COMPLETE)
+
+**Verdict: CONTAINED; 9 of 9 Edge Functions deployed, 0 failures; protected state unchanged.** Integration head `8107fdf48e44d978644e87a721314784a8b048f7` (contains main `b7c04a40`). Catalyst SEC source `sec-latest-filings` disabled 00:33:45 UTC (only that row); job 50 run at 00:35:00 UTC reported `sources_attempted 0`. Jobs 50 and 52 unchanged.
+
+**Verified 00:36:11 UTC:** recovery **42/49**, next **2026-12-07**, SEC rows **16,089**, issuer evidence **16,743**, insertion ledger **14,943**, cumulative **15,635**, ledger **98**, revision **15**, paused, no lease.
+
+**Evidence:** `docs/release/r12.3-containment-deployment/`; SHA is the commit containing this entry (returned in chat). Pull request: none. Checked: deploy result, CORS preflight 200 on all nine; live bundle bytes not read back. No SEC request, migration, cron, secret, gateway, AI, publish, recovery or resume.
+**Open / next:** December 7–13 remain blocked on the SEC refusal (cause unknown). `sec-latest-filings` stays disabled until the owner re-enables it. Next batch needs owner authorization.
+
+---
+
+# Session handoff — December 14, 2026 (R12.1 SEC access diagnostics)
 
 **Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Production evidence **`2ad76778429aa323642410df0baa4fb3c480f8b0`**. Recovery **42/49** (original window **39/39** complete). Next partition **2026-12-07**. Coverage end **2026-12-13**. Catalyst rows **16,089**. Issuer evidence **16,743**. Insertion ledger **14,943**. Cumulative insertions **15,635**. Ledger **98**. Revision **15**. **82** anchors. Ingestion paused. No lease. Job **52** unchanged. December 14 refusals: HTTP 429 at 14:59:34 UTC, HTTP 403 at 18:25:07 UTC and 20:26:34 UTC. Cause of the SEC refusal is still unknown because those responses omitted the provider page.
 **Engineering:** Sanitized provider-refusal classification on the next recovery response. AI Analyst direct SEC document fetches fail closed (`sec_access_deferred`) until the provider restriction is resolved. The SEC reason and egress IP are still unknown. No production request, migration, deploy, or resume from this change.
