@@ -1,3 +1,7 @@
+## 2026-12-15 — R03 welcome-only activation preparation
+
+- R03 welcome-only activation is prepared in source. Set `NEWSLETTER_SEND_DOMAIN=send.stocksist.com`, confirm the domain-restricted `RESEND_API_KEY`, and enable `NEWSLETTER_WELCOME_ENABLED=1` only after deploying newsletter-welcome. Keep bulk delivery and admin notifications disabled. Verify with a consenting test signup after activation. GA4 ownership remains unverified; leave GTM draft unpublished until confirmed. No production changes from this source batch.
+
 # Project memory
 
 ## December 15, 2026 — R02-SYNC
