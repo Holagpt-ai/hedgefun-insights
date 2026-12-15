@@ -297,7 +297,11 @@ export function synchronize({
         break;
       }
       const current = overlayCheck(root, main, integration);
-      if (quietGit(root, ["merge-base", "--is-ancestor", main, integration])) {
+      // A managed report may change main-owned docs after integration caught up.
+      // Exercise the normal candidate and validation path for that case only.
+      const continuityOnly = current.unexpected.length > 0 &&
+        current.unexpected.every(isMainAuthoritativeContinuity);
+      if (!continuityOnly && quietGit(root, ["merge-base", "--is-ancestor", main, integration])) {
         report.unexpected_paths = current.unexpected;
         report.status = current.unexpected.length ? "CONFLICT" : "SYNCED";
         report.message = current.unexpected.length

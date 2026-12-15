@@ -200,6 +200,7 @@ serve(async (req) => {
         upserted: persist.upserted,
         partial_coverage: outcome.partialCoverage,
         errors: gov.errors.join(","),
+        pending_fed_months: (gov.pendingFedMonths ?? []).join(","),
         elapsed_ms: Date.now() - started,
       });
 
@@ -215,6 +216,7 @@ serve(async (req) => {
           partial_coverage: outcome.partialCoverage,
           all_sources_failed: false,
           fetch_errors: gov.errors,
+          pending_fed_months: gov.pendingFedMonths ?? [],
           finnhub_ingest: "disabled",
           sync_status_persisted: true,
         }),

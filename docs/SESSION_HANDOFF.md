@@ -1,19 +1,10 @@
-﻿# Session handoff — December 15, 2026 (R12.3 containment and deployment COMPLETE)
+﻿# Session handoff — December 15, 2026 (R02-SYNC)
 
-**Verdict: CONTAINED; 9 of 9 Edge Functions deployed, 0 failures; protected state unchanged.** Integration head `8107fdf48e44d978644e87a721314784a8b048f7` (contains main `b7c04a40`). Catalyst SEC source `sec-latest-filings` disabled 00:33:45 UTC (only that row); job 50 run at 00:35:00 UTC reported `sources_attempted 0`. Jobs 50 and 52 unchanged.
+PR #336 merged at b7c04a40551cc28611721b9eb5472c7a0432e8c8. Managed evidence 912858482223af27fbbb1b7cae62b147719c4021 records nine Edge deployments from 8107fdf48e44d978644e87a721314784a8b048f7. Runtime bundle bytes were unavailable. Ledger 98, revision 15, jobs 50 and 52 unchanged. Original window 39/39, extended recovery 42/49 through the Dec 13 target. Dec 7–13 remain outstanding. Ingestion stays paused and unreconciled. Catalyst sec-latest-filings.enabled = false. Job 50 attempted zero sources. SEC access restoration remains unverified.
 
-**Verified 00:36:11 UTC:** recovery **42/49**, next **2026-12-07**, SEC rows **16,089**, issuer evidence **16,743**, insertion ledger **14,943**, cumulative **15,635**, ledger **98**, revision **15**, paused, no lease.
+Owner direction on Dec 15 is to finish the site before returning to SEC. Preserve containment and the stale coverage warning. No probes or checkpoint edits. Continue only outstanding R03 delivery and consent, R05 non-SEC sources and R06 provider readiness. Reserve authenticated checks and security for one final R02 pass. No acceptance verdict yet. The Dec 15 workstation report closes R04 recovery. Run #19 was conservatively retired at journal sequence 2 on Dec 2. Keep the DTCX halt and Run #20 suspension.
 
-**Evidence:** `docs/release/r12.3-containment-deployment/`; SHA is the commit containing this entry (returned in chat). Pull request: none. Checked: deploy result, CORS preflight 200 on all nine; live bundle bytes not read back. No SEC request, migration, cron, secret, gateway, AI, publish, recovery or resume.
-**Open / next:** December 7–13 remain blocked on the SEC refusal (cause unknown). `sec-latest-filings` stays disabled until the owner re-enables it. Next batch needs owner authorization.
-
----
-
-# Session handoff — December 14, 2026 (R12.1 SEC access diagnostics)
-
-**Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Production evidence **`2ad76778429aa323642410df0baa4fb3c480f8b0`**. Recovery **42/49** (original window **39/39** complete). Next partition **2026-12-07**. Coverage end **2026-12-13**. Catalyst rows **16,089**. Issuer evidence **16,743**. Insertion ledger **14,943**. Cumulative insertions **15,635**. Ledger **98**. Revision **15**. **82** anchors. Ingestion paused. No lease. Job **52** unchanged. December 14 refusals: HTTP 429 at 14:59:34 UTC, HTTP 403 at 18:25:07 UTC and 20:26:34 UTC. Cause of the SEC refusal is still unknown because those responses omitted the provider page.
-**Engineering:** Sanitized provider-refusal classification on the next recovery response. AI Analyst direct SEC document fetches fail closed (`sec_access_deferred`) until the provider restriction is resolved. The SEC reason and egress IP are still unknown. No production request, migration, deploy, or resume from this change.
-**Next:** SEC webmaster request with the egress IP once the operator can read it from the platform. Do not call the blocked endpoint again from Cursor. Remaining December 7–13 partitions stay with Lovable after access is restored.
+R02-SYNC registers the 59 reviewed R12 paths only. No integration push or production operation.
 
 ---
 
@@ -139,10 +130,14 @@ PR **#333** later merged and deployed. Ledger is **96**. The migration fingerpri
 
 ---
 
+# R04–R06 follow-up — December 15, 2026
+
+R04 recovery closed per the owner-supplied workstation report. Journal sequence 2 matches the live checkpoint. Do not restore, reinitialize or retire Run #19 again. Keep incomplete_terminal_evidence at DTCX. Clearing the halt and authorizing Run #20 require separate decisions. For R05 see ISS-068 through ISS-070. After authorization, ISS-070 targets sync-economic-calendar. ISS-068/069 target sync-catalyst-news and sync-catalyst-company-events. Keep alternative registry rows disabled pending approval and source access verification. Keep job 53 intact. R06 runtime verification remains part of final R02.
+
 # Session handoff — December 11, 2026 (R06 — consolidated AI reliability & accuracy)
 
 **Status:** **Merged** PR **#324** @ `6d9ae3d4`. Lovable R06 deploy evidence **`9a0f9088`** (four Edge functions). Catalyst attribution + `AI_ENTITLEMENT_ERROR`; official IR requires `ISSUER_APEX_HOST`.
-**Carry-forward:** R04 engineering complete / production recovery blocked; R05 **partially activated**; R05 evidence **`8e64d24b`**; **36** jobs; ISS-068/069/070; MCP undeployed.
+**Carry-forward:** R04 recovery closed per Dec 15 workstation report; R05 **partially activated**; R05 evidence **`8e64d24b`**; **36** jobs; ISS-068/069/070; MCP undeployed.
 **Tests (R06):** Vitest ai-analyst **87** passed; Deno chat/watchlist/brief/catalyst/failure **pass** (use `deno test --allow-read` where tests read function source); `npm run typecheck` + `npm run build` pass.
 **ISS-015 / ISS-007:** Source closure changes require Lovable Edge redeploy (`chat` mandatory; see PR body closure table). Authenticated AI acceptance remains **R02** after provider funding restored.
 **Owner blockers:** Anthropic account balance / API suspension (Dec 11); fund provider before paid generation acceptance. Vercel SPA deploy after merge for client catalyst attribution fixes.
@@ -240,7 +235,7 @@ PR **#333** later merged and deployed. Ledger is **96**. The migration fingerpri
 **Deploy manifest:** `docs/release/batch-3.1-production-deploy-manifest.md` (Edge includes **`sitemap`** + account/newsletter + catalyst collectors; Fly worker; Vercel middleware).  
 **Next:** owner Lovable/Vercel/Fly deploy after merge; replace Resend key + newsletter operator secret; catalyst dry run; Penny flag after one RTH evidence session.
 
-**Batch 2C (same day):** External campaign store **missing** on this host — run **#20** still unauthorized.
+**Batch 2C (same day):** The store was unavailable on that host. Superseded by the Dec 15 workstation confirmation. Run **#20** remains unauthorized.
 
 **Batch 2 derived (Lovable `009e2238`):** complete — do not rerun processors.
 

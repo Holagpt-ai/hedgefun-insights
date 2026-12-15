@@ -1,12 +1,11 @@
 ﻿# Changelog
 
-## 2026-12-15 — R12.3 SEC containment and nine-function deployment
+## 2026-12-15 — R02-SYNC and R12 containment
 
-- Forward sync present: integration head `8107fdf48e44d978644e87a721314784a8b048f7` contains main `b7c04a40` and managed evidence.
-- Containment: `catalyst_intel_sources` `sec-latest-filings` disabled at 00:33:45 UTC, that row only. Jobs 50 and 52 unchanged; job 50 run at 00:35:00 UTC `sources_attempted 0`.
-- Deployed 9 of 9 (`recover-sec-edgar-gap`, `sync-sec-edgar-filings`, `chat`, `sync-catalyst-sec`, `-ir`, `-news`, `-company-events`, `-reactions`, `-reconcile`), 0 failures; CORS preflight 200 on each. Live bundle bytes not read back.
-- Protected state identical before/after: recovery 42/49, ledger 98, revision 15, paused, job 52 unchanged.
-- Evidence `docs/release/r12.3-containment-deployment/`; head SHA is the commit containing this entry (reported in chat); PR none. No SEC request, migration, cron, secret, gateway, AI, publish, recovery or resume.
+- When main is already an ancestor, validate a repair candidate for main-owned continuity drift. Keep unrelated changes blocked and preserve read-only checks.
+- Registered 59 exact integration evidence paths from 18 R12 directories in the forward-sync policy. Main retains ownership of continuity files and release manifests.
+- PR #336 merged at b7c04a40551cc28611721b9eb5472c7a0432e8c8. Managed evidence 912858482223af27fbbb1b7cae62b147719c4021 records nine Edge deployments from 8107fdf48e44d978644e87a721314784a8b048f7. Runtime bundle bytes were unavailable. Ledger 98, revision 15, jobs 50 and 52 unchanged. Original window 39/39, extended recovery 42/49 through the Dec 13 target. Dec 7–13 remain outstanding. Ingestion stays paused and unreconciled. Catalyst sec-latest-filings.enabled = false. Job 50 attempted zero sources. SEC access restoration remains unverified.
+- Earlier ISS-075 group 1 stop at 2/39 was superseded. October 27 snapshots and October 28 blocked-run evidence remain on integration.
 
 ## 2026-12-14 — R12.1 SEC provider-refusal diagnostics (engineering)
 
@@ -141,6 +140,17 @@
 - **Entitlement:** `massive-entitlement-assessment.ts` + `polygon-epoch-ms.ts` — bounded header-auth snapshot probe; observational latency only (capability dimensions stay `unknown`); sanitized probe errors; no live probes in tests.
 - **Constants:** `CONFIRMED_EQUITY_23X5_EXCHANGE_EFFECTIVE_DATE=2026-12-07`. `OVERNIGHT_SCANNER_PIPELINE_READY` remains **false**.
 - **Runbook:** `docs/release/r07-managed-production-activation.md`. No Fly deploy, migrations, or production feed activation.
+
+## 2026-12-15 — R04 checkpoint confirmed on the original workstation
+
+- The owner supplied read-only verification of the live checkpoint and backups. Machine `827400b7394d58` exited 1 without terminal evidence after a statement timeout. Option B retired execution 19 at 2026-12-02T18:35:20Z (journal sequence 2, `execution_retired`). Executions completed 19, last reconciled 18. No pending run. The 2,500 uncertain requests remain inside 10,014 reserved. With 9,071 used, the remaining allowance is 30,915 of 50,000. Campaign halted at DTCX.
+
+## 2026-12-15 — R05 economic and Catalyst sources (ISS-068 through ISS-070)
+
+- Added opt-in polygon-globenewswire-news and hpe-news-calendar adapters with publisher checks, independent source identities, explicit calendar dates and fixture coverage. No new schedules or automatic failover.
+
+- Separate future-month Fed 404s into pending_fed_months when the current ET calendar matches and both providers succeed. Keep failed fetches, current or past 404s and partial-source failures visible.
+- Added fixture tests for month rollover, reversed response order, real errors and absent or mismatched current calendars. Source change only.
 
 ## 2026-12-11 — R06 consolidated AI reliability & accuracy (merged #324 @ `6d9ae3d4`)
 
