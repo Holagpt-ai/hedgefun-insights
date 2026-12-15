@@ -1,3 +1,7 @@
+## 2026-12-15 — R03 welcome-only activation preparation
+
+- R03 adds independently gated welcome delivery, optional admin notification, and a saved-signup acknowledgement when welcome delivery is disabled.
+
 ﻿# Changelog
 
 ## 2026-12-15 — R02-SYNC and R12 containment
