@@ -156,3 +156,34 @@ test("ordinary public signup still accepts an existing consented subscriber with
   assert.equal(result.status, "duplicate");
   noEffects();
 });
+
+test("welcome delivery requires its own opt-in even when bulk delivery is enabled", async () => {
+  legacy = { ...legacy, welcome_sent_at: null, welcome_delivery_status: null };
+  const result = await (await call(welcome, { email: address, consent: true }, null)).json();
+  assert.equal(result.subscription_persisted, true);
+  assert.equal(result.welcome_delivery, "disabled");
+  assert.equal(result.welcome_sent, false);
+  noEffects();
+});
+
+test("welcome opt-in sends only to the subscriber with bulk delivery disabled", async () => {
+  env.NEWSLETTER_WELCOME_ENABLED = "1";
+  env.NEWSLETTER_DELIVERY_ENABLED = env.NEWSLETTER_DELIVERY_EXECUTE = "0";
+  legacy = { ...legacy, welcome_sent_at: null, welcome_delivery_status: null };
+  const originalFetch = globalThis.fetch;
+  const messages = [];
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "https://api.resend.com/emails");
+    messages.push(JSON.parse(options.body));
+    return new Response("{}", { status: 200 });
+  };
+  try {
+    const result = await (await call(welcome, { email: address, consent: true }, null)).json();
+    assert.equal(result.welcome_sent, true);
+    assert.equal(messages.length, 1);
+    assert.deepEqual(messages[0].to, [address]);
+    assert.equal(writes.at(-1).patch.welcome_delivery_status, "sent");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

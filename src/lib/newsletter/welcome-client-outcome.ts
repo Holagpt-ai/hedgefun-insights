@@ -9,6 +9,8 @@ export function mapNewsletterWelcomeResponse(
   json: Record<string, unknown> | null,
 ): PublicNewsletterClientStatus {
   if (resOk && json?.status === "duplicate") return "duplicate";
+  if (resOk && json?.success === true && json?.subscription_persisted === true &&
+    json?.welcome_delivery === "disabled") return "success";
   if (resOk && json?.success === true && json?.welcome_sent === true) {
     return "success";
   }
