@@ -1,6 +1,11 @@
+## 2026-12-15 — Stocksist GA4 property
+
+- Created Google Analytics account Stocksist and web property/stream Stocksist Web for https://stocksist.com. Measurement ID `G-R6SRCT2JB0`. GTM `GTM-MZP5DFWF` version 2 reports live with the Google tag and `signup_complete` and successful `newsletter_subscribe` event tags scoped to `stocksist.com`. The previous ID was `G-BK613PL2H1`.
+- GTM controls loading through `index.html`; the public source constant is aligned to the new stream. Live event receipt and conversion delivery in GA4 remain unverified. Do not fabricate conversions. Newsletter delivery gates are unchanged.
+
 ## 2026-12-15 — R03 welcome-only activation preparation
 
-- R03 welcome-only activation is prepared in source. Set `NEWSLETTER_SEND_DOMAIN=send.stocksist.com`, confirm the domain-restricted `RESEND_API_KEY`, and enable `NEWSLETTER_WELCOME_ENABLED=1` only after deploying newsletter-welcome. Keep bulk delivery and admin notifications disabled. Verify with a consenting test signup after activation. GA4 ownership remains unverified; leave GTM draft unpublished until confirmed. No production changes from this source batch.
+- R03 welcome-only activation is prepared in source. Set `NEWSLETTER_SEND_DOMAIN=send.stocksist.com`, confirm the domain-restricted `RESEND_API_KEY`, and enable `NEWSLETTER_WELCOME_ENABLED=1` only after deploying newsletter-welcome. Keep bulk delivery and admin notifications disabled. Verify with a consenting test signup after activation. GA4 ownership and GTM publication are recorded in the Stocksist GA4 checkpoint. No production changes from this source batch.
 
 # Project memory
 
