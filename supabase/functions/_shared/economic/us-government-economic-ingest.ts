@@ -37,6 +37,7 @@ export type UsGovernmentIngestResult = {
   errors: string[];
   partialCoverage: boolean;
   allSourcesFailed: boolean;
+  pendingFedMonths?: string[];
 };
 
 export function summarizeUsGovernmentSyncOutcome(gov: UsGovernmentIngestResult): {
@@ -109,6 +110,7 @@ export type UsGovernmentSourceIngest = {
   rows: EconomicEventUpsertRow[];
   errors: string[];
   succeeded: boolean;
+  pendingFedMonths?: string[];
 };
 
 /** Merge BLS monthly schedule HTTP results — success only when at least one month yields verified schedule coverage. */
@@ -186,18 +188,35 @@ export type FedMonthlyPageResult = {
 };
 
 /** Merge Federal Reserve monthly calendar fetches — per-page failures do not block other months. */
+function easternMonthKey(asOf: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York", year: "numeric", month: "numeric",
+  }).formatToParts(asOf);
+  return Number(parts.find((p) => p.type === "year")?.value) * 100 +
+    Number(parts.find((p) => p.type === "month")?.value);
+}
+
 export function ingestFedMonthlyPages(
   pages: FedMonthlyPageResult[],
   from: string,
   to: string,
+  asOf = new Date(),
 ): UsGovernmentSourceIngest {
   const errors: string[] = [];
   const rows: EconomicEventUpsertRow[] = [];
   let anyOk = false;
+  const current = easternMonthKey(asOf);
+  const pending: FedMonthlyPageResult[] = [];
+  let currentCalendarVerified = false;
 
   for (const page of pages) {
     if (page.fetchError) {
       errors.push(`fed_fetch_rejected:${page.url}:${page.fetchError}`);
+      continue;
+    }
+    const monthKey = page.year * 100 + page.month;
+    if (page.status === 404 && monthKey > current) {
+      pending.push(page);
       continue;
     }
     if (page.status !== 200) {
@@ -209,10 +228,20 @@ export function ingestFedMonthlyPages(
       errors.push(`fed_empty_body:${page.url}`);
       continue;
     }
+    if (monthKey === current) {
+      const identity = fedMonthlyPageYearMonth(html);
+      currentCalendarVerified ||= identity?.year === page.year && identity.month === page.month;
+    }
     anyOk = true;
     rows.push(...parseFedMonthlyNewsEventsHtml(html, from, to, page.year, page.month));
   }
 
+  // ISS-070: a future 404 alone cannot prove the Fed is reachable.
+  // Retain the original failure unless the current ET calendar was identified.
+  if (currentCalendarVerified && pending.length) {
+    return { rows, errors, succeeded: anyOk, pendingFedMonths: pending.map((page) => page.url) };
+  }
+  for (const page of pending) errors.push(`fed_http_404:${page.url}`);
   return { rows, errors, succeeded: anyOk };
 }
 
@@ -240,7 +269,12 @@ export function assembleUsGovernmentIngestResult(
     sourcesFailed.push("federal_reserve_fomc");
   }
 
-  return finalizeIngestResult(rows, sourcesSucceeded, sourcesFailed, errors);
+  const result = finalizeIngestResult(rows, sourcesSucceeded, sourcesFailed, errors);
+  if (fed.pendingFedMonths?.length) {
+    if (bls.succeeded) result.pendingFedMonths = fed.pendingFedMonths;
+    else result.errors.push(...fed.pendingFedMonths.map((url) => `fed_http_404:${url}`));
+  }
+  return result;
 }
 
 export function stripBlsHtmlToText(raw: string): string {

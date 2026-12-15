@@ -2,7 +2,7 @@ import { parseJsonItems, parseRssOrAtom } from "../feeds.ts";
 import { applyGlobeNewswireTickerMetadata } from "../globenewswire-ticker.ts";
 import { buildRawItem } from "../normalize.ts";
 import type { CatalystSourceAdapter } from "../source-adapter.ts";
-import { loadConfiguredSource } from "../source-fetch.ts";
+import { loadWireNews } from "../polygon-releases.ts";
 import { MAX_NEWS_ITEMS_PER_SOURCE } from "../config.ts";
 import type { NormalizedEventCandidate, RawSourceItem, SourceRunContext } from "../types.ts";
 
@@ -10,7 +10,7 @@ export const newsPrAdapter: CatalystSourceAdapter = {
   id: "news-pr",
   sourceType: "NEWS_PR",
   async discover(ctx) {
-    const body = await loadConfiguredSource(ctx);
+    const body = await loadWireNews(ctx);
     if (body == null) return [];
     const format = ctx.source.feedFormat;
     const parsed = (format === "json" || body.trim().startsWith("{") || body.trim().startsWith("[")

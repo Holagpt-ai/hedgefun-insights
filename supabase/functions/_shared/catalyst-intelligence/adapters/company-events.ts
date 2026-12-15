@@ -12,6 +12,7 @@ import { classifyIrEarningsDisposition } from "../ir-announcement-semantics.ts";
 import { classifyText } from "../classification.ts";
 import { buildRawItem } from "../normalize.ts";
 import type { CatalystSourceAdapter } from "../source-adapter.ts";
+import { hpeCalendarItems, validateHpeFeed } from "../hpe-calendar.ts";
 import { loadConfiguredSource } from "../source-fetch.ts";
 import type { NormalizedEventCandidate, RawSourceItem, SourceRunContext } from "../types.ts";
 
@@ -19,10 +20,11 @@ export const companyEventsAdapter: CatalystSourceAdapter = {
   id: "company-events",
   sourceType: "COMPANY_EVENTS",
   async discover(ctx) {
-    const body = await loadConfiguredSource(ctx);
+    const hpe = validateHpeFeed(ctx.source);
+    const body = await loadConfiguredSource(ctx, hpe);
     if (body == null) return [];
     const format = ctx.source.feedFormat === "auto" ? detectFeedFormat(body) : ctx.source.feedFormat;
-    const parsed = parseEvents(body, format).slice(0, ctx.itemLimit || MAX_ITEMS_PER_SOURCE);
+    const parsed = (hpe ? hpeCalendarItems(body, ctx.now) : parseEvents(body, format)).slice(0, ctx.itemLimit || MAX_ITEMS_PER_SOURCE);
     const items: RawSourceItem[] = [];
     for (const item of parsed) {
       items.push(await buildRawItem({

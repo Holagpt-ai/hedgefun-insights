@@ -66,7 +66,11 @@ Owner direction on Dec 15 is to finish the site before returning to SEC. Preserv
 - **Exchange:** Nasdaq/NYSE Arca 23×5 effective overnight trade date **`2026-12-07`** (`CONFIRMED_EQUITY_23X5_EXCHANGE_EFFECTIVE_DATE`). Production overnight **off** until owner env + `OVERNIGHT_SCANNER_PIPELINE_READY` flip + provider volume verification (`OVERNIGHT_PROVIDER_SESSION_VOLUME_VERIFIED` stays false).
 - **Provider:** Massive/Polygon — `wss://socket.massive.com/stocks` vs `wss://delayed.massive.com/stocks`; FMV-only plans insufficient for volume qualification. Bounded REST probe: `massive-entitlement-assessment.ts`. **Production feed remains intentional 15m delayed** until authorized activation.
 - **R06 deployed:** Lovable evidence **`9a0f9088`**; AI Edge closures attested. Anthropic funding + R02 acceptance pending.
-- **R04/R05:** R04 engineering complete, historical recovery blocked; R05 partial activation; **`8e64d24b`** evidence; ISS-068/069/070 open; jobs **36**; security impact **UNVERIFIED**.
+- **R04/R05:** R04 recovery closed per Dec 15 workstation report; R05 partial activation; **`8e64d24b`** evidence; ISS-068/069/070 open; jobs **36**; security impact **UNVERIFIED**.
+
+## December 15, 2026 — R05 calendar status
+
+ISS-068/069 add separate opt-in source keys for publisher-filtered Polygon news and HPE issuer schedules. Neither has proven runtime coverage. ISS-070 separates pending Fed month URLs from sync errors only after a verified current Eastern month and successful BLS ingestion. No deployment, provider activation, schedule change or historical execution. The Dec 15 workstation report confirms the live R04 checkpoint matches journal sequence 2. Run #19 was retired conservatively. Preserve 9,071 used and 10,014 uncertain including the 2,500 for Run #19. No pending reservations. Keep the halt at DTCX and Run #20 suspended. Reserve production acceptance for R02.
 
 ## Verified continuity checkpoint — December 11, 2026 (R06 AI reliability engineering)
 

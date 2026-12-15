@@ -267,3 +267,60 @@ Deno.test("US government sync outcome — partial coverage", () => {
   assertEquals(outcome.partialCoverage, true);
   assertEquals(outcome.shouldPersistSuccessMetadata, true);
 });
+
+const december = {
+  year: 2026, month: 12, status: 200, html: fedDec2026Html,
+  url: "https://www.federalreserve.gov/newsevents/2026-december.htm",
+};
+const january = {
+  year: 2027, month: 1, status: 404,
+  url: "https://www.federalreserve.gov/newsevents/2027-january.htm",
+};
+const beforeMidnightET = new Date("2027-01-01T04:59:59Z");
+const futureError = "fed_http_404:" + january.url;
+
+Deno.test("ISS-070: pending future calendar stays observable without a false sync error", () => {
+  for (const pages of [[january, december], [december, january]]) {
+    const fed = ingestFedMonthlyPages(pages, "2026-12-01", "2027-01-15", beforeMidnightET);
+    const result = assembleUsGovernmentIngestResult(
+      { succeeded: true, rows: [], errors: [] }, fed, "2026-12-01", "2027-01-15",
+    );
+    assertEquals(result.pendingFedMonths, [january.url]);
+    assertEquals(result.errors, []);
+    assertEquals(result.sourcesFailed, []);
+    assertEquals(result.rows.some((row) => row.event_date === "2026-12-09"), true);
+  }
+});
+
+Deno.test("ISS-070: current and past 404s stay actionable from midnight ET", () => {
+  for (const clock of ["2027-01-01T05:00:00Z", "2027-02-01T05:00:00Z"]) {
+    const fed = ingestFedMonthlyPages([december, january], "2026-12-01", "2027-01-15", new Date(clock));
+    assertEquals(fed.errors, [futureError]);
+    assertEquals(fed.pendingFedMonths, undefined);
+  }
+});
+
+Deno.test("ISS-070: no verified current calendar or failed BLS retains the 404", () => {
+  for (const pages of [[january], [{ ...december, html: "<html>Denied</html>" }, january],
+    [{ ...december, html: "<title>Calendar: November 2026</title>" }, january]]) {
+    const fed = ingestFedMonthlyPages(pages, "2026-12-01", "2027-01-15", beforeMidnightET);
+    assertEquals(fed.errors, [futureError]);
+    assertEquals(fed.pendingFedMonths, undefined);
+  }
+  const fed = ingestFedMonthlyPages([december, january], "2026-12-01", "2027-01-15", beforeMidnightET);
+  const result = assembleUsGovernmentIngestResult(
+    { succeeded: false, rows: [], errors: ["bls_timeout"] }, fed, "2026-12-01", "2027-01-15",
+  );
+  assertEquals(result.errors, ["bls_timeout", futureError]);
+  assertEquals(result.pendingFedMonths, undefined);
+  assertEquals(result.partialCoverage, true);
+});
+
+Deno.test("ISS-070: other provider failures remain errors even on future months", () => {
+  for (const status of [403, 429, 503]) {
+    const fed = ingestFedMonthlyPages(
+      [december, { ...january, status }], "2026-12-01", "2027-01-15", beforeMidnightET,
+    );
+    assertEquals(fed.errors, [`fed_http_${status}:${january.url}`]);
+  }
+});

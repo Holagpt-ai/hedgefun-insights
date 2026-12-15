@@ -16,6 +16,8 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **R08 commercial (Dec 12, 2026 — merged #326 @ `716f666c`):** Payment/commercial source on `main`; migration **unapplied**; processor and activation flags **OFF**.
 
+**R05 outstanding operations (Dec 15, evidence 8e64d24b):** ISS-068 and ISS-069 require approved access and a managed trial of the separate Polygon wire and HPE announcement sources. No direct RSS restoration confirmed. Require usable articles and an explicitly dated event before claiming coverage. ISS-070 needs an authorized sync-economic-calendar deployment and final acceptance. Keep source and publication settings unchanged.
+
 **R03 GTM bootstrap (Dec 11, 2026 — PR pending):** Restores missing GTM head loader (`GTM-MZP5DFWF`); conversion events unchanged. GTM/GA4 end-to-end verify deferred to final R02 acceptance.
 
 **R01 + Lovable (Dec 11, 2026):** MCP **undeployed** — **ISS-058 CLOSED** (runtime removal, not patched deploy). Integration **`20f3d19`** / workflow **`48675925102`**; evidence **`9cd2f863`**. Security impact **UNVERIFIED**.

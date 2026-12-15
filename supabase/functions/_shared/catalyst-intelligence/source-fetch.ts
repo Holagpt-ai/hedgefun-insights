@@ -127,6 +127,7 @@ export async function safeFetch(input: {
   nowMs?: number;
   /** When set, sec.gov and its subdomains are refused before any request, including after a redirect. */
   blockSecDestinations?: boolean;
+  rejectRedirects?: boolean;
 }): Promise<SafeFetchResult> {
   const nowMs = input.nowMs ?? Date.now();
   const fetchImpl = input.fetchImpl ?? fetch;
@@ -174,6 +175,10 @@ export async function safeFetch(input: {
     }
 
     if (res.status >= 300 && res.status < 400) {
+      if (input.rejectRedirects) {
+        await res.body?.cancel();
+        throw new SourceFetchError("redirect", res.status, false);
+      }
       const location = res.headers.get("location");
       if (!location) throw new SourceFetchError("redirect", res.status, false);
       if (hop === MAX_REDIRECTS) throw new SourceFetchError("redirect", res.status, false);
@@ -232,11 +237,12 @@ export async function safeFetch(input: {
   throw new SourceFetchError("redirect", null, false);
 }
 
-export async function loadConfiguredSource(ctx: SourceRunContext): Promise<string | null> {
+export async function loadConfiguredSource(ctx: SourceRunContext, rejectRedirects = false): Promise<string | null> {
   const forceFullFetch = ctx.fetchState.forceFullFetch === true;
   const { safeFetchWithRetry } = await import("./provider-retry.ts");
   const fetched = await safeFetchWithRetry({
     url: ctx.source.url,
+    rejectRedirects,
     userAgent: ctx.userAgent,
     fetchImpl: ctx.fetchImpl,
     etag: forceFullFetch ? null : ctx.source.lastEtag,
