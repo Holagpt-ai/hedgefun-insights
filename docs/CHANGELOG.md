@@ -1,103 +1,11 @@
 ﻿# Changelog
 
-## 2026-12-14 — R12.3 deployment stopped before deployment
+## 2026-12-14 — R12.1 SEC provider-refusal diagnostics (engineering)
 
-- Pre-deployment check: Catalyst SEC polling effectively enabled (job 50 active, bot and SEC source enabled; scheduled run 23:35:03 UTC made 20 SEC HTTP attempts, status 200, `checkpoint_gap`). Stopped for review as instructed.
-- Canonical main `b7c04a40` absent from the editor (Lovable-side `main` `10454bda`); forward sync not possible from Lovable.
-- 0 of 9 functions deployed; nothing written; no SEC request by this batch. Recovery/ledger/revision/pause not re-read; job 52 read active.
-- Evidence `docs/release/r12.3-predeploy-stopped/`; head SHA is the commit containing this entry; PR none; deployment none.
-
-## 2026-12-14 — Final continuation (renewed December 7 SEC refusal)
-
-- Owner confirmed User-Agent company/contact compliance; stored value not read. Required-and-sent source behavior checked, no setting changed.
-- One fresh dry run (105693) sent 20:26:34 UTC, after authorized 20:25:08 UTC and more than two hours after previous refusal. HTTP 403 `PROVIDER_FORBIDDEN`; no transport timeout, no Retry-After, no returned provider diagnostics. Exact cause UNKNOWN.
-- Stop applied: no write, no retry, December 8–13 not attempted, completed dates not repeated. No engineering, migration, deployment, reconciliation or resume.
-- Final live read 20:26:53 UTC unchanged: recovery 42/49, next December 7, SEC rows 16,089, issuer evidence 16,743, insertion ledger 14,943 (0 orphans), cumulative 15,635; revision 15, paused, no lease, ledger 98. Full-row, evidence and outcome fingerprints preserved.
-- Evidence `docs/release/r12-final-continuation-dec07-stopped/`; head SHA is the commit containing this entry (reported in chat); PR none; deployment not made or checked. Open: renewed refusal, seven remaining dates. Next approved execution: none pending owner disposition.
-
-## 2026-12-14 — Final consolidated recovery (December 2 to 6; stopped at December 7)
-
-- Twelve requests, each sent once, no operator retry: eleven HTTP 200, one HTTP 403. No source change, migration, deployment, secret, cron or retry-setting change.
-- December 2: 252 Catalyst rows, 888 issuer evidence. December 3: 311 / 387; original range complete at 39/39. Coverage extended through 2026-12-13 (49 dates), no data change. December 4: 295 / 327. December 5 and 6: `no_index`, `weekend`, calendar-based, 0 SEC requests.
-- December 7 dry run: HTTP 403 `PROVIDER_FORBIDDEN`. Stop applied: no retry, no write, December 7 to 13 not attempted. Cause not observed.
-- After: recovery 42/49, next 2026-12-07, 16,089 SEC Catalyst rows, 16,743 issuer evidence, insertion ledger 14,943, cumulative 15,635, ledger 98, revision 15, paused, no lease. Intelligence events 2,469; public intel rows 12. Pre-run rows and issuer evidence keep their fingerprints.
-- Evidence: `docs/release/r12-final-dec02-dec06-stopped/`. Pull request: none (managed operation on the integration branch). Open: December 7 stop awaiting owner decision; cause of the 403 not observed; ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
-
-## 2026-12-14 — Recovery Group 7 (November 27 to December 1)
-
-- Ten requests, each sent once, all HTTP 200, no operator retry. No source change, migration, deployment, secret, cron or retry-setting change.
-- November 27: 182 Catalyst rows, 858 issuer evidence. November 30: 318 / 567. December 1: 332 / 571. Every business-day dry run and write: 2 SEC requests attempted and completed, `[200, 200]`, no internal retry, 0 malformed, 0 unresolved.
-- November 28 and 29: `no_index`, `weekend`, calendar-based, 0 SEC requests, 0 rows.
-- December 1: 1 of 333 eligible filings was already stored and was skipped (332 inserted; existing row not identified by key; all 14,899 pre-write rows keep their full-row fingerprint). New off-date filing `sec:0001139020-25-000275:GLEI` (10-K/A, event date 2025-08-26), preserved.
-- After: recovery 37/39, next 2026-12-02, 15,231 SEC Catalyst rows, 15,141 issuer evidence, insertion ledger 14,085, cumulative 14,777, ledger 98, revision 15, paused, no lease. Intelligence events 2,469; public intel rows 12. Pre-group rows and issuer evidence keep their fingerprints.
-- Evidence: `docs/release/r12-group7-nov27-dec01/`. Pull request: none (managed operation on the integration branch). Open: cause of the GLEI off-date filing not observed; ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
-
-## 2026-12-14 — Recovery Group 6 conditional continuation (November 23 to 26)
-
-- Eight requests, each sent once, all HTTP 200, no operator retry. No source change, migration, deployment, secret, cron or retry-setting change. Cooldown respected: nothing before 15:29:35 UTC; first request 16:42:38 UTC.
-- November 23: 386 Catalyst rows, 547 issuer evidence. November 24: 375 / 743. November 25: 279 / 627. Every business-day dry run and write: 2 SEC requests attempted and completed, `[200, 200]`, no internal retry, 0 malformed, 0 unresolved.
-- November 26: `no_index`, `sec_holiday` (Thanksgiving), calendar-based, 0 SEC requests, 0 rows.
-- After: recovery 32/39, next 2026-11-27, 14,399 SEC Catalyst rows, 13,145 issuer evidence, insertion ledger 13,253, cumulative 13,945, ledger 98, revision 15, paused, no lease. Intelligence events 2,469; public intel rows 12. Pre-group rows and issuer evidence keep their fingerprints.
-- Evidence: `docs/release/r12-group6-continuation-nov23-nov26/`. Pull request: none (managed operation on the integration branch). Open: cause of the earlier November 23 HTTP 429 unknown; ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
-
-## 2026-12-14 — Recovery Group 6 (November 22 recorded; stopped at November 23)
-
-- Three requests, each sent once, no operator retry. No source change, migration, deployment, secret, cron or retry-setting change.
-- November 22: `no_index`, weekend, 0 SEC requests, 0 rows (recovery 28/39).
-- November 23 dry run (104676): HTTP 429 `PROVIDER_RATE_LIMITED`, no diagnostics, no Retry-After value. Stop condition applied: no write, dry run not repeated. November 24, 25 and 26 not attempted.
-- After: recovery 28/39, next 2026-11-23, 13,359 SEC Catalyst rows, 11,228 issuer evidence, insertion ledger 12,213, cumulative 12,905 (all identical to the baseline), ledger 98, revision 15, paused, no lease. Intelligence events 2,469 with the INTU record preserved; public intel rows 12.
-- Recorded for R02, not implemented: verification of the INTU creation path; provider diagnostics on rate-limited recovery responses.
-- Evidence: `docs/release/r12-group6-nov22-nov23-stopped/`. Pull request: none (managed operation on the integration branch). Open: owner decision on the November 23 rate-limit stop; ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
-
-## 2026-12-14 — Recovery Group 5 (November 17 to 21)
-
-- Ten requests, each sent once, all HTTP 200. No source change, migration, deployment, secret, cron or retry-setting change.
-- November 17: 5,333 parsed, 1,549 relevant, 406 Catalyst rows, 697 issuer evidence, 446 out of scope, 0 unresolved. November 18: 4,269 / 1,025 / 336 / 447 / 242 / 0. November 19: 4,022 / 1,329 / 392 / 471 / 466 / 0. November 20: 4,136 / 1,060 / 342 / 421 / 297 / 0. All dry runs and writes clean (2 SEC requests, `[200, 200]`, no internal retry); each write matched its dry run.
-- November 21: `no_index`, weekend, 0 SEC requests, 0 rows.
-- One new off-date filing: `sec:0001493152-26-052463:GOTV` (10-Q) stored from the November 17 partition with event date November 16; preserved as stored. The 13 Group 3 off-date rows are unchanged.
-- Reported, outside the recovery: intelligence events were 2,469 (authorization states 2,468) before any Group 5 request; the extra Intuit row was created 14:15:05 UTC by another process, status `ready`. Public intel rows stayed 12.
-- After: recovery 27/39, next 2026-11-22, 13,359 SEC Catalyst rows, 11,228 issuer evidence, insertion ledger 12,213, cumulative 12,905, ledger 98, revision 15, paused, no lease.
-- Evidence: `docs/release/r12-group5-nov17-nov21/`. Pull request: none (managed operation on the integration branch). Open: intelligence-event count review; ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
-
-## 2026-12-14 — Recovery Group 4 conditional continuation (November 13 to 16)
-
-- Eight requests, each sent once, all HTTP 200. No source change, migration, deployment, secret, cron or retry-setting change.
-- November 13: fresh dry run clean (2 SEC requests, `[200, 200]`, no internal retry, 948 ms) with the same figures as the earlier retried dry run; write stored 737 Catalyst rows and 623 issuer evidence (7,471 parsed, 1,665 relevant, 305 out of scope, 0 unresolved).
-- November 14 and 15: `no_index`, weekend, 0 SEC requests, 0 rows.
-- November 16: 11,068 parsed, 2,077 relevant, 924 Catalyst rows, 697 issuer evidence, 456 out of scope, 0 unresolved; dry run and write both clean; write matched the dry run.
-- November 13 historical exception recorded: confirmed fetch exception before an HTTP response, category UNKNOWN, one successful internal retry, zero operator retries. R02 reporting improvement added (retain exception category, attempt outcome and retry delay); not implemented.
-- After: recovery 22/39, next 2026-11-17, 11,883 SEC Catalyst rows, 9,192 issuer evidence, insertion ledger 10,737, cumulative 11,429, ledger 98, revision 15, paused, no lease.
-- Evidence: `docs/release/r12-group4-continuation-nov13-nov16/`. Pull request: none (managed operation on the integration branch). Open: ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
-
-## 2026-12-14 — Recovery Group 4 (November 12 recovered, stopped at November 13)
-
-- Three requests, each sent once, all HTTP 200. No migration, deployment, secret or cron change.
-- November 12: 7,805 parsed, 2,331 relevant, 1,101 Catalyst rows, 769 issuer evidence, 461 out of scope, 0 unresolved; write matched the dry run.
-- November 13: dry run validated (7,471 parsed, 1,665 relevant, 737 would insert, 623 issuer evidence, 305 out of scope, 0 unresolved) but one of three SEC requests got no HTTP response and was repeated inside the function (11,897 ms). Write withheld under the "Provider timeout" stop condition; dry run not repeated. November 14 to 16 not attempted.
-- After: recovery 18/39, next 2026-11-13, 10,222 SEC Catalyst rows, 7,872 issuer evidence, insertion ledger 9,076, cumulative 9,768, ledger 98, revision 15, paused, no lease.
-- Off-date filings: owner disposition recorded (preserve, do not rewrite filing dates); none new on November 12. R02 acceptance item added for false current-day freshness from historical filings.
-- Evidence: `docs/release/r12-group4-nov12-nov13-stopped/`. Pull request: none (managed operation on the integration branch). Open: owner decision on the November 13 stop; ISS-072 and ISS-073 unexercised; ISS-074 deferred to R02. Next approved batch: none.
-
-## 2026-12-13 — Recovery Group 3 (November 7 to 11)
-
-- One dry run and one write per date, sent once, no retry, all HTTP 200. No migration, deployment, secret or cron change.
-- November 7 and 8: `no_index`, weekend, 0 SEC requests. November 11: `no_index`, `sec_holiday` (Veterans Day), 0 SEC requests, calendar-based.
-- November 9: 4,891 parsed, 1,704 relevant, 790 Catalyst rows, 566 issuer evidence, 348 out of scope, 0 unresolved. November 10: 5,429 parsed, 1,815 relevant, 767 Catalyst rows, 626 issuer evidence, 422 out of scope, 0 unresolved.
-- After: recovery 17/39, next 2026-11-12, 9,121 SEC Catalyst rows, 7,103 issuer evidence, insertion ledger 7,975, cumulative 8,667, ledger 98, revision 15, paused, no lease.
-- Observation: 12 November 9 Catalyst rows (BBUC) carry March to August 2026 event dates taken from the index entries; cause not confirmed.
-- Evidence: `docs/release/r12-group3-nov07-nov11/`. Pull request: none (managed operation on the integration branch). Open: ISS-072 interrupted-write and ISS-073 resume behaviour unexercised; ISS-074 reporting items deferred to R02. Next approved batch: none.
-
-## 2026-12-13 — ISS-076 managed deployment and Recovery Group 2 (November 2 to 6)
-
-- Applied `20261213180000_r12_issuer_security_attribution_conflict_v1.sql` once, unedited (10,656 bytes, blob `949ee9932ca673bc34277e2352a5648829963d61`, SHA-256 `5decedf98ad208cc5e555ef2348a773caa85c214c7409129ec075283245d280b`). Ledger 97 to 98. R08 unapplied.
-- Populated-table acceptance: 2,165 issuer-evidence rows before and after, 2,165 distinct CIK-scoped identities, 0 legacy identities, non-identity fingerprint `40bcdbe1dbcc0df12f47a3486a0ddb95` unchanged, reasons, provenance, timestamps and partition dates unchanged, identity CHECK valid.
-- Privileges re-verified: issuer evidence has no client or service_role privilege; insertion ledger grants service_role SELECT and INSERT only; the new identity helper denies EXECUTE to PUBLIC, anon, authenticated and service_role; the other SEC routines stay service-role only.
-- Deployed `recover-sec-edgar-gap` and `sync-sec-edgar-filings` from the approved closures (`d3d085c4…bc5c7`, `422d06d7…ac75`). Submitted source `a495e7a3…6fc0`, `b66dc61f…0e9d`. Runtime revisions UNKNOWN. No recovery call between migration and deployment.
-- Fresh November 2 dry run: HTTP 200, 0 unresolved (544 ticker-attributed, 870 issuer-only, 504 out of scope). The blocked filing is "Jerash Holdings (US), Inc." 8-K, now attributed to JRSH by the single-ticker rule.
-- Writes for November 2, 3, 4, 5 and 6, one dry run and one write each, sent once, no retry: 544, 761, 1,055, 1,419 and 715 Catalyst rows; 870, 1,206, 558, 494 and 618 issuer-evidence rows.
-- After: recovery 12/39, next 2026-11-07, 7,564 SEC Catalyst rows, 5,911 issuer evidence, insertion ledger 6,418, cumulative 7,110, revision 15, paused, no lease.
-- Three joint-filer accessions stored as two CIK-scoped identities each. No `NO_ELIGIBLE_TICKER` record occurred.
-- Evidence: `docs/release/r12-iss076-group2-nov02-nov06/`. Pull request: none (managed operation on the integration branch). Open: ISS-072 interrupted-write and ISS-073 resume behaviour unexercised; ISS-074 reporting items deferred to R02. Next approved batch: none.
+- HTTP 403 and 429 from EDGAR were returned as `PROVIDER_FORBIDDEN` or `PROVIDER_RATE_LIMITED` with the response body discarded, so the December 14 recovery stops could not be classified.
+- The requester now keeps a sanitized class (`undeclared_automation`, `access_denied`, `rate_or_fair_access`, `access_denied_unclassified`, or `empty`), an optional provider reference token, and `Retry-After` seconds. Refusal bodies are read only up to a fixed byte cap. A failed body read still returns the 403 or 429 result. Gap recovery includes those fields for both the daily index and the ticker-map request. The provider page text and the User-Agent are not returned.
+- No rate, identity, proxy, or endpoint change. Production stays at the December 14 stopped checkpoint until a separately authorized recovery.
+- Confirmed bypass: AI Analyst document enrichment called `safeFetch` with the generic Catalyst User-Agent and could request `sec.gov`, a subdomain, or a redirect onto those hosts outside `createSecRequester`. While the December 14 provider restriction is unresolved, that path fails closed with `sec_access_deferred` and does not invent filing facts. Stored filing rows, search-result URLs, and non-SEC page fetches stay in place. The Fly SEC gateway stays inactive.
 
 ## 2026-12-13 — ISS-076 security attribution conflict (engineering)
 

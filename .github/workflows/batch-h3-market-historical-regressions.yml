@@ -30,6 +30,11 @@ on:
       - "supabase/migrations/20261213170000_r12_issuer_filing_evidence_v1.sql"
       - "supabase/migrations/20261213180000_r12_issuer_security_attribution_conflict_v1.sql"
       - "supabase/functions/_shared/sec-edgar/ingest.ts"
+      - "supabase/functions/_shared/sec-edgar/ingest_test.ts"
+      - "supabase/functions/_shared/ai-analyst/catalyst-authoritative-sec-containment_test.ts"
+      - "supabase/functions/_shared/ai-analyst/catalyst-authoritative-html-fetch.ts"
+      - "supabase/functions/_shared/ai-analyst/catalyst-authoritative-enrich.ts"
+      - "supabase/functions/_shared/catalyst-intelligence/source-fetch.ts"
       - "supabase/functions/_shared/sec-edgar/sec-filing-attribution.ts"
       - "supabase/migrations/20261213140000_r12_recovery_accounting_and_resume_v1.sql"
       - "supabase/functions/_shared/vendor/tslib-2.8.1.mjs"
@@ -78,6 +83,8 @@ jobs:
             supabase/functions/_shared/sec-edgar/sec-filing-attribution_test.ts \
             supabase/functions/_shared/sec-edgar/sec-non-publication-calendar_test.ts \
             supabase/functions/_shared/sec-edgar/batch-h3-1-gap-recovery-runner_test.ts \
+            supabase/functions/_shared/sec-edgar/ingest_test.ts \
+            supabase/functions/_shared/ai-analyst/catalyst-authoritative-sec-containment_test.ts \
             supabase/functions/recover-sec-edgar-gap/config_test.ts \
             supabase/functions/recover-sec-edgar-gap/store_checkpoint_test.ts \
             supabase/functions/recover-sec-edgar-gap/store_dedupe_lookup_test.ts \

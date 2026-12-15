@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
+  classifySecProviderRefusalText,
   createSecRequester,
   emptySecSummary,
   extractSecItems,
@@ -305,6 +306,92 @@ Deno.test("createSecRequester classifies generic fetch failure as PROVIDER_ERROR
   if (!res.ok) assertEquals(res.reason, "PROVIDER_ERROR");
 });
 
+Deno.test("classifySecProviderRefusalText keeps a class and reference, not the page", () => {
+  const page = "<html>Undeclared Automated Tool</html> Reference ID: ABCD1234 contact@sec.example";
+  const classified = classifySecProviderRefusalText(page);
+  assertEquals(classified.classification, "undeclared_automation");
+  assertEquals(classified.providerReference, "ABCD1234");
+  assertEquals(JSON.stringify(classified).includes("contact@"), false);
+  assertEquals(JSON.stringify(classified).includes("Undeclared Automated Tool"), false);
+  assertEquals(classifySecProviderRefusalText("Access Denied").classification, "access_denied");
+  assertEquals(classifySecProviderRefusalText("").classification, "empty");
+  assertEquals(
+    classifySecProviderRefusalText("request rate exceeded 123456789").providerReference,
+    null,
+  );
+  assertEquals(
+    classifySecProviderRefusalText("Reference ID: AccessDenied").providerReference,
+    null,
+  );
+});
+
+Deno.test("403 keeps Retry-After and the status when the refusal body cannot be read", async () => {
+  const harness = requesterHarness();
+  const summary = emptySecSummary();
+  let pulled = 0;
+  const secFetch = createSecRequester("Stocksist/1.0 test@example.com", summary, {
+    ...harness,
+    retryRateLimit: false,
+    fetchFn: () => {
+      const stream = new ReadableStream({
+        pull(controller) {
+          pulled += 1;
+          if (pulled > 1) throw new Error("body read failed");
+          controller.enqueue(new Uint8Array(32));
+        },
+      });
+      return Promise.resolve(new Response(stream, {
+        status: 403,
+        headers: { "retry-after": "45" },
+      }));
+    },
+  });
+  const res = await secFetch("https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261207.idx");
+  assertEquals(res.ok, false);
+  if (!res.ok) {
+    assertEquals(res.reason, "PROVIDER_FORBIDDEN");
+    assertEquals(res.status, 403);
+    assertEquals(res.retryAfterSeconds, 45);
+    assertEquals(res.refusal?.classification, "empty");
+  }
+  assertEquals(pulled, 2);
+});
+
+Deno.test("refusal body read stops after the byte cap", async () => {
+  const harness = requesterHarness();
+  const summary = emptySecSummary();
+  let pulled = 0;
+  let cancelled = false;
+  const secFetch = createSecRequester("Stocksist/1.0 test@example.com", summary, {
+    ...harness,
+    retryRateLimit: false,
+    fetchFn: () => {
+      const stream = new ReadableStream({
+        pull(controller) {
+          if (pulled >= 64_000) {
+            controller.close();
+            return;
+          }
+          controller.enqueue(new Uint8Array(4096));
+          pulled += 4096;
+        },
+        cancel() {
+          cancelled = true;
+        },
+      });
+      return Promise.resolve(new Response(stream, { status: 429, headers: { "retry-after": "5" } }));
+    },
+  });
+  const res = await secFetch("https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261207.idx");
+  assertEquals(res.ok, false);
+  if (!res.ok) {
+    assertEquals(res.reason, "PROVIDER_RATE_LIMITED");
+    assertEquals(res.retryAfterSeconds, 5);
+  }
+  assertEquals(cancelled, true);
+  assert(pulled <= 8_192);
+});
+
 Deno.test("createSecRequester returns PROVIDER_FORBIDDEN on 403 without retrying", async () => {
   const harness = requesterHarness();
   const summary = emptySecSummary();
@@ -313,12 +400,17 @@ Deno.test("createSecRequester returns PROVIDER_FORBIDDEN on 403 without retrying
     ...harness,
     fetchFn: () => {
       calls += 1;
-      return Promise.resolve(new Response("forbidden", { status: 403 }));
+      return Promise.resolve(new Response("Access Denied. Reference ID: REF998877", { status: 403 }));
     },
   });
   const res = await secFetch("https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&output=atom");
   assertEquals(res.ok, false);
-  if (!res.ok) assertEquals(res.reason, "PROVIDER_FORBIDDEN");
+  if (!res.ok) {
+    assertEquals(res.reason, "PROVIDER_FORBIDDEN");
+    assertEquals(res.refusal?.classification, "access_denied");
+    assertEquals(res.refusal?.providerReference, "REF998877");
+    assertEquals(JSON.stringify(res).includes("Access Denied"), false);
+  }
   assertEquals(calls, 1);
 });
 

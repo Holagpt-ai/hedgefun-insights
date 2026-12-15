@@ -616,6 +616,19 @@ export function toCatalystRowsFromSec(
 
 type FetchLike = typeof fetch;
 
+export type SecProviderRefusalClassification =
+  | "undeclared_automation"
+  | "access_denied"
+  | "rate_or_fair_access"
+  | "access_denied_unclassified"
+  | "empty";
+
+/** Classification only. The provider body is not retained. */
+export type SecProviderRefusal = {
+  classification: SecProviderRefusalClassification;
+  providerReference: string | null;
+};
+
 export type SecFetchResult =
   | { ok: true; status: number; text: string; json: unknown }
   | {
@@ -623,7 +636,72 @@ export type SecFetchResult =
     reason: "PROVIDER_TIMEOUT" | "PROVIDER_RATE_LIMITED" | "PROVIDER_FORBIDDEN" | "PROVIDER_ERROR";
     status: number | null;
     retryAfterSeconds: number | null;
+    refusal?: SecProviderRefusal;
   };
+
+const SEC_REFUSAL_TEXT_CAP = 2_048;
+
+/** Map a provider refusal page to a stable class. Does not return the page text. */
+export function classifySecProviderRefusalText(text: string): SecProviderRefusal {
+  const compact = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 500);
+  if (!compact) return { classification: "empty", providerReference: null };
+  const lower = compact.toLowerCase();
+  let classification: SecProviderRefusalClassification = "access_denied_unclassified";
+  if (lower.includes("undeclared automated tool")) classification = "undeclared_automation";
+  else if (lower.includes("access denied")) classification = "access_denied";
+  else if (
+    lower.includes("request rate") ||
+    lower.includes("too many requests") ||
+    lower.includes("fair access")
+  ) classification = "rate_or_fair_access";
+  return { classification, providerReference: sanitizeProviderReference(compact) };
+}
+
+/** A reference token only. Page text, emails, and all-letter phrases are dropped. */
+function sanitizeProviderReference(compact: string): string | null {
+  const match = compact.match(/\b(?:reference|request)\s+id\s*[:=#]\s*([A-Za-z0-9-]{8,32})\b/i);
+  const token = match?.[1] ?? "";
+  if (!/^[A-Za-z0-9-]{8,32}$/.test(token)) return null;
+  if (/^[A-Za-z-]+$/.test(token)) return null;
+  if (/@|https?:|www\.|sec\.gov/i.test(token)) return null;
+  return token;
+}
+
+async function readCappedResponseText(res: Response, maxBytes: number): Promise<string> {
+  const reader = res.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  try {
+    while (received < maxBytes) {
+      const step = await reader.read();
+      if (step.done) break;
+      const room = maxBytes - received;
+      const slice = step.value.byteLength > room ? step.value.subarray(0, room) : step.value;
+      if (slice.byteLength > 0) chunks.push(slice);
+      received += slice.byteLength;
+      if (step.value.byteLength > room) break;
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+  const bytes = new Uint8Array(received);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+async function readRefusalText(res: Response): Promise<string> {
+  try {
+    return await readCappedResponseText(res, SEC_REFUSAL_TEXT_CAP);
+  } catch {
+    await res.body?.cancel().catch(() => undefined);
+    return "";
+  }
+}
 
 /** Retry-After as delta-seconds, or an HTTP-date relative to `nowMs`. Unusable values stay null. */
 export function parseSecRetryAfterSeconds(header: string | null, nowMs: number): number | null {
@@ -696,19 +774,18 @@ export function createSecRequester(
       summary.sec_requests_completed += 1;
       summary.sec_http_statuses.push(res.status);
 
-      if (res.status === 429) {
+      if (res.status === 429 || res.status === 403) {
         const retryAfterSeconds = parseSecRetryAfterSeconds(res.headers.get("retry-after"), nowMs());
-        await res.body?.cancel().catch(() => undefined);
+        const refusal = classifySecProviderRefusalText(await readRefusalText(res));
+        if (res.status === 403) {
+          return secFailure("PROVIDER_FORBIDDEN", 403, retryAfterSeconds, refusal);
+        }
         const stopForCatalyst = deps.retryRateLimit === false;
         if (stopForCatalyst || attempt >= SEC_BACKOFF_MS.length - 1) {
-          return secFailure("PROVIDER_RATE_LIMITED", 429, retryAfterSeconds);
+          return secFailure("PROVIDER_RATE_LIMITED", 429, retryAfterSeconds, refusal);
         }
         await sleepFn(SEC_BACKOFF_MS[attempt]);
         continue;
-      }
-      if (res.status === 403) {
-        await res.body?.cancel().catch(() => undefined);
-        return secFailure("PROVIDER_FORBIDDEN", res.status);
       }
       if (res.status >= 500) {
         await res.body?.cancel().catch(() => undefined);
@@ -740,6 +817,9 @@ function secFailure(
   reason: "PROVIDER_TIMEOUT" | "PROVIDER_RATE_LIMITED" | "PROVIDER_FORBIDDEN" | "PROVIDER_ERROR",
   status: number | null,
   retryAfterSeconds: number | null = null,
+  refusal?: SecProviderRefusal,
 ): SecFetchResult {
-  return { ok: false, reason, status, retryAfterSeconds };
+  return refusal
+    ? { ok: false, reason, status, retryAfterSeconds, refusal }
+    : { ok: false, reason, status, retryAfterSeconds };
 }

@@ -338,7 +338,12 @@ export async function runSecGapRecoveryPartition(
         return { ok: false, status: 409, error: "CHECKPOINT_REVISION_UNKNOWN" };
       }
       const universeResult = await deps.secFetch(SEC_COMPANY_TICKERS_EXCHANGE_URL);
-      if (!universeResult.ok || universeResult.json === null) {
+      if (!universeResult.ok) {
+        const refusal = providerHttpRefusal(deps, universeResult);
+        if (refusal) return refusal;
+        return { ok: false, status: 502, error: "CIK_MAP_UNAVAILABLE" };
+      }
+      if (universeResult.json === null) {
         return { ok: false, status: 502, error: "CIK_MAP_UNAVAILABLE" };
       }
       const bridgeUniverse = parseCompanyTickersExchangeUniverse(universeResult.json);
@@ -688,12 +693,8 @@ async function executePartitionFetchInner(
   const fetchResult = await deps.secFetch(url);
 
   if (!fetchResult.ok) {
-    if (fetchResult.status === 403) {
-      return { ok: false, status: 403, error: "PROVIDER_FORBIDDEN" };
-    }
-    if (fetchResult.status === 429) {
-      return { ok: false, status: 429, error: "PROVIDER_RATE_LIMITED" };
-    }
+    const refusal = providerHttpRefusal(deps, fetchResult);
+    if (refusal) return refusal;
     const kind = classifyDailyIndexHttpStatus(fetchResult.status ?? 500);
     if (kind === "no_index") {
       return { ok: false, status: 422, error: "INDEX_NOT_PUBLISHED" };
@@ -714,7 +715,12 @@ async function executePartitionFetchInner(
   }
 
   const cikResult = await deps.secFetch(SEC_COMPANY_TICKERS_EXCHANGE_URL);
-  if (!cikResult.ok || cikResult.json === null) {
+  if (!cikResult.ok) {
+    const refusal = providerHttpRefusal(deps, cikResult);
+    if (refusal) return refusal;
+    return { ok: false, status: 502, error: "CIK_MAP_UNAVAILABLE" };
+  }
+  if (cikResult.json === null) {
     return { ok: false, status: 502, error: "CIK_MAP_UNAVAILABLE" };
   }
   const universe = parseCompanyTickersExchangeUniverse(cikResult.json);
@@ -909,6 +915,30 @@ function countIssuerDispositions(entries: readonly { form_type: string; cik: str
     else counts.unresolved += 1;
   }
   return counts;
+}
+
+function providerHttpRefusal(
+  deps: GapRecoveryRunnerDeps,
+  fetchResult: SecFetchResult,
+): GapRecoveryRunResult | null {
+  if (fetchResult.ok || (fetchResult.status !== 403 && fetchResult.status !== 429)) return null;
+  return {
+    ok: false,
+    status: fetchResult.status,
+    error: fetchResult.status === 403 ? "PROVIDER_FORBIDDEN" : "PROVIDER_RATE_LIMITED",
+    details: providerRefusalDetails(deps, fetchResult),
+  };
+}
+
+function providerRefusalDetails(
+  deps: GapRecoveryRunnerDeps,
+  fetchResult: Extract<SecFetchResult, { ok: false }>,
+): Record<string, unknown> {
+  return {
+    ...observedProviderDiagnostics(deps),
+    retry_after_seconds: fetchResult.retryAfterSeconds,
+    provider_refusal: fetchResult.refusal ?? null,
+  };
 }
 
 function observedProviderDiagnostics(deps: GapRecoveryRunnerDeps): Record<string, unknown> {

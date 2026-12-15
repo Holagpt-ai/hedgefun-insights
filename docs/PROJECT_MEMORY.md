@@ -1,5 +1,11 @@
 # Project memory
 
+## Verified continuity checkpoint — December 14, 2026 (R12.1 SEC access diagnostics)
+
+- **GitHub `main`:** **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Managed evidence **`2ad76778429aa323642410df0baa4fb3c480f8b0`**. SQL ledger **98**. R08 **unapplied**.
+- **SEC production (preserve):** Original recovery **39/39** complete. Extended recovery **42/49**. Next **2026-12-07**. Coverage end **2026-12-13**. Catalyst rows **16,089**. Private issuer evidence **16,743**. Insertion ledger **14,943**. Cumulative insertions **15,635**. Revision **15**. **82** anchors, zero missing. Unreconciled. Ingestion paused. No lease. Job **52** unchanged.
+- **Access restriction:** December 14 HTTP 429 at 14:59:34 UTC, then HTTP 403 at 18:25:07 UTC and again at 20:26:34 UTC after a two-hour wait. The SEC page was not retained. Do not probe sec.gov from Cursor. A webmaster request needs the platform egress IP, which is not in the stored evidence. AI Analyst must not fetch SEC documents with the generic User-Agent while this restriction stands.
+
 ## Verified continuity checkpoint — December 13, 2026 (ISS-076 security attribution conflict)
 
 - **GitHub `main`:** **`e96f8df527201af12d82d3381652b0c8b3f0364a`** (PR **#334**). SQL ledger **97** includes applied `20261213170000`. Forward migration for ISS-076: `20261213180000` only (**unapplied** until ledger **98**). R08 **unapplied**.
