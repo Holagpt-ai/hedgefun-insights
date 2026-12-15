@@ -141,6 +141,10 @@
 - **Preserved:** Brief session isolation, watchlist V2 containment, chat stream terminal/orchestrator behavior — no new provider, no production generation.
 - **Deploy:** Lovable Edge redeploy required for changed closures (`chat`, `analyze-watchlist-tickers-v2`, `generate-daily-brief`, `get-daily-brief` per closure diff vs `d3ad841`); Vercel for SPA catalyst paths after merge. Anthropic funding required before production AI acceptance (R02).
 
+## 2026-12-15 — R03 newsletter preview and explicit renewal
+
+- Added operator-only preview paths in newsletter-welcome and newsletter-dispatch. Guarded authenticated legacy consent renewal against concurrent unsubscribe. Added isolated handler regressions. No subscriber migration, live messaging or activation.
+
 ## 2026-12-11 — R03 GTM bootstrap correction
 
 - **Fix:** Restore standard Google Tag Manager head snippet for `GTM-MZP5DFWF` in `index.html` (accidentally removed May 2026 with legacy inline GA4). Does **not** re-add direct `gtag/js` GA4 to avoid duplicate tracking with GTM-managed destinations.

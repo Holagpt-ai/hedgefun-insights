@@ -1,3 +1,4 @@
+import { requestMode, previewWelcome, welcomeHtmlFor } from "../_shared/newsletter/preview.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { BRAND } from "../_shared/brand.ts";
 import { resendNewsletterEnvelope } from "../_shared/email/sender-config.ts";
@@ -22,30 +23,10 @@ async function sendWelcomeEmail(email: string): Promise<boolean> {
     const token = await newsletterUnsubscribeHmacToken(email, secret);
     const unsubscribeUrl = newsletterUnsubscribeUrl(email, token);
 
-    const welcomeHtml = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-</head>
-<body style="margin:0;padding:0;background:#f8fafc;">
-<div style="max-width:560px;margin:40px auto;font-family:Arial,sans-serif;">
-  <div style="background:#0f172a;padding:24px 32px;border-radius:8px 8px 0 0;">
-    <span style="font-size:20px;font-weight:700;color:#fff;">Stocksist<span style="color:#1d4ed8;">.</span></span>
-  </div>
-  <div style="background:#fff;padding:32px;border:1px solid #e2e8f0;border-top:0;">
-    <h1 style="margin:0 0 16px;font-size:22px;color:#0f172a;">You're in. Welcome to Market Bullets.</h1>
-    <p style="margin:0 0 20px;font-size:15px;color:#475569;line-height:1.6;">You are subscribed to Stocksist Market Bullets. Edition delivery is released when operator-authorized campaigns run; we will email you when the next edition is available.</p>
-    <a href="https://stocksist.com" style="display:inline-block;background:#1d4ed8;color:#fff;font-size:15px;font-weight:600;padding:12px 28px;border-radius:6px;text-decoration:none;">Open Stocksist →</a>
-  </div>
-  <div style="padding:16px 32px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 8px 8px;background:#f8fafc;">
-    <p style="margin:0;font-size:12px;color:#94a3b8;text-align:center;">You're receiving this because you subscribed at stocksist.com.<br>© 2026 Stocksist · <a href="${unsubscribeUrl}" style="color:#94a3b8;">Unsubscribe</a></p>
-  </div>
-</div>
-</body>
-</html>`;
+    const welcomeHtml = welcomeHtmlFor(unsubscribeUrl);
 
-    const adminHtml = `<p>📬 New subscriber joined</p><p>Email: ${email}</p><p>Subscribed at ${new Date().toLocaleString("en-US", { timeZone: "America/New_York" })} ET</p>`;
+    const safeEmail = email.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const adminHtml = `<p>📬 New subscriber joined</p><p>Email: ${safeEmail}</p><p>Subscribed at ${new Date().toLocaleString("en-US", { timeZone: "America/New_York" })} ET</p>`;
 
     const env = Deno.env.toObject();
     const welcomeEnvelope = resendNewsletterEnvelope(env);
@@ -61,14 +42,14 @@ async function sendWelcomeEmail(email: string): Promise<boolean> {
         from: welcomeEnvelope.from,
         ...(welcomeEnvelope.reply_to ? { reply_to: welcomeEnvelope.reply_to } : {}),
         to: [email],
-        subject: `You're in — ${BRAND.name} Market Bullets starts tomorrow 📈`,
+        subject: `You're in — ${BRAND.name} Market Bullets`,
         html: welcomeHtml,
         text: `Welcome to Stocksist Market Bullets!\n\nUnsubscribe: ${unsubscribeUrl}`,
       }),
     });
 
     if (!welcomeRes.ok) {
-      console.error("Welcome email error:", await welcomeRes.text());
+      console.error("Welcome email error:", welcomeRes.status);
       return false;
     }
 
@@ -183,7 +164,13 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const body = await req.json();
+    if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
+    const body = await req.json().catch(() => null);
+    const env = Deno.env.toObject();
+    const mode = await requestMode(req, body, env, false);
+    if (mode === "invalid") return Response.json({ error: "Invalid request" }, { status: 400, headers: corsHeaders });
+    if (mode === "unauthorized") return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+    if (mode === "preview") return Response.json(previewWelcome(env), { headers: corsHeaders });
     const rawEmail = body?.email;
     const source = typeof body?.source === "string" ? body.source : "unknown";
 
