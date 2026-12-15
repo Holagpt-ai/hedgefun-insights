@@ -1,3 +1,7 @@
+## 2026-12-15 — Stocksist GA4 property
+
+- Align the public measurement ID with the new Stocksist Web stream `G-R6SRCT2JB0`. GTM `GTM-MZP5DFWF` version 2 reports live with signup and successful newsletter tags. GA4 receipt remains unverified.
+
 ## 2026-12-15 — R03 welcome-only activation preparation
 
 - R03 adds independently gated welcome delivery, optional admin notification, and a saved-signup acknowledgement when welcome delivery is disabled.
