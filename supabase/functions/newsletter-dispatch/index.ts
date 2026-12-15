@@ -1,3 +1,4 @@
+import { requestMode, previewEdition } from "../_shared/newsletter/preview.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   isNewsletterDeliveryExecuteAuthorized,
@@ -28,23 +29,14 @@ Deno.serve(async (req) => {
   }
 
   const env = Deno.env.toObject();
-  if (!isNewsletterDeliveryExecuteAuthorized(env)) {
+  const body = await req.json().catch(() => null);
+  const mode = await requestMode(req, body, env, true);
+  if (mode === "invalid") return json({ error: "Invalid request" }, 400);
+  if (mode === "unauthorized") return json({ error: "Unauthorized" }, 401);
+  if (mode === "live" && !isNewsletterDeliveryExecuteAuthorized(env)) {
     return json({ stop_reason: "disabled", attempted: 0, sent: 0, delivery_executed: false }, 200);
   }
-
-  const operatorSecret = Deno.env.get("NEWSLETTER_DELIVERY_OPERATOR_SECRET");
-  const provided = req.headers.get("x-newsletter-delivery-authorization");
-  if (!operatorSecret || provided !== operatorSecret) {
-    return json({ error: "Unauthorized" }, 401);
-  }
-
-  let body: { edition_key?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return json({ error: "Invalid JSON" }, 400);
-  }
-  const editionKey = body?.edition_key?.trim();
+  const editionKey = typeof body?.edition_key === "string" ? body.edition_key.trim() : "";
   if (!editionKey) {
     return json({ error: "edition_key required" }, 400);
   }
@@ -65,6 +57,13 @@ Deno.serve(async (req) => {
 
   const batchSize = parseNewsletterDeliveryBatchSize(env.NEWSLETTER_DELIVERY_BATCH_SIZE);
   const store = createSupabaseNewsletterDispatchStore(admin);
+  if (mode === "preview") {
+    try {
+      return json(await previewEdition(env, edition, batchSize, store));
+    } catch {
+      return json({ error: "Preview unavailable", delivery_executed: false }, 503);
+    }
+  }
   const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
   const summary = await runNewsletterDispatchBatch({

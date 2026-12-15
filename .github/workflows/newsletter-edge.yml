@@ -1,0 +1,28 @@
+name: Newsletter Edge regressions
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/newsletter-*/**"
+      - "supabase/functions/_shared/newsletter/**"
+      - "supabase/functions/_shared/email/sender-config.ts"
+      - "scripts/newsletter/edge-preview.test.mjs"
+      - ".github/workflows/newsletter-edge.yml"
+permissions:
+  contents: read
+jobs:
+  newsletter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --test scripts/newsletter/edge-preview.test.mjs
+      - run: npx vitest run src/lib/newsletter src/lib/analytics
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.4
+      - run: deno check supabase/functions/_shared/newsletter/preview.ts
