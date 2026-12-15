@@ -312,3 +312,38 @@ test("R12 preserves reviewed evidence without granting directory ownership", () 
     assert.equal(isPermittedIntegrationOverlay("docs/release/" + file), false, file);
   }
 });
+
+test("post-sync continuity drift uses a validated candidate and preserves evidence", () => {
+  const f = fixture();
+  try {
+    const opts = { repoDir: f.clone, mainBranch: f.mainBranch, integrationBranch: f.integrationBranch };
+    write(f.clone, "docs/SESSION_HANDOFF.md", "canonical");
+    write(f.clone, "docs/CHANGELOG.md", "approved");
+    commit(f.clone, "canonical docs");
+    run(f.clone, "push", "origin", "HEAD:refs/heads/" + f.mainBranch);
+    run(f.clone, "checkout", f.integrationBranch);
+    run(f.clone, "merge", "--no-edit", MAIN_BRANCH);
+    write(f.clone, "docs/SESSION_HANDOFF.md", "integration handoff");
+    write(f.clone, "docs/CHANGELOG.md", "integration notes");
+    const evidence = "docs/release/r12.3-containment-deployment/summary.json";
+    write(f.clone, evidence, "{}");
+    commit(f.clone, "managed report after sync");
+    run(f.clone, "push", "origin", f.integrationBranch);
+    run(f.clone, "checkout", MAIN_BRANCH);
+    withTestModeAuth(() => {
+      const before = remoteHead(f);
+      const check = synchronize({ ...opts, mode: "check" });
+      assert.equal(check.status, "BEHIND", check.message);
+      assert.equal(remoteHead(f), before);
+      const applied = synchronize({ ...opts, mode: "apply" });
+      assert.equal(applied.status, "SYNCED", applied.message);
+      const head = remoteHead(f);
+      assert.equal(run(f.clone, "show", head + ":docs/SESSION_HANDOFF.md"), "canonical");
+      assert.equal(run(f.clone, "show", head + ":docs/CHANGELOG.md"), "approved");
+      assert.equal(run(f.clone, "show", head + ":" + evidence), "{}");
+      assert.equal(synchronize({ ...opts, mode: "check" }).status, "SYNCED");
+    });
+  } finally {
+    f.dispose();
+  }
+});
