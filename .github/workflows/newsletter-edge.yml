@@ -18,7 +18,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
       - run: node --test scripts/newsletter/edge-preview.test.mjs
+      - run: npx vitest run src/lib/newsletter src/lib/analytics
       - uses: denoland/setup-deno@v2
         with:
           deno-version: 2.9.4
