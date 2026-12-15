@@ -128,6 +128,10 @@ PR **#333** later merged and deployed. Ledger is **96**. The migration fingerpri
 
 ---
 
+# R04–R06 follow-up — December 15, 2026
+
+Run #19 at DTCX remains unresolved. The external state, journal and backup were unavailable here. Recover from the original workstation before any disposition. No Run #20. For R05 see ISS-068 through ISS-070. Only sync-economic-calendar needs deployment for the status correction after approval. Keep job 53 intact. R06 runtime verification remains part of final R02.
+
 # Session handoff — December 11, 2026 (R06 — consolidated AI reliability & accuracy)
 
 **Status:** **Merged** PR **#324** @ `6d9ae3d4`. Lovable R06 deploy evidence **`9a0f9088`** (four Edge functions). Catalyst attribution + `AI_ENTITLEMENT_ERROR`; official IR requires `ISSUER_APEX_HOST`.

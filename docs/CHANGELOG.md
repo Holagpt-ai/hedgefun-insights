@@ -134,6 +134,11 @@
 - **Constants:** `CONFIRMED_EQUITY_23X5_EXCHANGE_EFFECTIVE_DATE=2026-12-07`. `OVERNIGHT_SCANNER_PIPELINE_READY` remains **false**.
 - **Runbook:** `docs/release/r07-managed-production-activation.md`. No Fly deploy, migrations, or production feed activation.
 
+## 2026-12-15 — R05 economic source health (ISS-070)
+
+- Separate future-month Fed 404s into pending_fed_months when the current ET calendar matches and both providers succeed. Keep failed fetches, current or past 404s and partial-source failures visible.
+- Added fixture tests for month rollover, reversed response order, real errors and absent or mismatched current calendars. Source change only.
+
 ## 2026-12-11 — R06 consolidated AI reliability & accuracy (merged #324 @ `6d9ae3d4`)
 
 - **Catalyst evidence:** Enrich internal catalyst rows with symbol-scoped attribution before precedence scoring (fixes false `relatedHeadline` demotion when `tickerSpecific`/`attributionClass` omitted). Official IR requires existing `ISSUER_APEX_HOST` association — not arbitrary `investor.*`/`ir.*` hostnames with title match alone. Fix `scoreCatalystRow` `.map` arity bug in candidate pool.

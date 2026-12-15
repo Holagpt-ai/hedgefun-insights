@@ -62,6 +62,10 @@
 - **R06 deployed:** Lovable evidence **`9a0f9088`**; AI Edge closures attested. Anthropic funding + R02 acceptance pending.
 - **R04/R05:** R04 engineering complete, historical recovery blocked; R05 partial activation; **`8e64d24b`** evidence; ISS-068/069/070 open; jobs **36**; security impact **UNVERIFIED**.
 
+## December 15, 2026 — R05 calendar status
+
+ISS-070 separates pending Fed month URLs from sync errors only after a verified current Eastern month and successful BLS ingestion. No deployment, provider activation, schedule change or historical execution. R04 remains blocked on the external checkpoint. Reserve production acceptance for R02.
+
 ## Verified continuity checkpoint — December 11, 2026 (R06 AI reliability engineering)
 
 - **GitHub `main` (pre-R06 merge):** `d3ad841944534cd397e371533f62727cc3dfe969` (PR **#323** GTM). **R06 PR pending:** catalyst row attribution enrichment + `AI_ENTITLEMENT_ERROR` mapping; does **not** deploy Edge or regenerate briefs.
