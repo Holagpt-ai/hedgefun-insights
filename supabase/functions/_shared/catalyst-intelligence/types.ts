@@ -196,6 +196,7 @@ export interface CompanyRecord {
 }
 
 export interface SourceRunContext {
+  readNewsKey?: () => string | undefined;
   now: Date;
   source: SourceRecord;
   userAgent: string;

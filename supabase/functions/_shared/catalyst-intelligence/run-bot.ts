@@ -268,6 +268,9 @@ export async function runCollectorBot(input: CollectorRunInput): Promise<RunTele
       source,
       userAgent: input.userAgent,
       fetchImpl: input.fetchImpl ?? fetch,
+      readNewsKey: () => input.env?.("CATALYST_POLYGON_NEWS_ENABLED") === "true"
+        ? input.env("POLYGON_API_KEY")
+        : undefined,
       companies,
       cikMap,
       itemLimit: newsItemLimit,

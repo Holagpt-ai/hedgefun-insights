@@ -64,7 +64,7 @@
 
 ## December 15, 2026 — R05 calendar status
 
-ISS-070 separates pending Fed month URLs from sync errors only after a verified current Eastern month and successful BLS ingestion. No deployment, provider activation, schedule change or historical execution. The Dec 15 workstation report confirms the live R04 checkpoint matches journal sequence 2. Run #19 was retired conservatively. Preserve 9,071 used and 10,014 uncertain including the 2,500 for Run #19. No pending reservations. Keep the halt at DTCX and Run #20 suspended. Reserve production acceptance for R02.
+ISS-068/069 add separate opt-in source keys for publisher-filtered Polygon news and HPE issuer schedules. Neither has proven runtime coverage. ISS-070 separates pending Fed month URLs from sync errors only after a verified current Eastern month and successful BLS ingestion. No deployment, provider activation, schedule change or historical execution. The Dec 15 workstation report confirms the live R04 checkpoint matches journal sequence 2. Run #19 was retired conservatively. Preserve 9,071 used and 10,014 uncertain including the 2,500 for Run #19. No pending reservations. Keep the halt at DTCX and Run #20 suspended. Reserve production acceptance for R02.
 
 ## Verified continuity checkpoint — December 11, 2026 (R06 AI reliability engineering)
 

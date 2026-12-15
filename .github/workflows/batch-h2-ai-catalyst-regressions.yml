@@ -7,6 +7,7 @@ on:
       - "supabase/functions/chat/**"
       - "supabase/functions/_shared/ai-analyst/**"
       - "supabase/functions/_shared/economic/**"
+      - "supabase/functions/_shared/catalyst-intelligence/**"
       - "supabase/functions/sync-sec-edgar-filings/**"
       - "src/lib/ai-analyst/**"
       - "src/lib/chat-sse.test.ts"
@@ -17,6 +18,7 @@ on:
       - "supabase/functions/chat/**"
       - "supabase/functions/_shared/ai-analyst/**"
       - "supabase/functions/_shared/economic/**"
+      - "supabase/functions/_shared/catalyst-intelligence/**"
 
 permissions:
   contents: read
@@ -45,6 +47,7 @@ jobs:
             supabase/functions/_shared/ai-analyst/catalyst-fallback-enrich_test.ts \
             supabase/functions/_shared/ai-analyst/catalyst-discovery-pipeline_integration_test.ts \
             supabase/functions/_shared/sec-edgar/sync_state_migration_contract_test.ts \
+            supabase/functions/_shared/catalyst-intelligence/r05-sources_test.ts \
             supabase/functions/_shared/economic/us-government-economic-ingest_test.ts
       - name: Typecheck
         run: npm run typecheck

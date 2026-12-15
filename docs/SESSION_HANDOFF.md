@@ -130,7 +130,7 @@ PR **#333** later merged and deployed. Ledger is **96**. The migration fingerpri
 
 # R04–R06 follow-up — December 15, 2026
 
-R04 recovery closed per the owner-supplied workstation report. Journal sequence 2 matches the live checkpoint. Do not restore, reinitialize or retire Run #19 again. Keep incomplete_terminal_evidence at DTCX. Clearing the halt and authorizing Run #20 require separate decisions. For R05 see ISS-068 through ISS-070. Only sync-economic-calendar needs deployment for the status correction after approval. Keep job 53 intact. R06 runtime verification remains part of final R02.
+R04 recovery closed per the owner-supplied workstation report. Journal sequence 2 matches the live checkpoint. Do not restore, reinitialize or retire Run #19 again. Keep incomplete_terminal_evidence at DTCX. Clearing the halt and authorizing Run #20 require separate decisions. For R05 see ISS-068 through ISS-070. After authorization, ISS-070 targets sync-economic-calendar. ISS-068/069 target sync-catalyst-news and sync-catalyst-company-events. Keep alternative registry rows disabled pending approval and source access verification. Keep job 53 intact. R06 runtime verification remains part of final R02.
 
 # Session handoff — December 11, 2026 (R06 — consolidated AI reliability & accuracy)
 

@@ -18,7 +18,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 
 **R08 commercial (Dec 12, 2026 — merged #326 @ `716f666c`):** Payment/commercial source on `main`; migration **unapplied**; processor and activation flags **OFF**.
 
-**R05 outstanding operations (Dec 15, evidence 8e64d24b):** ISS-068 needs an approved reachable news feed after GlobeNewswire HTTP 403. ISS-069 needs a titled issuer event from HPE (only a placeholder observed). ISS-070 needs an authorized sync-economic-calendar deployment and final acceptance. Keep source and publication settings unchanged.
+**R05 outstanding operations (Dec 15, evidence 8e64d24b):** ISS-068 and ISS-069 require approved access and a managed trial of the separate Polygon wire and HPE announcement sources. No direct RSS restoration confirmed. Require usable articles and an explicitly dated event before claiming coverage. ISS-070 needs an authorized sync-economic-calendar deployment and final acceptance. Keep source and publication settings unchanged.
 
 **R03 GTM bootstrap (Dec 11, 2026 — PR pending):** Restores missing GTM head loader (`GTM-MZP5DFWF`); conversion events unchanged. GTM/GA4 end-to-end verify deferred to final R02 acceptance.
 
