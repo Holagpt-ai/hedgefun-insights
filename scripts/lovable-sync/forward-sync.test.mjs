@@ -290,3 +290,25 @@ test("Git push rejects a stale candidate without force", () => {
     });
   } finally { f.dispose(); }
 });
+
+test("R12 preserves reviewed evidence without granting directory ownership", () => {
+  for (const file of [
+    "r12-oct27-before-snapshot/sec_filings_all.csv",
+    "r12-final-continuation-dec07-stopped/invocations.json",
+    "r12.3-containment-deployment/summary.json",
+  ]) {
+    const path = "docs/release/" + file;
+    assert.equal(isLovableExecutionEvidence(path), true, path);
+    assert.equal(isPermittedIntegrationOverlay(path), true, path);
+    assert.equal(isApprovedLovableOverlay(path), false, path);
+  }
+  for (const file of [
+    "r12-oct27-before-snapshot/other.csv",
+    "r12.3-containment-deployment/handler.ts",
+    "r12.3-containment-deployment/extra/summary.json",
+    "r12-future/summary.json",
+    "manifests/r12.3-containment-deployment/summary.json",
+  ]) {
+    assert.equal(isPermittedIntegrationOverlay("docs/release/" + file), false, file);
+  }
+});

@@ -1,8 +1,10 @@
-﻿# Session handoff — December 14, 2026 (R12.1 SEC access diagnostics)
+﻿# Session handoff — December 15, 2026 (R02-SYNC)
 
-**Status:** Canonical `main` **`bdfcf6f3403276762ddf2649b2dbdd8003ec997e`**. Production evidence **`2ad76778429aa323642410df0baa4fb3c480f8b0`**. Recovery **42/49** (original window **39/39** complete). Next partition **2026-12-07**. Coverage end **2026-12-13**. Catalyst rows **16,089**. Issuer evidence **16,743**. Insertion ledger **14,943**. Cumulative insertions **15,635**. Ledger **98**. Revision **15**. **82** anchors. Ingestion paused. No lease. Job **52** unchanged. December 14 refusals: HTTP 429 at 14:59:34 UTC, HTTP 403 at 18:25:07 UTC and 20:26:34 UTC. Cause of the SEC refusal is still unknown because those responses omitted the provider page.
-**Engineering:** Sanitized provider-refusal classification on the next recovery response. AI Analyst direct SEC document fetches fail closed (`sec_access_deferred`) until the provider restriction is resolved. The SEC reason and egress IP are still unknown. No production request, migration, deploy, or resume from this change.
-**Next:** SEC webmaster request with the egress IP once the operator can read it from the platform. Do not call the blocked endpoint again from Cursor. Remaining December 7–13 partitions stay with Lovable after access is restored.
+PR #336 merged at b7c04a40551cc28611721b9eb5472c7a0432e8c8. Managed evidence 912858482223af27fbbb1b7cae62b147719c4021 records nine Edge deployments from 8107fdf48e44d978644e87a721314784a8b048f7. Runtime bundle bytes were unavailable. Ledger 98, revision 15, jobs 50 and 52 unchanged. Original window 39/39, extended recovery 42/49 through the Dec 13 target. Dec 7–13 remain outstanding. Ingestion stays paused and unreconciled. Catalyst sec-latest-filings.enabled = false. Job 50 attempted zero sources. SEC access restoration remains unverified.
+
+Owner direction on Dec 15 is to finish the site before returning to SEC. Preserve containment and the stale coverage warning. No probes or checkpoint edits. Continue only outstanding R03 delivery and consent, R04 campaign evidence recovery (run #20 suspended), R05 non-SEC sources and R06 provider readiness. Reserve authenticated checks and security for one final R02 pass. No acceptance verdict yet.
+
+R02-SYNC registers the 59 reviewed R12 paths only. No integration push or production operation.
 
 ---
 
