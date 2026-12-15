@@ -53,7 +53,7 @@ async function sendWelcomeEmail(email: string): Promise<boolean> {
       return false;
     }
 
-    fetch("https://api.resend.com/emails", {
+    if (env.NEWSLETTER_ADMIN_NOTIFICATION_ENABLED === "1") fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${RESEND_API_KEY}`,
@@ -234,6 +234,14 @@ Deno.serve(async (req) => {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // Welcome delivery is independently enabled. Bulk delivery flags never authorize it.
+    if (env.NEWSLETTER_WELCOME_ENABLED !== "1") {
+      return Response.json({
+        ...persistenceOkBody(false),
+        welcome_delivery: "disabled",
+      }, { headers: corsHeaders });
     }
 
     const { data: afterPersist } = await supabase

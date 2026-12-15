@@ -16,6 +16,12 @@ describe("mapNewsletterWelcomeResponse", () => {
     ).toBe("subscribed_welcome_failed");
   });
 
+  it("acknowledges a saved subscription when welcome delivery is disabled", () => {
+    expect(mapNewsletterWelcomeResponse(true, {
+      success: true, subscription_persisted: true, welcome_sent: false, welcome_delivery: "disabled",
+    })).toBe("success");
+  });
+
   it("accepts explicit welcome delivery", () => {
     expect(
       mapNewsletterWelcomeResponse(true, {
