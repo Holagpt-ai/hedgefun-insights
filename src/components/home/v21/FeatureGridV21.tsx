@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Star,
   SlidersHorizontal,
@@ -30,20 +30,12 @@ const TOOL_ICONS = {
 } as const;
 
 export function FeatureGridV21() {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const { t, language } = useLanguage();
   const { pathname } = useLocation();
   const lang = getEffectiveLanguage(language, pathname) as HomepageV21Lang;
   const copy = homepageV21Copy(lang);
   const tools = HOMEPAGE_V21_TOOL_COPY[lang];
-
-  const open = (route: string, authSource?: string) => {
-    if (authSource && !user) {
-      trackAuthHandoff({ mode: "login", returnPath: route, source: authSource });
-    }
-    navigate(route);
-  };
 
   const cards = [
     {
@@ -107,11 +99,11 @@ export function FeatureGridV21() {
           const icon = TOOL_ICONS[card.id as keyof typeof TOOL_ICONS];
           const { Icon } = icon;
           return (
-            <button
+            <Link
               key={card.id}
-              type="button"
+              to={card.route}
               className={`tool-card ${card.pro ? "pro" : ""}`}
-              onClick={() => open(card.route, "authSource" in card ? card.authSource : undefined)}
+              onClick={() => { if ("authSource" in card && !user) trackAuthHandoff({ mode: "login", returnPath: card.route, source: card.authSource }); }}
             >
               <span className={`tool-ic ${icon.className}`}>
                 <Icon className="h-6 w-6" aria-hidden />
@@ -129,7 +121,7 @@ export function FeatureGridV21() {
                 {card.go}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </span>
-            </button>
+            </Link>
           );
         })}
       </div>

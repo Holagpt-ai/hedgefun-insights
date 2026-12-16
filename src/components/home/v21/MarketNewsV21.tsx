@@ -74,7 +74,7 @@ export function MarketNewsV21() {
 
       {isLoading ? (
         <div className="space-y-3 p-4">
-          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-8 w-full" />
           <Skeleton className="h-24 w-full" />
         </div>
       ) : isError ? (
@@ -83,7 +83,7 @@ export function MarketNewsV21() {
         <p className="p-4 text-sm text-[var(--hp-ink-2)]">{copy.newsEmpty}</p>
       ) : (
         <>
-          <article className="news-hero grid border-b border-[var(--hp-line)] md:grid-cols-2">
+          <article className="news-hero border-b border-[var(--hp-line)]">
             <div className="news-hero-txt p-4 md:p-[18px]">
               <div className="news-tags mb-2 flex flex-wrap gap-1.5">
                 <span className="chip rounded-md bg-[#e8f1fd] px-2 py-0.5 text-[11px] font-bold text-[var(--hp-blue)]">
@@ -97,7 +97,7 @@ export function MarketNewsV21() {
               </div>
               <h3 className="text-lg font-extrabold leading-snug tracking-tight md:text-xl">
                 <a
-                  href={featured.url ?? "#"}
+                  href={featured.url ?? undefined}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[var(--hp-ink)] hover:text-[var(--hp-blue)] hover:no-underline"
@@ -115,21 +115,7 @@ export function MarketNewsV21() {
                   : null}
               </p>
             </div>
-            <div className="news-hero-img min-h-[180px] bg-muted/40 md:min-h-[210px]">
-              {featured.image_url ? (
-                <img
-                  src={featured.image_url}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full min-h-[180px] items-center justify-center text-2xl font-extrabold text-[var(--hp-ink-3)]">
-                  {publisherInitial(featured.source)}
-                </div>
-              )}
-            </div>
+
           </article>
 
           <div className="news-grid grid gap-x-8 px-4 py-2 md:grid-cols-2 md:px-[18px]">
@@ -146,7 +132,7 @@ export function MarketNewsV21() {
                 </div>
                 <h4 className="mt-1 text-[15px] font-bold leading-snug">
                   <a
-                    href={item.url ?? "#"}
+                    href={item.url ?? undefined}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[var(--hp-ink)] hover:text-[var(--hp-blue)] hover:no-underline"

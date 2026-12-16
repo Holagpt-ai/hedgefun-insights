@@ -1,3 +1,8 @@
+## 2026-12-16 — Homepage Phase A acceptance items
+
+- Branch-only pending verification: Lovable reported an existing calendar outbound test failure. Confirm against branch CI before classifying or changing the test.
+- Signed-in model tiers, Spanish rendering and dense heatmap previews require visual acceptance. Filings feed and sourced AI explanations remain unconnected by design. AI activation requires separate server-side approval and verification.
+
 ## 2026-12-15 — Stocksist GA4 property
 
 - Created Google Analytics account Stocksist and web property/stream Stocksist Web for https://stocksist.com. Measurement ID `G-R6SRCT2JB0`. GTM `GTM-MZP5DFWF` version 2 reports live with the Google tag and `signup_complete` and successful `newsletter_subscribe` event tags scoped to `stocksist.com`. The previous ID was `G-BK613PL2H1`.

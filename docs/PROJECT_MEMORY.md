@@ -1,3 +1,10 @@
+## 2026-12-16 — Homepage intelligence Phase A (branch only)
+
+- Branch `cursor/homepage-intelligence-phase-a-20261216` contains the isolated frontend implementation from Lovable draft `drft_01ma0hkjzheavah8tptpsyeeav` at `e284ab4d1d4c7c60831b74d68afcd2022fc6e047`, transplanted onto main `196dd91b1ddfd2fd513a5835c600d044cc0f9c8a`.
+- The homepage uses the existing shell, scoped styles, EN/ES copy, a unified composer, heatmap and ticker previews, plan-aware model choices and market context. Both heatmap and table ticker links target the chart.
+- Homepage AI remains fail-closed via `HOMEPAGE_AI_ENABLED`. Model selection is presentation only. Server-side entitlement and abuse controls must be verified before activation. No production changes were made.
+- The filings card and sourced AI explanations remain unconnected. Historical heatmap periods remain unavailable. Continue Phase B on this branch with separately scoped backend wiring and acceptance. Do not enable real-time feeds or billing.
+
 ## 2026-12-15 — Stocksist GA4 property
 
 - Created Google Analytics account Stocksist and web property/stream Stocksist Web for https://stocksist.com. Measurement ID `G-R6SRCT2JB0`. GTM `GTM-MZP5DFWF` version 2 reports live with the Google tag and `signup_complete` and successful `newsletter_subscribe` event tags scoped to `stocksist.com`. The previous ID was `G-BK613PL2H1`.

@@ -8,9 +8,11 @@ import { PUBLIC_MARKET_DATA_DELAY_DISCLOSURE } from "@/lib/price-utils";
 import { publicStockDetailPath } from "@/lib/public/public-workflow-links";
 import { useState } from "react";
 import { AuthModals } from "@/components/auth/AuthModals";
+import { useHomepageCopy } from "./HomepageTabs";
 import { cn } from "@/lib/utils";
 
 export function MyAssetsRail() {
+  const { copy } = useHomepageCopy();
   const { user } = useAuth();
   const assetsQuery = useHomepageWatchlistAssets();
   const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
@@ -61,7 +63,7 @@ export function MyAssetsRail() {
           </p>
         ) : (
           <>
-            <ul className="space-y-1">
+            <ul className="hp-assets">
               {(assetsQuery.data ?? []).map((row) => {
                 const pct = row.changePercent;
                 const positive = pct !== null && pct >= 0;
@@ -69,15 +71,16 @@ export function MyAssetsRail() {
                   <li key={row.symbol}>
                     <Link
                       to={publicStockDetailPath(row.symbol)}
-                      className="flex items-center justify-between rounded-lg px-1 py-1.5 hover:bg-muted/30"
+                      className="hp-asset-symbol"
                     >
                       <span>
                         <span className="font-mono font-extrabold">{row.symbol}</span>
                         {row.name ? (
-                          <span className="ml-2 truncate text-xs text-[var(--hp-ink-3)]">{row.name}</span>
+                          <span className="block truncate text-xs text-[var(--hp-ink-3)]">{row.name}</span>
                         ) : null}
                       </span>
-                      <span className="text-right text-xs">
+                    </Link>
+                      <span className="hp-quote">
                         {row.price !== null ? (
                           <span className="hp-num font-semibold">${row.price.toFixed(2)}</span>
                         ) : (
@@ -86,7 +89,7 @@ export function MyAssetsRail() {
                         {pct !== null ? (
                           <span
                             className={cn(
-                              "ml-2 hp-num font-bold",
+                              "block hp-num font-bold",
                               positive ? "text-[var(--hp-up)]" : "text-[var(--hp-down)]",
                             )}
                           >
@@ -95,7 +98,7 @@ export function MyAssetsRail() {
                           </span>
                         ) : null}
                       </span>
-                    </Link>
+                    <button type="button" className="hp-ask-icon" disabled aria-label={`${copy.explain} ${row.symbol}`} title={copy.aiDisabled}>✦</button>
                   </li>
                 );
               })}

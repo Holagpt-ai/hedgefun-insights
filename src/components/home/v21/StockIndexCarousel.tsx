@@ -46,12 +46,12 @@ export function StockIndexCarousel() {
   }, null);
 
   return (
-    <section aria-labelledby="homepage-index-heading" className="hp-card overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-0">
-        <h2 id="homepage-index-heading" className="text-base font-extrabold tracking-tight">
+    <section aria-labelledby="homepage-index-heading" className="hp-card hp-index-strip overflow-hidden">
+      <div className="hp-index-pager">
+        <h2 id="homepage-index-heading" className="sr-only">
           Stock Indexes
         </h2>
-        <span className="text-xs text-[var(--hp-ink-3)]">
+        <span className="sr-only">
           {HOMEPAGE_V21_INDEX_SYMBOLS.length} indexes · {HOMEPAGE_V21_INDEX_PAGE_SIZE} at a time
         </span>
         <span className="ml-auto text-xs font-semibold text-[var(--hp-ink-3)]" aria-live="polite">
@@ -89,7 +89,7 @@ export function StockIndexCarousel() {
         <p className="px-4 py-6 text-sm text-[var(--hp-ink-2)]">Index data is unavailable right now.</p>
       ) : (
         <div
-          className="grid grid-cols-1 gap-0 border-t border-[var(--hp-line)] sm:grid-cols-2 lg:grid-cols-5"
+          className="hp-index-items"
           onTouchStart={(e) => {
             const touch = e.changedTouches[0];
             (e.currentTarget as HTMLElement).dataset.touchX = String(touch.clientX);
@@ -120,16 +120,16 @@ export function StockIndexCarousel() {
               <Link
                 key={idx.symbol}
                 to={`/etf/${idx.symbol.toLowerCase()}`}
-                className="flex min-h-[72px] items-center gap-3 border-b border-[var(--hp-line)] px-4 py-3 last:border-b-0 sm:border-r sm:last:border-r-0 hover:bg-muted/20"
+                className="hp-index"
               >
                 <div className="min-w-0 flex-1">
                   <div className="hp-index-name font-bold text-[var(--hp-blue)]">{displayName}</div>
-                  <div className="hp-num text-sm font-semibold text-[var(--hp-ink)]">
+                  <div className="hp-index-value hp-num text-sm font-semibold text-[var(--hp-ink)]">
                     {(idx.current_value ?? lastSpark).toFixed(2)}
                   </div>
                   <div
                     className={cn(
-                      "hp-num text-xs font-bold",
+                      "hp-index-change hp-num text-xs font-bold",
                       positive ? "text-[var(--hp-up)]" : "text-[var(--hp-down)]",
                     )}
                   >
@@ -137,7 +137,7 @@ export function StockIndexCarousel() {
                     {changePct.toFixed(2)}%
                   </div>
                 </div>
-                <div className="hidden h-10 w-20 shrink-0 sm:block">
+                <div className="hp-spark">
                   {sparkData.length > 1 && (
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={sparkData}>

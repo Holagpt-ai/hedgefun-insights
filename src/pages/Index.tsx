@@ -2,8 +2,6 @@ import { usePageSeo } from "@/hooks/usePageSeo";
 import { BRAND } from "@/config/brand";
 import { marketPulseDelayDisclosure } from "@/lib/markets/market-pulse-select";
 import { HOMEPAGE_V21_HEADLINE } from "@/config/homepage-v21";
-import { resolveMarketSession } from "@/lib/price-utils";
-import { cn } from "@/lib/utils";
 import { GlobalMarketClocks } from "@/components/home/GlobalMarketClocks";
 import Disclaimer from "@/components/layout/Disclaimer";
 import { HomepageHeroV21 } from "@/components/home/v21/HomepageHeroV21";
@@ -15,14 +13,13 @@ import { HomepageTradingCalendar } from "@/components/home/v21/HomepageTradingCa
 import { FeatureGridV21 } from "@/components/home/v21/FeatureGridV21";
 import { MarketNewsV21 } from "@/components/home/v21/MarketNewsV21";
 import { TrendingNowRail } from "@/components/home/v21/TrendingNowRail";
-import { AdvertisementSlot } from "@/components/home/v21/AdvertisementSlot";
+import { FilingsCard } from "@/components/home/v21/FilingsCard";
+import { MarketOverviewCard } from "@/components/home/v21/MarketOverviewCard";
 import { HomepageV21Ipos } from "@/components/home/v21/HomepageV21Ipos";
 import { HomepageV21Footer } from "@/components/home/v21/HomepageV21Footer";
 import "@/components/home/v21/homepage-v21.css";
 
 const Index = () => {
-  const marketSession = resolveMarketSession();
-  const compactMoversBand = marketSession === "closed";
 
   usePageSeo({
     title: `${BRAND.name} — ${HOMEPAGE_V21_HEADLINE}`,
@@ -31,23 +28,24 @@ const Index = () => {
   });
 
   return (
-    <div className="homepage-v21 mx-auto min-h-full w-full min-w-0 max-w-[1460px] px-3 py-4 sm:px-5 md:px-6">
+    <div className="homepage-v21 min-h-full w-full min-w-0">
       <div className="hidden" aria-hidden>
         <GlobalMarketClocks />
       </div>
 
+      <div className="hp-page">
       <HomepageHeroV21 />
 
       <StockIndexCarousel />
 
-      <div className={cn("top-band", compactMoversBand && "top-band--compact")}>
-        <div className="band-col band-col-left">
+      <div className="hp-cols top-band">
+        <div className="hp-stack band-col-left">
           <div className="band-moves min-w-0">
-            <SignificantMarketMovesV21 />
+            <MarketOverviewCard><SignificantMarketMovesV21 /></MarketOverviewCard>
           </div>
           <MarketMoversV21 />
         </div>
-        <div className="band-col band-col-right">
+        <div className="hp-stack band-col-right">
           <div className="band-assets min-w-0">
             <MyAssetsRail />
           </div>
@@ -57,22 +55,23 @@ const Index = () => {
 
       <FeatureGridV21 />
 
-      <div className="layout-bottom hp-layout mt-[18px]">
-        <div className="hp-rail stack">
+      <div className="hp-cols layout-bottom">
+        <div className="hp-stack">
           <MarketNewsV21 />
           <HomepageV21Ipos />
         </div>
-        <div className="hp-rail stack">
+        <div className="hp-stack">
           <TrendingNowRail />
-          <AdvertisementSlot />
+          <FilingsCard />
         </div>
       </div>
 
-      <div className="mt-6 px-1">
+      <div className="hp-disclaimer">
         <Disclaimer />
       </div>
 
       <HomepageV21Footer />
+      </div>
     </div>
   );
 };

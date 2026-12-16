@@ -1,3 +1,10 @@
+## 2026-12-16 — Homepage intelligence Phase A handoff
+
+- Work on `cursor/homepage-intelligence-phase-a-20261216`. The frontend draft was ported to GitHub main `196dd91b1ddfd2fd513a5835c600d044cc0f9c8a`; Lovable draft commit `e284ab4d1d4c7c60831b74d68afcd2022fc6e047`. No merge, deployment, migration or production activation was performed.
+- Lovable reported build and type check passing, integrity clean and 29 focused tests passing. One existing calendar outbound test failed. These results are from the draft environment; run branch CI independently.
+- Phase B remains: connect a verified filings/announcements feed, source-backed AI explanations and follow-ups, and enforce server-side entitlement, rate and cost controls before any homepage AI activation. Keep delayed market data.
+- Check signed-in Pro/Unlimited states, Spanish rendering and a dense heatmap in acceptance. The draft could only visually exercise a small dataset. Verify chart navigation and the calendar test discrepancy.
+
 ## 2026-12-15 — Stocksist GA4 property
 
 - Created Google Analytics account Stocksist and web property/stream Stocksist Web for https://stocksist.com. Measurement ID `G-R6SRCT2JB0`. GTM `GTM-MZP5DFWF` version 2 reports live with the Google tag and `signup_complete` and successful `newsletter_subscribe` event tags scoped to `stocksist.com`. The previous ID was `G-BK613PL2H1`.
