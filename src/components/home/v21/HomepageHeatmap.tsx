@@ -1,3 +1,4 @@
+import { HomepageExplainButton } from "./HomepageIntelligenceContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -76,8 +77,9 @@ export function HomepageHeatmap() {
           {width > 58 && height > 65 && <text x={x + width / 2} y={y + height / 2 + 20} textAnchor="middle" fill="#0e1a2b" fontSize={11}>{pct}</text>}
         </Link></g>;
       }} /></ResponsiveContainer>
-        {preview && previewRow && <div id="hp-map-preview" role="tooltip" className="hp-preview" style={heatmapPreviewPosition(preview, map.current?.clientWidth ?? 0, map.current?.clientHeight ?? 0)}
-          onMouseEnter={() => clearTimeout(closeTimer.current)} onMouseLeave={closePreviewSoon}>
+        {preview && previewRow && <div id="hp-map-preview" role="region" aria-label={previewRow.symbol} className="hp-preview" style={heatmapPreviewPosition(preview, map.current?.clientWidth ?? 0, map.current?.clientHeight ?? 0)}
+          onMouseEnter={() => clearTimeout(closeTimer.current)} onMouseLeave={closePreviewSoon}
+          onFocus={() => clearTimeout(closeTimer.current)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) closePreviewSoon(); }}>
           <div className="hp-head"><strong>{previewRow.symbol}</strong><span className={previewRow.change_percent === null ? "hp-muted" : previewRow.change_percent >= 0 ? "hp-up" : "hp-down"}>{pctText(previewRow.change_percent)}</span></div>
           {previewRow.name && <p className="hp-preview-name">{previewRow.name}</p>}
           <dl>
@@ -86,7 +88,7 @@ export function HomepageHeatmap() {
             {previewRow.sector && <><dt>{copy.sector}</dt><dd>{previewRow.sector}</dd></>}
             {previewRow.industry && <><dt>{copy.previewIndustry}</dt><dd>{previewRow.industry}</dd></>}
           </dl>
-          <p className="hp-preview-ai">{copy.previewNoAi}</p>
+          <HomepageExplainButton className="hp-control" context={{ kind: "symbol", symbol: previewRow.symbol }} />
           <small>{copy.previewOpenChart} {PUBLIC_MARKET_DATA_DELAY_DISCLOSURE}.</small>
         </div>}
       </div>}

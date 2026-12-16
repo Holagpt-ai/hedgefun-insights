@@ -1,3 +1,4 @@
+import { HomepageExplainButton } from "./HomepageIntelligenceContext";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
@@ -95,6 +96,7 @@ export function MarketNewsV21() {
                   </span>
                 ) : null}
               </div>
+              <div className="hp-head"><span /><HomepageExplainButton context={{ kind: "news", id: featured.id }} subject={featured.headline} /></div>
               <h3 className="text-lg font-extrabold leading-snug tracking-tight md:text-xl">
                 <a
                   href={featured.url ?? undefined}
@@ -130,6 +132,7 @@ export function MarketNewsV21() {
                     ? ` · ${formatDistanceToNow(new Date(item.published_at), { addSuffix: true })}`
                     : null}
                 </div>
+                <div className="hp-head"><span /><HomepageExplainButton context={{ kind: "news", id: item.id }} subject={item.headline} /></div>
                 <h4 className="mt-1 text-[15px] font-bold leading-snug">
                   <a
                     href={item.url ?? undefined}

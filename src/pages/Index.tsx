@@ -1,3 +1,4 @@
+import { HomepageIntelligenceProvider } from "@/components/home/v21/HomepageIntelligenceContext";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import { BRAND } from "@/config/brand";
 import { marketPulseDelayDisclosure } from "@/lib/markets/market-pulse-select";
@@ -28,6 +29,7 @@ const Index = () => {
   });
 
   return (
+    <HomepageIntelligenceProvider>
     <div className="homepage-v21 min-h-full w-full min-w-0">
       <div className="hidden" aria-hidden>
         <GlobalMarketClocks />
@@ -73,6 +75,7 @@ const Index = () => {
       <HomepageV21Footer />
       </div>
     </div>
+    </HomepageIntelligenceProvider>
   );
 };
 

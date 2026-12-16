@@ -17,7 +17,8 @@ import { homepageV21Copy, type HomepageV21Lang } from "@/lib/homepage/homepage-v
 import { getEffectiveLanguage } from "@/config/locale-v1.policy";
 import { useLocation } from "react-router-dom";
 import { PUBLIC_MARKET_DATA_DELAY_DISCLOSURE } from "@/lib/price-utils";
-import { streamChat } from "@/lib/chat";
+import { type HomepageAnswer, type HomepageContext, type HomepageMessage } from "@/lib/homepage/homepage-intelligence";
+import { useHomepageIntelligence } from "./HomepageIntelligenceContext";
 import { supabase } from "@/integrations/supabase/client";
 import { AiAnswerPanel, HOMEPAGE_AI_ENABLED } from "./AiAnswerPanel";
 import { WhatMattersToday } from "./WhatMattersToday";
@@ -43,7 +44,12 @@ export function HomepageHeroV21() {
   const controller = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
+  const [result, setResult] = useState<HomepageAnswer | null>(null);
+  const [answerLoading, setAnswerLoading] = useState(false);
+  const historyRef = useRef<HomepageMessage[]>([]);
+  const contextRef = useRef<HomepageContext | null>(null);
+  const consumedRequest = useRef(0);
+  const { request } = useHomepageIntelligence();
   const [answerError, setAnswerError] = useState("");
   const [speechSupported, setSpeechSupported] = useState(false);
   const [pickedModel, setPickedModel] = useState<HomepageAiModelId>(HOMEPAGE_AI_DEFAULT_MODEL);
@@ -54,23 +60,48 @@ export function HomepageHeroV21() {
     setSpeechSupported("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
     return () => { controller.current?.abort(); if (debounceRef.current) clearTimeout(debounceRef.current); requestGen.current++; };
   }, []);
-  const closeAnswer = () => { controller.current?.abort(); setQuestion(""); inputRef.current?.focus(); };
-  const ask = async (text: string) => {
-    controller.current?.abort(); setQuestion(text); setAnswer(""); setAnswerError(""); setShowResults(false);
-    if (!HOMEPAGE_AI_ENABLED) { setAnswerError("GATED"); return; }
-    const abort = new AbortController(); controller.current = abort;
-    const { data: { session } } = await supabase.auth.getSession();
-    if (abort.signal.aborted) return;
-    const sessionToken = sessionStorage.getItem("stocksist-chat-session") ?? crypto.randomUUID();
-    sessionStorage.setItem("stocksist-chat-session", sessionToken);
-    try {
-      await streamChat({ messages: [{ role: "user", content: text }], sessionToken, accessToken: session?.access_token, model, signal: abort.signal,
-        onDelta: (delta) => { if (!abort.signal.aborted) setAnswer((prev) => prev + delta); },
-        onReset: () => { if (!abort.signal.aborted) setAnswer(""); }, onDone: () => {},
-        onError: (error) => { if (abort.signal.aborted) return; setAnswerError(error); if (error === "SIGNUP_PROMPT") setAuthMode("signup"); },
-      });
-    } catch { if (!abort.signal.aborted) setAnswerError("UNAVAILABLE"); }
+  const closeAnswer = () => {
+    controller.current?.abort(); setQuestion(""); setAnswerLoading(false);
+    historyRef.current = []; contextRef.current = null; inputRef.current?.focus();
   };
+  const ask = useCallback(async (text: string, context: HomepageContext | null = null, followUp = false) => {
+    controller.current?.abort();
+    const q = text.trim().slice(0, 1500);
+    if (!q) return;
+    setQuestion(q); setResult(null); setAnswerError(""); setShowResults(false); setAnswerLoading(false);
+    if (!followUp) { historyRef.current = []; contextRef.current = context; }
+    if (!HOMEPAGE_AI_ENABLED) { setAnswerError("GATED"); return; }
+    if (!user) { setAnswerError("SIGNUP_PROMPT"); return; }
+    const abort = new AbortController(); controller.current = abort;
+    setAnswerLoading(true);
+    const history = followUp ? historyRef.current.slice(-6) : [];
+    try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session) { if (!abort.signal.aborted) setAnswerError("SIGNUP_PROMPT"); return; }
+      const response = await fetch(import.meta.env.VITE_SUPABASE_URL + "/functions/v1/homepage-intelligence", {
+        method: "POST", signal: abort.signal,
+        headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + session.access_token },
+        body: JSON.stringify({ question: q, history, model, context: followUp ? contextRef.current : context, language: lang }),
+      });
+      const body = await response.json();
+      if (abort.signal.aborted) return;
+      if (!response.ok) { setAnswerError(typeof body.error === "string" ? body.error : "UNAVAILABLE"); return; }
+      if (typeof body.answer !== "string" || !Array.isArray(body.sources) || !Array.isArray(body.followUps) || typeof body.asOf !== "string") {
+        setAnswerError("UNAVAILABLE"); return;
+      }
+      const answer = body as HomepageAnswer;
+      setResult(answer); contextRef.current = answer.context ?? context;
+      historyRef.current = [...history, { role: "user", content: q }, { role: "assistant", content: answer.answer.slice(0, 2000) }].slice(-6);
+    } catch { if (!abort.signal.aborted) setAnswerError("UNAVAILABLE"); }
+    finally { if (!abort.signal.aborted) setAnswerLoading(false); }
+  }, [user, model, lang]);
+  useEffect(() => {
+    if (!request || consumedRequest.current === request.id) return;
+    consumedRequest.current = request.id;
+    void ask(request.question, request.context);
+    const frame = requestAnimationFrame(() => document.getElementById("hp-home-ai-answer")?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+    return () => cancelAnimationFrame(frame);
+  }, [request, ask]);
   useEffect(() => {
     const handler = (event: MouseEvent) => { if (ref.current && !ref.current.contains(event.target as Node)) setShowResults(false); };
     document.addEventListener("mousedown", handler);
@@ -111,9 +142,10 @@ export function HomepageHeroV21() {
       if (routes[command]) { navigate(routes[command]); return; }
       setSearchMsg(`${copy.heroSearchPlaceholder}: ${command} TICKER`); return;
     }
-    if (q.split(/\s+/).length > 3 || q.includes("?")) { void ask(q); return; }
+    if (q.split(/\s+/).length > 3 || /[?¿]/.test(q) || /^(why|what|how|compare|explain|summarize|por qué|qué|cómo|compara|explica)\b/i.test(q)) { void ask(q); return; }
     if (highlightedIndex >= 0 && results[highlightedIndex]) { select(results[highlightedIndex].ticker); return; }
     if (results.length) { select(results[0].ticker); return; }
+    if (q.includes(" ")) { void ask(q); return; }
     setSearchMsg(`${copy.searchNoResults} "${q}"`);
   };
   const trending = trendingQuery.data?.slice(0, 4) ?? [];
@@ -178,9 +210,9 @@ export function HomepageHeroV21() {
               </li>)}
             </ul>}
           </div>
-          {question && <AiAnswerPanel question={question} answer={answer} error={answerError} onClose={closeAnswer} />}
+          {question && <AiAnswerPanel question={question} result={result} error={answerError} loading={answerLoading} onClose={closeAnswer} onSignIn={() => setAuthMode("login")} onFollowUp={(q) => void ask(q, contextRef.current, true)} />}
           <div className="hp-try"><small>{copy.tryLabel}</small>
-            {trending.map((row) => <button type="button" key={row.symbol} onClick={() => select(row.symbol)}>{row.symbol}</button>)}
+            {trending.map((row) => <button type="button" key={row.symbol} onClick={() => void ask(lang === "es" ? "¿Qué datos explican el movimiento de " + row.symbol + "?" : "Why is " + row.symbol + " moving today?", { kind: "symbol", symbol: row.symbol })}>{lang === "es" ? "¿Por qué " + row.symbol + "?" : "Why is " + row.symbol + " moving?"}</button>)}
             <Link to={HOMEPAGE_V21_BASICS_HREF}>{copy.basicsLink}</Link>
           </div>
           <p className="hp-data-note" aria-live="polite">{isSearching ? copy.searchSearching : searchMsg}</p>

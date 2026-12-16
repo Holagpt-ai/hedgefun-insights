@@ -1,3 +1,10 @@
+## 2026-12-16 — Homepage intelligence Phase B (source only)
+
+- Branch `cursor/homepage-intelligence-phase-a-20261216` wires contextual homepage actions to an isolated `homepage-intelligence` Edge function. The client constant and server environment gate remain disabled by default.
+- Public filings use the existing paginated public catalyst RPC, bounded to seven days and three pages. SEC coverage remains paused and may be incomplete. No SEC ingestion or checkpoint was changed.
+- The prepared `20261216230000_homepage_ai_budget_v1.sql` migration reserves per-user, minute, global and deep-model budgets atomically through a service-role-only RPC. It has not been applied. The endpoint requires a verified signed-in user, server-read plan and successful reservation before any provider request.
+- AI answers use stored, source-linked evidence and bounded history. Follow-ups are generated from intent and available context. No new provider credentials or live feeds were activated.
+
 ## 2026-12-16 — Homepage intelligence Phase A (branch only)
 
 - Branch `cursor/homepage-intelligence-phase-a-20261216` contains the isolated frontend implementation from Lovable draft `drft_01ma0hkjzheavah8tptpsyeeav` at `e284ab4d1d4c7c60831b74d68afcd2022fc6e047`, transplanted onto main `196dd91b1ddfd2fd513a5835c600d044cc0f9c8a`.

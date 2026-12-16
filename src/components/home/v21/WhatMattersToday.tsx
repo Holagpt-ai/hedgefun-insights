@@ -1,3 +1,4 @@
+import { HomepageMarketExplainButton } from "./HomepageIntelligenceContext";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,7 +25,7 @@ export function WhatMattersToday() {
   const event = calendar.isError ? undefined : calendar.data?.find((row) => row.event_date === today.iso);
   const time = (value: number) => value ? `${copy.checked} ${new Date(value).toLocaleTimeString(lang === "es" ? "es-US" : "en-US", { hour: "2-digit", minute: "2-digit" })}` : "";
   return <section className="hp-card" aria-labelledby="hp-brief-heading">
-    <div className="hp-head"><h2 id="hp-brief-heading">{copy.briefTitle}</h2></div>
+    <div className="hp-head"><h2 id="hp-brief-heading">{copy.briefTitle}</h2><HomepageMarketExplainButton /></div>
     <ul className="hp-brief">
       {index && <li><Link to={`/etf/${index.symbol.toLowerCase()}`}>{index.name ?? index.symbol}</Link> <span className={index.change_percent >= 0 ? "hp-up" : "hp-down"}>{index.change_percent >= 0 ? "+" : "−"}{Math.abs(index.change_percent).toFixed(2)}%</span><small>{copy.source}: Stock Indexes · {index.updated_at ? new Date(index.updated_at).toLocaleString() : time(indexes.dataUpdatedAt)}</small></li>}
       {mover && <li><Link to={publicStockDetailPath(mover.symbol)}>{mover.symbol}</Link> <span className={mover.changePercent >= 0 ? "hp-up" : "hp-down"}>{mover.changePercent >= 0 ? "+" : "−"}{Math.abs(mover.changePercent).toFixed(2)}%</span><small>{copy.source}: {copy.moversTitle} · {movers.data?.combinedProvenance?.observationLine ?? time(movers.dataUpdatedAt)}</small></li>}

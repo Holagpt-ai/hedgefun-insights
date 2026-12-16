@@ -1,3 +1,8 @@
+## 2026-12-16 — Homepage intelligence Phase B (branch source)
+
+- Added contextual explain actions, public filing and announcement selection, source-linked inline answers and contextual follow-ups.
+- Prepared a gated, authenticated Edge handler with server-side plan resolution, bounded requests and atomic quota reservation migration. No production activation or deployment.
+
 ## 2026-12-15 — Stocksist GA4 property
 
 - Align the public measurement ID with the new Stocksist Web stream `G-R6SRCT2JB0`. GTM `GTM-MZP5DFWF` version 2 reports live with signup and successful newsletter tags. GA4 receipt remains unverified.

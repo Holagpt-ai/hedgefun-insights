@@ -21,6 +21,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { homepageV21Copy, type HomepageV21Lang } from "@/lib/homepage/homepage-v21-copy";
 
 import { HomepageTabs } from "./HomepageTabs";
+import { HomepageExplainButton } from "./HomepageIntelligenceContext";
 
 export type MoversPriceFilter = "all" | "gt1" | "gt10";
 
@@ -166,7 +167,7 @@ export function MarketMoversV21() {
                   <td className="hp-num px-2 py-2 text-right md:table-cell">
                     {row.volume !== null ? row.volume.toLocaleString() : "—"}
                   </td>
-                  <td className="hp-r"><button type="button" className="hp-ask-icon" disabled aria-label={`${copy.explain} ${row.symbol}`} title={copy.aiDisabled}>✦</button></td>
+                  <td className="hp-r"><HomepageExplainButton context={{ kind: "symbol", symbol: row.symbol }} /></td>
                 </tr>
               ))}
             </tbody>

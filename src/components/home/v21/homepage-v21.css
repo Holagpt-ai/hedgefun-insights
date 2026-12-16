@@ -518,3 +518,12 @@
 .homepage-v21 .hp-preview-ai { margin:0 0 6px; padding-top:8px; border-top:1px solid var(--hp-line); font-style:italic; }
 .homepage-v21 .hp-preview small { display:block; color:var(--hp-ink-3); }
 @container (max-width:600px) { .homepage-v21 .hp-models button,.homepage-v21 .hp-model-locked { min-height:40px; } }
+
+/* Homepage intelligence results retain the page's shared spacing and color tokens. */
+.homepage-v21 .hp-answer h3 { margin:14px 0 6px; font-size:14px; font-weight:700; }
+.homepage-v21 .hp-answer ul { margin:0 0 10px; padding-left:20px; }
+.homepage-v21 .hp-answer li { margin:4px 0; overflow-wrap:anywhere; }
+.homepage-v21 .hp-answer a { color:var(--hp-link); text-decoration:underline; }
+.homepage-v21 .hp-answer :focus-visible,
+.homepage-v21 .hp-ask-icon:focus-visible { outline:2px solid var(--hp-link); outline-offset:2px; }
+.homepage-v21 .hp-preview .hp-control { margin:2px 0 6px; }

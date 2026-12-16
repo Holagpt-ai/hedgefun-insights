@@ -1,3 +1,8 @@
+## 2026-12-16 — Homepage Phase B acceptance pending
+
+- Branch-only source wiring awaits full project CI, isolated database/pgTAP and concurrency verification, and signed-in visual acceptance. The prepared budget migration and Edge function are unapplied and undeployed.
+- Existing SEC coverage is paused; the public filings card explicitly discloses incomplete coverage. No fresh-ingestion claim is made.
+
 ## 2026-12-16 — Homepage Phase A acceptance items
 
 - Branch-only pending verification: Lovable reported an existing calendar outbound test failure. Confirm against branch CI before classifying or changing the test.

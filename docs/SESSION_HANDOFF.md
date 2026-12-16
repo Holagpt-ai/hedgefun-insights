@@ -1,3 +1,10 @@
+## 2026-12-16 — Homepage intelligence Phase B handoff
+
+- Continue on `cursor/homepage-intelligence-phase-a-20261216`, based on `79029b817ba27a19d51af17cf22679cebb2aeaf3`. Source-only work includes the homepage UI actions, isolated Edge handler, prepared budget migration and tests. No merge, deployment, migration execution or activation occurred.
+- Local verification used Node's TypeScript stripping to run the policy and evidence tests plus filing-selection assertions. Full Vite build, TypeScript project checks, Deno runtime tests and pgTAP/database concurrency checks remain unverified in this environment.
+- Run `npm run typecheck`, `npm run test -- src/lib/homepage/__tests__/homepage-filing-selection.test.ts src/components/home/v21/homepage-phase-a.test.ts`, `npm run build`, and `deno test supabase/functions/homepage-intelligence/*_test.ts` in the project environment. Run the prepared pgTAP test only in an isolated database with the migration applied.
+- Before any separately authorized rollout, validate role permissions and concurrent quota reservations, signed-in plan states, source links, Spanish/mobile rendering and error states. The frontend constant and server `HOMEPAGE_AI_ENABLED` gate remain off. SEC recovery stays paused.
+
 ## 2026-12-16 — Homepage intelligence Phase A handoff
 
 - Work on `cursor/homepage-intelligence-phase-a-20261216`. The frontend draft was ported to GitHub main `196dd91b1ddfd2fd513a5835c600d044cc0f9c8a`; Lovable draft commit `e284ab4d1d4c7c60831b74d68afcd2022fc6e047`. No merge, deployment, migration or production activation was performed.

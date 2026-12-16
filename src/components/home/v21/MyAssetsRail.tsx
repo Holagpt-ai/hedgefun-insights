@@ -10,6 +10,7 @@ import { useState } from "react";
 import { AuthModals } from "@/components/auth/AuthModals";
 import { useHomepageCopy } from "./HomepageTabs";
 import { cn } from "@/lib/utils";
+import { HomepageExplainButton } from "./HomepageIntelligenceContext";
 
 export function MyAssetsRail() {
   const { copy } = useHomepageCopy();
@@ -98,7 +99,7 @@ export function MyAssetsRail() {
                           </span>
                         ) : null}
                       </span>
-                    <button type="button" className="hp-ask-icon" disabled aria-label={`${copy.explain} ${row.symbol}`} title={copy.aiDisabled}>✦</button>
+                    <HomepageExplainButton context={{ kind: "symbol", symbol: row.symbol }} />
                   </li>
                 );
               })}
