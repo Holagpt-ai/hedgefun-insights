@@ -1,3 +1,8 @@
+## 2026-12-17 — Homepage Edge bundle correction
+
+- Managed budget migration was applied once through Lovable. Drizzle ledger advanced from 98 to 99 with hash `9e05e561beba8126505d2eb9d974b54fbc0bc77487d364e4cda1ce36a33d335f`. Read-only postflight passed all nine checks. Do not replay the migration.
+- The homepage Edge deployment failed at bundling because it imported from the chat function directory. This source correction moves shared model IDs into `_shared`, preserving chat exports. Only `homepage-intelligence` needs deployment after merge. AI remains disabled.
+
 ## 2026-12-17 — Homepage AI rollout preparation
 
 - PR #342 merged as `eba9788836b0ffc8e9756b16c1d144038f38cfed`. Vercel reported success and the owner supplied a live homepage screenshot. Interactive production acceptance remains unverified.
