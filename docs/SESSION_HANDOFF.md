@@ -1,3 +1,9 @@
+## 2026-12-17 — Homepage Edge deployment verified
+
+- PR #345 merged at `310ec78946d4f21e58092bf33adcc3af77832200`. Lovable reports a successful homepage-only redeployment from synced revision `e2494b49fa59de092d7d29155a5de2528c5b2932`. Gateway probes returned 401 for missing and invalid JWTs. The disabled gate returned 503 for the public anon bearer.
+- No deployment version was exposed. A real signed-in request has not been tested. Keep AI disabled until the owner separately authorizes a bounded pilot or public activation.
+- Budget migration is already applied at Drizzle ledger 99. Do not replay SQL. No frontend publish or other function deployment was reported.
+
 ## 2026-12-17 — Homepage Edge deployed, JWT correction pending
 
 - Lovable deployed `homepage-intelligence` from source matching main `ce72bb84b50a8fb317e8696bb0a31657f01d92d5`. The disabled gate returned 503, including for missing and invalid bearer tokens. Gateway JWT enforcement is off.

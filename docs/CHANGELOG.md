@@ -1,3 +1,8 @@
+## 2026-12-17 — Homepage Edge deployment verified
+
+- Lovable redeployed `homepage-intelligence` with gateway JWT verification enabled. Missing and invalid bearer requests returned 401. The disabled AI gate returned 503 for the public anon bearer.
+- The budget migration remains applied at Drizzle ledger 99. AI remains disabled and no frontend was published.
+
 ## 2026-12-17 — Homepage Edge deployment
 
 - Record the managed deployment and add explicit gateway JWT verification for `homepage-intelligence`. The gateway setting requires a redeployment to take effect. AI remains disabled.
