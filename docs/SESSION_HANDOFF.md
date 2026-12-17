@@ -1,3 +1,8 @@
+## 2026-12-17 — Private homepage pilot configuration
+
+- Pilot mode and one owner-confirmed UUID are configured in Lovable. Master gate remains off. Confirm the independent Anthropic workspace spending alert or limit before enabling it.
+- After confirmation, enable only the master gate, then verify a genuine signed-in pilot request and denial for non-allowlisted accounts. Keep the frontend flag false and public mode off. No migration or deployment was needed.
+
 ## 2026-12-17 — Homepage Edge deployment verified
 
 - PR #345 merged at `310ec78946d4f21e58092bf33adcc3af77832200`. Lovable reports a successful homepage-only redeployment from synced revision `e2494b49fa59de092d7d29155a5de2528c5b2932`. Gateway probes returned 401 for missing and invalid JWTs. The disabled gate returned 503 for the public anon bearer.

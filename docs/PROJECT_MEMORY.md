@@ -1,3 +1,8 @@
+## 2026-12-17 — Private homepage pilot configuration
+
+- Lovable configured pilot mode and a single owner-confirmed account allowlist. The master gate remains unset. An independent Anthropic spending alert or limit is unverified. The frontend flag remains false.
+- Gateway checks returned 401 for missing/invalid bearer tokens and 503 GATED for the public anon bearer. No provider request or budget reservation occurred. Ledger 99 and 36 scheduled jobs were unchanged.
+
 ## 2026-12-17 — Homepage Edge deployment verified
 
 - PR #345 merged at `310ec78946d4f21e58092bf33adcc3af77832200`. Lovable reports deploying only `homepage-intelligence` from synced revision `e2494b49fa59de092d7d29155a5de2528c5b2932`, with the function closure and config matching main.

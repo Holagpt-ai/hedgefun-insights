@@ -1,3 +1,7 @@
+## 2026-12-17 — Private homepage pilot configuration
+
+- Configure pilot mode and the owner-approved account allowlist in Lovable. The master gate remains off pending verification of independent provider spending protection. No frontend change or provider call occurred.
+
 ## 2026-12-17 — Homepage Edge deployment verified
 
 - Lovable redeployed `homepage-intelligence` with gateway JWT verification enabled. Missing and invalid bearer requests returned 401. The disabled AI gate returned 503 for the public anon bearer.

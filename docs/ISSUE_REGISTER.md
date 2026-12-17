@@ -1,3 +1,7 @@
+## 2026-12-17 — Private homepage pilot activation pending
+
+- Pilot mode and the single approved account are configured. Verify independent Anthropic spending protection before enabling the master gate. Signed-in acceptance remains pending.
+
 ## 2026-12-17 — Homepage AI activation pending
 
 - The homepage Edge deployment and gateway JWT checks passed. A signed-in end-to-end AI request remains unverified. Pilot or public activation requires separate owner authorization.
