@@ -1,3 +1,9 @@
+## 2026-12-17 — Homepage Edge deployment and JWT correction
+
+- PR #344 merged at `ce72bb84b50a8fb317e8696bb0a31657f01d92d5`. Lovable deployed only `homepage-intelligence` from synced source `d366f6d82303c1f632af15aa631daf0399d3954f`; the function dependency closure matched main. Deployment version was not exposed.
+- The disabled gate returned 503. Gateway JWT verification was off because the function lacked a config entry. The source fix sets `verify_jwt = true` for this function only. Redeploy after merge and verify gateway rejection of missing and invalid JWTs. AI remains off.
+- The budget migration remains applied once at Drizzle ledger 99. No frontend publish, other function deployment or cron change was reported.
+
 ## 2026-12-17 — Homepage Edge bundle correction
 
 - Managed budget migration was applied once through Lovable. Drizzle ledger advanced from 98 to 99 with hash `9e05e561beba8126505d2eb9d974b54fbc0bc77487d364e4cda1ce36a33d335f`. Read-only postflight passed all nine checks. Do not replay the migration.

@@ -1,3 +1,7 @@
+## 2026-12-17 — Homepage Edge deployment
+
+- Record the managed deployment and add explicit gateway JWT verification for `homepage-intelligence`. The gateway setting requires a redeployment to take effect. AI remains disabled.
+
 ## 2026-12-17 — Homepage Edge bundle correction
 
 - Share model identifiers through `_shared/ai-model-ids.ts` so the homepage Edge function can bundle independently. Preserve chat policy exports.

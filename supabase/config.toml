@@ -120,3 +120,6 @@ verify_jwt = false
 
 [functions.radar-historical-context]
 verify_jwt = false
+
+[functions.homepage-intelligence]
+verify_jwt = true
