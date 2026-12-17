@@ -3585,6 +3585,34 @@ export type Database = {
           },
         ]
       }
+      homepage_ai_budget_v1: {
+        Row: {
+          budget_date: string
+          deep_count: number
+          minute_bucket: number
+          minute_count: number
+          request_count: number
+          scope: string
+        }
+        ComputedFields: never
+        Insert: {
+          budget_date: string
+          deep_count?: number
+          minute_bucket?: number
+          minute_count?: number
+          request_count?: number
+          scope: string
+        }
+        Update: {
+          budget_date?: string
+          deep_count?: number
+          minute_bucket?: number
+          minute_count?: number
+          request_count?: number
+          scope?: string
+        }
+        Relationships: []
+      }
       ipo_list: {
         Row: {
           created_at: string | null
@@ -12198,6 +12226,15 @@ export type Database = {
           p_tab_evaluation_evidence?: Json
         }
         Returns: number
+      }
+      reserve_homepage_ai_budget_v1: {
+        Args: {
+          p_deep_limit: number
+          p_request_deep: boolean
+          p_user_id: string
+          p_user_limit: number
+        }
+        Returns: Json
       }
       restate_screener_legacy_high: {
         Args: { p_legacy_high: number; p_session_high: number }
