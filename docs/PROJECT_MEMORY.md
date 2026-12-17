@@ -1,3 +1,9 @@
+## 2026-12-17 — AI model router v1 (source only)
+
+- A shared server router covers homepage answers and the AI Analyst answer/continuation stream. Anthropic remains the default. DeepSeek and Qwen are opt-in free-tier routes, with a separate private-chat opt-in and attachment exclusion.
+- Preserve existing entitlement and quota policy. Provider usage logs include optional configured USD estimates. The synthetic benchmark defaults to dry run.
+- No provider calls, migrations, deployments or activation were performed. See `docs/release/ai-model-router-v1.md` for configuration and acceptance.
+
 ## 2026-12-17 — Homepage Edge deployment verified
 
 - PR #345 merged at `310ec78946d4f21e58092bf33adcc3af77832200`. Lovable reports deploying only `homepage-intelligence` from synced revision `e2494b49fa59de092d7d29155a5de2528c5b2932`, with the function closure and config matching main.

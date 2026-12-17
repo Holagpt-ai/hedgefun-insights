@@ -1,3 +1,9 @@
+## 2026-12-17 — AI model router v1 handoff
+
+- Review the source PR for the shared router, homepage and chat integration, focused tests and synthetic benchmark. Anthropic remains the default. Private chat requires separate provider opt-in.
+- 41 focused Deno tests, both Edge typechecks against mirrored upstream dependencies, and local bundles passed. Live provider compatibility remains unverified.
+- After authorized merge, use the managed Edge workflow and verify the exact deployed source. Set provider keys and independent spending controls before testing. Keep public homepage AI off.
+
 ## 2026-12-17 — Homepage Edge deployment verified
 
 - PR #345 merged at `310ec78946d4f21e58092bf33adcc3af77832200`. Lovable reports a successful homepage-only redeployment from synced revision `e2494b49fa59de092d7d29155a5de2528c5b2932`. Gateway probes returned 401 for missing and invalid JWTs. The disabled gate returned 503 for the public anon bearer.

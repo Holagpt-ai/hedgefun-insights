@@ -1,4 +1,9 @@
 ## 2026-12-17 — Homepage AI activation pending
+## 2026-12-17 — AI router acceptance pending
+
+- The source router requires authorized deployment, provider credentials, spending protection and live synthetic compatibility checks. Private chat routing requires a separate data-handling review and opt-in.
+- Public homepage AI remains off. No live provider benchmark has been run.
+
 
 - The homepage Edge deployment and gateway JWT checks passed. A signed-in end-to-end AI request remains unverified. Pilot or public activation requires separate owner authorization.
 - SEC ingestion remains paused and public filing coverage may be incomplete.
