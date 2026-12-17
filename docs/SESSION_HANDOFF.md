@@ -1,3 +1,9 @@
+## 2026-12-17 — Homepage Edge deployed, JWT correction pending
+
+- Lovable deployed `homepage-intelligence` from source matching main `ce72bb84b50a8fb317e8696bb0a31657f01d92d5`. The disabled gate returned 503, including for missing and invalid bearer tokens. Gateway JWT enforcement is off.
+- The source correction adds the function's `verify_jwt = true` config. After authorized merge, synchronize this config to managed source, redeploy only the function, and test missing and invalid JWT rejection. Keep AI disabled.
+- Budget migration already applied and verified at ledger 99. Do not replay it. No frontend was published. The platform did not expose a deployment version.
+
 ## 2026-12-17 — Homepage Edge bundle correction
 
 - Lovable applied the budget migration once, recorded Drizzle ledger 99 and passed all nine read-only postflight checks. The managed source commit was `7cff5a79136b47894bb3cb2a6ee57b140b348eb2`. No frontend was published.

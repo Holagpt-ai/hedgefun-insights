@@ -1,4 +1,8 @@
 ## 2026-12-17 — Homepage AI activation pending
+## 2026-12-17 — Homepage gateway JWT enforcement pending
+
+- The function deployed with its AI gate off, but unauthenticated and invalid bearer requests reached the gate and returned 503. Add an explicit `verify_jwt = true` configuration and verify enforcement after redeployment. Keep AI disabled.
+
 ## 2026-12-17 — Homepage Edge deployment blocked
 
 - Lovable's bundler rejected the import of `../chat/chat-policy.ts`. The source correction uses shared model IDs in `_shared`. The managed budget migration is verified and must not be replayed. Edge deployment and controlled AI activation remain pending.
