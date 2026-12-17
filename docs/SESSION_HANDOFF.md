@@ -1,3 +1,8 @@
+## 2026-12-17 — Homepage Edge bundle correction
+
+- Lovable applied the budget migration once, recorded Drizzle ledger 99 and passed all nine read-only postflight checks. The managed source commit was `7cff5a79136b47894bb3cb2a6ee57b140b348eb2`. No frontend was published.
+- Edge bundling failed on the cross-function chat import. Merge the source correction with authorization, then deploy only `homepage-intelligence` from main through Lovable and verify its version and JWT enforcement. Keep AI gates off. Do not reapply SQL.
+
 ## 2026-12-17 — Homepage AI rollout preparation
 
 - Main merged PR #342 at `eba9788836b0ffc8e9756b16c1d144038f38cfed`; Vercel reported success. The owner supplied a live layout screenshot.

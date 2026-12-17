@@ -1,3 +1,8 @@
+## 2026-12-17 — Homepage Edge bundle correction
+
+- Share model identifiers through `_shared/ai-model-ids.ts` so the homepage Edge function can bundle independently. Preserve chat policy exports.
+- Record the managed budget migration and successful postflight. Edge deployment remains pending.
+
 ## 2026-12-17 — Homepage AI controlled rollout preparation
 
 - Add explicit server rollout modes and verified-user pilot allowlisting. Add read-only postflight SQL and exercise it in the isolated PostgreSQL runner. Document activation and rollback order. No production changes.
