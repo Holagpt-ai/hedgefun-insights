@@ -1,3 +1,7 @@
+## 2026-12-17 — Homepage AI controlled rollout preparation
+
+- Add explicit server rollout modes and verified-user pilot allowlisting. Add read-only postflight SQL and exercise it in the isolated PostgreSQL runner. Document activation and rollback order. No production changes.
+
 ## 2026-12-17 — Homepage layout tuning
 
 - Centralize the homepage's primary spacing, rail width and page dimensions as scoped CSS properties while retaining the approved defaults.

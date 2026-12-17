@@ -32,6 +32,10 @@ try {
   await pool.query("CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS");
   const migration = await readFile("supabase/migrations/20261216230000_homepage_ai_budget_v1.sql", "utf8");
   await pool.query(migration);
+  const postflight = await readFile("docs/release/homepage-ai-budget-postflight-v1.sql", "utf8");
+  const checks = (await pool.query(postflight)).rows;
+  assert.equal(checks.length, 9);
+  for (const check of checks) assert.equal(check.pass, true, check.check_name);
   const acl = (await pool.query(`SELECT
     has_function_privilege('anon', 'public.reserve_homepage_ai_budget_v1(uuid,integer,boolean,integer)', 'EXECUTE') AS anon_execute,
     has_function_privilege('authenticated', 'public.reserve_homepage_ai_budget_v1(uuid,integer,boolean,integer)', 'EXECUTE') AS auth_execute,

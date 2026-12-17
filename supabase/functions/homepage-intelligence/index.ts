@@ -1,7 +1,7 @@
 import { record, short, sourceFromEvent, type Row, type Source } from "./evidence.ts";
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { HOMEPAGE_MARKET_SYMBOLS, allowedHomepageTier, homepageFollowUps, parseHomepageRequest, safeSourceUrl, type HomepageContext } from "./policy.ts";
+import { HOMEPAGE_MARKET_SYMBOLS, allowedHomepageTier, homepageRolloutAllowsUser, homepageFollowUps, parseHomepageRequest, safeSourceUrl, type HomepageContext } from "./policy.ts";
 import { MODEL_HAIKU, MODEL_OPUS, MODEL_SONNET } from "../chat/chat-policy.ts";
 
 const cors = {
@@ -97,7 +97,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
   // Disabled until the owner separately authorizes deployment and activation.
-  if (Deno.env.get("HOMEPAGE_AI_ENABLED") !== "1") return json({ error: "GATED" }, 503);
+  const rolloutMode = Deno.env.get("HOMEPAGE_AI_ROLLOUT_MODE");
+  if (Deno.env.get("HOMEPAGE_AI_ENABLED") !== "1" ||
+    (rolloutMode !== "pilot" && rolloutMode !== "public")) return json({ error: "GATED" }, 503);
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -114,6 +116,8 @@ Deno.serve(async (req) => {
     const authClient = createClient(url, anonKey, { global: { headers: { Authorization: auth } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data: { user }, error: authError } = await authClient.auth.getUser();
     if (authError || !user) return json({ error: "SIGNUP_PROMPT" }, 401);
+    if (!homepageRolloutAllowsUser(rolloutMode, Deno.env.get("HOMEPAGE_AI_PILOT_USER_IDS"), user.id))
+      return json({ error: "GATED" }, 403);
     const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: profile, error: profileError } = await db.from("profiles").select("plan").eq("id", user.id).maybeSingle();
     if (profileError || !profile) return json({ error: "UNAVAILABLE" }, 503);
