@@ -1,3 +1,8 @@
+## 2026-12-17 — Homepage AI activation pending
+
+- Homepage UI merged in #342. AI remains disabled. Source-only pilot controls and postflight checks are prepared in the follow-up branch. Managed migration, Edge deployment, authenticated pilot and public activation remain pending separate authorization.
+- SEC ingestion remains paused and public filing coverage may be incomplete.
+
 ## 2026-12-16 — Homepage Phase B rollout pending
 
 - Local build, typecheck, focused tests, isolated PostgreSQL concurrency/ACL checks and synthetic signed-in visual checks passed. Edge typecheck passed using a local mirror of pinned upstream dependencies. Production acceptance remains unverified. The prepared budget migration and Edge function are unapplied and undeployed.

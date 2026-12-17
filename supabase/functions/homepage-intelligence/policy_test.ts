@@ -1,4 +1,4 @@
-import { allowedHomepageTier, homepageFollowUps, isSecArchive, parseHomepageRequest, safeSourceUrl } from "./policy.ts";
+import { homepageRolloutAllowsUser, allowedHomepageTier, homepageFollowUps, isSecArchive, parseHomepageRequest, safeSourceUrl } from "./policy.ts";
 
 function equal(actual: unknown, expected: unknown) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("Expected " + JSON.stringify(expected) + ", got " + JSON.stringify(actual));
@@ -40,4 +40,15 @@ Deno.test("follow-ups retain ticker and language without asserting a cause", () 
 Deno.test("follow-ups adapt to earnings and missing evidence", () => {
   equal(homepageFollowUps({ kind: "symbol", symbol: "AAPL" }, "en", "Review earnings", true)[0], "Which AAPL figures are documented?");
   equal(homepageFollowUps({ kind: "symbol", symbol: "AAPL" }, "en", "Why is AAPL moving?", false)[0], "What data is missing to evaluate AAPL?");
+});
+
+Deno.test("rollout requires an explicit mode and a valid pilot allowlist", () => {
+  const id = "00000000-0000-0000-0000-000000000001";
+  equal(homepageRolloutAllowsUser(undefined, id, id), false);
+  equal(homepageRolloutAllowsUser("unknown", id, id), false);
+  equal(homepageRolloutAllowsUser("pilot", undefined, id), false);
+  equal(homepageRolloutAllowsUser("pilot", id + ",bad", id), false);
+  equal(homepageRolloutAllowsUser("pilot", id, "00000000-0000-0000-0000-000000000002"), false);
+  equal(homepageRolloutAllowsUser("pilot", " " + id + " ", id), true);
+  equal(homepageRolloutAllowsUser("public", undefined, id), true);
 });

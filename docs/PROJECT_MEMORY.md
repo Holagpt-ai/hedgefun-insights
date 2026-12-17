@@ -1,3 +1,9 @@
+## 2026-12-17 — Homepage AI rollout preparation
+
+- PR #342 merged as `eba9788836b0ffc8e9756b16c1d144038f38cfed`. Vercel reported success and the owner supplied a live homepage screenshot. Interactive production acceptance remains unverified.
+- A source-only follow-up adds explicit server rollout modes and a verified-user pilot allowlist, plus a read-only postflight SQL check and release/rollback sequence in `docs/release/homepage-ai-controlled-rollout-v1.md`. Both gates remain off. No production migration, function deployment or provider call was made.
+- Isolated PostgreSQL quota and postflight tests passed. Nine Deno policy/evidence tests and Edge typecheck against mirrored pinned upstream dependencies passed.
+
 ## 2026-12-17 — Homepage layout approved for integration review
 
 - Owner approved the visual direction for integration with ongoing fine-tuning. Homepage spacing, card padding, rail width and page dimensions are controlled by scoped CSS custom properties in `src/components/home/v21/homepage-v21.css`. Existing responsive rules and visual defaults are retained.
