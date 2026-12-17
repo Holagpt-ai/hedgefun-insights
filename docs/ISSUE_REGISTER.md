@@ -1,6 +1,6 @@
 ## 2026-12-16 — Homepage Phase B rollout pending
 
-- Local build, typecheck, focused tests, isolated PostgreSQL concurrency/ACL checks and synthetic signed-in visual checks passed. Normal Edge CI and production acceptance remain unverified. The prepared budget migration and Edge function are unapplied and undeployed.
+- Local build, typecheck, focused tests, isolated PostgreSQL concurrency/ACL checks and synthetic signed-in visual checks passed. Edge typecheck passed using a local mirror of pinned upstream dependencies. Production acceptance remains unverified. The prepared budget migration and Edge function are unapplied and undeployed.
 - Existing SEC coverage is paused; the public filings card explicitly discloses incomplete coverage. No fresh-ingestion claim is made.
 
 ## 2026-12-16 — Homepage Phase A acceptance items

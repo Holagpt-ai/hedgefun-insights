@@ -3,7 +3,7 @@
 - Continue on `cursor/homepage-intelligence-phase-a-20261216`. Local acceptance corrected a TypeScript history-role inference error, an obsolete calendar test expectation, and the Edge client type.
 - Passed: Vite build, project typecheck, 17 focused Vitest tests, 8 Deno policy/evidence tests, migration order, integrity and 5 integrity tests. Isolated PostgreSQL acceptance passed ACL and concurrent quota checks via `node scripts/supabase/homepage-ai-budget-pg-test.mjs`.
 - Browser smoke checks used intercepted fixtures on desktop/mobile. A synthetic Pro session verified heatmap preview, Spanish switching, plan selection and chart navigation. Production auth and provider calls remain unverified.
-- Edge typecheck passed with locally installed Supabase JS 2.45.0 declarations and skipLibCheck. The remote esm.sh import could not be resolved directly in this environment. Run normal Edge CI before release.
+- Edge typecheck passed against the pinned esm.sh dependency graph via a local HTTP mirror of upstream responses. Direct Deno network access is blocked. GitHub reports Vercel preview success for 73393a66. The preview redirects unauthenticated visitors to Vercel sign-in. No GitHub Actions run was reported for this commit.
 - No production changes. The client and server AI gates remain off, the budget migration is unapplied and SEC ingestion remains paused. Review branch CI before any separately authorized merge or rollout.
 
 ## 2026-12-16 — Homepage intelligence Phase B handoff
