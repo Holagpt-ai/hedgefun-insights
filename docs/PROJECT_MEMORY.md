@@ -1,3 +1,29 @@
+## 2026-12-17 — Homepage layout approved for integration review
+
+- Owner approved the visual direction for integration with ongoing fine-tuning. Homepage spacing, card padding, rail width and page dimensions are controlled by scoped CSS custom properties in `src/components/home/v21/homepage-v21.css`. Existing responsive rules and visual defaults are retained.
+- AI remains gated on client and server. The budget migration and Edge deployment require separate production authorization.
+
+## 2026-12-16 — Homepage Phase B local acceptance
+
+- Branch `cursor/homepage-intelligence-phase-a-20261216` passed the local Vite build, project typecheck, 17 focused Vitest tests, 8 Deno policy/evidence tests, migration ordering and integrity checks.
+- The isolated PostgreSQL runner `scripts/supabase/homepage-ai-budget-pg-test.mjs` verified role ACLs, invalid identity, minute/daily limits and concurrent global/deep caps. No remote database was connected.
+- Desktop/mobile local browser smoke checks passed with mocked data. A synthetic Pro session verified model locks, heatmap preview, Spanish switching and chart navigation. These checks do not establish production readiness.
+- Edge handler typechecked successfully against the pinned esm.sh Supabase JS 2.45.0 dependency graph via a local HTTP mirror of the upstream responses. Direct Deno network access is blocked. GitHub reports Vercel preview success for commit 73393a66; the preview requires Vercel sign-in. AI remains disabled; no deployment to production, migration or production activation occurred.
+
+## 2026-12-16 — Homepage intelligence Phase B (source only)
+
+- Branch `cursor/homepage-intelligence-phase-a-20261216` wires contextual homepage actions to an isolated `homepage-intelligence` Edge function. The client constant and server environment gate remain disabled by default.
+- Public filings use the existing paginated public catalyst RPC, bounded to seven days and three pages. SEC coverage remains paused and may be incomplete. No SEC ingestion or checkpoint was changed.
+- The prepared `20261216230000_homepage_ai_budget_v1.sql` migration reserves per-user, minute, global and deep-model budgets atomically through a service-role-only RPC. It has not been applied. The endpoint requires a verified signed-in user, server-read plan and successful reservation before any provider request.
+- AI answers use stored, source-linked evidence and bounded history. Follow-ups are generated from intent and available context. No new provider credentials or live feeds were activated.
+
+## 2026-12-16 — Homepage intelligence Phase A (branch only)
+
+- Branch `cursor/homepage-intelligence-phase-a-20261216` contains the isolated frontend implementation from Lovable draft `drft_01ma0hkjzheavah8tptpsyeeav` at `e284ab4d1d4c7c60831b74d68afcd2022fc6e047`, transplanted onto main `196dd91b1ddfd2fd513a5835c600d044cc0f9c8a`.
+- The homepage uses the existing shell, scoped styles, EN/ES copy, a unified composer, heatmap and ticker previews, plan-aware model choices and market context. Both heatmap and table ticker links target the chart.
+- Homepage AI remains fail-closed via `HOMEPAGE_AI_ENABLED`. Model selection is presentation only. Server-side entitlement and abuse controls must be verified before activation. No production changes were made.
+- The filings card and sourced AI explanations remain unconnected. Historical heatmap periods remain unavailable. Continue Phase B on this branch with separately scoped backend wiring and acceptance. Do not enable real-time feeds or billing.
+
 ## 2026-12-15 — Stocksist GA4 property
 
 - Created Google Analytics account Stocksist and web property/stream Stocksist Web for https://stocksist.com. Measurement ID `G-R6SRCT2JB0`. GTM `GTM-MZP5DFWF` version 2 reports live with the Google tag and `signup_complete` and successful `newsletter_subscribe` event tags scoped to `stocksist.com`. The previous ID was `G-BK613PL2H1`.

@@ -1,3 +1,30 @@
+## 2026-12-17 — Homepage integration review
+
+- Owner approved the current visual direction for integration and expects continued layout tuning. Review the homepage PR against main. Adjust the scoped `--hp-gap`, `--hp-card-padding`, `--hp-rail-width`, `--hp-page-max-width`, `--hp-page-padding` and `--hp-mobile-page-padding` tokens for future tuning.
+- The CSS change preserves existing values. Local acceptance for the preceding implementation passed build, typecheck, focused tests, isolated PostgreSQL checks and mocked browser smoke checks. AI is disabled and no production backend rollout is authorized.
+
+## 2026-12-16 — Homepage Phase B acceptance handoff
+
+- Continue on `cursor/homepage-intelligence-phase-a-20261216`. Local acceptance corrected a TypeScript history-role inference error, an obsolete calendar test expectation, and the Edge client type.
+- Passed: Vite build, project typecheck, 17 focused Vitest tests, 8 Deno policy/evidence tests, migration order, integrity and 5 integrity tests. Isolated PostgreSQL acceptance passed ACL and concurrent quota checks via `node scripts/supabase/homepage-ai-budget-pg-test.mjs`.
+- Browser smoke checks used intercepted fixtures on desktop/mobile. A synthetic Pro session verified heatmap preview, Spanish switching, plan selection and chart navigation. Production auth and provider calls remain unverified.
+- Edge typecheck passed against the pinned esm.sh dependency graph via a local HTTP mirror of upstream responses. Direct Deno network access is blocked. GitHub reports Vercel preview success for 73393a66. The preview redirects unauthenticated visitors to Vercel sign-in. No GitHub Actions run was reported for this commit.
+- No production changes. The client and server AI gates remain off, the budget migration is unapplied and SEC ingestion remains paused. Review branch CI before any separately authorized merge or rollout.
+
+## 2026-12-16 — Homepage intelligence Phase B handoff
+
+- Continue on `cursor/homepage-intelligence-phase-a-20261216`, based on `79029b817ba27a19d51af17cf22679cebb2aeaf3`. Source-only work includes the homepage UI actions, isolated Edge handler, prepared budget migration and tests. No merge, deployment, migration execution or activation occurred.
+- Local verification used Node's TypeScript stripping to run the policy and evidence tests plus filing-selection assertions. Full Vite build, TypeScript project checks, Deno runtime tests and pgTAP/database concurrency checks remain unverified in this environment.
+- Run `npm run typecheck`, `npm run test -- src/lib/homepage/__tests__/homepage-filing-selection.test.ts src/components/home/v21/homepage-phase-a.test.ts`, `npm run build`, and `deno test supabase/functions/homepage-intelligence/*_test.ts` in the project environment. Run the prepared pgTAP test only in an isolated database with the migration applied.
+- Before any separately authorized rollout, validate role permissions and concurrent quota reservations, signed-in plan states, source links, Spanish/mobile rendering and error states. The frontend constant and server `HOMEPAGE_AI_ENABLED` gate remain off. SEC recovery stays paused.
+
+## 2026-12-16 — Homepage intelligence Phase A handoff
+
+- Work on `cursor/homepage-intelligence-phase-a-20261216`. The frontend draft was ported to GitHub main `196dd91b1ddfd2fd513a5835c600d044cc0f9c8a`; Lovable draft commit `e284ab4d1d4c7c60831b74d68afcd2022fc6e047`. No merge, deployment, migration or production activation was performed.
+- Lovable reported build and type check passing, integrity clean and 29 focused tests passing. One existing calendar outbound test failed. These results are from the draft environment; run branch CI independently.
+- Phase B remains: connect a verified filings/announcements feed, source-backed AI explanations and follow-ups, and enforce server-side entitlement, rate and cost controls before any homepage AI activation. Keep delayed market data.
+- Check signed-in Pro/Unlimited states, Spanish rendering and a dense heatmap in acceptance. The draft could only visually exercise a small dataset. Verify chart navigation and the calendar test discrepancy.
+
 ## 2026-12-15 — Stocksist GA4 property
 
 - Created Google Analytics account Stocksist and web property/stream Stocksist Web for https://stocksist.com. Measurement ID `G-R6SRCT2JB0`. GTM `GTM-MZP5DFWF` version 2 reports live with the Google tag and `signup_complete` and successful `newsletter_subscribe` event tags scoped to `stocksist.com`. The previous ID was `G-BK613PL2H1`.

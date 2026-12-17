@@ -1,3 +1,17 @@
+## 2026-12-17 — Homepage layout tuning
+
+- Centralize the homepage's primary spacing, rail width and page dimensions as scoped CSS properties while retaining the approved defaults.
+
+## 2026-12-16 — Homepage Phase B acceptance corrections
+
+- Preserve typed conversation roles, correct the catalyst calendar test to its actual route, and type the Edge database client explicitly.
+- Add an isolated PostgreSQL acceptance runner for budget ACL and concurrent quota behavior. No production changes.
+
+## 2026-12-16 — Homepage intelligence Phase B (branch source)
+
+- Added contextual explain actions, public filing and announcement selection, source-linked inline answers and contextual follow-ups.
+- Prepared a gated, authenticated Edge handler with server-side plan resolution, bounded requests and atomic quota reservation migration. No production activation or deployment.
+
 ## 2026-12-15 — Stocksist GA4 property
 
 - Align the public measurement ID with the new Stocksist Web stream `G-R6SRCT2JB0`. GTM `GTM-MZP5DFWF` version 2 reports live with signup and successful newsletter tags. GA4 receipt remains unverified.

@@ -1,0 +1,28 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { fetchHomepageFilings } from "@/lib/homepage/homepage-filings";
+import { homepageIntelligenceCopy } from "@/lib/homepage/homepage-intelligence";
+import { publicStockDetailPath } from "@/lib/public/public-workflow-links";
+import { useHomepageCopy } from "./HomepageTabs";
+import { HomepageExplainButton } from "./HomepageIntelligenceContext";
+
+export function FilingsCard() {
+  const { copy, lang } = useHomepageCopy();
+  const labels = homepageIntelligenceCopy[lang];
+  const query = useQuery({ queryKey: ["homepage-public-filings", new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date())], queryFn: fetchHomepageFilings, staleTime: 300_000 });
+  return <section className="hp-card hp-grow" aria-labelledby="hp-filings-title">
+    <div className="hp-head"><h2 id="hp-filings-title">{labels.filingTitle}</h2><Link to="/calendar">{copy.viewAll}</Link></div>
+    <p className="hp-data-note">{labels.filingWindow} · {labels.filingCoverage}</p>
+    {query.isLoading ? <p role="status">{labels.loading}</p> : query.isError ? <p role="status">{labels.filingError}</p>
+      : !query.data?.rows.length ? <p className="hp-empty">{labels.filingEmpty}</p>
+      : <ul className="hp-brief">{query.data.rows.map((row) => <li key={row.id}>
+        <div className="hp-head"><Link to={publicStockDetailPath(row.symbol)}>{row.symbol}</Link>
+          <HomepageExplainButton context={{ kind: "filing", id: row.id }} subject={row.title} /></div>
+        <a href={row.url} target="_blank" rel="noopener noreferrer">{row.title}</a>
+        <small>{row.source} · {row.date}</small>
+      </li>)}</ul>}
+    {query.data?.partial && <p className="hp-data-note">{labels.filingPartial}</p>}
+  </section>;
+}

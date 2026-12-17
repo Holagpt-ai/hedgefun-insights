@@ -3,6 +3,64 @@ import type { HomepageCalendarTab } from "@/config/homepage-v21";
 export type HomepageV21Lang = "en" | "es";
 
 type HomepageV21CopyBundle = {
+  briefTitle: string;
+  briefEmpty: string;
+  viewAll: string;
+  filingsTitle: string;
+  filingsEmpty: string;
+  heatmapTitle: string;
+  significantMoves: string;
+  marketOverview: string;
+  heatmapPeriod: string;
+  notAvailable: string;
+  tableView: string;
+  expand: string;
+  explainHeatmap: string;
+  aiDisabled: string;
+  modelLabel: string;
+  modelFast: string;
+  modelStandard: string;
+  modelDeep: string;
+  modelFastHint: string;
+  modelStandardHint: string;
+  modelDeepHint: string;
+  modelRequires: string;
+  modelPlanSuffix: string;
+  modelGateNote: string;
+  previewNoAi: string;
+  previewOpenChart: string;
+  previewPrice: string;
+  previewMarketCap: string;
+  previewIndustry: string;
+  loadingData: string;
+  heatmapError: string;
+  heatmapEmpty: string;
+  heatmapData: string;
+  sector: string;
+  symbol: string;
+  change: string;
+  tileSize: string;
+  otherSector: string;
+  showMonth: string;
+  showWeek: string;
+  volumeAny: string;
+  volume100k: string;
+  volume1m: string;
+  volumeLabel: string;
+  explain: string;
+  dataHours: string;
+  commands: string;
+  aiAnswer: string;
+  close: string;
+  continueAi: string;
+  tryLabel: string;
+  ipoTitle: string;
+  ipoRecent: string;
+  ipoUpcoming: string;
+  source: string;
+  checked: string;
+  upgrade: string;
+  aiError: string;
   heroTitlePrefix: string;
   heroTitleEmphasis: string;
   heroSub: string;
@@ -42,11 +100,70 @@ type HomepageV21CopyBundle = {
 };
 
 const en: HomepageV21CopyBundle = {
+  briefTitle: "What matters today",
+  briefEmpty: "Market facts will appear when data is available.",
+  viewAll: "View all →",
+  filingsTitle: "Filings & Announcements",
+  filingsEmpty: "The homepage filings feed is not connected yet. Visit the calendar for available announcements.",
+  heatmapTitle: "Market Heatmap",
+  significantMoves: "Significant Moves",
+  marketOverview: "Market overview",
+  heatmapPeriod: "Heatmap period",
+  notAvailable: "Not available yet",
+  tableView: "Table view",
+  expand: "Expand",
+  explainHeatmap: "Explain the market heatmap",
+  aiDisabled: "Homepage AI is disabled pending approved server-side protection.",
+  modelLabel: "Analysis model",
+  modelFast: "Quick",
+  modelStandard: "Standard",
+  modelDeep: "Deep",
+  modelFastHint: "Rapid synthesis",
+  modelStandardHint: "Balanced analysis",
+  modelDeepHint: "Highest-detail reasoning",
+  modelRequires: "Requires the",
+  modelPlanSuffix: "plan",
+  modelGateNote: "Choosing a model does not turn it on.",
+  previewNoAi: "No sourced AI explanation is available for this stock.",
+  previewOpenChart: "Click or press Enter to open the chart.",
+  previewPrice: "Price",
+  previewMarketCap: "Market cap",
+  previewIndustry: "Industry",
+  loadingData: "Loading market data…",
+  heatmapError: "Market heatmap is temporarily unavailable.",
+  heatmapEmpty: "No sector and market-cap data available.",
+  heatmapData: "Heatmap data",
+  sector: "Sector",
+  symbol: "Symbol",
+  change: "Change",
+  tileSize: "Tile size = approximate market cap",
+  otherSector: "Other",
+  showMonth: "Show month",
+  showWeek: "Show week",
+  volumeAny: "Any volume",
+  volume100k: "Min volume: 100K",
+  volume1m: "Min volume: 1M",
+  volumeLabel: "Minimum volume",
+  explain: "Explain",
+  dataHours: "Data hours",
+  commands: "Commands",
+  aiAnswer: "AI answer",
+  close: "Close",
+  continueAi: "Continue in AI Analyst",
+  tryLabel: "Try",
+  ipoTitle: "IPOs",
+  ipoRecent: "Recent",
+  ipoUpcoming: "Upcoming",
+  source: "Source",
+  checked: "Checked",
+  upgrade: "Daily limit reached. Explore Pro for more access.",
+  aiError: "Analysis is unavailable. Try again later.",
+
   heroTitlePrefix: "Stock Market Intelligence for",
   heroTitleEmphasis: "Every Investor",
   heroSub:
     "Research stocks, track session movers, and follow the catalysts that matter.",
-  heroSearchPlaceholder: "Search a company or ticker to start your analysis",
+  heroSearchPlaceholder: "Search a ticker, ask a question, or type / for commands",
   heroSearchButton: "Search",
   heroCreateAccount: "Create free account",
   trendingLabel: "Trending:",
@@ -87,41 +204,100 @@ const en: HomepageV21CopyBundle = {
 
 export const HOMEPAGE_V21_TOOL_COPY = {
   en: {
-    watchlistDesc: "Your tickers, alerts and price moves in one personal list that follows you everywhere.",
+    watchlistDesc: "Tickers and alerts",
     watchlistGo: "Open Watchlist",
-    screenerDesc: "Filter thousands of stocks by price, sector, momentum and value to find your next idea.",
+    screenerDesc: "Filter by sector, value",
     screenerGo: "Run a screen",
-    moversDesc: "The session’s biggest verified gainers and losers — and the catalyst behind each move.",
+    moversDesc: "Gainers and losers",
     moversGo: "See movers",
-    calendarsDesc: "Earnings, economic data and catalysts in one place.",
+    calendarsDesc: "Reports and catalysts",
     calendarsGo: "View calendars",
-    trendingDesc: "The tickers and stories other investors are watching right now, ranked by attention.",
+    trendingDesc: "Tickers gaining attention",
     trendingGo: "See what’s trending",
-    proDesc: "Dashboard, Market Radar and AI Analyst — verified movers with the news behind them.",
+    proDesc: "Radar, AI Analyst",
     proGo: "Explore Pro",
   },
   es: {
-    watchlistDesc: "Tus tickers, alertas y movimientos en una lista personal que te acompaña.",
+    watchlistDesc: "Tickers y alertas",
     watchlistGo: "Abrir seguimiento",
-    screenerDesc: "Filtra miles de acciones por precio, sector, momentum y valor.",
+    screenerDesc: "Filtra por sector y valor",
     screenerGo: "Ejecutar filtro",
-    moversDesc: "Los mayores ganadores y perdedores verificados de la sesión.",
+    moversDesc: "Ganadores y perdedores",
     moversGo: "Ver movimientos",
-    calendarsDesc: "Ganancias, datos macro y catalizadores en un solo lugar.",
+    calendarsDesc: "Informes y catalizadores",
     calendarsGo: "Ver calendarios",
-    trendingDesc: "Los tickers y temas que otros inversores siguen ahora, por atención.",
+    trendingDesc: "Tickers que ganan atención",
     trendingGo: "Ver tendencias",
-    proDesc: "Panel, Market Radar y analista IA — movimientos verificados con contexto.",
+    proDesc: "Radar, analista IA",
     proGo: "Explorar Pro",
   },
 } as const;
 
 const es: HomepageV21CopyBundle = {
+  briefTitle: "Qué importa hoy",
+  briefEmpty: "Los datos del mercado aparecerán cuando estén disponibles.",
+  viewAll: "Ver todo →",
+  filingsTitle: "Informes y anuncios",
+  filingsEmpty: "El feed de informes aún no está conectado. Consulta el calendario para ver los anuncios disponibles.",
+  heatmapTitle: "Mapa del mercado",
+  significantMoves: "Movimientos relevantes",
+  marketOverview: "Resumen del mercado",
+  heatmapPeriod: "Periodo del mapa",
+  notAvailable: "Aún no disponible",
+  tableView: "Vista de tabla",
+  expand: "Ampliar",
+  explainHeatmap: "Explicar el mapa del mercado",
+  aiDisabled: "La IA de inicio está desactivada hasta aprobar la protección del servidor.",
+  modelLabel: "Modelo de análisis",
+  modelFast: "Rápido",
+  modelStandard: "Estándar",
+  modelDeep: "Profundo",
+  modelFastHint: "Síntesis rápida",
+  modelStandardHint: "Análisis equilibrado",
+  modelDeepHint: "Razonamiento con el máximo detalle",
+  modelRequires: "Requiere el plan",
+  modelPlanSuffix: "",
+  modelGateNote: "Elegir un modelo no la activa.",
+  previewNoAi: "No hay una explicación de IA con fuentes para esta acción.",
+  previewOpenChart: "Haz clic o pulsa Intro para abrir el gráfico.",
+  previewPrice: "Precio",
+  previewMarketCap: "Capitalización",
+  previewIndustry: "Industria",
+  loadingData: "Cargando datos del mercado…",
+  heatmapError: "El mapa del mercado no está disponible temporalmente.",
+  heatmapEmpty: "No hay datos de sectores y capitalización disponibles.",
+  heatmapData: "Datos del mapa",
+  sector: "Sector",
+  symbol: "Símbolo",
+  change: "Cambio",
+  tileSize: "Tamaño = capitalización aproximada",
+  otherSector: "Otros",
+  showMonth: "Mostrar mes",
+  showWeek: "Mostrar semana",
+  volumeAny: "Cualquier volumen",
+  volume100k: "Volumen mín.: 100K",
+  volume1m: "Volumen mín.: 1M",
+  volumeLabel: "Volumen mínimo",
+  explain: "Explicar",
+  dataHours: "Horario de datos",
+  commands: "Comandos",
+  aiAnswer: "Respuesta de IA",
+  close: "Cerrar",
+  continueAi: "Continuar en el analista IA",
+  tryLabel: "Prueba",
+  ipoTitle: "OPVs",
+  ipoRecent: "Recientes",
+  ipoUpcoming: "Próximas",
+  source: "Fuente",
+  checked: "Consultado",
+  upgrade: "Límite diario alcanzado. Explora Pro para más acceso.",
+  aiError: "El análisis no está disponible. Inténtalo más tarde.",
+
   heroTitlePrefix: "Inteligencia bursátil para",
   heroTitleEmphasis: "cada inversor",
   heroSub:
     "Investiga acciones, sigue los movimientos de la sesión y los catalizadores relevantes.",
-  heroSearchPlaceholder: "Busca una empresa o ticker para comenzar tu análisis",
+  heroSearchPlaceholder: "Busca un ticker, haz una pregunta o escribe / para comandos",
   heroSearchButton: "Buscar",
   heroCreateAccount: "Crear cuenta gratis",
   trendingLabel: "Tendencias:",
