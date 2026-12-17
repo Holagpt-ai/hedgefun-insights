@@ -1,3 +1,8 @@
+## 2026-12-17 — Homepage integration review
+
+- Owner approved the current visual direction for integration and expects continued layout tuning. Review the homepage PR against main. Adjust the scoped `--hp-gap`, `--hp-card-padding`, `--hp-rail-width`, `--hp-page-max-width`, `--hp-page-padding` and `--hp-mobile-page-padding` tokens for future tuning.
+- The CSS change preserves existing values. Local acceptance for the preceding implementation passed build, typecheck, focused tests, isolated PostgreSQL checks and mocked browser smoke checks. AI is disabled and no production backend rollout is authorized.
+
 ## 2026-12-16 — Homepage Phase B acceptance handoff
 
 - Continue on `cursor/homepage-intelligence-phase-a-20261216`. Local acceptance corrected a TypeScript history-role inference error, an obsolete calendar test expectation, and the Edge client type.

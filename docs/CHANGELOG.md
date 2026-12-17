@@ -1,3 +1,7 @@
+## 2026-12-17 — Homepage layout tuning
+
+- Centralize the homepage's primary spacing, rail width and page dimensions as scoped CSS properties while retaining the approved defaults.
+
 ## 2026-12-16 — Homepage Phase B acceptance corrections
 
 - Preserve typed conversation roles, correct the catalyst calendar test to its actual route, and type the Edge database client explicitly.

@@ -1,3 +1,8 @@
+## 2026-12-17 — Homepage layout approved for integration review
+
+- Owner approved the visual direction for integration with ongoing fine-tuning. Homepage spacing, card padding, rail width and page dimensions are controlled by scoped CSS custom properties in `src/components/home/v21/homepage-v21.css`. Existing responsive rules and visual defaults are retained.
+- AI remains gated on client and server. The budget migration and Edge deployment require separate production authorization.
+
 ## 2026-12-16 — Homepage Phase B local acceptance
 
 - Branch `cursor/homepage-intelligence-phase-a-20261216` passed the local Vite build, project typecheck, 17 focused Vitest tests, 8 Deno policy/evidence tests, migration ordering and integrity checks.
