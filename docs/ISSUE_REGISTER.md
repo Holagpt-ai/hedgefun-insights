@@ -1,14 +1,6 @@
 ## 2026-12-17 — Homepage AI activation pending
-## 2026-12-17 — Homepage gateway JWT enforcement pending
 
-- The function deployed with its AI gate off, but unauthenticated and invalid bearer requests reached the gate and returned 503. Add an explicit `verify_jwt = true` configuration and verify enforcement after redeployment. Keep AI disabled.
-
-## 2026-12-17 — Homepage Edge deployment blocked
-
-- Lovable's bundler rejected the import of `../chat/chat-policy.ts`. The source correction uses shared model IDs in `_shared`. The managed budget migration is verified and must not be replayed. Edge deployment and controlled AI activation remain pending.
-
-
-- Homepage UI merged in #342. AI remains disabled. Source-only pilot controls and postflight checks are prepared in the follow-up branch. Managed migration, Edge deployment, authenticated pilot and public activation remain pending separate authorization.
+- The homepage Edge deployment and gateway JWT checks passed. A signed-in end-to-end AI request remains unverified. Pilot or public activation requires separate owner authorization.
 - SEC ingestion remains paused and public filing coverage may be incomplete.
 
 ## 2026-12-16 — Homepage Phase B rollout pending

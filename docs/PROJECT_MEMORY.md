@@ -1,3 +1,9 @@
+## 2026-12-17 — Homepage Edge deployment verified
+
+- PR #345 merged at `310ec78946d4f21e58092bf33adcc3af77832200`. Lovable reports deploying only `homepage-intelligence` from synced revision `e2494b49fa59de092d7d29155a5de2528c5b2932`, with the function closure and config matching main.
+- Gateway probes returned 401 for missing and invalid bearer tokens. The public anon bearer reached the disabled gate and returned 503. The platform did not expose a deployment version or live bundle readback.
+- AI remains disabled. The managed budget migration is already applied at Drizzle ledger 99. Lovable reported 0 budget rows and 36 unchanged scheduled jobs. No frontend was published.
+
 ## 2026-12-17 — Homepage Edge deployment and JWT correction
 
 - PR #344 merged at `ce72bb84b50a8fb317e8696bb0a31657f01d92d5`. Lovable deployed only `homepage-intelligence` from synced source `d366f6d82303c1f632af15aa631daf0399d3954f`; the function dependency closure matched main. Deployment version was not exposed.
