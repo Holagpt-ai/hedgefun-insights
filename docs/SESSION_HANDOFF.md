@@ -1,3 +1,10 @@
+## 2026-12-17 — Homepage AI rollout preparation
+
+- Main merged PR #342 at `eba9788836b0ffc8e9756b16c1d144038f38cfed`; Vercel reported success. The owner supplied a live layout screenshot.
+- Review the source-only rollout follow-up and `docs/release/homepage-ai-controlled-rollout-v1.md`. It adds explicit pilot/public modes, a server-side pilot allowlist, and a read-only postflight SQL check.
+- Local verification passed the isolated PostgreSQL quota/postflight runner, 9 Deno tests and Edge typecheck via a local mirror of pinned upstream dependencies.
+- No production operations were performed. Separate authorization is required for managed migration/Edge deployment and for a bounded pilot or public activation. Client and server gates remain off. SEC remains paused.
+
 ## 2026-12-17 — Homepage integration review
 
 - Owner approved the current visual direction for integration and expects continued layout tuning. Review the homepage PR against main. Adjust the scoped `--hp-gap`, `--hp-card-padding`, `--hp-rail-width`, `--hp-page-max-width`, `--hp-page-padding` and `--hp-mobile-page-padding` tokens for future tuning.

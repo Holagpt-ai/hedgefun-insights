@@ -88,3 +88,14 @@ export function homepageFollowUps(context: HomepageContext | null, language: "en
     ? ["¿Qué fuentes respaldan esta respuesta?", "¿Qué datos adicionales debería revisar?"]
     : ["Which sources support this answer?", "What additional data should I review?"];
 }
+
+// Both the master gate and an explicit rollout mode are required by the handler.
+// A malformed or empty pilot list never grants access.
+export function homepageRolloutAllowsUser(mode: string | undefined, pilotIds: string | undefined, userId: string): boolean {
+  if (mode === "public") return true;
+  if (mode !== "pilot" || !pilotIds || pilotIds.length > 8192) return false;
+  const ids = pilotIds.split(",").map((id) => id.trim().toLowerCase());
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  return ids.length <= 100 && ids.every((id) => uuid.test(id)) &&
+    uuid.test(userId.toLowerCase()) && ids.includes(userId.toLowerCase());
+}
