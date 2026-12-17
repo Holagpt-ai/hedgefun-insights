@@ -91,7 +91,7 @@ export function HomepageHeroV21() {
       }
       const answer = body as HomepageAnswer;
       setResult(answer); contextRef.current = answer.context ?? context;
-      historyRef.current = [...history, { role: "user", content: q }, { role: "assistant", content: answer.answer.slice(0, 2000) }].slice(-6);
+      historyRef.current = [...history, { role: "user" as const, content: q }, { role: "assistant" as const, content: answer.answer.slice(0, 2000) }].slice(-6);
     } catch { if (!abort.signal.aborted) setAnswerError("UNAVAILABLE"); }
     finally { if (!abort.signal.aborted) setAnswerLoading(false); }
   }, [user, model, lang]);

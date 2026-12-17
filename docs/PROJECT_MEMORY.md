@@ -1,3 +1,10 @@
+## 2026-12-16 — Homepage Phase B local acceptance
+
+- Branch `cursor/homepage-intelligence-phase-a-20261216` passed the local Vite build, project typecheck, 17 focused Vitest tests, 8 Deno policy/evidence tests, migration ordering and integrity checks.
+- The isolated PostgreSQL runner `scripts/supabase/homepage-ai-budget-pg-test.mjs` verified role ACLs, invalid identity, minute/daily limits and concurrent global/deep caps. No remote database was connected.
+- Desktop/mobile local browser smoke checks passed with mocked data. A synthetic Pro session verified model locks, heatmap preview, Spanish switching and chart navigation. These checks do not establish production readiness.
+- Edge handler typechecked against locally installed Supabase JS 2.45.0 declarations with library checking skipped. Direct remote import resolution was unavailable. AI remains disabled; no deployment, migration or production activation occurred.
+
 ## 2026-12-16 — Homepage intelligence Phase B (source only)
 
 - Branch `cursor/homepage-intelligence-phase-a-20261216` wires contextual homepage actions to an isolated `homepage-intelligence` Edge function. The client constant and server environment gate remain disabled by default.

@@ -1,6 +1,6 @@
 import { record, short, sourceFromEvent, type Row, type Source } from "./evidence.ts";
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { HOMEPAGE_MARKET_SYMBOLS, allowedHomepageTier, homepageFollowUps, parseHomepageRequest, safeSourceUrl, type HomepageContext } from "./policy.ts";
 import { MODEL_HAIKU, MODEL_OPUS, MODEL_SONNET } from "../chat/chat-policy.ts";
 
@@ -32,7 +32,7 @@ async function boundedJson(req: Request): Promise<unknown> {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-async function loadEvidence(db: ReturnType<typeof createClient>, context: HomepageContext | null) {
+async function loadEvidence(db: SupabaseClient, context: HomepageContext | null) {
   const sources: Source[] = [];
   const facts: Row[] = [];
   if (!context) {

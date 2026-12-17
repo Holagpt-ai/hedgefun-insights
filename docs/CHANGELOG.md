@@ -1,3 +1,8 @@
+## 2026-12-16 — Homepage Phase B acceptance corrections
+
+- Preserve typed conversation roles, correct the catalyst calendar test to its actual route, and type the Edge database client explicitly.
+- Add an isolated PostgreSQL acceptance runner for budget ACL and concurrent quota behavior. No production changes.
+
 ## 2026-12-16 — Homepage intelligence Phase B (branch source)
 
 - Added contextual explain actions, public filing and announcement selection, source-linked inline answers and contextual follow-ups.

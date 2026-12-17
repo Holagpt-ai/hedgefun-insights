@@ -40,9 +40,14 @@ describe("homepage calendar event contract", () => {
     expect(out).toEqual({ kind: "link", href: "/earnings?calDate=2026-11-26" });
   });
 
-  it("does not send catalyst tab to earnings calendar", () => {
+  it("links the catalyst tab to the catalyst calendar", () => {
     const out = buildHomepageCalendarOutbound("catalyst", "2026-11-26");
-    expect(out).toEqual({ kind: "info" });
+    expect(out.kind).toBe("link");
+    if (out.kind !== "link") throw new Error("Expected a calendar link");
+    const url = new URL(out.href, "https://stocksist.com");
+    expect(url.pathname).toBe("/calendar");
+    expect(url.searchParams.get("calDate")).toBe("2026-11-26");
+    expect(url.searchParams.get("calTab")).toBe("catalyst");
   });
 
   it("routes earnings to the earnings tab only", () => {

@@ -1,3 +1,11 @@
+## 2026-12-16 — Homepage Phase B acceptance handoff
+
+- Continue on `cursor/homepage-intelligence-phase-a-20261216`. Local acceptance corrected a TypeScript history-role inference error, an obsolete calendar test expectation, and the Edge client type.
+- Passed: Vite build, project typecheck, 17 focused Vitest tests, 8 Deno policy/evidence tests, migration order, integrity and 5 integrity tests. Isolated PostgreSQL acceptance passed ACL and concurrent quota checks via `node scripts/supabase/homepage-ai-budget-pg-test.mjs`.
+- Browser smoke checks used intercepted fixtures on desktop/mobile. A synthetic Pro session verified heatmap preview, Spanish switching, plan selection and chart navigation. Production auth and provider calls remain unverified.
+- Edge typecheck passed with locally installed Supabase JS 2.45.0 declarations and skipLibCheck. The remote esm.sh import could not be resolved directly in this environment. Run normal Edge CI before release.
+- No production changes. The client and server AI gates remain off, the budget migration is unapplied and SEC ingestion remains paused. Review branch CI before any separately authorized merge or rollout.
+
 ## 2026-12-16 — Homepage intelligence Phase B handoff
 
 - Continue on `cursor/homepage-intelligence-phase-a-20261216`, based on `79029b817ba27a19d51af17cf22679cebb2aeaf3`. Source-only work includes the homepage UI actions, isolated Edge handler, prepared budget migration and tests. No merge, deployment, migration execution or activation occurred.

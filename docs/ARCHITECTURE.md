@@ -28,6 +28,10 @@ Fly stocksist-ai-trader-shadow-worker
   -> shadow runtime; operating mode OFF; deferred product
 ```
 
+## Homepage intelligence (branch only)
+
+The homepage composer and contextual actions share the `homepage-intelligence` Edge endpoint. The client flag and server `HOMEPAGE_AI_ENABLED` gate default off. The endpoint verifies the user, reads the server-side plan and reserves budget through the service-role-only `reserve_homepage_ai_budget_v1` RPC before calling Anthropic. The prepared migration is not applied. Public filing selection uses the existing catalyst RPC and discloses paused SEC coverage.
+
 ## Frontend
 
 - Entry: `src/App.tsx` (React Router 6). Layouts: public, dashboard, smart (auth-aware), admin, standalone chart and newsletter.
