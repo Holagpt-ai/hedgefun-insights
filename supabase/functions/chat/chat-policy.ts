@@ -3,9 +3,8 @@
  * Enforcement stays here so edge-function tests can cover it without booting `serve`.
  */
 
-export const MODEL_HAIKU = "claude-haiku-4-5-20251001";
-export const MODEL_SONNET = "claude-sonnet-4-6";
-export const MODEL_OPUS = "claude-opus-4-8";
+import { MODEL_HAIKU, MODEL_SONNET, MODEL_OPUS } from "../_shared/ai-model-ids.ts";
+export { MODEL_HAIKU, MODEL_SONNET, MODEL_OPUS } from "../_shared/ai-model-ids.ts";
 
 export const FREE_DAILY_MESSAGE_LIMIT = 5;
 export const ANONYMOUS_SESSION_MESSAGE_LIMIT = 3;
