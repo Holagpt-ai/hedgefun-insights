@@ -1,3 +1,10 @@
+## 2026-12-18 — Homepage pilot authenticated client path
+
+- Added a zero-cost authenticated eligibility probe to `homepage-intelligence`.
+- The homepage enables AI only after the server confirms the signed-in user is allowed by the active rollout policy.
+- Signed-out and non-allowlisted visitors remain gated. The probe performs no quota reservation, evidence load or provider request.
+- Deployment and authenticated production acceptance remain pending.
+
 ## 2026-12-17 — AI model router v1
 
 - Add opt-in DeepSeek and Qwen routes alongside Anthropic for homepage and AI Analyst requests. Preserve the chat tool continuation contract and existing plan controls.

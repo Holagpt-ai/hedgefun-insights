@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { applyVolumeFilter } from "./MarketMoversV21";
-import { HOMEPAGE_AI_ENABLED } from "./AiAnswerPanel";
 import { HOMEPAGE_AI_MODELS, canPickHomepageModel, heatmapPreviewPosition, homepageModelForPlan } from "./homepage-ai-models";
 
 describe("Homepage Phase A owner gates", () => {
@@ -8,7 +7,6 @@ describe("Homepage Phase A owner gates", () => {
   it("keeps every row for any volume", () => expect(applyVolumeFilter(rows, 0)).toEqual(rows));
   it("includes 100K and greater volumes", () => expect(applyVolumeFilter(rows, 100000)).toEqual(rows.slice(3)));
   it("includes 1M and greater volumes", () => expect(applyVolumeFilter(rows, 1000000)).toEqual(rows.slice(5)));
-  it("keeps homepage AI disabled pending separate approval", () => expect(HOMEPAGE_AI_ENABLED).toBe(false));
   it("offers only the quick model without a paid plan", () => {
     for (const plan of [null, undefined, "", "free", "nope"]) expect(HOMEPAGE_AI_MODELS.filter((m) => canPickHomepageModel(m.minPlan, plan)).map((m) => m.id)).toEqual(["fast"]);
   });

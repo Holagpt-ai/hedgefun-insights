@@ -20,12 +20,13 @@ import { PUBLIC_MARKET_DATA_DELAY_DISCLOSURE } from "@/lib/price-utils";
 import { type HomepageAnswer, type HomepageContext, type HomepageMessage } from "@/lib/homepage/homepage-intelligence";
 import { useHomepageIntelligence } from "./HomepageIntelligenceContext";
 import { supabase } from "@/integrations/supabase/client";
-import { AiAnswerPanel, HOMEPAGE_AI_ENABLED } from "./AiAnswerPanel";
+import { AiAnswerPanel } from "./AiAnswerPanel";
 import { WhatMattersToday } from "./WhatMattersToday";
 
 export function HomepageHeroV21() {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
+  const userId = user?.id;
   const { pathname } = useLocation();
   const { language } = useLanguage();
   const lang = getEffectiveLanguage(language, pathname) as HomepageV21Lang;
@@ -52,6 +53,7 @@ export function HomepageHeroV21() {
   const { request } = useHomepageIntelligence();
   const [answerError, setAnswerError] = useState("");
   const [speechSupported, setSpeechSupported] = useState(false);
+  const [homepageAiEnabled, setHomepageAiEnabled] = useState(false);
   const [pickedModel, setPickedModel] = useState<HomepageAiModelId>(HOMEPAGE_AI_DEFAULT_MODEL);
   // Display and request both use the plan-checked value; the server still decides the real model.
   const model = homepageModelForPlan(pickedModel, user ? profile?.plan : null);
@@ -60,6 +62,26 @@ export function HomepageHeroV21() {
     setSpeechSupported("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
     return () => { controller.current?.abort(); if (debounceRef.current) clearTimeout(debounceRef.current); requestGen.current++; };
   }, []);
+  useEffect(() => {
+    let cancelled = false;
+    setHomepageAiEnabled(false);
+    if (!userId) return () => { cancelled = true; };
+    const checkAvailability = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error || !session) return;
+        const response = await fetch(import.meta.env.VITE_SUPABASE_URL + "/functions/v1/homepage-intelligence", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + session.access_token },
+          body: JSON.stringify({ action: "status", question: "Homepage AI availability", history: [], model: "fast", context: null, language: lang }),
+        });
+        const body = await response.json();
+        if (!cancelled) setHomepageAiEnabled(response.ok && body?.enabled === true);
+      } catch { if (!cancelled) setHomepageAiEnabled(false); }
+    };
+    void checkAvailability();
+    return () => { cancelled = true; };
+  }, [userId, lang]);
   const closeAnswer = () => {
     controller.current?.abort(); setQuestion(""); setAnswerLoading(false);
     historyRef.current = []; contextRef.current = null; inputRef.current?.focus();
@@ -70,8 +92,8 @@ export function HomepageHeroV21() {
     if (!q) return;
     setQuestion(q); setResult(null); setAnswerError(""); setShowResults(false); setAnswerLoading(false);
     if (!followUp) { historyRef.current = []; contextRef.current = context; }
-    if (!HOMEPAGE_AI_ENABLED) { setAnswerError("GATED"); return; }
     if (!user) { setAnswerError("SIGNUP_PROMPT"); return; }
+    if (!homepageAiEnabled) { setAnswerError("GATED"); return; }
     const abort = new AbortController(); controller.current = abort;
     setAnswerLoading(true);
     const history = followUp ? historyRef.current.slice(-6) : [];
@@ -94,7 +116,7 @@ export function HomepageHeroV21() {
       historyRef.current = [...history, { role: "user" as const, content: q }, { role: "assistant" as const, content: answer.answer.slice(0, 2000) }].slice(-6);
     } catch { if (!abort.signal.aborted) setAnswerError("UNAVAILABLE"); }
     finally { if (!abort.signal.aborted) setAnswerLoading(false); }
-  }, [user, model, lang]);
+  }, [user, model, lang, homepageAiEnabled]);
   useEffect(() => {
     if (!request || consumedRequest.current === request.id) return;
     consumedRequest.current = request.id;
@@ -200,7 +222,7 @@ export function HomepageHeroV21() {
                   <button className="hp-primary" type="submit">{copy.heroSearchButton}</button>
                 </div>
               </div>
-              {!HOMEPAGE_AI_ENABLED && <p className="hp-data-note">{copy.aiDisabled} {copy.modelGateNote}</p>}
+              {!homepageAiEnabled && <p className="hp-data-note">{copy.aiDisabled} {copy.modelGateNote}</p>}
             </form>
             {showResults && results.length > 0 && <ul id="hp-search-results" role="listbox" aria-label={copy.heroSearchButton} className="hp-search-results">
               {results.map((r, i) => <li role="option" aria-selected={i === highlightedIndex} id={`hp-search-${i}`} key={r.ticker}>
