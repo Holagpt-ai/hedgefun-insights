@@ -1,3 +1,8 @@
+## 2026-12-18 — Claude tier acceptance
+
+- Private workspace synthetic API test passed 9/9 for Haiku, Sonnet and Opus 5.5. Output limit reached in two cases. This small test does not validate financial research generally or deployed Edge streaming and tools.
+- Homepage Deep remains restricted to unlimited/admin. Owner decision needed before expanding to Pro. Production gates and model settings remain unchanged.
+
 ## 2026-12-17 — Homepage AI activation pending
 ## 2026-12-17 — AI router acceptance pending
 
