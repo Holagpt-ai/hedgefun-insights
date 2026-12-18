@@ -1,7 +1,7 @@
 ## 2026-12-17 — Homepage AI activation pending
-## 2026-12-17 — AI router acceptance pending
+## 2026-12-18 — AI router acceptance pending
 
-- The source router requires authorized deployment, provider credentials, spending protection and live synthetic compatibility checks. Private chat routing requires a separate data-handling review and opt-in.
+- Edge deployment completed. Provider credentials, spending protection and live synthetic compatibility checks remain pending. Private chat routing requires separate data-handling review and opt-in.
 - Public homepage AI remains off. No live provider benchmark has been run.
 
 

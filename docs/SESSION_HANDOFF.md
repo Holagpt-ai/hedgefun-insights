@@ -1,3 +1,9 @@
+## 2026-12-18 — AI router Edge deployment
+
+- Authorized deployment of `homepage-intelligence` and `chat` completed per Lovable. Submitted source closures match main `a8eea2f8d300f9c6ca92994727ae3eb6e2f0cb2c`; synced revision `3c6ba269d3bf888d844468c876ea52739f2ed9e9`. No deployment version or live bundle readback was exposed.
+- Homepage 401/401/503 gate probes passed. New router, private-chat and homepage master gates remain off. Chat was not invoked. Existing chat JWT configuration is unchanged.
+- Next, with separate approval, configure provider spending protection and run synthetic benchmarks. Review private-data handling before opting into third-party chat. No SQL, migrations, cron or frontend changes.
+
 ## 2026-12-17 — AI model router v1 handoff
 
 - Review the source PR for the shared router, homepage and chat integration, focused tests and synthetic benchmark. Anthropic remains the default. Private chat requires separate provider opt-in.

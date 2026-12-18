@@ -1,3 +1,7 @@
+## 2026-12-18 — AI router Edge deployment
+
+- Record Lovable's successful deployment of `homepage-intelligence` and `chat` from the merged router source. New router and homepage AI gates remain off. Homepage gateway and gated response checks passed.
+
 ## 2026-12-17 — AI model router v1
 
 - Add opt-in DeepSeek and Qwen routes alongside Anthropic for homepage and AI Analyst requests. Preserve the chat tool continuation contract and existing plan controls.
