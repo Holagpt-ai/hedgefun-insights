@@ -1,3 +1,4 @@
+import { resolveAiRoute, routedMessagesFetch, usageEvent } from "../_shared/ai/model-router.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getCapabilities } from "./capabilities.ts";
@@ -218,12 +219,22 @@ serve(async (req) => {
           .select("id", { count: "exact", head: true })
           .eq("user_id", user.id)
           .eq("entry_type", "ai_message")
-          .eq("payload->>model", MODEL_OPUS)
+          .eq("payload->>model", resolveAiRoute("deep", "pro", (name) => Deno.env.get(name)).model)
           .eq("log_date", today);
         resolvedModel = modelAfterOpusCap(userPlan, resolvedModel, opusCount ?? 0);
       }
       // unlimited / admin: no caps
     }
+
+    // Only authenticated free accounts can opt into an alternate provider.
+    // Anonymous chat retains its existing Anthropic route.
+    // Chat may contain private journal data. Alternate providers require a separate opt-in.
+    const routerEnv = (name: string) => name === "AI_ROUTER_FREE_PROVIDER" &&
+      (Deno.env.get("AI_ROUTER_PRIVATE_CHAT_ENABLED") !== "1" || !!attachment)
+      ? "anthropic" : Deno.env.get(name);
+    const route = resolveAiRoute(user ? (tier === "deep" && resolvedModel !== MODEL_OPUS ? "standard" : tier) : "fast",
+      user ? userPlan : "pro", routerEnv);
+    const sendMessages = routedMessagesFetch(route, routerEnv);
 
     // Log ai_message immediately after limit checks pass and resolvedModel is final
     // (including Opus→Sonnet fallback). This prevents race conditions on rapid sends
@@ -232,7 +243,7 @@ serve(async (req) => {
       await adminSupabase.from("ai_daily_logs").insert({
         user_id: user.id,
         entry_type: "ai_message",
-        payload: { model: resolvedModel, plan: userPlan, tier },
+        payload: { model: route.model, provider: route.provider, plan: userPlan, tier },
       });
     }
 
@@ -363,7 +374,7 @@ serve(async (req) => {
     const correlationId = crypto.randomUUID();
     const answerStarted = Date.now();
     const answerBody: Record<string, unknown> = {
-      model: resolvedModel,
+      model: route.model,
       max_tokens: maxTokensFor(resolvedModel),
       system: systemPrompt,
       messages: builtMessages,
@@ -374,27 +385,21 @@ serve(async (req) => {
       answerBody.tool_choice = { type: "auto" };
     }
 
-    const anthropicResponse = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(answerBody),
+    const anthropicResponse = await sendMessages(route.endpoint, {
+      method: "POST", body: JSON.stringify(answerBody), signal: AbortSignal.timeout(45000),
     });
 
     if (!anthropicResponse.ok) {
       const latencyMs = Date.now() - answerStarted;
       if (anthropicResponse.status === 429) {
-        logFailedChatRequest(correlationId, resolvedModel, "answer", latencyMs);
+        logFailedChatRequest(correlationId, route.model, "answer", latencyMs);
         return new Response(JSON.stringify({ error: "Rate limit exceeded, please try again later." }), {
           status: 429,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       const errorType = await readAnthropicErrorType(anthropicResponse);
-      logFailedChatRequest(correlationId, resolvedModel, "answer", latencyMs);
+      logFailedChatRequest(correlationId, route.model, "answer", latencyMs);
       console.error(formatAnthropicHttpErrorLog({
         http_status: anthropicResponse.status,
         anthropic_error_type: errorType,
@@ -420,9 +425,10 @@ serve(async (req) => {
       try {
         const outcome = await runStreamingChatTurn({
           initialResponse: anthropicResponse,
+          fetchImpl: sendMessages,
           initialStartedAt: answerStarted,
           apiKey: ANTHROPIC_API_KEY,
-          model: resolvedModel,
+          model: route.model,
           maxTokens: maxTokensFor(resolvedModel),
           system: systemPrompt,
           messages: builtMessages,
@@ -457,6 +463,13 @@ serve(async (req) => {
           id: block.id,
           input: block.input,
         }));
+        for (const request of outcome.requests) {
+          console.log(JSON.stringify(usageEvent(route, {
+            input_tokens: request.input_tokens, output_tokens: request.output_tokens,
+            cache_read_input_tokens: request.cache_read_input_tokens,
+            cache_creation_input_tokens: request.cache_creation_input_tokens,
+          }, routerEnv("AI_ROUTER_PRICING_JSON"), "chat")));
+        }
         turnOk = outcome.ok;
         continuationFailed = outcome.continuationFailed;
       } catch (e) {

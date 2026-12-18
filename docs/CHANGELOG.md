@@ -1,3 +1,8 @@
+## 2026-12-17 — AI model router v1
+
+- Add opt-in DeepSeek and Qwen routes alongside Anthropic for homepage and AI Analyst requests. Preserve the chat tool continuation contract and existing plan controls.
+- Add usage events, optional token-cost estimates, synthetic benchmark and rollout guidance. No production settings or deployments changed.
+
 ## 2026-12-17 — Homepage Edge deployment verified
 
 - Lovable redeployed `homepage-intelligence` with gateway JWT verification enabled. Missing and invalid bearer requests returned 401. The disabled AI gate returned 503 for the public anon bearer.
