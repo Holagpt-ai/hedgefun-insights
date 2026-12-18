@@ -1,3 +1,7 @@
+## 2026-12-18 — Homepage pilot authenticated acceptance path
+
+Source now supports a zero-cost authenticated pilot eligibility check. After review and merge, forward-sync main, deploy only `homepage-intelligence`, allow the normal Vercel production build, then test one signed-in allowlisted homepage request. Do not change global chat routing, rollout mode, pilot IDs, model settings, quotas or unrelated deployables.
+
 ## 2026-12-18 — Homepage pilot isolation handoff
 
 Review the homepage-scoped router change and focused tests. After merge, deploy only `homepage-intelligence`, configure the scoped model settings, leave global chat routing off, and perform the bounded allowlisted pilot. Do not replay ledger 99. Public client flag remains off.
