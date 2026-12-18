@@ -1,3 +1,7 @@
+## 2026-12-18 — Claude financial tiers, source preparation
+
+Prepare opt-in candidate IDs for Haiku 5.5, Sonnet 5.5 and Opus 5.5 via existing router settings. Defaults and entitlements remain unchanged. Added synthetic tier benchmark and routing tests. Amazon Ergo 1.0 is a future Bedrock benchmark candidate, with no AWS integration or spend authorized. No deployment or activation performed.
+
 ## 2026-12-17 — AI model router v1 (source only)
 
 - A shared server router covers homepage answers and the AI Analyst answer/continuation stream. Anthropic remains the default. DeepSeek and Qwen are opt-in free-tier routes, with a separate private-chat opt-in and attachment exclusion.
