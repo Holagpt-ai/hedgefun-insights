@@ -1,3 +1,7 @@
+## 2026-12-18 — Claude tier synthetic test
+
+PR #351 merged as `8e82510a808f68f183809d65a4062e910aa6a2b2`. Lovable reported 9/9 HTTP 200 from its private workspace for Haiku, Sonnet and Opus 5.5, using synthetic evidence and the existing Anthropic key. All responses cited S1 and had correct figures. Haiku case 1 and Opus case 3 reached the 500-token limit. Mean latency was 2.36s, 2.87s and 4.32s respectively. This establishes limited API compatibility, not deployed Edge or tool compatibility. No gates, secrets or deployments changed. See `docs/release/ai-model-router-v1.md`.
+
 ## 2026-12-18 — Claude financial tiers, source preparation
 
 Prepare opt-in candidate IDs for Haiku 5.5, Sonnet 5.5 and Opus 5.5 via existing router settings. Defaults and entitlements remain unchanged. Added synthetic tier benchmark and routing tests. Amazon Ergo 1.0 is a future Bedrock benchmark candidate, with no AWS integration or spend authorized. No deployment or activation performed.
