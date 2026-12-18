@@ -63,3 +63,24 @@ provider spending protection before enabling paid traffic.
 Provider APIs use Anthropic-compatible Messages endpoints. DeepSeek thinking
 is disabled on this route. Provider behavior and pricing can change, so verify
 with the provider documentation before testing.
+
+## Claude financial research candidates
+
+Proposed managed configuration after synthetic acceptance and separate rollout authorization:
+
+| Setting | Candidate |
+| --- | --- |
+| AI_ROUTER_FREE_PROVIDER | anthropic |
+| AI_ROUTER_FAST_MODEL | claude-haiku-5-5 |
+| AI_ROUTER_STANDARD_MODEL | claude-sonnet-5-5 |
+| AI_ROUTER_DEEP_MODEL | claude-opus-5-5 |
+
+AI_ROUTER_ENABLED must be separately enabled for overrides to take effect. Existing defaults remain unchanged. Homepage deep access currently requires unlimited or admin, while Pro can use standard. Preserve the existing entitlements pending an explicit product decision. Keep private-chat provider switching and public homepage activation off.
+
+Run `deno run --allow-env --allow-net scripts/ai/claude-tier-benchmark.ts` for a no-network dry run. Add `--execute` only with approved spend and a server-only Anthropic key. This sends up to nine synthetic requests, with max_tokens 500 each. Review numerical accuracy, citations, uncertainty, latency and usage. Estimated costs require configured rates. No private data is sent.
+
+### Amazon Ergo assessment
+
+[Amazon Ergo 1.0](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html) is open-weight, focused on coding and agentic work. AWS lists global on-demand input $1 and output $3 per million tokens, US geo $1.10 and $3.30. Its US inference profile is `us.amazon.ergo-1.0`. AWS supports Converse and OpenAI-style APIs. The model always reasons at fixed effort. Its coding benchmarks do not establish financial accuracy.
+
+Consider a separately authorized Bedrock benchmark only after Claude acceptance. Bedrock requires AWS authentication, regional inference configuration, spend controls and a separate transport adapter. No AWS resources, credentials or requests are configured by this change. Self-hosting 1.1T total parameters would require substantial infrastructure.
