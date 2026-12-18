@@ -81,3 +81,19 @@ Deno.test("routed messages preserve streaming tool payloads for continuation", a
   const response = await send("", { body: JSON.stringify({ messages, stream: true }) });
   equal(response.headers.get("content-type"), "text/event-stream");
 });
+
+Deno.test("Claude candidate overrides apply only when routing is enabled", () => {
+  const models = {
+    AI_ROUTER_FAST_MODEL: "claude-haiku-5-5",
+    AI_ROUTER_STANDARD_MODEL: "claude-sonnet-5-5",
+    AI_ROUTER_DEEP_MODEL: "claude-opus-5-5",
+  };
+  const off = env(models);
+  equal(resolveAiRoute("fast", "free", off).model, MODEL_HAIKU);
+  equal(resolveAiRoute("standard", "pro", off).model, MODEL_SONNET);
+  equal(resolveAiRoute("deep", "unlimited", off).model, MODEL_OPUS);
+  const on = env({ ...models, AI_ROUTER_ENABLED: "1" });
+  equal(resolveAiRoute("deep", "free", on).model, models.AI_ROUTER_FAST_MODEL);
+  equal(resolveAiRoute("standard", "pro", on).model, models.AI_ROUTER_STANDARD_MODEL);
+  equal(resolveAiRoute("deep", "unlimited", on).model, models.AI_ROUTER_DEEP_MODEL);
+});
