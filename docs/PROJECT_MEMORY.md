@@ -1,3 +1,7 @@
+## 2026-12-18 — DeepSeek-only test preparation
+
+Owner obtained a DeepSeek API key and deferred Qwen verification. The synthetic benchmark now accepts `--provider=deepseek` without requiring other provider keys. This source change does not configure secrets, enable routing, deploy functions or make paid requests. Private live compatibility remains unverified.
+
 ## 2026-12-17 — AI model router v1 (source only)
 
 - A shared server router covers homepage answers and the AI Analyst answer/continuation stream. Anthropic remains the default. DeepSeek and Qwen are opt-in free-tier routes, with a separate private-chat opt-in and attachment exclusion.

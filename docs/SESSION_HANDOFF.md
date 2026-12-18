@@ -1,3 +1,7 @@
+## 2026-12-18 — DeepSeek-only test preparation
+
+Owner has a DeepSeek key; Qwen is deferred. Source now supports a DeepSeek-only synthetic benchmark. Save `DEEPSEEK_API_KEY` in managed backend secrets if not already saved. Confirm provider spending protection before an authorized live test. Keep public AI and private-chat routing off. No production operations or provider requests were performed.
+
 ## 2026-12-17 — AI model router v1 handoff
 
 - Review the source PR for the shared router, homepage and chat integration, focused tests and synthetic benchmark. Anthropic remains the default. Private chat requires separate provider opt-in.
