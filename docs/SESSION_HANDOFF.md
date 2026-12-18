@@ -1,3 +1,7 @@
+## 2026-12-18 — Claude tier benchmark handoff
+
+PR #351 merged at `8e82510a808f68f183809d65a4062e910aa6a2b2`. Lovable reported 9 successful synthetic requests, no retries. Haiku/Sonnet/Opus input tokens each 305; output tokens 1,106 / 942 / 1,178. Each cited S1 in 3/3 cases and answered the tested figures correctly. Haiku case 1 and Opus case 3 reached the output limit. Average latency 2.36 / 2.87 / 4.32 seconds. No live routing, deployment or configuration changed. Next decide the Deep entitlement and authorize a bounded managed pilot with independent spending controls and tool/stream acceptance.
+
 ## 2026-12-18 — Claude financial tiers handoff
 
 Review the Claude tier benchmark and configuration in `docs/release/ai-model-router-v1.md`. Run focused Deno tests and dry run, then obtain authorization for bounded live testing and managed configuration. Existing homepage deep entitlement is unlimited/admin. Amazon Ergo remains an optional Bedrock experiment. No production settings changed.
