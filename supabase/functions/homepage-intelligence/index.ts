@@ -2,7 +2,7 @@ import { record, short, sourceFromEvent, type Row, type Source } from "./evidenc
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { HOMEPAGE_MARKET_SYMBOLS, allowedHomepageTier, homepageRolloutAllowsUser, homepageFollowUps, parseHomepageRequest, safeSourceUrl, type HomepageContext } from "./policy.ts";
-import { resolveAiRoute, routedMessagesFetch, usageEvent } from "../_shared/ai/model-router.ts";
+import { resolveHomepageAiRoute, routedMessagesFetch, usageEvent } from "../_shared/ai/model-router.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -146,7 +146,7 @@ Deno.serve(async (req) => {
     }
     const evidence = await loadEvidence(db, context);
     const env = (name: string) => Deno.env.get(name);
-    const route = resolveAiRoute(tier, plan, env);
+    const route = resolveHomepageAiRoute(tier, plan, env);
     if (!env(route.keyName)) return json({ error: "UNAVAILABLE" }, 503);
     const send = routedMessagesFetch(route, env);
     const system = [

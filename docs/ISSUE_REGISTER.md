@@ -1,3 +1,8 @@
+## 2026-12-18 — Homepage pilot isolation pending
+
+- Source change isolates homepage model selection from public AI Analyst chat. Merge, managed homepage-only Edge deployment and authenticated pilot acceptance remain pending.
+- Deep remains unavailable to the current Pro pilot account because entitlement is determined by profile plan. Do not change plan data solely for this pilot without a separate product decision.
+
 ## 2026-12-18 — Claude tier acceptance
 
 - Private workspace synthetic API test passed 9/9 for Haiku, Sonnet and Opus 5.5. Output limit reached in two cases. This small test does not validate financial research generally or deployed Edge streaming and tools.
