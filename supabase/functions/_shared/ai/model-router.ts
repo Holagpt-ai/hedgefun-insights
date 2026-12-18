@@ -45,6 +45,26 @@ export function resolveAiRoute(tier: RouterTier, plan: string, env: RouterEnv): 
   return { provider, model, endpoint: ENDPOINTS[provider], keyName: KEYS[provider] };
 }
 
+/**
+ * Homepage-only routing controls. This lets a private homepage pilot evaluate
+ * candidate models without changing the existing chat function.
+ */
+export function resolveHomepageAiRoute(tier: RouterTier, plan: string, env: RouterEnv): ModelRoute {
+  const scopedEnv: RouterEnv = (name) => {
+    const scoped: Record<string, string> = {
+      AI_ROUTER_ENABLED: "HOMEPAGE_AI_ROUTER_ENABLED",
+      AI_ROUTER_FREE_PROVIDER: "HOMEPAGE_AI_FREE_PROVIDER",
+      AI_ROUTER_FAST_MODEL: "HOMEPAGE_AI_FAST_MODEL",
+      AI_ROUTER_STANDARD_MODEL: "HOMEPAGE_AI_STANDARD_MODEL",
+      AI_ROUTER_DEEP_MODEL: "HOMEPAGE_AI_DEEP_MODEL",
+      AI_ROUTER_DEEPSEEK_MODEL: "HOMEPAGE_AI_DEEPSEEK_MODEL",
+      AI_ROUTER_QWEN_MODEL: "HOMEPAGE_AI_QWEN_MODEL",
+    };
+    return scoped[name] ? env(scoped[name]) : env(name);
+  };
+  return resolveAiRoute(tier, plan, scopedEnv);
+}
+
 export type MessagesFetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 /** Uses pinned provider hosts. Never forwards caller-supplied credentials or URLs. */
