@@ -1,3 +1,7 @@
+## 2026-12-18 — Homepage pilot client eligibility path
+
+The private homepage pilot client uses an authenticated, allowlist-checked status request before enabling AI controls for a signed-in user. The status path returns before profile lookup, quota reservation, evidence loading or provider work, so it has no model cost. Non-allowlisted and signed-out visitors remain gated. Public rollout mode is unchanged.
+
 ## 2026-12-18 — Homepage pilot model isolation
 
 Prepared source isolation so the private homepage pilot can evaluate Haiku, Sonnet and Opus 5.5 without changing the existing public AI Analyst chat. Homepage routing uses scoped `HOMEPAGE_AI_*` settings and remains behind the existing master gate, pilot mode and UUID allowlist. Global router settings remain unchanged. No production configuration or deployment was performed.

@@ -1,4 +1,4 @@
-import { homepageRolloutAllowsUser, allowedHomepageTier, homepageFollowUps, isSecArchive, parseHomepageRequest, safeSourceUrl } from "./policy.ts";
+import { homepageRolloutAllowsUser, allowedHomepageTier, homepageFollowUps, isHomepageStatusRequest, isSecArchive, parseHomepageRequest, safeSourceUrl } from "./policy.ts";
 
 function equal(actual: unknown, expected: unknown) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("Expected " + JSON.stringify(expected) + ", got " + JSON.stringify(actual));
@@ -17,6 +17,12 @@ Deno.test("homepage request rejects malformed, oversized and untrusted context",
 Deno.test("homepage request accepts bounded context and ignores client plan claims", () => {
   equal(parseHomepageRequest({ question: "  Why? ", model: "deep", plan: "admin", context: { kind: "symbol", symbol: "BRK.B" } }),
     { question: "Why?", history: [], model: "deep", context: { kind: "symbol", symbol: "BRK.B" } });
+});
+Deno.test("homepage status probe requires the exact bounded action", () => {
+  equal(isHomepageStatusRequest({ action: "status" }), true);
+  equal(isHomepageStatusRequest({ action: "Status" }), false);
+  equal(isHomepageStatusRequest([]), false);
+  equal(isHomepageStatusRequest(null), false);
 });
 Deno.test("server plan policy prevents tier escalation", () => {
   equal(allowedHomepageTier("deep", "free"), "fast");

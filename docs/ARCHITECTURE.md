@@ -30,7 +30,7 @@ Fly stocksist-ai-trader-shadow-worker
 
 ## Homepage intelligence (branch only)
 
-The homepage composer and contextual actions share the `homepage-intelligence` Edge endpoint. The client flag and server `HOMEPAGE_AI_ENABLED` gate default off. The endpoint verifies the user, reads the server-side plan and reserves budget through the service-role-only `reserve_homepage_ai_budget_v1` RPC before calling Anthropic. The prepared migration is not applied. Public filing selection uses the existing catalyst RPC and discloses paused SEC coverage.
+The homepage composer and contextual actions share the `homepage-intelligence` Edge endpoint. The endpoint verifies the user and rollout allowlist before an authenticated status probe can enable the client for that session. The status probe returns before profile lookup, budget reservation, evidence loading or provider work. Answer requests then read the server-side plan and reserve budget through the service-role-only `reserve_homepage_ai_budget_v1` RPC before calling the scoped provider route. The budget migration is applied at ledger 99. Public filing selection uses the existing catalyst RPC and discloses paused SEC coverage.
 
 ## Frontend
 

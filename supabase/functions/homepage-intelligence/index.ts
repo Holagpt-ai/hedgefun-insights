@@ -1,7 +1,7 @@
 import { record, short, sourceFromEvent, type Row, type Source } from "./evidence.ts";
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { HOMEPAGE_MARKET_SYMBOLS, allowedHomepageTier, homepageRolloutAllowsUser, homepageFollowUps, parseHomepageRequest, safeSourceUrl, type HomepageContext } from "./policy.ts";
+import { HOMEPAGE_MARKET_SYMBOLS, allowedHomepageTier, homepageRolloutAllowsUser, homepageFollowUps, isHomepageStatusRequest, parseHomepageRequest, safeSourceUrl, type HomepageContext } from "./policy.ts";
 import { resolveHomepageAiRoute, routedMessagesFetch, usageEvent } from "../_shared/ai/model-router.ts";
 
 const cors = {
@@ -117,6 +117,9 @@ Deno.serve(async (req) => {
     if (authError || !user) return json({ error: "SIGNUP_PROMPT" }, 401);
     if (!homepageRolloutAllowsUser(rolloutMode, Deno.env.get("HOMEPAGE_AI_PILOT_USER_IDS"), user.id))
       return json({ error: "GATED" }, 403);
+    // Authenticated, allowlisted readiness probe for the private client pilot.
+    // It deliberately returns before profile, quota, evidence or provider work.
+    if (isHomepageStatusRequest(raw)) return json({ enabled: true });
     const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: profile, error: profileError } = await db.from("profiles").select("plan").eq("id", user.id).maybeSingle();
     if (profileError || !profile) return json({ error: "UNAVAILABLE" }, 503);

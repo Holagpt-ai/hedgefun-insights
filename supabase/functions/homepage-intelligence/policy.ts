@@ -13,6 +13,11 @@ export type HomepageRequest = {
   context: HomepageContext | null;
 };
 
+export function isHomepageStatusRequest(raw: unknown): boolean {
+  return !!raw && typeof raw === "object" && !Array.isArray(raw) &&
+    (raw as Record<string, unknown>).action === "status";
+}
+
 export function parseHomepageRequest(raw: unknown): HomepageRequest | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;

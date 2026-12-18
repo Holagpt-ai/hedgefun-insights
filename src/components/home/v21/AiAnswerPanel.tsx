@@ -2,9 +2,6 @@ import ReactMarkdown from "react-markdown";
 import { homepageIntelligenceCopy, safeHomepageSourceUrl, type HomepageAnswer } from "@/lib/homepage/homepage-intelligence";
 import { useHomepageCopy } from "./HomepageTabs";
 
-// Activation requires separate owner approval, a deployed server gate and the budget migration.
-export const HOMEPAGE_AI_ENABLED: boolean = false;
-
 export function AiAnswerPanel({ question, result, error, loading, onClose, onFollowUp, onSignIn }: {
   question: string; result: HomepageAnswer | null; error: string; loading: boolean;
   onClose: () => void; onFollowUp: (question: string) => void; onSignIn: () => void;

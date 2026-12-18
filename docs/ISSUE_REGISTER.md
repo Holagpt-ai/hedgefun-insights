@@ -1,3 +1,7 @@
+## 2026-12-18 — Homepage pilot client path pending
+
+- The backend pilot is active and the Carlos pilot account is authenticated, but the production client remains fail-closed. A source change adds an allowlist-checked readiness request so the client can enable AI only for an eligible signed-in pilot user without spending model quota. Merge, managed function deployment, Vercel activation and one authenticated request remain pending.
+
 ## 2026-12-18 — Homepage pilot isolation pending
 
 - Source change isolates homepage model selection from public AI Analyst chat. Merge, managed homepage-only Edge deployment and authenticated pilot acceptance remain pending.
