@@ -1,4 +1,4 @@
-import { resolveAiRoute, routedMessagesFetch, usageEvent } from "./model-router.ts";
+import { resolveAiRoute, resolveHomepageAiRoute, routedMessagesFetch, usageEvent } from "./model-router.ts";
 import { MODEL_HAIKU, MODEL_SONNET, MODEL_OPUS } from "../ai-model-ids.ts";
 
 function equal(actual: unknown, expected: unknown) {
@@ -96,4 +96,31 @@ Deno.test("Claude candidate overrides apply only when routing is enabled", () =>
   equal(resolveAiRoute("deep", "free", on).model, models.AI_ROUTER_FAST_MODEL);
   equal(resolveAiRoute("standard", "pro", on).model, models.AI_ROUTER_STANDARD_MODEL);
   equal(resolveAiRoute("deep", "unlimited", on).model, models.AI_ROUTER_DEEP_MODEL);
+});
+
+
+Deno.test("homepage model settings are isolated from public chat", () => {
+  const values = {
+    AI_ROUTER_ENABLED: "1",
+    AI_ROUTER_FAST_MODEL: "claude-public-fast",
+    HOMEPAGE_AI_ROUTER_ENABLED: "1",
+    HOMEPAGE_AI_FAST_MODEL: "claude-haiku-5-5",
+    HOMEPAGE_AI_STANDARD_MODEL: "claude-sonnet-5-5",
+    HOMEPAGE_AI_DEEP_MODEL: "claude-opus-5-5",
+  };
+  equal(resolveAiRoute("fast", "free", env(values)).model, "claude-public-fast");
+  equal(resolveHomepageAiRoute("fast", "free", env(values)).model, "claude-haiku-5-5");
+  equal(resolveHomepageAiRoute("standard", "pro", env(values)).model, "claude-sonnet-5-5");
+  equal(resolveHomepageAiRoute("deep", "unlimited", env(values)).model, "claude-opus-5-5");
+});
+
+Deno.test("homepage router remains on existing models until its own switch is enabled", () => {
+  const values = {
+    AI_ROUTER_ENABLED: "1",
+    AI_ROUTER_FAST_MODEL: "claude-public-fast",
+    HOMEPAGE_AI_FAST_MODEL: "claude-haiku-5-5",
+  };
+  equal(resolveHomepageAiRoute("fast", "free", env(values)).model, MODEL_HAIKU);
+  equal(resolveHomepageAiRoute("standard", "pro", env(values)).model, MODEL_SONNET);
+  equal(resolveHomepageAiRoute("deep", "unlimited", env(values)).model, MODEL_OPUS);
 });
