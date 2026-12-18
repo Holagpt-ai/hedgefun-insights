@@ -1,3 +1,7 @@
+## 2026-12-18 — Claude financial tiers handoff
+
+Review the Claude tier benchmark and configuration in `docs/release/ai-model-router-v1.md`. Run focused Deno tests and dry run, then obtain authorization for bounded live testing and managed configuration. Existing homepage deep entitlement is unlimited/admin. Amazon Ergo remains an optional Bedrock experiment. No production settings changed.
+
 ## 2026-12-17 — AI model router v1 handoff
 
 - Review the source PR for the shared router, homepage and chat integration, focused tests and synthetic benchmark. Anthropic remains the default. Private chat requires separate provider opt-in.
