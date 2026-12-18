@@ -63,3 +63,7 @@ provider spending protection before enabling paid traffic.
 Provider APIs use Anthropic-compatible Messages endpoints. DeepSeek thinking
 is disabled on this route. Provider behavior and pricing can change, so verify
 with the provider documentation before testing.
+
+## DeepSeek-only synthetic benchmark
+
+Run `deno run --allow-env --allow-net scripts/ai/model-router-benchmark.ts --provider=deepseek` for a dry run. Add `--execute` only after approving provider spend and setting the server-only `DEEPSEEK_API_KEY`. This makes three synthetic requests and does not require Anthropic or Qwen credentials. Qwen may remain unset. The benchmark does not change router gates or send user data. Confirm model availability and pricing with the provider before execution.
