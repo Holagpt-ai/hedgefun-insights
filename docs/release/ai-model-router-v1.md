@@ -96,3 +96,7 @@ Lovable reported 9/9 HTTP 200 in the private workspace using the existing Anthro
 | Opus 5.5 | 4.32s | 305 | 1,178 |
 
 Provider cost was not reported. The workspace test does not establish deployed Edge, streaming, tool-use or entitlement acceptance. No production settings or gates changed.
+
+### Homepage pilot isolation
+
+The homepage can use `HOMEPAGE_AI_ROUTER_ENABLED` and the corresponding `HOMEPAGE_AI_*_MODEL` settings independently. Global `AI_ROUTER_ENABLED` continues to control the existing `chat` function. During the private homepage pilot, leave the global switch and private-chat switch off.
