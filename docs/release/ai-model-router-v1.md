@@ -1,3 +1,11 @@
+## Deployment checkpoint — 2026-12-18
+
+Lovable reports deploying `homepage-intelligence` and `chat` from source matching
+main `a8eea2f8d300f9c6ca92994727ae3eb6e2f0cb2c`. New router and homepage gates
+remain off. Homepage gateway checks returned 401 for missing/invalid tokens and
+503 GATED for the public anon bearer. Live chat and provider compatibility remain
+unverified. No provider calls were made during deployment.
+
 # AI model router v1
 
 ## Scope

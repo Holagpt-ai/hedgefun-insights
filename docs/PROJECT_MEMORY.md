@@ -1,3 +1,9 @@
+## 2026-12-18 — AI router Edge deployment
+
+- Lovable reports deploying only `homepage-intelligence` and `chat` from synced revision `3c6ba269d3bf888d844468c876ea52739f2ed9e9`, with source closures matching main `a8eea2f8d300f9c6ca92994727ae3eb6e2f0cb2c` (PR #348).
+- New router and private-chat switches and the homepage master gate remain unset. Homepage probes returned 401 for missing/invalid JWTs and 503 GATED for the public anon bearer. Existing chat configuration remains unchanged. Live chat behavior and provider compatibility are unverified.
+- Ledger 99, budget rows 0 and 36 scheduled jobs were unchanged. No migration, provider call or frontend publish was performed. Function versions and live bundle readback were unavailable.
+
 ## 2026-12-17 — AI model router v1 (source only)
 
 - A shared server router covers homepage answers and the AI Analyst answer/continuation stream. Anthropic remains the default. DeepSeek and Qwen are opt-in free-tier routes, with a separate private-chat opt-in and attachment exclusion.
