@@ -6,11 +6,20 @@ const cases = [
   { question: "Why did ACME fall today?", evidence: "[S1] Synthetic delayed quote: ACME fell 3%. No verified company catalyst was supplied." },
   { question: "¿Qué sabemos de los resultados de ACME?", evidence: "[S1] Synthetic report: operating income was $12M, versus $10M last year. Published 2026-12-01." },
 ];
-const providers = ["anthropic", "deepseek", "qwen"] as const;
+const availableProviders = ["anthropic", "deepseek", "qwen"] as const;
+const selections = Deno.args.filter((arg) => arg.startsWith("--provider="));
+if (selections.length > 1 || Deno.args.some((arg) => arg !== "--execute" && !arg.startsWith("--provider="))) {
+  throw new Error("Usage: model-router-benchmark.ts [--provider=anthropic|deepseek|qwen] [--execute]");
+}
+const selected = selections[0]?.slice("--provider=".length);
+if (selected !== undefined && !availableProviders.some((provider) => provider === selected)) {
+  throw new Error("Unknown benchmark provider");
+}
+const providers = selected === undefined ? [...availableProviders] : availableProviders.filter((provider) => provider === selected);
 if (!Deno.args.includes("--execute")) {
   console.log(JSON.stringify({ mode: "dry-run", cases: cases.length, providers, maximumRequests: cases.length * providers.length }));
 } else {
-  // All credentials must exist before the first paid request. No live user data is sent.
+  // All selected credentials must exist before the first paid request. No live user data is sent.
   const routes = providers.map((provider) => {
     const env = (name: string) => name === "AI_ROUTER_ENABLED" ? "1"
       : name === "AI_ROUTER_FREE_PROVIDER" ? provider : Deno.env.get(name);
