@@ -1,3 +1,7 @@
+## 2026-12-18 — Homepage pilot isolation handoff
+
+Review the homepage-scoped router change and focused tests. After merge, deploy only `homepage-intelligence`, configure the scoped model settings, leave global chat routing off, and perform the bounded allowlisted pilot. Do not replay ledger 99. Public client flag remains off.
+
 ## 2026-12-18 — Claude tier benchmark handoff
 
 PR #351 merged at `8e82510a808f68f183809d65a4062e910aa6a2b2`. Lovable reported 9 successful synthetic requests, no retries. Haiku/Sonnet/Opus input tokens each 305; output tokens 1,106 / 942 / 1,178. Each cited S1 in 3/3 cases and answered the tested figures correctly. Haiku case 1 and Opus case 3 reached the output limit. Average latency 2.36 / 2.87 / 4.32 seconds. No live routing, deployment or configuration changed. Next decide the Deep entitlement and authorize a bounded managed pilot with independent spending controls and tool/stream acceptance.

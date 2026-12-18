@@ -70,3 +70,17 @@ client flag through GitHub/Vercel if it was enabled. Confirm gated responses
 and no new provider calls. Leave the additive budget table and RPC in place
 until a separately reviewed cleanup is approved. Preserve quota records for
 incident review. Never roll back unrelated migrations or change SEC schedules.
+
+## Homepage-only model pilot controls
+
+The homepage now has independent model-routing controls so a private homepage pilot does not alter the existing `chat` function:
+
+| Setting | Pilot value |
+| --- | --- |
+| `HOMEPAGE_AI_ROUTER_ENABLED` | `1` |
+| `HOMEPAGE_AI_FREE_PROVIDER` | `anthropic` |
+| `HOMEPAGE_AI_FAST_MODEL` | `claude-haiku-5-5` |
+| `HOMEPAGE_AI_STANDARD_MODEL` | `claude-sonnet-5-5` |
+| `HOMEPAGE_AI_DEEP_MODEL` | `claude-opus-5-5` |
+
+These settings affect only `homepage-intelligence`. Leave global `AI_ROUTER_ENABLED` and `AI_ROUTER_PRIVATE_CHAT_ENABLED` unset during the homepage pilot. The master homepage gate, pilot rollout mode and allowlist still apply independently. Set the scoped model values first, enable the scoped router second, and set `HOMEPAGE_AI_ENABLED=1` last. For rollback, set `HOMEPAGE_AI_ENABLED=0` first, then unset `HOMEPAGE_AI_ROUTER_ENABLED`. Public client activation remains a separate reviewed Vercel change.
