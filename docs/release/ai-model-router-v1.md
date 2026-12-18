@@ -84,3 +84,15 @@ Run `deno run --allow-env --allow-net scripts/ai/claude-tier-benchmark.ts` for a
 [Amazon Ergo 1.0](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html) is open-weight, focused on coding and agentic work. AWS lists global on-demand input $1 and output $3 per million tokens, US geo $1.10 and $3.30. Its US inference profile is `us.amazon.ergo-1.0`. AWS supports Converse and OpenAI-style APIs. The model always reasons at fixed effort. Its coding benchmarks do not establish financial accuracy.
 
 Consider a separately authorized Bedrock benchmark only after Claude acceptance. Bedrock requires AWS authentication, regional inference configuration, spend controls and a separate transport adapter. No AWS resources, credentials or requests are configured by this change. Self-hosting 1.1T total parameters would require substantial infrastructure.
+
+### December 18 synthetic test
+
+Lovable reported 9/9 HTTP 200 in the private workspace using the existing Anthropic key, three synthetic cases per model, max 500 output tokens, no tools or retries. All answers cited S1 and gave correct tested figures. Haiku case 1 and Opus case 3 reached the token limit.
+
+| Model | Mean latency | Total input tokens | Total output tokens |
+| --- | ---: | ---: | ---: |
+| Haiku 5.5 | 2.36s | 305 | 1,106 |
+| Sonnet 5.5 | 2.87s | 305 | 942 |
+| Opus 5.5 | 4.32s | 305 | 1,178 |
+
+Provider cost was not reported. The workspace test does not establish deployed Edge, streaming, tool-use or entitlement acceptance. No production settings or gates changed.
