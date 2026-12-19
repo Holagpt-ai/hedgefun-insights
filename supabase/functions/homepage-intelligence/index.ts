@@ -1,4 +1,4 @@
-import { record, short, sourceFromEvent, type Row, type Source } from "./evidence.ts";
+import { record, selectDiverseMarketNews, short, sourceFromEvent, type Row, type Source } from "./evidence.ts";
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { HOMEPAGE_MARKET_SYMBOLS, allowedHomepageTier, homepageRolloutAllowsUser, homepageFollowUps, isHomepageStatusRequest, parseHomepageRequest, safeSourceUrl, type HomepageContext } from "./policy.ts";
@@ -44,9 +44,9 @@ async function loadEvidence(db: SupabaseClient, context: HomepageContext | null)
     const { data: news, error: newsError } = await db.from("market_news")
       .select("headline,description,source,url,published_at")
       .gte("published_at", new Date(now - 48 * 3600000).toISOString())
-      .lte("published_at", new Date(now).toISOString()).order("published_at", { ascending: false }).limit(3);
+      .lte("published_at", new Date(now).toISOString()).order("published_at", { ascending: false }).limit(12);
     if (newsError) throw newsError;
-    for (const value of news ?? []) {
+    for (const value of selectDiverseMarketNews((news ?? []) as Row[], 3)) {
       const row = record(value);
       const url = safeSourceUrl(row.url);
       const title = short(row.headline, 240);
@@ -124,10 +124,11 @@ Deno.serve(async (req) => {
     const { data: profile, error: profileError } = await db.from("profiles").select("plan").eq("id", user.id).maybeSingle();
     if (profileError || !profile) return json({ error: "UNAVAILABLE" }, 503);
     const plan = typeof profile.plan === "string" ? profile.plan : "free";
+    const userLimit = plan === "admin" || plan === "unlimited" ? 30 : plan === "pro" ? 20 : 5;
     let tier = allowedHomepageTier(parsed.model, plan);
     const { data: reservation, error: quotaError } = await db.rpc("reserve_homepage_ai_budget_v1", {
       p_user_id: user.id,
-      p_user_limit: plan === "admin" || plan === "unlimited" ? 30 : plan === "pro" ? 20 : 5,
+      p_user_limit: userLimit,
       p_request_deep: tier === "deep",
       p_deep_limit: 5,
     });
@@ -171,7 +172,15 @@ Deno.serve(async (req) => {
     const answer = Array.isArray(body.content) ? body.content.filter((v: Row) => v.type === "text" && typeof v.text === "string")
       .map((v: Row) => v.text).join("\n").slice(0, 16000) : "";
     if (!answer.trim()) return json({ error: "UNAVAILABLE" }, 503);
-    return json({ answer, context, sources: evidence.sources, followUps: homepageFollowUps(context, language, parsed.question, evidence.sources.length > 0), tier, asOf: new Date().toISOString() });
+    const budgetDate = new Date().toISOString().slice(0, 10);
+    const { data: budget, error: budgetError } = await db.from("homepage_ai_budget_v1").select("request_count")
+      .eq("budget_date", budgetDate).eq("scope", "user:" + user.id).maybeSingle();
+    const rawUsed = Number(budget?.request_count);
+    const quota = !budgetError && Number.isFinite(rawUsed)
+      ? { limit: userLimit, remaining: Math.max(0, userLimit - Math.max(0, rawUsed)) }
+      : undefined;
+    return json({ answer, context, sources: evidence.sources, followUps: homepageFollowUps(context, language, parsed.question, evidence.sources.length > 0), tier,
+      ...(quota ? { quota } : {}), asOf: new Date().toISOString() });
   } catch {
     // Never log user questions, tokens, provider bodies or credentials.
     return json({ error: "UNAVAILABLE" }, 503);

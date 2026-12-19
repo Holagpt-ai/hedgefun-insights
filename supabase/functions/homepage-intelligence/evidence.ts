@@ -6,6 +6,42 @@ export type Row = Record<string, unknown>;
 export const short = (v: unknown, n: number) => typeof v === "string" ? v.trim().slice(0, n) : "";
 export const record = (v: unknown): Row => v && typeof v === "object" && !Array.isArray(v) ? v as Row : {};
 
+function newsPublisherKey(row: Row): string {
+  const source = short(row.source, 100).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  if (source) return source;
+  const url = safeSourceUrl(row.url);
+  return url ? new URL(url).hostname.replace(/^www\./, "") : "unknown";
+}
+
+function newsSourcePriority(row: Row): number {
+  const key = newsPublisherKey(row);
+  const url = safeSourceUrl(row.url);
+  const host = url ? new URL(url).hostname.toLowerCase() : "";
+  if (host === "sec.gov" || host === "www.sec.gov" || host.endsWith(".gov")) return 4;
+  if (/\b(reuters|bloomberg|associated press|ap news|financial times|wall street journal|cnbc)\b/.test(key)) return 3;
+  if (/\b(motley fool|zacks|seeking alpha)\b/.test(key)) return 1;
+  return 2;
+}
+
+/** Prefer stronger publishers and avoid returning three copies of the same publisher when alternatives exist. */
+export function selectDiverseMarketNews(rows: Row[], limit = 3): Row[] {
+  const ranked = rows.map((row, index) => ({ row, index, priority: newsSourcePriority(row), key: newsPublisherKey(row) }))
+    .sort((a, b) => b.priority - a.priority || a.index - b.index);
+  const selected: typeof ranked = [];
+  const publishers = new Set<string>();
+  for (const item of ranked) {
+    if (publishers.has(item.key)) continue;
+    selected.push(item); publishers.add(item.key);
+    if (selected.length >= limit) break;
+  }
+  if (selected.length < limit) for (const item of ranked) {
+    if (selected.includes(item)) continue;
+    selected.push(item);
+    if (selected.length >= limit) break;
+  }
+  return selected.map((item) => item.row);
+}
+
 export function sourceFromEvent(row: Row): Omit<Source, "id"> | null {
   const facts = record(row.facts);
   if (row.verification_state !== "provider_reported" || facts.provider_ticker_conflict === true) return null;

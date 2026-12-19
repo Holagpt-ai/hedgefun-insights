@@ -1,3 +1,7 @@
+## 2026-12-19 — Homepage AI integration batch pending review
+
+Production pilot acceptance passed for one allowlisted Quick request. A source batch on `cursor/homepage-ai-integration-batch-20261219` centralizes homepage eligibility, wires the previously disabled heatmap Explain action, returns optional remaining-answer metadata from the already-applied budget table, and diversifies market-overview publishers. Review and open a PR after local checks. After owner merge authorization, normal Vercel deployment plus a Lovable deployment of only `homepage-intelligence` are required before production re-acceptance. No migration, secret, rollout-mode, pilot-ID, global chat, quota-limit, SEC, billing or feed change is included.
+
 ## 2026-12-18 — Homepage pilot authenticated acceptance path
 
 Source now supports a zero-cost authenticated pilot eligibility check. After review and merge, forward-sync main, deploy only `homepage-intelligence`, allow the normal Vercel production build, then test one signed-in allowlisted homepage request. Do not change global chat routing, rollout mode, pilot IDs, model settings, quotas or unrelated deployables.
