@@ -1,4 +1,4 @@
-import { sourceFromEvent } from "./evidence.ts";
+import { selectDiverseMarketNews, sourceFromEvent } from "./evidence.ts";
 
 function check(value: unknown, message: string) { if (!value) throw new Error(message); }
 const sec = {
@@ -25,4 +25,14 @@ Deno.test("IR source requires direct attribution and known official issuer host"
   check(sourceFromEvent(ir) !== null, "official IR source accepted");
   check(sourceFromEvent({ ...ir, source_url: "https://investor.apple.com.evil.example/ir/news" }) === null, "spoof rejected");
   check(sourceFromEvent({ ...ir, facts: { attribution_class: "provider_associated", ticker_specific: true } }) === null, "indirect rejected");
+});
+Deno.test("market overview diversifies publishers and prioritizes stronger sources", () => {
+  const rows = [
+    { source: "The Motley Fool", url: "https://fool.com/a", headline: "A" },
+    { source: "The Motley Fool", url: "https://fool.com/b", headline: "B" },
+    { source: "Reuters", url: "https://reuters.com/c", headline: "C" },
+    { source: "Market Wire", url: "https://example.com/d", headline: "D" },
+  ];
+  const selected = selectDiverseMarketNews(rows, 3);
+  check(selected.map((row) => row.source).join(",") === "Reuters,Market Wire,The Motley Fool", "diverse trusted order");
 });

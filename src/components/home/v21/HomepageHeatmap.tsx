@@ -1,4 +1,4 @@
-import { HomepageExplainButton } from "./HomepageIntelligenceContext";
+import { HomepageExplainButton, HomepageMarketExplainButton } from "./HomepageIntelligenceContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -56,7 +56,7 @@ export function HomepageHeatmap() {
         <button type="button" aria-pressed="true">1D</button><button type="button" disabled title={copy.notAvailable}>1W</button><button type="button" disabled title={copy.notAvailable}>1M</button>
       </div>
       <div className="hp-actions"><button className="hp-control" type="button" aria-pressed={showTable} disabled={narrow} onClick={() => setTable(!table)}>{copy.tableView}</button>
-        <Link className="hp-control" to="/markets/heatmap">{copy.expand}</Link><button className="hp-ask-icon" disabled type="button" aria-label={copy.explainHeatmap} title={copy.aiDisabled}>✦</button></div>
+        <Link className="hp-control" to="/markets/heatmap">{copy.expand}</Link><HomepageMarketExplainButton className="hp-ask-icon" label={copy.explainHeatmap} iconOnly /></div>
     </div>
     {query.isLoading ? <p className="hp-empty" role="status">{copy.loadingData}</p> : query.isError ? <p className="hp-empty">{copy.heatmapError}</p> : !query.data?.length ? <p className="hp-empty">{copy.heatmapEmpty}</p> : showTable ?
       <div className="hp-scroll" tabIndex={0} role="region" aria-label={copy.heatmapData}>

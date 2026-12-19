@@ -17,7 +17,8 @@ export function AiAnswerPanel({ question, result, error, loading, onClose, onFol
     {error === "SIGNUP_PROMPT" && <button type="button" className="hp-control" onClick={onSignIn}>{lang === "es" ? "Iniciar sesión" : "Sign in"}</button>}
     {result && <>
       <ReactMarkdown components={{ a: ({ children }) => <span>{children}</span> }}>{result.answer}</ReactMarkdown>
-      <p className="hp-data-note">{labels.checked} {new Date(result.asOf).toLocaleString(lang === "es" ? "es-US" : "en-US")} · {result.tier}</p>
+      <p className="hp-data-note">{labels.checked} {new Date(result.asOf).toLocaleString(lang === "es" ? "es-US" : "en-US")} · {result.tier}
+        {result.quota ? ` · ${result.quota.remaining}/${result.quota.limit} ${labels.remaining}` : ""}</p>
       <h3>{labels.sources}</h3>
       {result.sources.length ? <ul>{result.sources.map((source) => {
         const url = safeHomepageSourceUrl(source.url);
