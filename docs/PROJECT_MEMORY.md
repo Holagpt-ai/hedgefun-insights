@@ -1,3 +1,7 @@
+## 2026-12-19 — Homepage AI pilot acceptance and integration policy
+
+The allowlisted `carlos.acosta@holagpt.es` account completed one production Quick request successfully. The answer returned delayed market facts, timestamped citations, follow-ups and the server-resolved `fast` tier. Keep the rollout in pilot mode. Homepage contextual actions must share the same server-verified eligibility state as the hero; no card may maintain an independent activation flag. Daily quota copy must come from the existing private budget ledger and may be omitted when that read is unavailable. Market-overview evidence should prefer stronger publishers and publisher diversity without inventing a source or changing the public AI Analyst route.
+
 ## 2026-12-18 — Homepage pilot client eligibility path
 
 The private homepage pilot client uses an authenticated, allowlist-checked status request before enabling AI controls for a signed-in user. The status path returns before profile lookup, quota reservation, evidence loading or provider work, so it has no model cost. Non-allowlisted and signed-out visitors remain gated. Public rollout mode is unchanged.

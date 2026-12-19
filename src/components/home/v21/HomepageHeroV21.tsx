@@ -26,7 +26,6 @@ import { WhatMattersToday } from "./WhatMattersToday";
 export function HomepageHeroV21() {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
-  const userId = user?.id;
   const { pathname } = useLocation();
   const { language } = useLanguage();
   const lang = getEffectiveLanguage(language, pathname) as HomepageV21Lang;
@@ -50,10 +49,9 @@ export function HomepageHeroV21() {
   const historyRef = useRef<HomepageMessage[]>([]);
   const contextRef = useRef<HomepageContext | null>(null);
   const consumedRequest = useRef(0);
-  const { request } = useHomepageIntelligence();
+  const { request, enabled: homepageAiEnabled } = useHomepageIntelligence();
   const [answerError, setAnswerError] = useState("");
   const [speechSupported, setSpeechSupported] = useState(false);
-  const [homepageAiEnabled, setHomepageAiEnabled] = useState(false);
   const [pickedModel, setPickedModel] = useState<HomepageAiModelId>(HOMEPAGE_AI_DEFAULT_MODEL);
   // Display and request both use the plan-checked value; the server still decides the real model.
   const model = homepageModelForPlan(pickedModel, user ? profile?.plan : null);
@@ -62,26 +60,6 @@ export function HomepageHeroV21() {
     setSpeechSupported("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
     return () => { controller.current?.abort(); if (debounceRef.current) clearTimeout(debounceRef.current); requestGen.current++; };
   }, []);
-  useEffect(() => {
-    let cancelled = false;
-    setHomepageAiEnabled(false);
-    if (!userId) return () => { cancelled = true; };
-    const checkAvailability = async () => {
-      try {
-        const { data: { session }, error } = await supabase.auth.getSession();
-        if (error || !session) return;
-        const response = await fetch(import.meta.env.VITE_SUPABASE_URL + "/functions/v1/homepage-intelligence", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + session.access_token },
-          body: JSON.stringify({ action: "status", question: "Homepage AI availability", history: [], model: "fast", context: null, language: lang }),
-        });
-        const body = await response.json();
-        if (!cancelled) setHomepageAiEnabled(response.ok && body?.enabled === true);
-      } catch { if (!cancelled) setHomepageAiEnabled(false); }
-    };
-    void checkAvailability();
-    return () => { cancelled = true; };
-  }, [userId, lang]);
   const closeAnswer = () => {
     controller.current?.abort(); setQuestion(""); setAnswerLoading(false);
     historyRef.current = []; contextRef.current = null; inputRef.current?.focus();

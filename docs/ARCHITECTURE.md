@@ -28,9 +28,9 @@ Fly stocksist-ai-trader-shadow-worker
   -> shadow runtime; operating mode OFF; deferred product
 ```
 
-## Homepage intelligence (branch only)
+## Homepage intelligence (private pilot)
 
-The homepage composer and contextual actions share the `homepage-intelligence` Edge endpoint. The endpoint verifies the user and rollout allowlist before an authenticated status probe can enable the client for that session. The status probe returns before profile lookup, budget reservation, evidence loading or provider work. Answer requests then read the server-side plan and reserve budget through the service-role-only `reserve_homepage_ai_budget_v1` RPC before calling the scoped provider route. The budget migration is applied at ledger 99. Public filing selection uses the existing catalyst RPC and discloses paused SEC coverage.
+The homepage composer and contextual actions share one client eligibility state and the `homepage-intelligence` Edge endpoint. The endpoint verifies the user and rollout allowlist before an authenticated status probe can enable the client for that session. The status probe returns before profile lookup, budget reservation, evidence loading or provider work. Answer requests then read the server-side plan and reserve budget through the service-role-only `reserve_homepage_ai_budget_v1` RPC before calling the scoped provider route. The budget migration is applied at ledger 99. Successful answers may include a remaining-request count read from that private ledger; the field is omitted if the read fails. Market-overview evidence is bounded and diversified by publisher with stronger-source preference. Public filing selection uses the existing catalyst RPC and discloses paused SEC coverage. The public AI Analyst route remains separate.
 
 ## Frontend
 

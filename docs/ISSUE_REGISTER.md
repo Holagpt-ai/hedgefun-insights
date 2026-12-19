@@ -1,3 +1,10 @@
+## 2026-12-19 — ISS-077 homepage contextual AI parity
+
+- **Confirmed in production:** the allowlisted homepage hero completed one Quick request with delayed facts, three timestamped sources, follow-ups and the `fast` tier.
+- **Confirmed defect:** the heatmap-level Explain control remained disabled with stale “AI is disabled” copy even while the hero was enabled.
+- **Quality weakness:** the accepted overview answer used three links from the same editorial publisher.
+- **Source fix pending review:** central eligibility state for all homepage actions, wired heatmap Explain, optional quota-remaining metadata from the existing ledger, and publisher-diverse market overview selection. Production remains unchanged until merge and separately authorized deploys.
+
 ## 2026-12-18 — Homepage pilot client path pending
 
 - The backend pilot is active and the Carlos pilot account is authenticated, but the production client remains fail-closed. A source change adds an allowlist-checked readiness request so the client can enable AI only for an eligible signed-in pilot user without spending model quota. Merge, managed function deployment, Vercel activation and one authenticated request remain pending.
