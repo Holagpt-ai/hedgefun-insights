@@ -1,3 +1,11 @@
+## 2026-12-20 — VI-01 unified chart platform (unmerged)
+
+Canonical chart types, `StocksistChart`, a delayed `StocksistMarketDataFeed`, Chart Workspace, Ticker Quick View and `IntelligenceContextEnvelope` are in review on PR **#356**. They are not on `main` until that PR merges. The production renderer remains `lightweight-charts`. TradeCanvas is a disabled candidate (`VITE_STOCKSIST_CHART_RENDERER`). Chart Copilot is isolated from public `chat` and stays off. QT-01 is research-only (`nautilus_trader==1.231.0`, LGPL notes, no worker). See `docs/plans/visual-intelligence-and-nautilus-execution-plan-2026-12-19.md`.
+
+## 2026-12-19 — Homepage AI contextual rollout complete
+
+PR **#355** merged at `29f9d4243eac4f5138826d75a5760e1e2fc1fe5c`. Homepage contextual Explain shares the hero's server-verified eligibility. `homepage-intelligence` is deployed. Allowlisted production acceptance succeeded, including the heatmap Explain path. Keep the rollout in **pilot** mode. Daily quota copy still comes from the private budget ledger and may be omitted when that read is unavailable. Public AI Analyst (`chat`) remains separate. ISS-077 is closed.
+
 ## 2026-12-19 — Homepage AI pilot acceptance and integration policy
 
 The allowlisted `carlos.acosta@holagpt.es` account completed one production Quick request successfully. The answer returned delayed market facts, timestamped citations, follow-ups and the server-resolved `fast` tier. Keep the rollout in pilot mode. Homepage contextual actions must share the same server-verified eligibility state as the hero; no card may maintain an independent activation flag. Daily quota copy must come from the existing private budget ledger and may be omitted when that read is unavailable. Market-overview evidence should prefer stronger publishers and publisher diversity without inventing a source or changing the public AI Analyst route.

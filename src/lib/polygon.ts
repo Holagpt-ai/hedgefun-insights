@@ -132,14 +132,14 @@ export async function getFloat(ticker: string) {
   return result.body;
 }
 
-export async function getAggregates(
+export async function getAggregatesWithMeta(
   ticker: string,
   multiplier: number,
   timespan: string,
   from: string,
-  to: string
+  to: string,
 ) {
-  const result = await fetchMarketData({
+  return fetchMarketData({
     type: "aggregates",
     ticker,
     multiplier: String(multiplier),
@@ -147,6 +147,16 @@ export async function getAggregates(
     from,
     to,
   }, BARS_FALLBACK_MAX_AGE_SECONDS);
+}
+
+export async function getAggregates(
+  ticker: string,
+  multiplier: number,
+  timespan: string,
+  from: string,
+  to: string
+) {
+  const result = await getAggregatesWithMeta(ticker, multiplier, timespan, from, to);
   return result.body;
 }
 

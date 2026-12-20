@@ -56,6 +56,19 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 vi.mock("@/lib/polygon", () => ({
   getAggregates: (...args: unknown[]) => aggregatesMock(...args),
+  getAggregatesWithMeta: async (...args: unknown[]) => ({
+    body: await aggregatesMock(...args),
+    meta: {
+      freshness: "fresh",
+      cache: "miss",
+      sourceAsOfMs: null,
+      cacheAgeMs: 0,
+      maxAgeSeconds: 60,
+      providerDelay: "delayed",
+      marketSession: "regular",
+    },
+    fromClientCache: false,
+  }),
   getTickerSnapshot: (...args: unknown[]) => snapshotMock(...args),
   getTickerDetails: (...args: unknown[]) => detailsMock(...args),
   getTickerNews: (...args: unknown[]) => newsMock(...args),
