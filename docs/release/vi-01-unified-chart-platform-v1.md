@@ -1,6 +1,7 @@
 # VI-01 Unified Chart and AI Context Platform
 
 **Branch:** `cursor/vi-01-unified-chart-platform`  
+**Status:** review-ready, unmerged (PR #356)  
 **Default renderer:** `lightweight-charts`  
 **TradeCanvas:** installed, lazy-loaded, **disabled** unless `VITE_STOCKSIST_CHART_RENDERER=tradecanvas`  
 **Chart Copilot:** source foundation only; `VITE_STOCKSIST_CHART_COPILOT_ENABLED` defaults off and never calls `chat`
@@ -13,8 +14,9 @@ StocksistChart (facade)
   └─ TradeCanvasRenderer         candidate, stream=false, trading=false
 TickerQuickView                  hover/focus desktop; tap sheet mobile
 ChartWorkspace                   lazy facade + indicators + envelope + copilot panel
-StocksistMarketDataFeed          cache key: symbol|interval|session|dataTimestamp
+StocksistMarketDataFeed          getAggregatesWithMeta; cache key symbol|interval|session|dataTimestamp
 IntelligenceContextEnvelope      structured bars/indicators/evidence, never screenshots
+Chart indicators                 EMA20/VWAP overlays; RSI/MACD panes on Lightweight Charts
 ```
 
 Existing callers keep `TradingViewChart`, which re-exports the facade and `OHLCVData` from `src/lib/chart/types.ts`.

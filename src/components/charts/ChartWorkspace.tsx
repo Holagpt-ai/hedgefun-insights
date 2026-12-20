@@ -2,6 +2,10 @@ import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { CHART_WORKSPACE_PREFS_KEY } from "@/config/chart-renderer.config";
 import { formatDelayDisclosure } from "@/lib/chart/market-data-feed";
 import { calcEMA, calcMACD, calcRSI, calcVWAP } from "@/lib/chart/indicators";
+import {
+  isChartIndicatorDrawable,
+  WORKSPACE_INDICATOR_CONTROLS,
+} from "@/lib/chart/indicator-draw-plan";
 import type {
   ChartAnnotation,
   ChartFreshness,
@@ -21,8 +25,6 @@ import { ChartCopilotPanel } from "./ChartCopilotPanel";
 import { VisualIntelligenceAction } from "./VisualIntelligenceAction";
 
 const StocksistChart = lazy(() => import("./StocksistChart"));
-
-const WORKSPACE_INDICATORS: ChartIndicatorId[] = ["volume", "sma20", "sma50", "ema20", "vwap", "rsi", "macd"];
 
 function readPrefs(): { chartType: ChartSeriesType; session: MarketSessionId } {
   try {
@@ -163,16 +165,33 @@ export function ChartWorkspace({
         ) : null}
       </div>
       <div className="flex flex-wrap gap-1">
-        {WORKSPACE_INDICATORS.map((id) => (
-          <button
-            key={id}
-            type="button"
-            className={`rounded border px-2 py-1 text-xs ${indicators.has(id) ? "border-accent-blue" : "border-border"}`}
-            onClick={() => toggle(id)}
-          >
-            {id.toUpperCase()}
-          </button>
-        ))}
+        {WORKSPACE_INDICATOR_CONTROLS.map((id) => {
+          const drawable = isChartIndicatorDrawable(id);
+          const active = indicators.has(id);
+          return (
+            <button
+              key={id}
+              type="button"
+              data-testid={`workspace-indicator-${id}`}
+              aria-pressed={drawable ? active : false}
+              disabled={!drawable}
+              title={drawable ? undefined : `${id.toUpperCase()} ${copy.unavailable.toLowerCase()}`}
+              className={`rounded border px-2 py-1 text-xs ${
+                !drawable
+                  ? "cursor-not-allowed opacity-60 border-border"
+                  : active
+                    ? "border-accent-blue"
+                    : "border-border"
+              }`}
+              onClick={() => {
+                if (drawable) toggle(id);
+              }}
+            >
+              {id.toUpperCase()}
+              {!drawable ? ` · ${copy.unavailable}` : ""}
+            </button>
+          );
+        })}
         <span className="text-xs text-muted-foreground">{copy.drawingsSoon}</span>
       </div>
       {compareHint ? <p className="text-xs text-muted-foreground">{copy.compareSoon}</p> : null}

@@ -1,6 +1,6 @@
-## 2026-12-20 — VI-01 unified chart platform
+## 2026-12-20 — VI-01 unified chart platform (unmerged)
 
-Canonical chart types, `StocksistChart`, a delayed `StocksistMarketDataFeed`, Chart Workspace, Ticker Quick View and `IntelligenceContextEnvelope` live in source. The production renderer remains `lightweight-charts`. TradeCanvas is a disabled candidate (`VITE_STOCKSIST_CHART_RENDERER`). Chart Copilot is isolated from public `chat` and stays off. QT-01 is research-only (`nautilus_trader==1.231.0`, LGPL notes, no worker). See `docs/plans/visual-intelligence-and-nautilus-execution-plan-2026-12-19.md`.
+Canonical chart types, `StocksistChart`, a delayed `StocksistMarketDataFeed`, Chart Workspace, Ticker Quick View and `IntelligenceContextEnvelope` are in review on PR **#356**. They are not on `main` until that PR merges. The production renderer remains `lightweight-charts`. TradeCanvas is a disabled candidate (`VITE_STOCKSIST_CHART_RENDERER`). Chart Copilot is isolated from public `chat` and stays off. QT-01 is research-only (`nautilus_trader==1.231.0`, LGPL notes, no worker). See `docs/plans/visual-intelligence-and-nautilus-execution-plan-2026-12-19.md`.
 
 ## 2026-12-19 — Homepage AI contextual rollout complete
 

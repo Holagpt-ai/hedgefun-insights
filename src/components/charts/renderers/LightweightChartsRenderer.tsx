@@ -13,9 +13,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BRAND } from "@/config/brand";
 import {
   calcHeikinAshi,
-  calcSMA,
   seriesUsesIntradayTimestamps,
 } from "@/lib/chart/indicators";
+import { buildIndicatorDrawPlan, RENDERER_TOOLBAR_INDICATORS } from "@/lib/chart/indicator-draw-plan";
 import type { ChartIndicatorId, ChartSeriesType, OHLCVData } from "@/lib/chart/types";
 
 export interface LightweightChartsRendererProps {
@@ -156,6 +156,8 @@ export default function LightweightChartsRenderer({
       series.setData(data.map((d) => ({ time: d.time, value: d.close })) as never);
     }
 
+    const drawPlan = buildIndicatorDrawPlan(data, activeIndicators);
+
     if (activeIndicators.has("volume")) {
       const volSeries = chart.addSeries(HistogramSeries, {
         color: "#94a3b826",
@@ -170,17 +172,42 @@ export default function LightweightChartsRenderer({
       })) as never);
     }
 
-    if (activeIndicators.has("sma20")) {
-      const s = chart.addSeries(LineSeries, { color: "#f59e0b", lineWidth: 1, title: "SMA 20" });
-      s.setData(calcSMA(data, 20) as never);
+    for (const item of drawPlan) {
+      if (item.id === "volume" || item.kind === "pane") continue;
+      const series = chart.addSeries(LineSeries, {
+        color: item.color,
+        lineWidth: 1,
+        title: item.title,
+      });
+      series.setData(item.points as never);
     }
-    if (activeIndicators.has("sma50")) {
-      const s = chart.addSeries(LineSeries, { color: "#8b5cf6", lineWidth: 1, title: "SMA 50" });
-      s.setData(calcSMA(data, 50) as never);
+
+    const paneIds = [...new Set(drawPlan.filter((item) => item.kind === "pane").map((item) => item.id))];
+    for (const paneId of paneIds) {
+      const rows = drawPlan.filter((item) => item.id === paneId && item.points.length > 0);
+      if (!rows.length) continue;
+      const pane = chart.addPane();
+      pane.setStretchFactor(0.28);
+      for (const row of rows) {
+        if (row.style === "histogram") {
+          const series = pane.addSeries(HistogramSeries, { title: row.title });
+          series.setData(row.points.map((point) => ({
+            time: point.time,
+            value: point.value,
+            color: point.value >= 0 ? upColor + "90" : downColor + "90",
+          })) as never);
+        } else {
+          const series = pane.addSeries(LineSeries, {
+            color: row.color,
+            lineWidth: 1,
+            title: row.title,
+          });
+          series.setData(row.points as never);
+        }
+      }
     }
-    if (activeIndicators.has("sma200")) {
-      const s = chart.addSeries(LineSeries, { color: "#ec4899", lineWidth: 1, title: "SMA 200" });
-      s.setData(calcSMA(data, 200) as never);
+    if (paneIds.length > 0) {
+      chart.panes()[0]?.setStretchFactor(1);
     }
 
     chart.timeScale().fitContent();
@@ -255,12 +282,7 @@ export default function LightweightChartsRenderer({
     { type: "heikinashi", label: "Heikin-Ashi" },
   ];
 
-  const INDICATORS: { ind: ChartIndicatorId; label: string; color: string }[] = [
-    { ind: "volume", label: "Vol", color: "#94a3b8" },
-    { ind: "sma20", label: "SMA 20", color: "#f59e0b" },
-    { ind: "sma50", label: "SMA 50", color: "#8b5cf6" },
-    { ind: "sma200", label: "SMA 200", color: "#ec4899" },
-  ];
+  const INDICATORS = RENDERER_TOOLBAR_INDICATORS;
 
   return (
     <div
@@ -291,16 +313,19 @@ export default function LightweightChartsRenderer({
                 </button>
               ))}
               <span className="text-[0.6875rem] font-semibold text-muted-foreground ml-2 mr-1">Indicators:</span>
-              {INDICATORS.map(({ ind, label, color }) => (
+              {INDICATORS.map(({ id, label, color }) => (
                 <button
-                  key={ind}
-                  onClick={() => toggleIndicator(ind)}
+                  key={id}
+                  type="button"
+                  data-testid={`chart-indicator-${id}`}
+                  aria-pressed={activeIndicators.has(id)}
+                  onClick={() => toggleIndicator(id)}
                   className={`px-2.5 py-1 text-[0.75rem] rounded border transition-colors ${
-                    activeIndicators.has(ind)
+                    activeIndicators.has(id)
                       ? "text-white border-transparent"
                       : "border-border text-muted-foreground hover:border-accent-blue"
                   }`}
-                  style={activeIndicators.has(ind) ? { backgroundColor: color } : {}}
+                  style={activeIndicators.has(id) ? { backgroundColor: color } : {}}
                 >
                   {label}
                 </button>

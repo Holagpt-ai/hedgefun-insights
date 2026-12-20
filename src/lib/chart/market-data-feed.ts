@@ -1,5 +1,5 @@
 import { CHART_FEED_LIMITS } from "@/config/chart-renderer.config";
-import { getAggregates } from "@/lib/polygon";
+import { getAggregatesWithMeta } from "@/lib/polygon";
 import type { MarketDataClientMeta } from "@/lib/market-data/client-session-cache";
 import {
   intradayFallbackSessionDates,
@@ -30,11 +30,13 @@ export interface CanonicalChartSeries {
   session: MarketSessionId;
   bars: NormalizedBar[];
   ohlcv: OHLCVData[];
+  body: unknown;
   freshness: ChartFreshness;
   request: ChartAggregateRequest;
   usesPriorSessionFallback: boolean;
   cacheKey: string;
   sourceMeta: MarketDataClientMeta | null;
+  fromClientCache: boolean;
 }
 
 export function chartFeedCacheKey(input: {
@@ -69,6 +71,15 @@ function extractRawBars(payload: unknown): unknown {
   return payload;
 }
 
+function verifiedDataTimestamp(
+  meta: MarketDataClientMeta | null,
+  lastBarUtcMs: number | null,
+): string | null {
+  const sourceMs = meta?.sourceAsOfMs;
+  const ms = sourceMs != null && Number.isFinite(sourceMs) ? sourceMs : lastBarUtcMs;
+  return ms != null ? new Date(ms).toISOString() : null;
+}
+
 function buildFreshness(input: {
   bars: NormalizedBar[];
   meta: MarketDataClientMeta | null;
@@ -77,6 +88,7 @@ function buildFreshness(input: {
 }): ChartFreshness {
   const lastBarUtcMs = input.bars.length ? input.bars[input.bars.length - 1].utcMs : null;
   const sourceAsOfMs = input.meta?.sourceAsOfMs ?? lastBarUtcMs;
+  const parsedSession = parseMarketSession(input.meta?.marketSession);
   const delayClass: DataDelayClass = input.meta
     ? honestDelayClass(input.meta.providerDelay)
     : "delayed";
@@ -84,11 +96,9 @@ function buildFreshness(input: {
     lastBarUtcMs,
     sourceAsOfMs,
     delayClass,
-    session: parseMarketSession(input.meta?.marketSession) === "unknown"
-      ? input.session
-      : parseMarketSession(input.meta?.marketSession),
+    session: parsedSession === "unknown" ? input.session : parsedSession,
     usesPriorSessionFallback: input.usesPriorSessionFallback,
-    dataTimestamp: sourceAsOfMs != null ? new Date(sourceAsOfMs).toISOString() : null,
+    dataTimestamp: verifiedDataTimestamp(input.meta, lastBarUtcMs),
   };
 }
 
@@ -97,8 +107,13 @@ async function loadRawWindow(
   request: ChartAggregateRequest,
   from: string,
   to: string,
-): Promise<{ bars: NormalizedBar[]; meta: MarketDataClientMeta | null }> {
-  const payload = await getAggregates(
+): Promise<{
+  bars: NormalizedBar[];
+  meta: MarketDataClientMeta | null;
+  body: unknown;
+  fromClientCache: boolean;
+}> {
+  const result = await getAggregatesWithMeta(
     symbol,
     request.multiplier,
     request.timespan,
@@ -106,8 +121,10 @@ async function loadRawWindow(
     to,
   );
   return {
-    bars: normalizeAggregateBars(extractRawBars(payload)),
-    meta: null,
+    bars: normalizeAggregateBars(extractRawBars(result.body)),
+    meta: result.meta ?? null,
+    body: result.body,
+    fromClientCache: Boolean(result.fromClientCache),
   };
 }
 
@@ -158,11 +175,13 @@ export async function loadCanonicalChartSeries(query: ChartFeedQuery): Promise<C
       session: freshness.session,
       bars: loaded.bars,
       ohlcv: toOhlcvSeries(loaded.bars, request.granularity),
+      body: loaded.body,
       freshness,
       request,
       usesPriorSessionFallback,
       cacheKey,
       sourceMeta: loaded.meta,
+      fromClientCache: loaded.fromClientCache,
     };
     return series;
   })().finally(() => {

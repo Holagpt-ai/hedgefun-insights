@@ -1,11 +1,21 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ChartWorkspace } from "@/components/charts/ChartWorkspace";
-import type { ChartFreshness, OHLCVData } from "@/lib/chart/types";
+import { WORKSPACE_INDICATOR_CONTROLS } from "@/lib/chart/indicator-draw-plan";
+import type { ChartFreshness, ChartIndicatorId, OHLCVData } from "@/lib/chart/types";
 
 vi.mock("@/components/charts/StocksistChart", () => ({
-  default: (props: { ticker: string; showCrosshairTooltip?: boolean }) => (
-    <div data-testid="workspace-chart">{props.ticker}:{String(props.showCrosshairTooltip)}</div>
+  default: (props: {
+    ticker: string;
+    showCrosshairTooltip?: boolean;
+    activeIndicators?: Set<ChartIndicatorId>;
+  }) => (
+    <div
+      data-testid="workspace-chart"
+      data-indicators={[...(props.activeIndicators ?? [])].join(",")}
+    >
+      {props.ticker}:{String(props.showCrosshairTooltip)}
+    </div>
   ),
 }));
 
@@ -18,9 +28,14 @@ const freshness: ChartFreshness = {
   dataTimestamp: "2026-12-19T20:00:00.000Z",
 };
 
-const data: OHLCVData[] = [
-  { time: 1700000000, open: 10, high: 11, low: 9, close: 10.5, volume: 1000 },
-];
+const data: OHLCVData[] = Array.from({ length: 40 }, (_, i) => ({
+  time: 1_700_000_000 + i * 60,
+  open: 10 + i,
+  high: 11 + i,
+  low: 9 + i,
+  close: 10.5 + i,
+  volume: 1000 + i,
+}));
 
 describe("ChartWorkspace", () => {
   it("shows delayed-data honesty, accessible table and isolated copilot", () => {
@@ -41,5 +56,26 @@ describe("ChartWorkspace", () => {
     );
     expect(screen.getByText(/no es tiempo real/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Explicar" })).toBeInTheDocument();
+  });
+
+  it("lets every displayed indicator control change the chart overlay or pane set", () => {
+    render(
+      <ChartWorkspace ticker="AAPL" data={data} freshness={freshness} lang="en" />,
+    );
+    const chart = screen.getByTestId("workspace-chart");
+    expect(chart).toHaveAttribute("data-indicators", "volume,vwap");
+
+    for (const id of WORKSPACE_INDICATOR_CONTROLS) {
+      const button = screen.getByTestId(`workspace-indicator-${id}`);
+      expect(button).toBeEnabled();
+      expect(button).not.toHaveAttribute("disabled");
+      const before = new Set((chart.getAttribute("data-indicators") ?? "").split(",").filter(Boolean));
+      fireEvent.click(button);
+      const after = new Set((chart.getAttribute("data-indicators") ?? "").split(",").filter(Boolean));
+      expect(after.has(id)).toBe(!before.has(id));
+      fireEvent.click(button);
+      const restored = new Set((chart.getAttribute("data-indicators") ?? "").split(",").filter(Boolean));
+      expect(restored.has(id)).toBe(before.has(id));
+    }
   });
 });

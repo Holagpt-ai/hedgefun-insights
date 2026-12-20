@@ -1,6 +1,6 @@
 ## 2026-12-20 — VI-01 / QT-01 (active engineering)
 
-- **VI-01** source in review: unified chart facade, delayed feed, disabled TradeCanvas, workspace/quick-view, structured AI envelope. Default renderer stays lightweight-charts. No production deploy from this item.
+- **VI-01** pending / review-ready on `cursor/vi-01-unified-chart-platform` (PR **#356**). Not merged. Unified chart facade, delayed feed with Edge response metadata, disabled TradeCanvas, workspace/quick-view, structured AI envelope. Default renderer stays lightweight-charts. No production deploy from this item.
 - **QT-01** research only: pin `nautilus_trader==1.231.0`, LGPL notes, schema mapping. No worker, writes, broker or live execution.
 
 ## 2026-12-19 — ISS-077 homepage contextual AI parity — CLOSED
