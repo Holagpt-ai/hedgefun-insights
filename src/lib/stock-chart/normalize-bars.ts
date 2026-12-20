@@ -1,4 +1,4 @@
-import type { OHLCVData } from "@/components/charts/TradingViewChart";
+import type { OHLCVData } from "@/lib/chart/types";
 import type { ChartGranularity } from "./chart-ranges";
 
 export interface RawAggregateBar {

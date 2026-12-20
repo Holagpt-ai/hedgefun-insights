@@ -1,17 +1,20 @@
-## 2026-12-19 — ISS-077 homepage contextual AI parity
+## 2026-12-20 — VI-01 / QT-01 (active engineering)
 
-- **Confirmed in production:** the allowlisted homepage hero completed one Quick request with delayed facts, three timestamped sources, follow-ups and the `fast` tier.
-- **Confirmed defect:** the heatmap-level Explain control remained disabled with stale “AI is disabled” copy even while the hero was enabled.
-- **Quality weakness:** the accepted overview answer used three links from the same editorial publisher.
-- **Source fix pending review:** central eligibility state for all homepage actions, wired heatmap Explain, optional quota-remaining metadata from the existing ledger, and publisher-diverse market overview selection. Production remains unchanged until merge and separately authorized deploys.
+- **VI-01** pending / review-ready on `cursor/vi-01-unified-chart-platform` (PR **#356**). Not merged. Unified chart facade, delayed feed with Edge response metadata, disabled TradeCanvas, workspace/quick-view, structured AI envelope. Default renderer stays lightweight-charts. No production deploy from this item.
+- **QT-01** research only: pin `nautilus_trader==1.231.0`, LGPL notes, schema mapping. No worker, writes, broker or live execution.
 
-## 2026-12-18 — Homepage pilot client path pending
+## 2026-12-19 — ISS-077 homepage contextual AI parity — CLOSED
 
-- The backend pilot is active and the Carlos pilot account is authenticated, but the production client remains fail-closed. A source change adds an allowlist-checked readiness request so the client can enable AI only for an eligible signed-in pilot user without spending model quota. Merge, managed function deployment, Vercel activation and one authenticated request remain pending.
+- **Closed on `main`:** PR **#355** @ `29f9d424`. Heatmap Explain uses the shared eligibility state. `homepage-intelligence` is deployed. Allowlisted production acceptance succeeded.
+- **Retained:** homepage AI stays in **pilot** mode. Public `chat` / AI Analyst remains a separate route. Quota-remaining metadata may be omitted when the ledger read fails.
 
-## 2026-12-18 — Homepage pilot isolation pending
+## 2026-12-18 — Homepage pilot client path — CLOSED
 
-- Source change isolates homepage model selection from public AI Analyst chat. Merge, managed homepage-only Edge deployment and authenticated pilot acceptance remain pending.
+- Closed by PR **#354** / **#355** on `main` `29f9d424`. Authenticated allowlist-checked status enables homepage AI for eligible signed-in pilots. Signed-out and non-allowlisted visitors remain gated.
+
+## 2026-12-18 — Homepage pilot isolation — CLOSED
+
+- Closed by PR **#353** plus later homepage deploys. Homepage routing stays on scoped `HOMEPAGE_AI_*` settings. Public AI Analyst `chat` is unchanged.
 - Deep remains unavailable to the current Pro pilot account because entitlement is determined by profile plan. Do not change plan data solely for this pilot without a separate product decision.
 
 ## 2026-12-18 — Claude tier acceptance
@@ -19,15 +22,14 @@
 - Private workspace synthetic API test passed 9/9 for Haiku, Sonnet and Opus 5.5. Output limit reached in two cases. This small test does not validate financial research generally or deployed Edge streaming and tools.
 - Homepage Deep remains restricted to unlimited/admin. Owner decision needed before expanding to Pro. Production gates and model settings remain unchanged.
 
-## 2026-12-17 — Homepage AI activation pending
+## 2026-12-17 — Homepage AI activation — superseded
+
+- Homepage AI is in **pilot**, not public. Signed-in allowlisted production requests succeeded after PRs **#353–#355**. Public homepage AI remains off. Private chat routing still requires a separate data-handling review.
+- SEC ingestion remains paused and public filing coverage may be incomplete.
+
 ## 2026-12-17 — AI router acceptance pending
 
-- The source router requires authorized deployment, provider credentials, spending protection and live synthetic compatibility checks. Private chat routing requires a separate data-handling review and opt-in.
-- Public homepage AI remains off. No live provider benchmark has been run.
-
-
-- The homepage Edge deployment and gateway JWT checks passed. A signed-in end-to-end AI request remains unverified. Pilot or public activation requires separate owner authorization.
-- SEC ingestion remains paused and public filing coverage may be incomplete.
+- The shared router still needs spending protection review for any expansion beyond the homepage pilot. Private chat routing requires a separate data-handling review and opt-in.
 
 ## 2026-12-16 — Homepage Phase B rollout pending
 

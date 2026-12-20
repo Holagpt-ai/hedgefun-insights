@@ -28,6 +28,12 @@ Fly stocksist-ai-trader-shadow-worker
   -> shadow runtime; operating mode OFF; deferred product
 ```
 
+## Visual intelligence (VI-01)
+
+Charts render through `StocksistChart` (`src/components/charts/StocksistChart.tsx`). The default adapter is `LightweightChartsRenderer` (`lightweight-charts`). `TradeCanvasRenderer` is a lazy candidate behind `VITE_STOCKSIST_CHART_RENDERER` and stays off. `TradingViewChart` remains a compatibility re-export. Canonical bars, intervals, sessions and freshness live in `src/lib/chart/`. `StocksistMarketDataFeed` wraps existing `market-data` aggregates via `getAggregatesWithMeta`, keeps `MarketDataClientMeta` (provider delay, session, source timestamp, cache freshness), keys cache as `symbol|interval|session|dataTimestamp`, and never promotes a provider `realtime` claim into a Stocksist real-time claim. Chart Workspace and Ticker Quick View are the reusable full-chart and hover/sheet surfaces. Contextual AI uses `IntelligenceContextEnvelope` (`src/lib/visual-intelligence/`); Chart Copilot is isolated from `chat` and is not a deployed route. QT-01 Nautilus contracts are research-only (`src/lib/nautilus/contracts.ts`) and must not enter the Vercel bundle as an engine.
+
+Plan: `docs/plans/visual-intelligence-and-nautilus-execution-plan-2026-12-19.md`.
+
 ## Homepage intelligence (private pilot)
 
 The homepage composer and contextual actions share one client eligibility state and the `homepage-intelligence` Edge endpoint. The endpoint verifies the user and rollout allowlist before an authenticated status probe can enable the client for that session. The status probe returns before profile lookup, budget reservation, evidence loading or provider work. Answer requests then read the server-side plan and reserve budget through the service-role-only `reserve_homepage_ai_budget_v1` RPC before calling the scoped provider route. The budget migration is applied at ledger 99. Successful answers may include a remaining-request count read from that private ledger; the field is omitted if the read fails. Market-overview evidence is bounded and diversified by publisher with stronger-source preference. Public filing selection uses the existing catalyst RPC and discloses paused SEC coverage. The public AI Analyst route remains separate.

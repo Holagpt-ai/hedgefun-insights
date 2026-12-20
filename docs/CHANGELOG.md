@@ -1,10 +1,10 @@
-## 2026-12-19 — Homepage AI contextual integration (source only)
+## 2026-12-19 — Homepage AI contextual integration (PR #355)
 
-- Centralized the allowlist-checked homepage AI availability state so the hero and contextual controls cannot drift.
+- Merged at `29f9d4243eac4f5138826d75a5760e1e2fc1fe5c`. Centralized allowlist-checked homepage AI availability so the hero and contextual controls cannot drift.
 - Replaced the disabled heatmap placeholder with the shared sourced market explanation path.
 - Added optional, ledger-derived remaining-answer metadata to successful answers; unavailable ledger reads do not invent a count.
 - Added bounded market-news publisher diversification with stronger-source preference.
-- No migration, deployment, production configuration or global AI Analyst routing change is part of this source batch.
+- Production `homepage-intelligence` is deployed; allowlisted acceptance succeeded. ISS-077 closed. Public AI Analyst routing unchanged.
 
 ## 2026-12-18 — Homepage pilot authenticated client path
 
