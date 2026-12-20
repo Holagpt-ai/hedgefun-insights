@@ -2,7 +2,7 @@
 
 VI-01 merged on `main` at **`7b37d121`** (PR **#356**). Default renderer stays `lightweight-charts`. TradeCanvas and Chart Copilot stay off unless explicitly flagged.
 
-VI-02 is **pending review** on `cursor/vi-02-site-wide-visual-intelligence` (open PR after push). It rolls out `TickerQuickViewLink`, envelope-based Explain (`VisualIntelligenceProvider` → existing `homepage-intelligence`), and lazy `ChartIntelligencePanel` below full charts. No new AI backend, migrations, secrets or production deploy from Cursor. QT-01 remains research-only.
+VI-02 is **pending review** on `cursor/vi-02-site-wide-visual-intelligence`, PR **https://github.com/Holagpt-ai/hedgefun-insights/pull/357** (head **`33488961`**). It rolls out `TickerQuickViewLink`, envelope-based Explain (`VisualIntelligenceProvider` → existing `homepage-intelligence`), and lazy `ChartIntelligencePanel` below full charts. No new AI backend, migrations, secrets or production deploy from Cursor. QT-01 remains research-only.
 
 ## 2026-12-20 — VI-01 unified chart platform (merged)
 
