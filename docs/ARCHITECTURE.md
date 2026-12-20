@@ -34,6 +34,12 @@ Charts render through `StocksistChart` (`src/components/charts/StocksistChart.ts
 
 Plan: `docs/plans/visual-intelligence-and-nautilus-execution-plan-2026-12-19.md`.
 
+## Visual intelligence site rollout (VI-02)
+
+`VisualIntelligenceProvider` (`src/components/visual-intelligence/`) subscribes to `action-bus` Explain actions, checks the same `homepage-intelligence` eligibility as homepage pilot AI (`intelligence-client.ts` → `homepage-bridge.ts`), and renders a floating answer panel with citations and delayed-data copy. `TickerQuickViewLink` lazy-loads quick-view bars via `useTickerQuickViewSeries`. `ChartIntelligencePanel` sits below full charts on stock, ETF and legacy chart routes; it stays behind `VITE_STOCKSIST_CHART_COPILOT_ENABLED` until enabled. Client gate: `VITE_STOCKSIST_VISUAL_INTELLIGENCE_ENABLED`. Homepage v21 card ✦ buttons remain on `HomepageIntelligenceProvider` (same Edge contract, separate shell).
+
+Release notes: `docs/release/vi-02-site-wide-visual-intelligence-v1.md`.
+
 ## Homepage intelligence (private pilot)
 
 The homepage composer and contextual actions share one client eligibility state and the `homepage-intelligence` Edge endpoint. The endpoint verifies the user and rollout allowlist before an authenticated status probe can enable the client for that session. The status probe returns before profile lookup, budget reservation, evidence loading or provider work. Answer requests then read the server-side plan and reserve budget through the service-role-only `reserve_homepage_ai_budget_v1` RPC before calling the scoped provider route. The budget migration is applied at ledger 99. Successful answers may include a remaining-request count read from that private ledger; the field is omitted if the read fails. Market-overview evidence is bounded and diversified by publisher with stronger-source preference. Public filing selection uses the existing catalyst RPC and discloses paused SEC coverage. The public AI Analyst route remains separate.

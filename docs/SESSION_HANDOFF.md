@@ -1,8 +1,12 @@
-## 2026-12-20 — VI-01 unified chart platform (review-ready, unmerged)
+## 2026-12-20 — VI-02 site-wide visual intelligence (review-ready, unmerged)
 
-Homepage AI contextual rollout is complete on `main` **`29f9d424`** (PR **#355**): `homepage-intelligence` deployed, allowlisted production acceptance passed, ISS-077 closed. Keep homepage AI in pilot mode. Do not change SEC, billing, cron, Fly, secrets or live feeds.
+VI-01 merged on `main` at **`7b37d121`** (PR **#356**). Default renderer stays `lightweight-charts`. TradeCanvas and Chart Copilot stay off unless explicitly flagged.
 
-VI-01 remains **pending review** on `cursor/vi-01-unified-chart-platform`, PR **https://github.com/Holagpt-ai/hedgefun-insights/pull/356**. It is not merged and is not a completed changelog item. Default renderer stays lightweight-charts. TradeCanvas and Chart Copilot stay off. QT-01 remains research-only. Review; do not merge or deploy from Cursor.
+VI-02 is **pending review** on `cursor/vi-02-site-wide-visual-intelligence` (open PR after push). It rolls out `TickerQuickViewLink`, envelope-based Explain (`VisualIntelligenceProvider` → existing `homepage-intelligence`), and lazy `ChartIntelligencePanel` below full charts. No new AI backend, migrations, secrets or production deploy from Cursor. QT-01 remains research-only.
+
+## 2026-12-20 — VI-01 unified chart platform (merged)
+
+Merged at **`7b37d121`**. Unified chart facade, delayed feed metadata, Quick View, envelope types, lightweight default. TradeCanvas remains a disabled candidate; Chart Copilot isolated from public `chat`.
 
 ## 2026-12-19 — Homepage AI contextual actions complete
 

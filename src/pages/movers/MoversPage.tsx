@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useLocation, useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { trackEvent } from "@/lib/analytics";
@@ -16,6 +16,11 @@ import {
 } from "@/lib/markets/movers-provenance";
 import { PUBLIC_MARKET_DATA_DELAY_DISCLOSURE, resolveMarketSession } from "@/lib/price-utils";
 import { publicStockDetailPath } from "@/lib/public/public-workflow-links";
+import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
+import { ContextualExplainButton } from "@/components/visual-intelligence/ContextualExplainButton";
+import { buildSymbolEnvelope, symbolExplainQuestion } from "@/lib/visual-intelligence/envelope-builders";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { getEffectiveLanguage } from "@/config/locale-v1.policy";
 import { trackPublicDiscoveryNav } from "@/lib/analytics/public-events";
 import {
   MOVERS_PAGE_SHELL_CLASS,
@@ -36,6 +41,9 @@ const TYPES = ["gainers", "losers", "active", "premarket", "afterhours"];
 const MoversPage = () => {
   const { type = "gainers" } = useParams<{ type: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { language } = useLanguage();
+  const lang = getEffectiveLanguage(language, location.pathname) as "en" | "es";
   const config = TYPE_MAP[type] ?? TYPE_MAP.gainers;
   const clockSession = resolveMarketSession();
   const sessionDate = etSessionDate();
@@ -107,22 +115,18 @@ const MoversPage = () => {
                 <th className="table-header text-right px-2 py-2 md:px-3">Price</th>
                 <th className="table-header text-right px-2 py-2 md:px-3">Change %</th>
                 <th className="table-header text-right px-2 py-2 md:px-3">Volume</th>
+                <th className="table-header text-right px-2 py-2 md:px-3">Explain</th>
               </tr>
             </thead>
             <tbody>
               {rows.slice(0, 50).map((m) => (
                 <tr key={m.symbol} className="border-b border-border last:border-b-0 hover:bg-accent/50">
                   <td className="whitespace-nowrap px-2 py-2 md:px-3">
-                    <button
-                      onClick={() => {
-                        trackEvent("stock_search", { ticker: m.symbol });
-                        trackPublicDiscoveryNav({ from: "public_movers", to: "stock_detail", symbol: m.symbol });
-                        navigate(publicStockDetailPath(m.symbol));
-                      }}
+                    <TickerQuickViewLink
+                      symbol={m.symbol}
+                      href={publicStockDetailPath(m.symbol)}
                       className="ticker-symbol text-accent-blue hover:underline text-sm"
-                    >
-                      {m.symbol}
-                    </button>
+                    />
                   </td>
                   <td
                     className="px-2 py-2 text-right tabular-nums md:px-3"
@@ -135,6 +139,14 @@ const MoversPage = () => {
                   </td>
                   <td className="px-2 py-2 text-right tabular-nums md:px-3">
                     {m.volume !== null && Number.isFinite(m.volume) ? m.volume.toLocaleString() : "—"}
+                  </td>
+                  <td className="px-2 py-2 text-right md:px-3">
+                    <ContextualExplainButton
+                      envelope={buildSymbolEnvelope({ symbol: m.symbol, surface: "screener", lang })}
+                      question={symbolExplainQuestion(m.symbol, lang)}
+                      lang={lang}
+                      className="inline-flex rounded border border-border px-2 py-1 text-[11px]"
+                    />
                   </td>
                 </tr>
               ))}

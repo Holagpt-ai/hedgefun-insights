@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { VisualIntelligenceProvider } from "@/components/visual-intelligence/VisualIntelligenceProvider";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { RouteLoadingFallback } from "@/components/utils/RouteLoadingFallback";
 import {
@@ -136,6 +137,7 @@ const App = () => (
     <ThemeProvider>
       <LanguageProvider>
         <AuthProvider>
+          <VisualIntelligenceProvider>
           <TooltipProvider>
             <Toaster />
             <Sonner />
@@ -306,6 +308,7 @@ const App = () => (
               </Suspense>
             </BrowserRouter>
           </TooltipProvider>
+          </VisualIntelligenceProvider>
         </AuthProvider>
       </LanguageProvider>
     </ThemeProvider>

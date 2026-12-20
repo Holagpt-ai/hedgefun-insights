@@ -1,4 +1,7 @@
 import { HomepageExplainButton, HomepageMarketExplainButton } from "./HomepageIntelligenceContext";
+import { ContextualExplainButton } from "@/components/visual-intelligence/ContextualExplainButton";
+import { buildSymbolEnvelope, heatmapExplainQuestion } from "@/lib/visual-intelligence/envelope-builders";
+import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -61,7 +64,7 @@ export function HomepageHeatmap() {
     {query.isLoading ? <p className="hp-empty" role="status">{copy.loadingData}</p> : query.isError ? <p className="hp-empty">{copy.heatmapError}</p> : !query.data?.length ? <p className="hp-empty">{copy.heatmapEmpty}</p> : showTable ?
       <div className="hp-scroll" tabIndex={0} role="region" aria-label={copy.heatmapData}>
         <table><thead><tr><th scope="col">{copy.sector}</th><th scope="col">{copy.symbol}</th><th scope="col" className="hp-r">{copy.change}</th></tr></thead><tbody>
-          {query.data.map((row) => <tr key={row.symbol}><td>{row.sector}</td><th scope="row"><Link to={`/chart/${encodeURIComponent(row.symbol)}`}>{row.symbol}</Link></th><td className="hp-r"><span className={row.change_percent === null ? "hp-muted" : row.change_percent >= 0 ? "hp-up" : "hp-down"}>{row.change_percent === null ? "—" : `${row.change_percent >= 0 ? "+" : "−"}${Math.abs(row.change_percent).toFixed(2)}%`}</span></td></tr>)}
+          {query.data.map((row) => <tr key={row.symbol}><td>{row.sector}</td><th scope="row"><TickerQuickViewLink symbol={row.symbol} href={`/chart/${encodeURIComponent(row.symbol)}`} className="text-[var(--hp-blue)] hover:underline" /></th><td className="hp-r"><span className={row.change_percent === null ? "hp-muted" : row.change_percent >= 0 ? "hp-up" : "hp-down"}>{row.change_percent === null ? "—" : `${row.change_percent >= 0 ? "+" : "−"}${Math.abs(row.change_percent).toFixed(2)}%`}</span></td></tr>)}
         </tbody></table>
       </div> : <div className="hp-map" ref={map}><ResponsiveContainer width="100%" height="100%"><Treemap data={sectors} dataKey="size" isAnimationActive={false} content={(props) => {
         const { x, y, width, height, depth, name, symbol, change } = props as unknown as { x: number; y: number; width: number; height: number; depth: number; name: string; symbol?: string; change?: number | null };
@@ -80,7 +83,10 @@ export function HomepageHeatmap() {
         {preview && previewRow && <div id="hp-map-preview" role="region" aria-label={previewRow.symbol} className="hp-preview" style={heatmapPreviewPosition(preview, map.current?.clientWidth ?? 0, map.current?.clientHeight ?? 0)}
           onMouseEnter={() => clearTimeout(closeTimer.current)} onMouseLeave={closePreviewSoon}
           onFocus={() => clearTimeout(closeTimer.current)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) closePreviewSoon(); }}>
-          <div className="hp-head"><strong>{previewRow.symbol}</strong><span className={previewRow.change_percent === null ? "hp-muted" : previewRow.change_percent >= 0 ? "hp-up" : "hp-down"}>{pctText(previewRow.change_percent)}</span></div>
+          <div className="hp-head">
+            <TickerQuickViewLink symbol={previewRow.symbol} href={`/chart/${encodeURIComponent(previewRow.symbol)}`} className="font-bold text-[var(--hp-ink)] hover:text-[var(--hp-blue)]" />
+            <span className={previewRow.change_percent === null ? "hp-muted" : previewRow.change_percent >= 0 ? "hp-up" : "hp-down"}>{pctText(previewRow.change_percent)}</span>
+          </div>
           {previewRow.name && <p className="hp-preview-name">{previewRow.name}</p>}
           <dl>
             {previewRow.price != null && <><dt>{copy.previewPrice}</dt><dd>{money(previewRow.price)}</dd></>}
@@ -88,7 +94,15 @@ export function HomepageHeatmap() {
             {previewRow.sector && <><dt>{copy.sector}</dt><dd>{previewRow.sector}</dd></>}
             {previewRow.industry && <><dt>{copy.previewIndustry}</dt><dd>{previewRow.industry}</dd></>}
           </dl>
-          <HomepageExplainButton className="hp-control" context={{ kind: "symbol", symbol: previewRow.symbol }} />
+          <div className="flex flex-wrap items-center gap-2">
+            <HomepageExplainButton className="hp-control" context={{ kind: "symbol", symbol: previewRow.symbol }} />
+            <ContextualExplainButton
+              className="hp-control"
+              envelope={buildSymbolEnvelope({ symbol: previewRow.symbol, surface: "heatmap", lang })}
+              question={heatmapExplainQuestion(previewRow.symbol, lang)}
+              lang={lang}
+            />
+          </div>
           <small>{copy.previewOpenChart} {PUBLIC_MARKET_DATA_DELAY_DISCLOSURE}.</small>
         </div>}
       </div>}

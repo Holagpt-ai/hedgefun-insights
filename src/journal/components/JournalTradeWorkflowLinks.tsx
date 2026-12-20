@@ -1,4 +1,7 @@
 import { Link } from "react-router-dom";
+import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
+import { ContextualExplainButton } from "@/components/visual-intelligence/ContextualExplainButton";
+import { buildSymbolEnvelope, symbolExplainQuestion } from "@/lib/visual-intelligence/envelope-builders";
 import { Brain, Calendar, LayoutDashboard, SlidersHorizontal, Star } from "lucide-react";
 import {
   touchWorkflowHandoff,
@@ -16,7 +19,18 @@ export function JournalTradeWorkflowLinks({ symbol }: { symbol: string }) {
   const touch = () => touchWorkflowHandoff(routes.symbol, "journal");
 
   return (
-    <div className="flex flex-wrap gap-1.5" data-testid="journal-trade-workflow-links">
+    <div className="flex flex-wrap gap-1.5 items-center" data-testid="journal-trade-workflow-links">
+      <TickerQuickViewLink
+        symbol={routes.symbol}
+        href={routes.chart}
+        className={chipClass}
+      />
+      <ContextualExplainButton
+        envelope={buildSymbolEnvelope({ symbol: routes.symbol, surface: "journal", lang: "en" })}
+        question={symbolExplainQuestion(routes.symbol, "en")}
+        lang="en"
+        className={chipClass}
+      />
       <Link to={routes.ai} onClick={touch} className={chipClass} aria-label={`AI Analyst for ${routes.symbol}`}>
         <Brain className="h-3 w-3" /> AI Analyst
       </Link>

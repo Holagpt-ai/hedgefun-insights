@@ -1,5 +1,8 @@
-import { useMemo, useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { getEffectiveLanguage } from "@/config/locale-v1.policy";
+import type { VisualIntelligenceLang } from "@/lib/visual-intelligence/copy";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -27,6 +30,11 @@ import { buildEtfPerformance, loadEtfDailyBars } from "@/lib/etf/price-performan
 import { etfResearchQueryKeys } from "@/lib/etf/query-keys";
 import { presentEtfQuote } from "@/lib/etf/quote-state";
 import { presentSectorExposure } from "@/lib/etf/sector-exposure";
+import { chartFreshnessFromBars } from "@/lib/visual-intelligence/envelope-builders";
+
+const ChartIntelligencePanel = lazy(() =>
+  import("@/components/charts/ChartIntelligencePanel").then((m) => ({ default: m.ChartIntelligencePanel })),
+);
 
 const TIME_RANGES = ["1D", "5D", "1M", "6M", "YTD", "1Y", "5Y", "MAX"] as const;
 
@@ -43,6 +51,9 @@ type EtfRow = Database["public"]["Tables"]["etfs"]["Row"];
 export default function EtfDetailPage() {
   const { symbol: rawSymbol } = useParams<{ symbol: string }>();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { language } = useLanguage();
+  const viLang = getEffectiveLanguage(language, pathname) as VisualIntelligenceLang;
   const symbol = (rawSymbol ?? "").toUpperCase();
   const profile = descriptiveProfile(symbol);
   const [timeRange, setTimeRange] = useState<string>("1Y");
@@ -126,6 +137,9 @@ export default function EtfDetailPage() {
     : null;
   const chartDisclosure = formatChartDataDisclosure(chartMeta);
   const chartUnavailable = !chartPending && (chartError || ohlcvData.length === 0);
+  const chartFreshness = chartBundle
+    ? chartFreshnessFromBars(chartBundle.bars, chartBundle.usesPriorSessionFallback)
+    : chartFreshnessFromBars([]);
 
   const performance = useMemo(
     () => (historySuccess ? buildEtfPerformance(historyBars ?? [], null) : null),
@@ -267,6 +281,15 @@ export default function EtfDetailPage() {
                 height={380}
                 loading={chartPending}
               />
+              <Suspense fallback={null}>
+                <ChartIntelligencePanel
+                  ticker={symbol}
+                  data={ohlcvData}
+                  freshness={chartFreshness}
+                  rangeId={timeRange}
+                  lang={viLang}
+                />
+              </Suspense>
             </div>
 
             {etfPending || historyPending ? (

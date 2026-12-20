@@ -1,3 +1,13 @@
+## 2026-12-20 — VI-02 site-wide visual intelligence (review-ready, unmerged)
+
+- Branch `cursor/vi-02-site-wide-visual-intelligence`: site-wide `TickerQuickViewLink`, envelope Explain bus, `VisualIntelligenceProvider`, and lazy `ChartIntelligencePanel` wired to existing `homepage-intelligence` (auth, pilot allowlist, quotas, model router).
+- Chart Copilot flag remains default off; no new Edge function, migrations or production deploy in this batch.
+- See `docs/release/vi-02-site-wide-visual-intelligence-v1.md`.
+
+## 2026-12-20 — VI-01 unified chart platform (PR #356)
+
+- Merged at `7b37d121`. Unified chart facade, delayed feed metadata, Quick View, envelope schema, lightweight-charts default, disabled TradeCanvas candidate.
+
 ## 2026-12-19 — Homepage AI contextual integration (PR #355)
 
 - Merged at `29f9d4243eac4f5138826d75a5760e1e2fc1fe5c`. Centralized allowlist-checked homepage AI availability so the hero and contextual controls cannot drift.

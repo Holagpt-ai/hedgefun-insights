@@ -1,6 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Newspaper, Plus, Check, Loader2, Sparkles } from "lucide-react";
+import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
+import { ContextualExplainButton } from "@/components/visual-intelligence/ContextualExplainButton";
+import { buildSymbolEnvelope, symbolExplainQuestion } from "@/lib/visual-intelligence/envelope-builders";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { useLocation } from "react-router-dom";
+import { getEffectiveLanguage } from "@/config/locale-v1.policy";
+import { BookOpen, Newspaper, Plus, Check, Loader2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAddToWatchlist } from "@/hooks/useAddToWatchlist";
@@ -260,6 +266,9 @@ export function RadarPanelBoard({
     panel === "day_trade" || panel === "day_trade_qualified" || panel === "penny";
   const subtitle = subtitleOverride ?? meta.subtitle;
   const { add, isAdded, pendingSymbol } = useAddToWatchlist();
+  const { language } = useLanguage();
+  const { pathname } = useLocation();
+  const viLang = getEffectiveLanguage(language, pathname) as "en" | "es";
   const symbols = useMemo(() => {
     const out: string[] = [];
     for (const row of rows) {
@@ -437,6 +446,7 @@ export function RadarPanelBoard({
                         isAdded: isAdded(row.symbol),
                         pending: pendingSymbol === row.symbol,
                         closedSnapshot,
+                        lang: viLang,
                       })}
                     </td>
                   ))}
@@ -509,6 +519,7 @@ function renderCell(args: {
   isAdded: boolean;
   pending: boolean;
   closedSnapshot: boolean;
+  lang: "en" | "es";
 }): ReactNode {
   const { id, row } = args;
   if (id === "time") {
@@ -540,9 +551,13 @@ function renderCell(args: {
     const signal = deskRowSignal(row, args.age);
     return (
       <div>
-        <Link to={`/stocks/${row.symbol}`} onClick={(event) => event.stopPropagation()} className="font-semibold text-accent-blue hover:underline">
-          {row.symbol}
-        </Link>
+        <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+          <TickerQuickViewLink
+            symbol={row.symbol}
+            href={`/stocks/${row.symbol}`}
+            className="font-semibold text-accent-blue hover:underline"
+          />
+        </span>
         {signal ? (
           <div className={`text-[10px] font-semibold uppercase ${radarSignalClass(row.signal)}`}>{signal}</div>
         ) : null}
@@ -649,9 +664,12 @@ function renderCell(args: {
         <Link aria-label={`View catalysts for ${row.symbol}`} to={catalystSymbolHref(row.symbol) ?? `/dashboard/catalyst?symbol=${encoded}`}>
           <Newspaper className="h-3.5 w-3.5" />
         </Link>
-        <Link aria-label={`Ask AI Analyst about ${row.symbol}`} to={`/dashboard/ai?symbol=${encoded}`}>
-          <Sparkles className="h-3.5 w-3.5" />
-        </Link>
+        <ContextualExplainButton
+          className="inline-flex items-center border-0 bg-transparent p-0 text-[11px] font-semibold text-accent-blue"
+          envelope={buildSymbolEnvelope({ symbol: row.symbol, surface: "radar", lang: args.lang })}
+          question={symbolExplainQuestion(row.symbol, args.lang)}
+          lang={args.lang}
+        />
         <Link aria-label={`Open journal for ${row.symbol}`} to={`/dashboard/journal?symbol=${encoded}`}>
           <BookOpen className="h-3.5 w-3.5" />
         </Link>
