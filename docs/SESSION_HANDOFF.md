@@ -2,7 +2,7 @@
 
 Homepage AI contextual rollout is complete on `main` **`29f9d424`** (PR **#355**): `homepage-intelligence` deployed, allowlisted production acceptance passed, ISS-077 closed. Keep homepage AI in pilot mode. Do not change SEC, billing, cron, Fly, secrets or live feeds.
 
-VI-01 is the next program: unified `StocksistChart` facade, delayed market-data feed, disabled TradeCanvas candidate, Chart Workspace / Quick View, and structured `IntelligenceContextEnvelope`. Chart Copilot stays isolated from public `chat` and is not deployed. QT-01 remains research-only. Head **`f6576ebb`**. Review the VI-01 PR; do not merge or deploy from Cursor.
+VI-01 is the next program: unified `StocksistChart` facade, delayed market-data feed, disabled TradeCanvas candidate, Chart Workspace / Quick View, and structured `IntelligenceContextEnvelope`. Chart Copilot stays isolated from public `chat` and is not deployed. QT-01 remains research-only. Head **`65ba1a5a3ebfa5c10797d3f9f52b7463e68db090`**. PR **https://github.com/Holagpt-ai/hedgefun-insights/pull/356**. Review; do not merge or deploy from Cursor.
 
 ## 2026-12-19 — Homepage AI contextual actions complete
 
