@@ -5,6 +5,7 @@
 - Introduce `StocksistChart` with a Lightweight Charts adapter (current behavior) and a disabled TradeCanvas candidate.
 - Add `StocksistMarketDataFeed`, Chart Workspace, Ticker Quick View, `IntelligenceContextEnvelope` and an isolated Chart Copilot foundation.
 - Record TradeCanvas MIT notices. No production deploy, renderer default change, live feed, broker path or Nautilus worker.
+- Implementation head `f6576ebb` on `cursor/vi-01-unified-chart-platform`.
 
 ## 2026-12-19 — Homepage AI contextual integration (PR #355)
 
