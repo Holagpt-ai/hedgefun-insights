@@ -1,6 +1,12 @@
-## 2026-12-19 — Homepage AI integration batch pending review
+## 2026-12-20 — VI-01 unified chart platform (review-ready source)
 
-Production pilot acceptance passed for one allowlisted Quick request. A source batch on `cursor/homepage-ai-integration-batch-20261219` centralizes homepage eligibility, wires the previously disabled heatmap Explain action, returns optional remaining-answer metadata from the already-applied budget table, and diversifies market-overview publishers. Review and open a PR after local checks. After owner merge authorization, normal Vercel deployment plus a Lovable deployment of only `homepage-intelligence` are required before production re-acceptance. No migration, secret, rollout-mode, pilot-ID, global chat, quota-limit, SEC, billing or feed change is included.
+Homepage AI contextual rollout is complete on `main` **`29f9d424`** (PR **#355**): `homepage-intelligence` deployed, allowlisted production acceptance passed, ISS-077 closed. Keep homepage AI in pilot mode. Do not change SEC, billing, cron, Fly, secrets or live feeds.
+
+VI-01 is the next program: unified `StocksistChart` facade, delayed market-data feed, disabled TradeCanvas candidate, Chart Workspace / Quick View, and structured `IntelligenceContextEnvelope`. Chart Copilot stays isolated from public `chat` and is not deployed. QT-01 remains research-only. Review the VI-01 PR; do not merge or deploy from Cursor.
+
+## 2026-12-19 — Homepage AI contextual actions complete
+
+PR **#355** merged at `29f9d4243eac4f5138826d75a5760e1e2fc1fe5c`. Central eligibility, heatmap Explain, remaining-answer metadata and publisher-diverse overviews are on `main`. Production `homepage-intelligence` is deployed and allowlisted acceptance succeeded. No further source PR is required for ISS-077. Keep rollout mode, pilot IDs, quotas and the public Analyst route unchanged unless a later batch says otherwise.
 
 ## 2026-12-18 — Homepage pilot authenticated acceptance path
 

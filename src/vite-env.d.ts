@@ -1,1 +1,6 @@
 /// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_STOCKSIST_CHART_RENDERER?: string;
+  readonly VITE_STOCKSIST_CHART_COPILOT_ENABLED?: string;
+}

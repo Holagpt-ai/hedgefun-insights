@@ -16,7 +16,7 @@ Present under `supabase/functions/` on `main`:
 | Screeners and Radar | `sync-screener-data`, `sync-screener-stocks`, `sync-screener-52w-baselines`, `radar-worker-bridge`, `radar-historical-context`, `sync-after-hours-movers`, `get-pre-market-workspace` |
 | Catalyst and SEC | `sync-catalyst-events`, `sync-catalyst-news`, `sync-catalyst-sec`, `sync-catalyst-ir`, `sync-catalyst-company-events`, `sync-catalyst-reactions`, `sync-catalyst-reconcile`, `sync-catalyst-attribution-correction`, `sync-catalyst-run-recovery`, `sync-sec-edgar-filings` |
 | Watchlist and briefs | `get-watchlist-data`, `analyze-watchlist-tickers`, `analyze-watchlist-tickers-v2`, `run-watchlist-analysis-v2-batch`, `build-watchlist-rvol-baselines-v2`, `generate-daily-brief`, `get-daily-brief`, `brief-dispatch`, `evaluate-user-price-alerts` |
-| AI | `chat`, `mcp` |
+| AI | `chat`, `homepage-intelligence`, `mcp` |
 | Reference | `sync-news`, `sync-market-news`, `sync-earnings`, `sync-earnings-finnhub`, `invoke-sync-earnings`, `sync-ipos`, `sync-ipo-calendar`, `sync-ipo-news`, `sync-historical-ipos`, `get-stock-history`, `get-corporate-actions`, `sitemap` |
 | Billing, mail, game | `stripe-checkout`, `stripe-portal`, `stripe-webhook`, `newsletter-welcome`, `newsletter-unsubscribe`, `newsletter-manage`, `game-join`, `game-trade`, `game-sync-prices` |
 
@@ -47,7 +47,8 @@ V2 publication RPC `replace_radar_v22_candidates_v1` (pending `20261110193000`) 
 | Action Center | `src/pages/dashboard/ActionCenter.tsx`, `src/lib/action-center/` |
 | AI Analyst | `src/pages/dashboard/AIAnalyst.tsx`, `src/lib/ai-analyst/`, `supabase/functions/chat/` |
 | Journal | `src/journal/` |
-| Homepage | `src/pages/Index.tsx` |
+| Homepage | `src/pages/Index.tsx`, `src/lib/homepage/`, `homepage-intelligence` |
+| Charts / visual intelligence | `src/lib/chart/`, `src/components/charts/`, `src/lib/visual-intelligence/`. Client bars still come from `market-data` aggregates (15-minute delayed). |
 | Operations Control Center | `src/lib/ops/`, `src/pages/admin/AdminOperationsPage.tsx`. Reads `screener_feed_state`, `radar_v22_feed_state`, and the admin-only RPC `get_ops_scanner_diagnostics_v1` (Batch 213 migration `20261106200000`, not applied until Lovable Cloud approval). |
 | Public mover tabs | `src/lib/markets/movers-integrity.ts`, `src/pages/markets/PremarketPage.tsx` |
 
