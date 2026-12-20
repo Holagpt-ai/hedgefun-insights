@@ -137,11 +137,11 @@ const App = () => (
     <ThemeProvider>
       <LanguageProvider>
         <AuthProvider>
-          <VisualIntelligenceProvider>
           <TooltipProvider>
             <Toaster />
             <Sonner />
             <BrowserRouter>
+              <VisualIntelligenceProvider>
               <RouteChangeTracker />
               <ScrollToTop />
               <Suspense fallback={<RouteLoadingFallback />}>
@@ -306,9 +306,9 @@ const App = () => (
                 <Route path="*" element={<NotFound />} />
               </Routes>
               </Suspense>
+              </VisualIntelligenceProvider>
             </BrowserRouter>
           </TooltipProvider>
-          </VisualIntelligenceProvider>
         </AuthProvider>
       </LanguageProvider>
     </ThemeProvider>
