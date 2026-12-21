@@ -40,6 +40,10 @@ Plan: `docs/plans/visual-intelligence-and-nautilus-execution-plan-2026-12-19.md`
 
 Release notes: `docs/release/vi-02-site-wide-visual-intelligence-v1.md`.
 
+## Nautilus paper worker (QT-01)
+
+Delayed **paper simulation** runs in `services/nautilus-paper-worker/` (Python 3.11, `nautilus_trader==1.231.0` pin). The worker maps Stocksist canonical bars and `ScannerSignalEnvelope` fixtures through a deterministic replay kernel and emits `StrategyLabResult` JSON (`contracts/nautilus/strategy-lab-result.schema.json`). It is not bundled in Vercel, does not hold broker credentials, and is not authorized for Fly deploy from this checkpoint. LGPL obligations: `docs/legal/nautilus-lgpl-notice.md`. Release notes: `docs/release/qt-01-nautilus-paper-foundation-v1.md`.
+
 ## Homepage intelligence (private pilot)
 
 The homepage composer and contextual actions share one client eligibility state and the `homepage-intelligence` Edge endpoint. The endpoint verifies the user and rollout allowlist before an authenticated status probe can enable the client for that session. The status probe returns before profile lookup, budget reservation, evidence loading or provider work. Answer requests then read the server-side plan and reserve budget through the service-role-only `reserve_homepage_ai_budget_v1` RPC before calling the scoped provider route. The budget migration is applied at ledger 99. Successful answers may include a remaining-request count read from that private ledger; the field is omitted if the read fails. Market-overview evidence is bounded and diversified by publisher with stronger-source preference. Public filing selection uses the existing catalyst RPC and discloses paused SEC coverage. The public AI Analyst route remains separate.

@@ -1,0 +1,16 @@
+# QT-01: NOT AUTHORIZED FOR DEPLOY. Scaffold only — do not `fly deploy` from Cursor.
+app = "stocksist-nautilus-paper-worker"
+primary_region = "iad"
+kill_signal = "SIGINT"
+kill_timeout = 30
+
+[build]
+  dockerfile = "services/nautilus-paper-worker/Dockerfile"
+
+[processes]
+  app = "stocksist-paper-replay --fixture tests/fixtures/breakout_replay_v1.json"
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 1

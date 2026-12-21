@@ -1,8 +1,8 @@
-## 2026-12-20 — VI-02 / QT-01 (active engineering)
+## 2026-12-21 — QT-01 (active engineering)
 
-- **VI-02** pending / review-ready on `cursor/vi-02-site-wide-visual-intelligence`. Site-wide Quick View and envelope Explain via existing `homepage-intelligence`; lazy chart AI panel (copilot flag off by default). No new Edge function. No production deploy from this item until reviewed and merged separately.
+- **QT-01** pending / review-ready: `services/nautilus-paper-worker`, fixture replay, Strategy Lab contracts, Docker pytest gate. No Fly deploy, broker, or production writes until separately authorized.
+- **VI-02** closed on `main` **`29793d06`** (PR **#357**).
 - **VI-01** closed on `main` **`7b37d121`** (PR **#356**).
-- **QT-01** research only: pin `nautilus_trader==1.231.0`, LGPL notes, schema mapping. No worker, writes, broker or live execution.
 
 ## 2026-12-19 — ISS-077 homepage contextual AI parity — CLOSED
 

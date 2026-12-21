@@ -1,0 +1,46 @@
+{
+  "session_close_utc_ms": 1717428720000,
+  "strategy_config": {
+    "strategy_version": "radar-hod-vwap-breakout-v1",
+    "risk_policy_version": "paper-default-v1",
+    "account_equity": 25000,
+    "risk_per_trade_pct": 0.005,
+    "max_positions": 5,
+    "slippage_bps": 5,
+    "fee_per_share": 0.005,
+    "latency_ms": 0,
+    "stop_buffer_pct": 0.01,
+    "target_r_multiple": 2,
+    "min_price": 1,
+    "participation_cap_pct": 0.05,
+    "label": "delayed paper simulation"
+  },
+  "signal": {
+    "signal_id": "11111111-1111-1111-1111-111111111101",
+    "schema_version": "1",
+    "strategy_candidate": "radar-hod-vwap-breakout-v1",
+    "symbol": "TEST",
+    "venue": "XNAS",
+    "detected_at": "2024-06-03T14:32:00Z",
+    "event_at": "2024-06-03T14:32:00Z",
+    "provider_at": "2024-06-03T14:31:55Z",
+    "session": "regular",
+    "data_delay": "delayed",
+    "price": 10.45,
+    "vwap": 10.0,
+    "hod": 10.4,
+    "lod": 9.8,
+    "volume": 850000,
+    "rvol": 2.4,
+    "catalyst_evidence_ids": [],
+    "source_snapshot_version": "fixture-v1"
+  },
+  "bars": [
+    { "utcMs": 1717425000000, "open": 9.8, "high": 10.0, "low": 9.75, "close": 9.95, "volume": 120000 },
+    { "utcMs": 1717425060000, "open": 9.95, "high": 10.2, "low": 9.9, "close": 10.1, "volume": 150000 },
+    { "utcMs": 1717425120000, "open": 10.1, "high": 10.5, "low": 10.0, "close": 10.45, "volume": 180000 },
+    { "utcMs": 1717425180000, "open": 10.4, "high": 10.55, "low": 10.3, "close": 10.5, "volume": 200000 },
+    { "utcMs": 1717425240000, "open": 10.5, "high": 11.25, "low": 10.45, "close": 11.1, "volume": 220000 },
+    { "utcMs": 1717425300000, "open": 11.0, "high": 11.1, "low": 10.9, "close": 11.0, "volume": 90000 }
+  ]
+}

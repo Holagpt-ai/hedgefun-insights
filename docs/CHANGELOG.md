@@ -1,8 +1,12 @@
-## 2026-12-20 — VI-02 site-wide visual intelligence (review-ready, unmerged)
+## 2026-12-21 — QT-01 Nautilus paper foundation (release gate passed, unmerged)
 
-- Branch `cursor/vi-02-site-wide-visual-intelligence`: site-wide `TickerQuickViewLink`, envelope Explain bus, `VisualIntelligenceProvider`, and lazy `ChartIntelligencePanel` wired to existing `homepage-intelligence` (auth, pilot allowlist, quotas, model router).
-- Chart Copilot flag remains default off; no new Edge function, migrations or production deploy in this batch.
-- See `docs/release/vi-02-site-wide-visual-intelligence-v1.md`.
+- Add `services/nautilus-paper-worker` (Python 3.12) with pinned `nautilus_trader==1.231.0`, deterministic delayed paper replay for Radar HOD/VWAP breakout fixtures, Strategy Lab API contracts, LGPL notice, Docker build + pytest.
+- CI: `.github/workflows/qt-01-nautilus-paper-worker.yml` — passing run [50701465714](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50701465714) @ `54be6867` (5 pytest, golden P&amp;L 243.1914, no registry/Fly).
+- No broker, Fly deploy, migrations, or production secrets.
+
+## 2026-12-20 — VI-02 site-wide visual intelligence (PR #357)
+
+- Merged at `29793d06`. Site-wide Quick View, envelope Explain, chart AI panel shell (copilot off by default).
 
 ## 2026-12-20 — VI-01 unified chart platform (PR #356)
 
