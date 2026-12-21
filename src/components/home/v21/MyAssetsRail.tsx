@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -70,17 +71,16 @@ export function MyAssetsRail() {
                 const positive = pct !== null && pct >= 0;
                 return (
                   <li key={row.symbol}>
-                    <Link
-                      to={publicStockDetailPath(row.symbol)}
-                      className="hp-asset-symbol"
+                    <TickerQuickViewLink
+                      symbol={row.symbol}
+                      href={publicStockDetailPath(row.symbol)}
+                      className="hp-asset-symbol block"
                     >
-                      <span>
-                        <span className="font-mono font-extrabold">{row.symbol}</span>
-                        {row.name ? (
-                          <span className="block truncate text-xs text-[var(--hp-ink-3)]">{row.name}</span>
-                        ) : null}
-                      </span>
-                    </Link>
+                      <span className="font-mono font-extrabold">{row.symbol}</span>
+                      {row.name ? (
+                        <span className="block truncate text-xs text-[var(--hp-ink-3)]">{row.name}</span>
+                      ) : null}
+                    </TickerQuickViewLink>
                       <span className="hp-quote">
                         {row.price !== null ? (
                           <span className="hp-num font-semibold">${row.price.toFixed(2)}</span>

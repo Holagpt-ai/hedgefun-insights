@@ -1,5 +1,10 @@
 import { useState, useMemo, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { getEffectiveLanguage } from "@/config/locale-v1.policy";
+import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
+import { ContextualExplainButton } from "@/components/visual-intelligence/ContextualExplainButton";
+import { buildSymbolEnvelope, heatmapExplainQuestion } from "@/lib/visual-intelligence/envelope-builders";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketMoversTabBar } from "@/components/markets/MarketMoversTabBar";
@@ -117,6 +122,9 @@ function getColor(change: number): string {
 
 function HeatmapPage() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { language } = useLanguage();
+  const viLang = getEffectiveLanguage(language, pathname) as "en" | "es";
   const [timeframe, setTimeframe] = useState<string>("1D");
   const [tfOpen, setTfOpen] = useState(false);
   const [dlOpen, setDlOpen] = useState(false);
@@ -302,6 +310,8 @@ function HeatmapPage() {
                                 return (
                                   <div
                                     key={stock.ticker}
+                                    role="button"
+                                    tabIndex={0}
                                     className="flex flex-col items-center justify-center cursor-pointer border border-black/20 select-none"
                                     style={{
                                       width: `${stockPct}%`,
@@ -311,6 +321,19 @@ function HeatmapPage() {
                                     }}
                                     onMouseMove={(e) => handleMouseMove(e, stock)}
                                     onMouseLeave={handleMouseLeave}
+                                    onFocus={(e) => {
+                                      const rect = e.currentTarget.getBoundingClientRect();
+                                      setHoveredStock({ stock, x: rect.left + rect.width / 2, y: rect.top });
+                                    }}
+                                    onBlur={() => handleMouseLeave()}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        trackEvent("stock_search", { ticker: stock.ticker });
+                                        trackPublicDiscoveryNav({ from: "heatmap", to: "stock_detail", symbol: stock.ticker });
+                                        navigate(publicStockDetailPath(stock.ticker));
+                                      }
+                                    }}
                                     onClick={() => {
                                       trackEvent("stock_search", { ticker: stock.ticker });
                                       trackPublicDiscoveryNav({ from: "heatmap", to: "stock_detail", symbol: stock.ticker });
@@ -353,7 +376,7 @@ function HeatmapPage() {
         {/* Tooltip */}
         {hoveredStock && (
           <div
-            className="fixed z-50 pointer-events-none rounded px-3 py-2"
+            className="fixed z-50 rounded px-3 py-2 shadow-lg"
             style={{
               left: hoveredStock.x + 12,
               top: hoveredStock.y - 10,
@@ -361,6 +384,7 @@ function HeatmapPage() {
               color: "white",
               borderRadius: "var(--radius)",
               fontSize: "0.8125rem",
+              maxWidth: 260,
             }}
           >
             <div className="font-bold">{hoveredStock.stock.ticker}</div>
@@ -370,6 +394,23 @@ function HeatmapPage() {
                 {hoveredStock.stock.change >= 0 ? "+" : ""}{hoveredStock.stock.change.toFixed(2)}%
               </span>
               {" · "}${hoveredStock.stock.price.toFixed(2)}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <TickerQuickViewLink
+                symbol={hoveredStock.stock.ticker}
+                href={publicStockDetailPath(hoveredStock.stock.ticker)}
+                className="text-[11px] font-bold text-white underline"
+              />
+              <ContextualExplainButton
+                className="rounded border border-white/30 px-2 py-0.5 text-[10px] text-white"
+                envelope={buildSymbolEnvelope({
+                  symbol: hoveredStock.stock.ticker,
+                  surface: "heatmap",
+                  lang: viLang,
+                })}
+                question={heatmapExplainQuestion(hoveredStock.stock.ticker, viLang)}
+                lang={viLang}
+              />
             </div>
           </div>
         )}

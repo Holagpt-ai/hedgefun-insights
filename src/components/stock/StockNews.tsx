@@ -31,11 +31,16 @@ function classifyNews(items: any[], filter: string): any[] {
   });
 }
 
+import { ContextualExplainButton } from "@/components/visual-intelligence/ContextualExplainButton";
+import { buildIntelligenceContextEnvelope } from "@/lib/visual-intelligence/envelope";
+import { buildSymbolEnvelope, newsExplainQuestion } from "@/lib/visual-intelligence/envelope-builders";
+
 interface Props {
   news: any;
+  ticker?: string;
 }
 
-export default function StockNews({ news }: Props) {
+export default function StockNews({ news, ticker }: Props) {
   const [filter, setFilter] = useState<string>("All");
   const items = Array.isArray(news) ? news : [];
   const filtered = classifyNews(items, filter);
@@ -77,12 +82,15 @@ export default function StockNews({ news }: Props) {
       ) : filtered.length > 0 ? (
         <div className="divide-y divide-border">
           {filtered.map((n: any, i: number) => (
-            <a
+            <div
               key={i}
+              className="flex gap-3 py-3 group hover:bg-muted/30 transition-colors duration-200 rounded px-2 -mx-2"
+            >
+            <a
               href={n.article_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex gap-3 py-3 group hover:bg-muted/30 transition-colors duration-200 rounded px-2 -mx-2"
+              className="flex min-w-0 flex-1 gap-3"
             >
               <div className="relative shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded overflow-hidden bg-muted">
                 {n.image_url ? (
@@ -149,6 +157,23 @@ export default function StockNews({ news }: Props) {
                 )}
               </div>
             </a>
+            {ticker && typeof n.id === "string" ? (
+              <ContextualExplainButton
+                envelope={(() => {
+                  const base = buildSymbolEnvelope({ symbol: ticker, surface: "news", lang: "en" });
+                  return base
+                    ? buildIntelligenceContextEnvelope({
+                      ...base,
+                      evidence: [{ id: n.id, kind: "news", publishedAt: n.published_utc ?? null, sourceUrl: n.article_url ?? null }],
+                    })
+                    : null;
+                })()}
+                question={newsExplainQuestion("en")}
+                lang="en"
+                className="shrink-0 self-start rounded border border-border px-2 py-1 text-[10px]"
+              />
+            ) : null}
+            </div>
           ))}
         </div>
       ) : (
