@@ -27,4 +27,4 @@ def validate_nautilus_bar_types(symbol: str, sample: CanonicalBar) -> str:
         ts_event=sample.utc_ms * 1_000_000,
         ts_init=sample.utc_ms * 1_000_000,
     )
-    return bar_type.to_str()
+    return str(bar_type)
