@@ -35,3 +35,23 @@ Versioned strategy JSON (`strategy_config` in fixtures). See `docs/release/qt-01
 ## License
 
 NautilusTrader is LGPL-3.0-or-later. See `docs/legal/nautilus-lgpl-notice.md`.
+
+## QT-02 native replay
+
+Serialize existing one-minute chart bars and a delayed scanner signal with
+`serializeNativeReplayExport` from `src/lib/nautilus/replay-export.ts`. For a local
+run, pass the resulting file to the isolated worker:
+
+```sh
+stocksist-paper-replay --native --replay-export export.json --output result.json
+```
+
+The native strategy observes completed bars, enters after detection, uses native
+fills and per-share fees, and exits at a completed close. At the end of the replay
+window it liquidates any open position. This bar-close model requires
+`slippage_bps=0` and emits ending equity. The Stage A fixture keeps its separate
+golden P&L of 243.1914. The native fixture uses 192 shares, entry 10.45,
+exit 11.00, and fees 0.96 per fill, producing net P&L of 103.68.
+
+In the Vite development server, open `/dev/strategy-lab` and select the worker's
+result JSON. The viewer reads the file locally.
