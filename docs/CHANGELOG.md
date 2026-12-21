@@ -1,3 +1,7 @@
+## 2026-12-21 — QT-02 Strategy Lab (merged)
+
+QT-02 merged via [PR #359](https://github.com/Holagpt-ai/hedgefun-insights/pull/359) at `ba06cf8ce708a7b1b016d54c49c64be966996d60`. Native Nautilus BacktestNode execution, bounded offline export, and the development-only result viewer are on main. The native golden result is $103.68.
+
 ## 2026-12-21 — QT-01 Nautilus paper foundation (merged #358 at 03dac6af)
 
 - Add `services/nautilus-paper-worker` (Python 3.12) with pinned `nautilus_trader==1.231.0`, deterministic delayed paper replay for Radar HOD/VWAP breakout fixtures, Strategy Lab API contracts, LGPL notice, Docker build + pytest.
