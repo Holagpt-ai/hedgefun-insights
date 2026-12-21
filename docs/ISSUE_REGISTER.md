@@ -1,6 +1,6 @@
-## 2026-12-21 — QT-01 (active engineering)
+## 2026-12-21 — QT-02 Strategy Lab (active engineering)
 
-- **QT-01** pending / review-ready: `services/nautilus-paper-worker`, fixture replay, Strategy Lab contracts, Docker pytest gate. No Fly deploy, broker, or production writes until separately authorized.
+- Offline QT-02 implementation is in draft PR #359. Review the native bar-close model and verify branch CI. Automated input collection and hosted activation remain deferred.
 - **VI-02** closed on `main` **`29793d06`** (PR **#357**).
 - **VI-01** closed on `main` **`7b37d121`** (PR **#356**).
 

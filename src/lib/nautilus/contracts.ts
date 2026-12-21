@@ -44,7 +44,7 @@ export interface SimulationEvent {
   fee_model: string;
   slippage_model: string;
   latency_model: string;
-  rejection_or_exit_reason?: string;
+  rejection_or_exit_reason?: string | null;
   sequence: number;
 }
 
@@ -86,6 +86,7 @@ export interface EquityCurvePoint {
 
 export interface StrategyLabResult {
   schema_version: typeof STRATEGY_LAB_RESULT_SCHEMA_VERSION;
+  engine?: "stage-a" | "nautilus-backtest-node";
   engine_run_id: string;
   strategy_version: string;
   risk_policy_version: string;

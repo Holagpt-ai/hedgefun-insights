@@ -32,6 +32,10 @@ The Vercel SPA **must not** import Nautilus. Paper P&amp;L authority for simulat
 | Docker build runs pytest | `services/nautilus-paper-worker/Dockerfile` |
 | Path-scoped CI gate | `.github/workflows/qt-01-nautilus-paper-worker.yml` |
 
+## Merge
+
+QT-01 merged via PR #358 at `03dac6af1c180ba54e6869c72e79ed93e8c87b71`. [Actions run 50702208061](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50702208061) passed at PR head `966f9fd4`. The worker is a delayed paper replay foundation. Fly deployment remains deferred.
+
 ## Release gate (QT-01 CI)
 
 Workflow: **QT-01 Nautilus paper worker gate** (no registry push, no Fly, no secrets).

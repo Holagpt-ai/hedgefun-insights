@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { VisualIntelligenceProvider } from "@/components/visual-intelligence/VisualIntelligenceProvider";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
@@ -132,6 +132,8 @@ import SpacPage from "./pages/ipos/SpacPage";
 
 const queryClient = new QueryClient();
 
+const StrategyLabPreview = import.meta.env.DEV ? lazy(() => import("@/pages/StrategyLabPreview")) : null;
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider>
@@ -147,6 +149,7 @@ const App = () => (
               <Suspense fallback={<RouteLoadingFallback />}>
               <Routes>
                 {/* OAuth consent route — outside PublicLayout so it renders standalone */}
+                {StrategyLabPreview && <Route path="/dev/strategy-lab" element={<StrategyLabPreview />} />}
                 <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
                 {/* Public routes */}
 

@@ -1,7 +1,7 @@
-## 2026-12-21 — QT-01 Nautilus paper foundation (release gate passed, unmerged)
+## 2026-12-21 — QT-01 Nautilus paper foundation (merged #358 at 03dac6af)
 
 - Add `services/nautilus-paper-worker` (Python 3.12) with pinned `nautilus_trader==1.231.0`, deterministic delayed paper replay for Radar HOD/VWAP breakout fixtures, Strategy Lab API contracts, LGPL notice, Docker build + pytest.
-- CI: `.github/workflows/qt-01-nautilus-paper-worker.yml` — passing run [50701465714](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50701465714) @ `54be6867` (5 pytest, golden P&amp;L 243.1914, no registry/Fly).
+- CI: `.github/workflows/qt-01-nautilus-paper-worker.yml` — passing [Actions run 50702208061](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50702208061) @ `966f9fd4` (5 pytest, golden P&amp;L 243.1914, no registry/Fly).
 - No broker, Fly deploy, migrations, or production secrets.
 
 ## 2026-12-20 — VI-02 site-wide visual intelligence (PR #357)

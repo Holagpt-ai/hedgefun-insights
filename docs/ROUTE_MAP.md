@@ -87,3 +87,9 @@ The indexable main-page list is duplicated on purpose:
 `npm run integrity` fails if those lists diverge or if a listed path is not a route. Public routes left off the sitemap are reported as info, not failures. On 2026-10-24 that info list had 27 paths (utility pages, redirects, ETF aliases, and `/support`). `/etfs/screener` is the sitemap URL; `/etf/screener` only redirects.
 
 Dashboard, admin, account, auth, journal, and watchlist prefixes are noindex via `seo-boundaries.ts` and `vercel.json` headers.
+
+## Development only
+
+| Path | Page |
+| --- | --- |
+| `/dev/strategy-lab` | Local worker result viewer under the Vite development server |
