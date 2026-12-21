@@ -1,6 +1,18 @@
-## 2026-12-21 — QT-03 Historical Radar Replay
+## 2026-12-21 — R02 ACL activation and closeout
 
-QT-02 merged via [PR #359](https://github.com/Holagpt-ai/hedgefun-insights/pull/359) at `ba06cf8ce708a7b1b016d54c49c64be966996d60`. QT-03 prepares native worker input from a stored Radar event, its matching candidate generation, and delayed minute bars. A synthetic capture round trip passed at $103.68 with reconciliation passing. Real-session acceptance is pending a matching capture and minute bars. Match the event to its original candidate generation. Use candidate publication as the decision time, and preserve the distinct trigger and provider timestamps.
+Managed migration `20261221230000` applied by itself from `ebb4a84e`, ledger 99→100. The canonical SQL SHA-256 is `6e4d7cca66f0c6702304b2760e65b4cde7cb69ffd95933c971ed8ed40553f6d9`. Independent production catalog checks found no anon or authenticated TRUNCATE grants on all 20 targets, no app-role EXECUTE on both trigger functions, three trigger bindings and all target RLS and service-role privileges retained. Job count remains 36. Welcome remains on and bulk/execute/admin stay off. No Edge deploy or email change. Lovable recorded its tracking overlay at `e3f98fa2`. R02 verdict is conditional: ACL remediation verified; 12 unexpected Edge revision increments remain unattributed and GA4 conversion delivery and separate Free-session acceptance remain unverified. QT-03 draft #360 passed a genuine offline rejection replay on the original SGOV event and 24 Polygon minute bars (`below_vwap`, zero fills, reconciliation passed). A qualifying real capture still needs a filled-trade replay. SEC read-only state confirms 42/49, next 2026-12-07, revision 15, unreconciled with no lease. No new provider clearance found after the recorded 403; no provider probe, writes or resume.
+
+## 2026-12-21 — R02 launch acceptance and ACL remediation
+
+R02 found 20 public tables with effective TRUNCATE grants for anon and authenticated. Two trigger-only routines also grant those roles direct EXECUTE. The targeted migration changes only those ACLs. R02 also observed 12 Edge revision changes outside the two requested deployables. Live provenance remains unknown. Launch closeout is held pending the scoped ACL apply and deployment attribution.
+
+## 2026-12-21 — R03 welcome-only activation
+
+Managed `newsletter-welcome` deployment used [PR #361](https://github.com/Holagpt-ai/hedgefun-insights/pull/361) merge `ec4d7378532da57d555e527ea7463147856de397`. Lovable verified the source import closure. Live bundle readback and a runtime version ID were unavailable. The controlled signup recorded consent and one welcome, and owner screenshots confirmed Gmail Promotions delivery at 4:52 p.m. ET. On separate owner approval, Lovable saved `NEWSLETTER_WELCOME_ENABLED=1` for future consenting signups. `NEWSLETTER_DELIVERY_ENABLED`, `NEWSLETTER_DELIVERY_EXECUTE`, and `NEWSLETTER_ADMIN_NOTIFICATION_ENABLED` stayed `0`. At 22:00:12 UTC the no-send preview returned HTTP 200 with no subscriber, provider contact, or send. The preview does not expose live flag propagation. Await a normal new signup for post-activation delivery evidence.
+
+## 2026-12-21 — R03 welcome delivery retries
+
+Welcome sends use a Resend idempotency key scoped to the subscriber and consent cycle. Delivery status writes are conditional on the subscriber still being active in that cycle. Sender-domain verification and a managed welcome-only acceptance run remain pending. QT-03 is parked in draft PR #360 pending a qualifying capture with delayed minute bars.
 
 ## 2026-12-21 — QT-02 Strategy Lab
 
