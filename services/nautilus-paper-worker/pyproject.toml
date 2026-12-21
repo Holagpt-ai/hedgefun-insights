@@ -3,7 +3,7 @@ name = "stocksist-nautilus-paper-worker"
 version = "0.1.0"
 description = "QT-01 isolated delayed paper simulation worker (no broker, no production writes)"
 readme = "README.md"
-requires-python = ">=3.11,<3.13"
+requires-python = ">=3.12,<3.15"
 dependencies = [
   "nautilus_trader==1.231.0",
   "pydantic>=2.10,<3",
