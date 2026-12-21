@@ -1,6 +1,6 @@
-## 2026-12-21 — QT-01 Nautilus paper foundation (unmerged)
+## 2026-12-21 — QT-02 Strategy Lab
 
-VI-02 merged **`29793d06`** (#357). QT-01 adds `services/nautilus-paper-worker` (pinned `nautilus_trader==1.231.0`, LGPL notice, delayed paper replay kernel, Strategy Lab JSON contracts). **No broker, no Vercel bundle, no production deploy** from this batch. Chart Copilot and TradeCanvas stay off. See `docs/release/qt-01-nautilus-paper-foundation-v1.md`.
+QT-01 merged via PR #358 at `03dac6af1c180ba54e6869c72e79ed93e8c87b71`. [Actions run 50702208061](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50702208061) passed at PR head `966f9fd4`. The worker is a delayed paper replay foundation. Fly deployment remains deferred. QT-02 accepts bounded, versioned offline minute-bar exports for a single scanner signal. Continue with Nautilus-native execution and the read-only Strategy Lab viewer.
 
 ## 2026-12-20 — VI-02 site-wide visual intelligence (merged)
 
