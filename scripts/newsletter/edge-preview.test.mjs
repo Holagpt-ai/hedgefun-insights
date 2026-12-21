@@ -65,7 +65,7 @@ beforeEach(() => {
   writes = [];
   reads = [];
   raced = false;
-  legacy = { unsubscribed_at: null, consent_at: null, consent_version: null };
+  legacy = { id: "fixture-subscriber", unsubscribed_at: null, consent_at: null, consent_version: null };
 });
 function call(handler, body, secret = "operator-fixture", query = "") {
   return handler(new Request("https://example.invalid/" + query, {
@@ -174,15 +174,43 @@ test("welcome opt-in sends only to the subscriber with bulk delivery disabled", 
   const messages = [];
   globalThis.fetch = async (url, options) => {
     assert.equal(url, "https://api.resend.com/emails");
-    messages.push(JSON.parse(options.body));
+    messages.push({ body: JSON.parse(options.body), key: options.headers["Idempotency-Key"] });
     return new Response("{}", { status: 200 });
   };
   try {
     const result = await (await call(welcome, { email: address, consent: true }, null)).json();
     assert.equal(result.welcome_sent, true);
     assert.equal(messages.length, 1);
-    assert.deepEqual(messages[0].to, [address]);
+    assert.deepEqual(messages[0].body.to, [address]);
+    assert.equal(messages[0].key, "stocksist-welcome/fixture-subscriber/legacy");
     assert.equal(writes.at(-1).patch.welcome_delivery_status, "sent");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("parallel welcome retries share a provider key and new consent starts a new cycle", async () => {
+  env.NEWSLETTER_WELCOME_ENABLED = "1";
+  legacy.consent_at = "2026-12-01T15:00:00+00:00";
+  const originalFetch = globalThis.fetch;
+  const keys = [];
+  globalThis.fetch = async (_url, { headers }) => {
+    keys.push(headers["Idempotency-Key"]);
+    return new Response("{}", { status: 200 });
+  };
+  try {
+    await Promise.all([call(welcome, { email: address, consent: true }, null),
+      call(welcome, { email: address, consent: true }, null)]);
+    assert.deepEqual(keys, Array(2).fill("stocksist-welcome/fixture-subscriber/2026-12-01T15:00:00+00:00"));
+    assert.ok(writes.every(({ filters }) => filters.unsubscribed_at === null
+      && filters.welcome_sent_at === null && filters.consent_at === legacy.consent_at));
+    legacy.consent_at = "2026-12-02T15:00:00+00:00";
+    await call(welcome, { email: address, consent: true }, null);
+    assert.equal(keys[2], "stocksist-welcome/fixture-subscriber/2026-12-02T15:00:00+00:00");
+    raced = true;
+    await call(welcome, { email: address, consent: true }, null);
+    assert.equal(keys.length, 3);
   } finally {
     globalThis.fetch = originalFetch;
   }
