@@ -106,6 +106,7 @@ class EquityPoint(BaseModel):
 
 class StrategyLabResult(BaseModel):
     schema_version: Literal["1"] = "1"
+    engine: Literal["stage-a", "nautilus-backtest-node"] = "stage-a"
     engine_run_id: str
     strategy_version: str
     risk_policy_version: str
