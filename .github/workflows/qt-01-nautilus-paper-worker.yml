@@ -1,0 +1,61 @@
+name: QT-01 Nautilus paper worker gate
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "services/nautilus-paper-worker/**"
+      - "contracts/nautilus/**"
+      - "src/lib/nautilus/**"
+      - "docs/legal/nautilus-lgpl-notice.md"
+      - "docs/release/qt-01-nautilus-paper-foundation-v1.md"
+      - ".github/workflows/qt-01-nautilus-paper-worker.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "services/nautilus-paper-worker/**"
+      - "contracts/nautilus/**"
+      - "src/lib/nautilus/**"
+      - "docs/legal/nautilus-lgpl-notice.md"
+      - "docs/release/qt-01-nautilus-paper-foundation-v1.md"
+      - ".github/workflows/qt-01-nautilus-paper-worker.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qt-01-nautilus-paper-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker-gate:
+    name: Docker build, pytest, replay golden
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build worker image (pinned install + pytest in Dockerfile)
+        run: |
+          docker build -f services/nautilus-paper-worker/Dockerfile \
+            -t stocksist-nautilus-paper-worker:qt01-ci .
+
+      - name: Confirm pinned nautilus_trader version in image
+        run: |
+          docker run --rm stocksist-nautilus-paper-worker:qt01-ci \
+            python -c "from stocksist_nautilus.version import assert_pinned_nautilus; print(assert_pinned_nautilus())" \
+            | tee nautilus-version.txt
+          grep -Fx "1.231.0" nautilus-version.txt
+
+      - name: Pytest suite (including pin/import tests)
+        run: |
+          docker run --rm stocksist-nautilus-paper-worker:qt01-ci pytest -v --tb=short 2>&1 | tee pytest-output.txt
+          grep -E "[0-9]+ passed" pytest-output.txt
+
+      - name: Deterministic breakout replay golden gate
+        run: |
+          docker run --rm stocksist-nautilus-paper-worker:qt01-ci \
+            stocksist-paper-replay --fixture tests/fixtures/breakout_replay_v1.json \
+            > replay-result.json
+          python3 services/nautilus-paper-worker/scripts/verify-replay-golden.py replay-result.json
