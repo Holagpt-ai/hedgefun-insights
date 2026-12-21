@@ -1,3 +1,7 @@
+## 2026-12-21 — QT-03 Historical Radar Replay
+
+QT-02 merged via [PR #359](https://github.com/Holagpt-ai/hedgefun-insights/pull/359) at `ba06cf8ce708a7b1b016d54c49c64be966996d60`. QT-03 prepares native worker input from a stored Radar event, its matching candidate generation, and delayed minute bars. A synthetic capture round trip passed at $103.68 with reconciliation passing. Real-session acceptance is pending a matching capture and minute bars. Match the event to its original candidate generation. Use candidate publication as the decision time, and preserve the distinct trigger and provider timestamps.
+
 ## 2026-12-21 — QT-02 Strategy Lab
 
 QT-01 merged via PR #358 at `03dac6af1c180ba54e6869c72e79ed93e8c87b71`. [Actions run 50702208061](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50702208061) passed at PR head `966f9fd4`. The worker is a delayed paper replay foundation. Fly deployment remains deferred. QT-02 adds a bounded export serializer for canonical Stocksist minute bars and scanner signals, offline Nautilus BacktestNode execution, and a development-only result viewer. Native bar-close execution has its own reconciled golden result. Automated market-data export collection and hosted activation remain deferred.
