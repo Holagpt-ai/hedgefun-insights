@@ -1,6 +1,18 @@
-## 2026-12-21 — QT-02 Strategy Lab (merged)
+## 2026-12-21 — R02 ACL activation and closeout
 
-QT-02 merged via [PR #359](https://github.com/Holagpt-ai/hedgefun-insights/pull/359) at `ba06cf8ce708a7b1b016d54c49c64be966996d60`. Native Nautilus BacktestNode execution, bounded offline export, and the development-only result viewer are on main. The native golden result is $103.68.
+Managed migration `20261221230000` applied by itself from `ebb4a84e`, ledger 99→100. The canonical SQL SHA-256 is `6e4d7cca66f0c6702304b2760e65b4cde7cb69ffd95933c971ed8ed40553f6d9`. Independent production catalog checks found no anon or authenticated TRUNCATE grants on all 20 targets, no app-role EXECUTE on both trigger functions, three trigger bindings and all target RLS and service-role privileges retained. Job count remains 36. Welcome remains on and bulk/execute/admin stay off. No Edge deploy or email change. Lovable recorded its tracking overlay at `e3f98fa2`. R02 verdict is conditional: ACL remediation verified; 12 unexpected Edge revision increments remain unattributed and GA4 conversion delivery and separate Free-session acceptance remain unverified.
+
+## 2026-12-21 — R02 launch acceptance and ACL remediation
+
+Prepared a scoped R02 migration for catalog-confirmed ACLs. Isolated PostgreSQL verification passed for all 20 tables and both trigger routines, including idempotent reapply, retained service grants and normal target writes that fire existing triggers. Production application requires owner approval.
+
+## 2026-12-21 — R03 welcome-only activation
+
+Managed `newsletter-welcome` deployment used [PR #361](https://github.com/Holagpt-ai/hedgefun-insights/pull/361) merge `ec4d7378532da57d555e527ea7463147856de397`. Lovable verified the source import closure. Live bundle readback and a runtime version ID were unavailable. The controlled signup recorded consent and one welcome, and owner screenshots confirmed Gmail Promotions delivery at 4:52 p.m. ET. On separate owner approval, Lovable saved `NEWSLETTER_WELCOME_ENABLED=1` for future consenting signups. `NEWSLETTER_DELIVERY_ENABLED`, `NEWSLETTER_DELIVERY_EXECUTE`, and `NEWSLETTER_ADMIN_NOTIFICATION_ENABLED` stayed `0`. At 22:00:12 UTC the no-send preview returned HTTP 200 with no subscriber, provider contact, or send. The preview does not expose live flag propagation. Await a normal new signup for post-activation delivery evidence.
+
+## 2026-12-21 — R03 welcome delivery retry protection
+
+- Use consent-cycle provider idempotency and guard subscriber status updates against resubscription and unsubscribe races.
 
 ## 2026-12-21 — QT-01 Nautilus paper foundation (merged #358 at 03dac6af)
 
