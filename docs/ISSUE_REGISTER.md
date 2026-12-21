@@ -1,6 +1,6 @@
-## 2026-12-21 — QT-02 Strategy Lab (active engineering)
+## 2026-12-21 — QT-03 Historical Radar Replay (active engineering)
 
-- Offline QT-02 implementation is in draft PR #359. Review the native bar-close model and verify branch CI. Automated input collection and hosted activation remain deferred.
+- Real-session validation awaits the original Radar event/candidate generation and matching delayed bars. The local capture adapter passed a synthetic end-to-end replay.
 - **VI-02** closed on `main` **`29793d06`** (PR **#357**).
 - **VI-01** closed on `main` **`7b37d121`** (PR **#356**).
 
