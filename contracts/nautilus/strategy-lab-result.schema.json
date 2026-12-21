@@ -20,6 +20,7 @@
   ],
   "properties": {
     "schema_version": { "const": "1" },
+    "engine": { "enum": ["stage-a", "nautilus-backtest-node"] },
     "engine_run_id": { "type": "string" },
     "strategy_version": { "type": "string" },
     "risk_policy_version": { "type": "string" },
