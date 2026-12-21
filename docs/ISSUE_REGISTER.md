@@ -1,6 +1,22 @@
-## 2026-12-21 — QT-03 Historical Radar Replay (active engineering)
+## 2026-12-21 — R02 ACL activation and closeout
 
-- Real-session validation awaits the original Radar event/candidate generation and matching delayed bars. The local capture adapter passed a synthetic end-to-end replay.
+R02 targeted ACL finding is remediated in production. Managed migration `20261221230000` applied by itself from `ebb4a84e`, ledger 99→100. The canonical SQL SHA-256 is `6e4d7cca66f0c6702304b2760e65b4cde7cb69ffd95933c971ed8ed40553f6d9`. Independent production catalog checks found no anon or authenticated TRUNCATE grants on all 20 targets, no app-role EXECUTE on both trigger functions, three trigger bindings and all target RLS and service-role privileges retained. Job count remains 36. Welcome remains on and bulk/execute/admin stay off. No Edge deploy or email change. Lovable recorded its tracking overlay at `e3f98fa2`. R02 verdict is conditional: ACL remediation verified; 12 unexpected Edge revision increments remain unattributed and GA4 conversion delivery and separate Free-session acceptance remain unverified.
+
+## 2026-12-21 — R02 launch acceptance and ACL remediation
+
+**R02 — confirmed catalog ACL findings:** 20 public tables have TRUNCATE grants for anon and authenticated, outside row-level policies. Two routines returning `trigger` have excess direct EXECUTE. No destructive operation or invocation was attempted. The scoped migration is prepared in source and unapplied. **Deployment provenance:** 12 Edge revisions advanced outside the two named R05/R06 deployments. The managed deployment call named only `chat` and `sync-economic-calendar`; cause and running bundle provenance remain unverified. Hold final acceptance pending disposition.
+
+## 2026-12-21 — R03 welcome-only activation
+
+ISS-064 welcome-only activation finished. Bulk dispatch and its acceptance remain deferred. Managed `newsletter-welcome` deployment used [PR #361](https://github.com/Holagpt-ai/hedgefun-insights/pull/361) merge `ec4d7378532da57d555e527ea7463147856de397`. Lovable verified the source import closure. Live bundle readback and a runtime version ID were unavailable. The controlled signup recorded consent and one welcome, and owner screenshots confirmed Gmail Promotions delivery at 4:52 p.m. ET. On separate owner approval, Lovable saved `NEWSLETTER_WELCOME_ENABLED=1` for future consenting signups. `NEWSLETTER_DELIVERY_ENABLED`, `NEWSLETTER_DELIVERY_EXECUTE`, and `NEWSLETTER_ADMIN_NOTIFICATION_ENABLED` stayed `0`. At 22:00:12 UTC the no-send preview returned HTTP 200 with no subscriber, provider contact, or send. The preview does not expose live flag propagation. Await a normal new signup for post-activation delivery evidence.
+
+## 2026-12-21 — ISS-064 welcome delivery activation pending
+
+R03 retry protection is prepared in source. Welcome sends use a Resend idempotency key scoped to the subscriber and consent cycle. Delivery status writes are conditional on the subscriber still being active in that cycle. Sender-domain verification and a managed welcome-only acceptance run remain pending.
+
+## 2026-12-21 — QT-02 Strategy Lab (active engineering)
+
+- Offline QT-02 implementation is in draft PR #359. Review the native bar-close model and verify branch CI. Automated input collection and hosted activation remain deferred.
 - **VI-02** closed on `main` **`29793d06`** (PR **#357**).
 - **VI-01** closed on `main` **`7b37d121`** (PR **#356**).
 
@@ -99,7 +115,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 | **ISS-061** | **FIXED in git** | Publisher accepts canonical RTH `market` only |
 | **ISS-062** | **FIXED in git** | `intel-distribution-readiness` observation→ready; SEC frozen |
 | **ISS-063** | **FIXED in git** | `resolveSupabaseUserAuthConfig` on account/newsletter-manage |
-| **ISS-064** | **Pending activation** | Deploy welcome, dispatch and manage corrections after authorization. Confirm Resend key, sender domain and operator credentials. Verify no-send previews before considering delivery. |
+| **ISS-064** | **Welcome-only active** | Welcome delivery accepted end to end. Bulk dispatch remains off. |
 | **ISS-065** | **FIXED in git** | Unknown ticker noindex middleware; ETF dedupe sitemap; central newsletter tracking |
 | **Catalyst earnings schedule misclassification** | **REMEDIATED in production** | Incorrect public row removed Closeout 1 (2026-12-10); canonical intel preserved; `earnings:INTU:2026-08-25` unchanged. Intel `701edd3e…` stays `ready` — rules reject earnings republication. |
 
