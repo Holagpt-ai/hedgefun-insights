@@ -24,24 +24,29 @@ def main() -> None:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--fixture", type=Path)
     source.add_argument("--replay-export", type=Path)
+    parser.add_argument("--native", action="store_true", help="Use Nautilus BacktestNode with --replay-export")
     parser.add_argument("--output", type=Path, required=False)
     args = parser.parse_args()
 
+    if args.native and args.replay_export is None:
+        parser.error("--native requires --replay-export")
     release = assert_pinned_nautilus()
-    if args.replay_export is not None:
-        export = read_replay_export(args.replay_export)
-        bars, signal = export.bars, export.signal
-        config, session_close = export.strategy_config, export.session_close_utc_ms
+    run_id = new_engine_run_id()
+    if args.native:
+        from stocksist_nautilus.native_replay import run_native_replay
+
+        result = run_native_replay(read_replay_export(args.replay_export), run_id, release)
     else:
-        bars, signal, config, session_close = load_fixture(args.fixture)
-    result = replay_breakout(
-        engine_run_id=new_engine_run_id(),
-        bars=bars,
-        signal=signal,
-        config=config,
-        nautilus_release=release,
-        session_close_utc_ms=session_close,
-    )
+        if args.replay_export is not None:
+            export = read_replay_export(args.replay_export)
+            bars, signal = export.bars, export.signal
+            config, session_close = export.strategy_config, export.session_close_utc_ms
+        else:
+            bars, signal, config, session_close = load_fixture(args.fixture)
+        result = replay_breakout(
+            engine_run_id=run_id, bars=bars, signal=signal, config=config,
+            nautilus_release=release, session_close_utc_ms=session_close,
+        )
     out = result.model_dump(mode="json")
     text = json.dumps(out, indent=2)
     if args.output:
