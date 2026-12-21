@@ -1,3 +1,7 @@
+## 2026-12-21 — R03 welcome-only activation
+
+ISS-064 welcome-only activation finished. Bulk dispatch and its acceptance remain deferred. Managed `newsletter-welcome` deployment used [PR #361](https://github.com/Holagpt-ai/hedgefun-insights/pull/361) merge `ec4d7378532da57d555e527ea7463147856de397`. Lovable verified the source import closure. Live bundle readback and a runtime version ID were unavailable. The controlled signup recorded consent and one welcome, and owner screenshots confirmed Gmail Promotions delivery at 4:52 p.m. ET. On separate owner approval, Lovable saved `NEWSLETTER_WELCOME_ENABLED=1` for future consenting signups. `NEWSLETTER_DELIVERY_ENABLED`, `NEWSLETTER_DELIVERY_EXECUTE`, and `NEWSLETTER_ADMIN_NOTIFICATION_ENABLED` stayed `0`. At 22:00:12 UTC the no-send preview returned HTTP 200 with no subscriber, provider contact, or send. The preview does not expose live flag propagation. Await a normal new signup for post-activation delivery evidence.
+
 ## 2026-12-21 — ISS-064 welcome delivery activation pending
 
 R03 retry protection is prepared in source. Welcome sends use a Resend idempotency key scoped to the subscriber and consent cycle. Delivery status writes are conditional on the subscriber still being active in that cycle. Sender-domain verification and a managed welcome-only acceptance run remain pending.
@@ -103,7 +107,7 @@ Keep this list short. Move fixed items to `docs/CHANGELOG.md`. Labels: **confirm
 | **ISS-061** | **FIXED in git** | Publisher accepts canonical RTH `market` only |
 | **ISS-062** | **FIXED in git** | `intel-distribution-readiness` observation→ready; SEC frozen |
 | **ISS-063** | **FIXED in git** | `resolveSupabaseUserAuthConfig` on account/newsletter-manage |
-| **ISS-064** | **Pending activation** | Deploy welcome, dispatch and manage corrections after authorization. Confirm Resend key, sender domain and operator credentials. Verify no-send previews before considering delivery. |
+| **ISS-064** | **Welcome-only active** | Welcome delivery accepted end to end. Bulk dispatch remains off. |
 | **ISS-065** | **FIXED in git** | Unknown ticker noindex middleware; ETF dedupe sitemap; central newsletter tracking |
 | **Catalyst earnings schedule misclassification** | **REMEDIATED in production** | Incorrect public row removed Closeout 1 (2026-12-10); canonical intel preserved; `earnings:INTU:2026-08-25` unchanged. Intel `701edd3e…` stays `ready` — rules reject earnings republication. |
 
