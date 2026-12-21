@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
 import { fetchHomepageFilings } from "@/lib/homepage/homepage-filings";
 import { homepageIntelligenceCopy } from "@/lib/homepage/homepage-intelligence";
 import { publicStockDetailPath } from "@/lib/public/public-workflow-links";
@@ -18,7 +19,7 @@ export function FilingsCard() {
     {query.isLoading ? <p role="status">{labels.loading}</p> : query.isError ? <p role="status">{labels.filingError}</p>
       : !query.data?.rows.length ? <p className="hp-empty">{labels.filingEmpty}</p>
       : <ul className="hp-brief">{query.data.rows.map((row) => <li key={row.id}>
-        <div className="hp-head"><Link to={publicStockDetailPath(row.symbol)}>{row.symbol}</Link>
+        <div className="hp-head"><TickerQuickViewLink symbol={row.symbol} href={publicStockDetailPath(row.symbol)} className="text-[var(--hp-blue)] hover:underline" />
           <HomepageExplainButton context={{ kind: "filing", id: row.id }} subject={row.title} /></div>
         <a href={row.url} target="_blank" rel="noopener noreferrer">{row.title}</a>
         <small>{row.source} · {row.date}</small>

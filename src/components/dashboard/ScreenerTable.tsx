@@ -1,5 +1,10 @@
 import { useState, useMemo, useCallback } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
+import { ContextualExplainButton } from "@/components/visual-intelligence/ContextualExplainButton";
+import { buildSymbolEnvelope, symbolExplainQuestion } from "@/lib/visual-intelligence/envelope-builders";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { getEffectiveLanguage } from "@/config/locale-v1.policy";
 import { Plus, Check, Loader2, Newspaper, Sparkles } from "lucide-react";
 import { ScreenerTab, ColumnFormat, ScreenerColumn } from "@/config/screener-tabs.config";
 import { useAddToWatchlist } from "@/hooks/useAddToWatchlist";
@@ -179,9 +184,12 @@ export function ScreenerTable({
 }: ScreenerTableProps) {
   const copy = resolveScreenerCopy(tab, source, session);
   const navigate = useNavigate();
+  const location = useLocation();
   const { add: addToWatchlist, isAdded, pendingSymbol } = useAddToWatchlist();
   const [sort, setSort] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
   const filters = useScreenerFilters();
+  const { language } = useLanguage();
+  const lang = getEffectiveLanguage(language, location.pathname) as "en" | "es";
 
   const loading = status === "loading";
   const showRows = truthState?.showRows ?? (status === "available" || status === "stale");
@@ -407,12 +415,19 @@ export function ScreenerTable({
       return (
         <div className="min-w-0">
           <div className="inline-flex min-w-0 items-center gap-1.5">
-            <Link
-              to={`/stocks/${raw}`}
+            <TickerQuickViewLink
+              symbol={sym}
+              href={`/stocks/${raw}`}
               className="inline-flex min-h-[32px] items-center font-semibold tracking-wide tabular-nums text-accent-blue hover:underline"
             >
               {formatScreenerMetric(raw as string, col.format)}
-            </Link>
+            </TickerQuickViewLink>
+            <ContextualExplainButton
+              envelope={buildSymbolEnvelope({ symbol: sym, surface: "screener", lang })}
+              question={symbolExplainQuestion(sym, lang)}
+              lang={lang}
+              className="ml-1 inline-flex h-7 items-center rounded border border-border px-1.5 text-[10px]"
+            />
             {hasVerifiedRows && !blurred && showInlineActions && (
               <div className="inline-flex items-center gap-0.5">
                 {renderWatchlistButton(sym)}
@@ -843,12 +858,11 @@ export function ScreenerTable({
                       <span className="text-[11px] font-semibold text-muted-foreground">
                         {formatScreenerMetric(getDiscoveryRank(row), "rank")}
                       </span>
-                      <Link
-                        to={`/stocks/${sym}`}
+                      <TickerQuickViewLink
+                        symbol={sym}
+                        href={`/stocks/${sym}`}
                         className="font-semibold tracking-wide tabular-nums text-accent-blue hover:underline"
-                      >
-                        {sym}
-                      </Link>
+                      />
                     </div>
                     <div className="truncate text-[11.5px]">
                       {isCompanyEmpty(company) ? (

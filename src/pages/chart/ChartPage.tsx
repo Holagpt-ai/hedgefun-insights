@@ -1,5 +1,10 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef, useCallback, lazy, Suspense, useMemo } from "react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { getEffectiveLanguage } from "@/config/locale-v1.policy";
+import type { ChartFreshness } from "@/lib/chart/types";
+import { chartFreshnessFromBars } from "@/lib/visual-intelligence/envelope-builders";
+import type { VisualIntelligenceLang } from "@/lib/visual-intelligence/copy";
 import { Search, ChevronLeft, Menu, X, TrendingUp, Pencil, Plus, Type, ChevronDown, Settings, Download, Lock, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AuthModals } from "@/components/auth/AuthModals";
@@ -36,6 +41,10 @@ interface ChartPoint {
 }
 
 const TIME_RANGES = ["1D", "1W", "1M", "3M", "6M", "YTD", "1Y", "5Y"] as const;
+
+const ChartIntelligencePanel = lazy(() =>
+  import("@/components/charts/ChartIntelligencePanel").then((m) => ({ default: m.ChartIntelligencePanel })),
+);
 
 type ChartViewMode = "recharts" | "tradingview";
 type TVChartType = "area" | "line" | "candlestick" | "heikinashi";
@@ -104,6 +113,9 @@ export default function ChartPage() {
   const { ticker: rawTicker } = useParams<{ ticker?: string }>();
   const ticker = rawTicker?.toUpperCase() || "";
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { language } = useLanguage();
+  const viLang = getEffectiveLanguage(language, pathname) as VisualIntelligenceLang;
   const { user } = useAuth();
   const { theme } = useTheme();
   const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
@@ -389,6 +401,23 @@ export default function ChartPage() {
     })),
     chartGranularity,
   );
+
+  const chartFreshness: ChartFreshness = useMemo(() => {
+    const bars = chartData.map((d) => ({
+      utcMs: Date.parse(d.date),
+      open: d.open,
+      high: d.high,
+      low: d.low,
+      close: d.close,
+      volume: d.volume,
+    }));
+    const base = chartFreshnessFromBars(bars, chartDisplayMeta?.usesPriorSessionFallback ?? false);
+    const observedMs = chartDisplayMeta?.lastObservedAt ? Date.parse(chartDisplayMeta.lastObservedAt) : null;
+    return {
+      ...base,
+      sourceAsOfMs: observedMs ?? base.sourceAsOfMs,
+    };
+  }, [chartData, chartDisplayMeta]);
 
   const VIEW_OPTIONS: { type: TVChartType; label: string }[] = [
     { type: "area", label: "Area" },
@@ -795,6 +824,19 @@ export default function ChartPage() {
               </div>
             )}
           </div>
+          {!loading && !error && ticker && chartData.length > 0 ? (
+            <div className="shrink-0 border-t border-border px-3 py-2 max-h-[40vh] overflow-y-auto">
+              <Suspense fallback={null}>
+                <ChartIntelligencePanel
+                  ticker={ticker}
+                  data={ohlcvData}
+                  freshness={chartFreshness}
+                  rangeId={timeRange}
+                  lang={viLang}
+                />
+              </Suspense>
+            </div>
+          ) : null}
         </div>
 
         <RightPanel

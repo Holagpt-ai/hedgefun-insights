@@ -32,6 +32,7 @@ import {
   presentedWatchlistSignalTitle,
 } from "@/lib/watchlist-v2/market-signal-summary";
 import { tickerToSlug } from "@/lib/ticker-utils";
+import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
 import { V2IntradayChart } from "./V2IntradayChart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -400,15 +401,14 @@ export function WatchlistRowV2({
         <div className="min-w-0 flex items-start justify-between gap-2 lg:block">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-                <Link
-                to={`/stocks/${tickerToSlug(row.ticker)}`}
-                className={cn(
-                  "font-semibold tracking-wide hover:underline text-slate-900 dark:text-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/60 rounded-sm",
-                  tokens.tickerClass,
-                )}
-              >
-                {row.ticker}
-              </Link>
+                <TickerQuickViewLink
+                  symbol={row.ticker}
+                  href={`/stocks/${tickerToSlug(row.ticker)}`}
+                  className={cn(
+                    "font-semibold tracking-wide hover:underline text-slate-900 dark:text-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/60 rounded-sm",
+                    tokens.tickerClass,
+                  )}
+                />
               <Badge variant="outline" className="text-[10px] h-5 font-normal border-slate-300 dark:border-slate-600">
                 {displaySessionLabel}
               </Badge>

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
 import type { HoldingsEvidence } from "@/lib/etf/holdings-evidence";
 
 interface Props {
@@ -27,12 +27,11 @@ export function EtfHoldingsSection({ evidence }: Props) {
               {evidence.holdings.map((holding) => (
                 <tr key={holding.symbol} className="border-b border-border hover:bg-muted/50">
                   <td className="py-[7px] px-3">
-                    <Link
-                      to={`/stocks/${holding.symbol.toLowerCase()}`}
+                    <TickerQuickViewLink
+                      symbol={holding.symbol}
+                      href={`/stocks/${holding.symbol.toLowerCase()}`}
                       className="text-primary font-semibold text-[0.8125rem] hover:underline"
-                    >
-                      {holding.symbol}
-                    </Link>
+                    />
                   </td>
                   <td className="py-[7px] px-3 text-[0.8125rem] text-foreground">{holding.name ?? "—"}</td>
                   <td className="py-[7px] px-3 text-right text-[0.8125rem] text-foreground tabular-nums">

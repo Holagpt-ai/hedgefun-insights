@@ -30,8 +30,8 @@ export function prepareChartCopilotRequest(
 }
 
 /**
- * Chart Copilot reuses homepage eligibility/quotas only when explicitly enabled.
- * This assignment does not POST to homepage-intelligence or chat.
+ * Chart Copilot reuses homepage-intelligence eligibility/quotas when explicitly enabled.
+ * It remains isolated from the public AI Analyst `chat` route.
  */
 export function chartCopilotActivationState(
   env?: Record<string, string | boolean | undefined>,

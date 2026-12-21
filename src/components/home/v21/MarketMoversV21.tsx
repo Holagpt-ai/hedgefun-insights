@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,7 @@ import { homepageV21Copy, type HomepageV21Lang } from "@/lib/homepage/homepage-v
 
 import { HomepageTabs } from "./HomepageTabs";
 import { HomepageExplainButton } from "./HomepageIntelligenceContext";
+import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
 
 export type MoversPriceFilter = "all" | "gt1" | "gt10";
 
@@ -143,12 +144,11 @@ export function MarketMoversV21() {
               {visible.map((row) => (
                 <tr key={row.symbol} className="border-b border-[var(--hp-line)] hover:bg-muted/20">
                   <td className="px-4 py-2">
-                    <Link
-                      to={publicStockDetailPath(row.symbol)}
+                    <TickerQuickViewLink
+                      symbol={row.symbol}
+                      href={publicStockDetailPath(row.symbol)}
                       className="sym hp-num font-mono font-bold text-[var(--hp-blue)] hover:underline"
-                    >
-                      {row.symbol}
-                    </Link>
+                    />
                   </td>
                   <td className="hp-col-name max-w-[120px] truncate px-2 py-2">{row.name ?? "—"}</td>
                   <td className="hp-num px-2 py-2 text-right font-semibold">

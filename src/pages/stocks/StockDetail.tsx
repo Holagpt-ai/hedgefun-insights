@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { getEffectiveLanguage } from "@/config/locale-v1.policy";
+import type { VisualIntelligenceLang } from "@/lib/visual-intelligence/copy";
 import { useQuery } from "@tanstack/react-query";
 import { slugToTicker } from "@/lib/ticker-utils";
 import { usePageSeo } from "@/hooks/usePageSeo";
@@ -30,11 +33,19 @@ import { trackPublicStockResearch } from "@/lib/analytics/public-events";
 import { shouldNoindexStockDetail } from "@/lib/seo/stock-indexability";
 import { buildStockQuoteViewModel } from "@/lib/market-data/stock-quote-state";
 import { resolveMarketSession } from "@/lib/price-utils";
+import { chartFreshnessFromBars } from "@/lib/visual-intelligence/envelope-builders";
+
+const ChartIntelligencePanel = lazy(() =>
+  import("@/components/charts/ChartIntelligencePanel").then((m) => ({ default: m.ChartIntelligencePanel })),
+);
 
 const TABS = ["Overview", "Financials", "Statistics", "Forecast", "Chart", "News", "Dividends", "Splits"];
 
 const StockDetail = () => {
   const { ticker: slug } = useParams<{ ticker: string }>();
+  const { pathname } = useLocation();
+  const { language } = useLanguage();
+  const viLang = getEffectiveLanguage(language, pathname) as VisualIntelligenceLang;
   const ticker = slugToTicker(slug ?? "");
   const [activeTab, setActiveTab] = useState("Overview");
   const [timeRange, setTimeRange] = useState("1M");
@@ -176,6 +187,10 @@ const StockDetail = () => {
     ? toOhlcvSeries(chartBundle.bars, chartBundle.request.granularity)
     : [];
 
+  const chartFreshness = chartBundle
+    ? chartFreshnessFromBars(chartBundle.bars, chartBundle.usesPriorSessionFallback)
+    : chartFreshnessFromBars([]);
+
   const ohlcvYearData: OHLCVData[] = toOhlcvSeries(yearAggs, "daily");
 
   return (
@@ -262,11 +277,20 @@ const StockDetail = () => {
                 loading={chartLoading}
                 hideToolbar={true}
               />
+              <Suspense fallback={null}>
+                <ChartIntelligencePanel
+                  ticker={ticker}
+                  data={ohlcvData}
+                  freshness={chartFreshness}
+                  rangeId={timeRange}
+                  lang={viLang}
+                />
+              </Suspense>
             </div>
           </div>
           {/* Full-width sections below */}
           <StockAbout details={details} ticker={ticker} />
-          <StockNews news={news} />
+          <StockNews news={news} ticker={ticker} />
         </div>
       )}
 
@@ -307,12 +331,21 @@ const StockDetail = () => {
             ))}
           </div>
           <TradingViewChart data={ohlcvData} ticker={ticker} companyName={details?.name} isPositive={positive} height={480} loading={chartLoading} />
+          <Suspense fallback={null}>
+            <ChartIntelligencePanel
+              ticker={ticker}
+              data={ohlcvData}
+              freshness={chartFreshness}
+              rangeId={timeRange}
+              lang={viLang}
+            />
+          </Suspense>
         </div>
       )}
 
       {activeTab === "News" && (
         <div className="px-4 py-4">
-          <StockNews news={news} />
+          <StockNews news={news} ticker={ticker} />
         </div>
       )}
 
