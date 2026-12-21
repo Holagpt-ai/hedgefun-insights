@@ -4,7 +4,7 @@
 **PR:** [#358](https://github.com/Holagpt-ai/hedgefun-insights/pull/358)  
 **Status:** release gate passed (CI), unmerged  
 **Base:** `main` @ VI-02 **`29793d06`**  
-**Head (gate):** `54be68672c6969459f00ff8f480be6ba904ce6e7`  
+**Head (PR):** `7c1fedc3032063f6c35fb265c8fd8649fe3ddb13`  
 **Pinned runtime:** `nautilus_trader==1.231.0` on **Python 3.12** (`services/nautilus-paper-worker/Dockerfile`; `requires-python >=3.12,<3.15`)
 
 ## Architecture
@@ -38,8 +38,8 @@ Workflow: **QT-01 Nautilus paper worker gate** (no registry push, no Fly, no sec
 
 | Field | Result |
 | --- | --- |
-| **Run** | [Actions run 50701465714](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50701465714) |
-| **Job** | `Docker build, pytest, replay golden` — **success** (1m32s) |
+| **Run** | [Actions run 50701773261](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50701773261) @ `7c1fedc3` (also [50701465714](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50701465714) @ `54be6867`) |
+| **Job** | `Docker build, pytest, replay golden` — **success** (~1m32s) |
 | **Docker build** | `docker build -f services/nautilus-paper-worker/Dockerfile -t stocksist-nautilus-paper-worker:qt01-ci .` — **success** (`#12 naming to docker.io/library/stocksist-nautilus-paper-worker:qt01-ci done`) |
 | **Installed Nautilus** | `1.231.0` (`assert_pinned_nautilus()` in image) |
 | **Pytest (Dockerfile layer)** | **5 passed** in 0.73s |
