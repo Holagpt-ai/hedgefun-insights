@@ -108,7 +108,7 @@ export default function StrategyLabPreview() {
                     <td className="py-2 pr-4">{fill.market_timestamp}</td><td>{fill.symbol}</td>
                     <td>{fill.side}</td><td>{fill.quantity}</td>
                     <td>{usd.format(fill.price)}</td><td>{usd.format(fill.fees)}</td>
-                    <td>{fill.reason.replaceAll("_", " ")}</td>
+                    <td>{fill.reason.replace(/_/g, " ")}</td>
                   </tr>
                 ))}
                 {result.trades.length === 0 && <tr><td colSpan={7} className="py-2">No fills</td></tr>}
@@ -119,7 +119,7 @@ export default function StrategyLabPreview() {
             <section aria-label="Rejected signals">
               <h2 className="text-lg font-semibold">Rejected signals</h2>
               <ul className="list-disc pl-5">{result.rejected_signals.map((signal, index) =>
-                <li key={index}>{signal.signal_id} · {signal.reason.replaceAll("_", " ")}</li>)}</ul>
+                <li key={index}>{signal.signal_id} · {signal.reason.replace(/_/g, " ")}</li>)}</ul>
             </section>
           )}
         </section>
