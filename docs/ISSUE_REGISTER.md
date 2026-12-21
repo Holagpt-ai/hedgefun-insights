@@ -1,6 +1,6 @@
 ## 2026-12-21 — QT-02 Strategy Lab (active engineering)
 
-- Bounded offline replay input implemented on the QT-02 branch. Remaining work covers native Nautilus execution, the canonical export producer, and the gated read-only result viewer.
+- Offline QT-02 implementation is in draft PR #359. Review the native bar-close model and verify branch CI. Automated input collection and hosted activation remain deferred.
 - **VI-02** closed on `main` **`29793d06`** (PR **#357**).
 - **VI-01** closed on `main` **`7b37d121`** (PR **#356**).
 
