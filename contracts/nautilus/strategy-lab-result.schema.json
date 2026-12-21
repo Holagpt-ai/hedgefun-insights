@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stocksist.com/contracts/nautilus/strategy-lab-result.schema.json",
+  "title": "StrategyLabResult",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "engine_run_id",
+    "strategy_version",
+    "risk_policy_version",
+    "data_delay_label",
+    "nautilus_release",
+    "events",
+    "trades",
+    "closed_positions_pnl",
+    "rejected_signals",
+    "equity_curve",
+    "reconciliation_ok",
+    "reconciliation_notes"
+  ],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "engine_run_id": { "type": "string" },
+    "strategy_version": { "type": "string" },
+    "risk_policy_version": { "type": "string" },
+    "data_delay_label": { "type": "string" },
+    "nautilus_release": { "type": "string" },
+    "closed_positions_pnl": { "type": "number" },
+    "reconciliation_ok": { "type": "boolean" },
+    "reconciliation_notes": { "type": "array", "items": { "type": "string" } },
+    "rejected_signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["signal_id", "reason"],
+        "properties": {
+          "signal_id": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "trades": { "type": "array" },
+    "events": { "type": "array" },
+    "equity_curve": { "type": "array" }
+  },
+  "additionalProperties": true
+}

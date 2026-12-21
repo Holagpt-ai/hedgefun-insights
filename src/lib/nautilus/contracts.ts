@@ -61,3 +61,41 @@ export const NAUTILUS_V1_CONSTRAINTS = {
 export function nautilusAllowsLiveExecution(): false {
   return NAUTILUS_V1_CONSTRAINTS.liveExecutionClient;
 }
+
+/** Strategy Lab / paper visualization API (QT-01). Authoritative P&L lives in the worker. */
+export const STRATEGY_LAB_RESULT_SCHEMA_VERSION = "1";
+
+export interface PaperTradeRecord {
+  trade_id: string;
+  signal_id: string;
+  symbol: string;
+  side: "BUY" | "SELL";
+  quantity: number;
+  price: number;
+  fees: number;
+  market_timestamp: string;
+  reason: string;
+}
+
+export interface EquityCurvePoint {
+  market_timestamp: string;
+  equity: number;
+  cash: number;
+  unrealized_pnl: number;
+}
+
+export interface StrategyLabResult {
+  schema_version: typeof STRATEGY_LAB_RESULT_SCHEMA_VERSION;
+  engine_run_id: string;
+  strategy_version: string;
+  risk_policy_version: string;
+  data_delay_label: string;
+  nautilus_release: string;
+  events: SimulationEvent[];
+  trades: PaperTradeRecord[];
+  closed_positions_pnl: number;
+  rejected_signals: { signal_id: string; reason: string }[];
+  equity_curve: EquityCurvePoint[];
+  reconciliation_ok: boolean;
+  reconciliation_notes: string[];
+}

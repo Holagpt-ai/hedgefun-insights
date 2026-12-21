@@ -16,6 +16,7 @@
     "typecheck": "tsc -b --noEmit",
     "integrity": "node scripts/integrity/check.mjs",
     "ops:monday-scanner-acceptance": "node scripts/ops/monday-scanner-acceptance-readonly.mjs",
+    "test:nautilus-worker": "cd services/nautilus-paper-worker && PYTHONPATH=. python -m pytest -q",
     "test:integrity": "node --test scripts/integrity/check.test.mjs",
     "test:release-control": "node --test scripts/release-control/release-control.test.mjs",
     "test:lovable-sync": "node --test scripts/lovable-sync/forward-sync.test.mjs",

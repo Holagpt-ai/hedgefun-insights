@@ -1,8 +1,12 @@
-## 2026-12-20 — VI-02 site-wide visual intelligence (review-ready, unmerged)
+## 2026-12-21 — QT-01 Nautilus paper foundation (release gate passed, unmerged)
 
-VI-01 merged on `main` at **`7b37d121`** (PR **#356**). Default renderer stays `lightweight-charts`. TradeCanvas and Chart Copilot stay off unless explicitly flagged.
+VI-02 merged on `main` at **`29793d06`** (PR **#357**). Vercel production serves a post-merge asset bundle (integrity `--remote` may differ until the next local production-aligned build).
 
-VI-02 is **pending review** on `cursor/vi-02-site-wide-visual-intelligence`, PR **https://github.com/Holagpt-ai/hedgefun-insights/pull/357** (head **`33488961`**). It rolls out `TickerQuickViewLink`, envelope-based Explain (`VisualIntelligenceProvider` → existing `homepage-intelligence`), and lazy `ChartIntelligencePanel` below full charts. No new AI backend, migrations, secrets or production deploy from Cursor. QT-01 remains research-only.
+QT-01 on `cursor/qt-01-nautilus-paper-foundation`, PR **#358**: isolated `services/nautilus-paper-worker` (Python **3.12**, pinned `nautilus_trader==1.231.0`), deterministic delayed paper replay, Strategy Lab contracts, path-scoped workflow **QT-01 Nautilus paper worker gate**. **Passing CI** at head **`54be6867`**: [Actions run 50701465714](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50701465714) — Docker build, **5/5 pytest** (pin + bar mapping included), replay golden `243.1914` / `reconciliation_ok: true`. **No deploy**, broker, migrations, or production secrets from Cursor. **Next:** merge #358 after review (Cursor does not merge unless asked).
+
+## 2026-12-20 — VI-02 site-wide visual intelligence (merged)
+
+Merged at **`29793d06`** (PR **#357**). Site-wide Quick View, envelope Explain via `homepage-intelligence`, lazy chart AI panel (copilot flag off by default).
 
 ## 2026-12-20 — VI-01 unified chart platform (merged)
 
