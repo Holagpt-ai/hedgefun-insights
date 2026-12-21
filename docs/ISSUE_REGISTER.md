@@ -1,3 +1,7 @@
+## 2026-12-21 — ISS-064 welcome delivery activation pending
+
+R03 retry protection is prepared in source. Welcome sends use a Resend idempotency key scoped to the subscriber and consent cycle. Delivery status writes are conditional on the subscriber still being active in that cycle. Sender-domain verification and a managed welcome-only acceptance run remain pending.
+
 ## 2026-12-21 — QT-02 Strategy Lab (active engineering)
 
 - Offline QT-02 implementation is in draft PR #359. Review the native bar-close model and verify branch CI. Automated input collection and hosted activation remain deferred.

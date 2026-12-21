@@ -1,3 +1,7 @@
+## 2026-12-21 — R03 welcome delivery retries
+
+Welcome sends use a Resend idempotency key scoped to the subscriber and consent cycle. Delivery status writes are conditional on the subscriber still being active in that cycle. Sender-domain verification and a managed welcome-only acceptance run remain pending. The mocked Edge suite passed 13/13 and the existing newsletter client suite passed 31/31. Continue from `cursor/r03-welcome-delivery-retry`.
+
 ## 2026-12-21 — QT-02 Strategy Lab
 
 QT-01 merged via PR #358 at `03dac6af1c180ba54e6869c72e79ed93e8c87b71`. [Actions run 50702208061](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50702208061) passed at PR head `966f9fd4`. The worker is a delayed paper replay foundation. Fly deployment remains deferred.

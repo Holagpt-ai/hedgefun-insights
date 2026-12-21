@@ -1,3 +1,7 @@
+## 2026-12-21 — R03 welcome delivery retry protection
+
+- Use consent-cycle provider idempotency and guard subscriber status updates against resubscription and unsubscribe races.
+
 ## 2026-12-21 — QT-01 Nautilus paper foundation (merged #358 at 03dac6af)
 
 - Add `services/nautilus-paper-worker` (Python 3.12) with pinned `nautilus_trader==1.231.0`, deterministic delayed paper replay for Radar HOD/VWAP breakout fixtures, Strategy Lab API contracts, LGPL notice, Docker build + pytest.
