@@ -1,6 +1,6 @@
 # QT-01 Nautilus research checkpoint
 
-**Status:** Research only. No worker, production writes, broker path, or public AI Trader UI.
+**Status:** Stage A foundation in review on `cursor/qt-01-nautilus-paper-foundation` (`services/nautilus-paper-worker`). Still no Fly deploy, production writes, broker path, or public paper UI.
 
 ## Pinned release
 

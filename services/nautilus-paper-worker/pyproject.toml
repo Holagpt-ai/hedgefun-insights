@@ -1,0 +1,27 @@
+[project]
+name = "stocksist-nautilus-paper-worker"
+version = "0.1.0"
+description = "QT-01 isolated delayed paper simulation worker (no broker, no production writes)"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "nautilus_trader==1.231.0",
+  "pydantic>=2.10,<3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3,<9"]
+
+[project.scripts]
+stocksist-paper-replay = "stocksist_nautilus.cli:main"
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["stocksist_nautilus*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

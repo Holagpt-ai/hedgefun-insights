@@ -30,6 +30,7 @@ Present under `supabase/functions/` on `main`:
 | `stocksist-historical-backfill-job` | `fly.historical-backfill.toml` | One-shot historical catch-up. Image from `services/historical-backfill-job`. |
 | `stocksist-sec-egress-gateway` | `services/sec-egress-gateway/fly.toml` | Fixed-path SEC fetch. Not a general proxy. |
 | `stocksist-ai-trader-shadow-worker` | `services/ai-trader-shadow-worker/fly.toml` | Shadow cycles. Writes nothing while operating mode is `OFF`. Deferred. |
+| `stocksist-nautilus-paper-worker` (scaffold) | `services/nautilus-paper-worker/fly.toml` | QT-01 delayed paper replay CLI + pytest in Docker. **Not deployed.** No production writes. |
 
 Radar and historical jobs call `radar-worker-bridge` with `RADAR_WORKER_SECRET`. They do not receive `SUPABASE_SERVICE_ROLE_KEY`.
 

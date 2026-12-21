@@ -1,6 +1,10 @@
-## 2026-12-20 — VI-02 site-wide visual intelligence (unmerged)
+## 2026-12-21 — QT-01 Nautilus paper foundation (unmerged)
 
-VI-01 is on `main` at **`7b37d121`** (PR **#356**). VI-02 extends Quick View and envelope-based Explain across research surfaces via `VisualIntelligenceProvider` and `intelligence-client` → existing **`homepage-intelligence`** (no new AI backend). `ChartIntelligencePanel` is lazy below full charts; `VITE_STOCKSIST_CHART_COPILOT_ENABLED` stays off by default. Homepage v21 ✦ buttons keep `HomepageIntelligenceProvider` (same Edge). Default renderer remains `lightweight-charts`; TradeCanvas disabled. QT-01 remains research-only. See `docs/release/vi-02-site-wide-visual-intelligence-v1.md`.
+VI-02 merged **`29793d06`** (#357). QT-01 adds `services/nautilus-paper-worker` (pinned `nautilus_trader==1.231.0`, LGPL notice, delayed paper replay kernel, Strategy Lab JSON contracts). **No broker, no Vercel bundle, no production deploy** from this batch. Chart Copilot and TradeCanvas stay off. See `docs/release/qt-01-nautilus-paper-foundation-v1.md`.
+
+## 2026-12-20 — VI-02 site-wide visual intelligence (merged)
+
+Quick View + envelope Explain via `homepage-intelligence`; lazy chart AI panel behind copilot flag. See `docs/release/vi-02-site-wide-visual-intelligence-v1.md`.
 
 ## 2026-12-20 — VI-01 unified chart platform (merged)
 
