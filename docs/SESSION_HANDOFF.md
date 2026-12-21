@@ -2,7 +2,7 @@
 
 QT-01 merged via PR #358 at `03dac6af1c180ba54e6869c72e79ed93e8c87b71`. [Actions run 50702208061](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50702208061) passed at PR head `966f9fd4`. The worker is a delayed paper replay foundation. Fly deployment remains deferred.
 
-Work on `cursor/qt-02-strategy-lab`. The offline export loader and CLI path passed 13 worker tests under Python 3.12 with Nautilus 1.231.0 installed. The CLI export replay reproduced `243.1914` and `reconciliation_ok: true` on the committed synthetic data. Finish `BacktestNode` execution, connect the canonical Stocksist export producer, and build the gated read-only viewer. Keep the worker isolated from production services.
+Draft [PR #359](https://github.com/Holagpt-ai/hedgefun-insights/pull/359) adds the canonical export serializer, native BacktestNode CLI path, and development-only `/dev/strategy-lab` result viewer. 14 local worker tests passed. The Stage A fixture remains 243.1914. Native bar-close replay reconciles at 103.68. The TypeScript serializer, worker CLI, and result parser passed a local round trip. Verify branch CI and review the replay fill model before merging. Hosted operation, automatic input collection, and persistence remain deferred.
 
 ## 2026-12-20 — VI-02 site-wide visual intelligence (merged)
 
