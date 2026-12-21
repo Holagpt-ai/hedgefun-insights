@@ -1,8 +1,8 @@
-## 2026-12-21 — QT-01 Nautilus paper foundation (release gate passed, unmerged)
+## 2026-12-21 — QT-02 Strategy Lab
 
-VI-02 merged on `main` at **`29793d06`** (PR **#357**). Vercel production serves a post-merge asset bundle (integrity `--remote` may differ until the next local production-aligned build).
+QT-01 merged via PR #358 at `03dac6af1c180ba54e6869c72e79ed93e8c87b71`. [Actions run 50702208061](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50702208061) passed at PR head `966f9fd4`. The worker is a delayed paper replay foundation. Fly deployment remains deferred.
 
-QT-01 on `cursor/qt-01-nautilus-paper-foundation`, PR **#358**: isolated `services/nautilus-paper-worker` (Python **3.12**, pinned `nautilus_trader==1.231.0`), deterministic delayed paper replay, Strategy Lab contracts, path-scoped workflow **QT-01 Nautilus paper worker gate**. **Passing CI** at head **`54be6867`**: [Actions run 50701465714](https://github.com/Holagpt-ai/hedgefun-insights/actions/runs/50701465714) — Docker build, **5/5 pytest** (pin + bar mapping included), replay golden `243.1914` / `reconciliation_ok: true`. **No deploy**, broker, migrations, or production secrets from Cursor. **Next:** merge #358 after review (Cursor does not merge unless asked).
+Work on `cursor/qt-02-strategy-lab`. The offline export loader and CLI path passed 13 worker tests under Python 3.12 with Nautilus 1.231.0 installed. The CLI export replay reproduced `243.1914` and `reconciliation_ok: true` on the committed synthetic data. Finish `BacktestNode` execution, connect the canonical Stocksist export producer, and build the gated read-only viewer. Keep the worker isolated from production services.
 
 ## 2026-12-20 — VI-02 site-wide visual intelligence (merged)
 
