@@ -1,3 +1,7 @@
+## 2026-12-21 — R02 ACL activation and closeout
+
+R02 targeted ACL finding is remediated in production. Managed migration `20261221230000` applied by itself from `ebb4a84e`, ledger 99→100. The canonical SQL SHA-256 is `6e4d7cca66f0c6702304b2760e65b4cde7cb69ffd95933c971ed8ed40553f6d9`. Independent production catalog checks found no anon or authenticated TRUNCATE grants on all 20 targets, no app-role EXECUTE on both trigger functions, three trigger bindings and all target RLS and service-role privileges retained. Job count remains 36. Welcome remains on and bulk/execute/admin stay off. No Edge deploy or email change. Lovable recorded its tracking overlay at `e3f98fa2`. R02 verdict is conditional: ACL remediation verified; 12 unexpected Edge revision increments remain unattributed and GA4 conversion delivery and separate Free-session acceptance remain unverified.
+
 ## 2026-12-21 — R02 launch acceptance and ACL remediation
 
 **R02 — confirmed catalog ACL findings:** 20 public tables have TRUNCATE grants for anon and authenticated, outside row-level policies. Two routines returning `trigger` have excess direct EXECUTE. No destructive operation or invocation was attempted. The scoped migration is prepared in source and unapplied. **Deployment provenance:** 12 Edge revisions advanced outside the two named R05/R06 deployments. The managed deployment call named only `chat` and `sync-economic-calendar`; cause and running bundle provenance remain unverified. Hold final acceptance pending disposition.
