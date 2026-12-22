@@ -1,6 +1,8 @@
-## VI-09 — Stock detail first load
+## VI-09 — Stock detail first load (closed)
 
-Verify a fresh direct `/stocks/VBIO?range=1M` navigation on the Vercel preview and after an authorized production release. Check that the chart renders and the HTML points to that deployment’s JS and CSS.
+[PR #379](https://github.com/Holagpt-ai/hedgefun-insights/pull/379) merged at `997d3d825b208f578eb60311a52f09822bb6fe05`. [Vercel production deployment](https://vercel.com/carlos-acostas-projects-0ab3595d/hedgefun-insights/8E3viNWX8TZ8SgBWmsV32yP9DADd) succeeded. On December 22, 2026, a fresh tab opened [VBIO’s stock detail](https://stocksist.com/stocks/VBIO?range=1M) directly and rendered the 1M TradeCanvas chart on the first navigation without a reload.
+
+**Next chart acceptance item — VI-07.** Verify that the production homepage QQQ spark card opens `/etf/qqq#price-chart`, focuses the chart section and renders TradeCanvas. R02 launch closeout remains separately gated on attribution of 12 unexpected Edge revision changes.
 
 ## VI-08 — TradeCanvas viewport fit
 

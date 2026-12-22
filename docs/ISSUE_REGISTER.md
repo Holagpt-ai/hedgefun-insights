@@ -1,7 +1,3 @@
-## VI-09 — Stock detail first load
-
-A fresh stock-detail load could show a blank page because middleware fetched the asset manifest at request time and used hard-coded filenames on failure. A successful fetch could also read a different deployment during rollout. The source fix embeds the current build’s verified entry paths. Production acceptance remains open.
-
 ## VI-07 — ETF spark card chart links
 
 The QQQ spark card opened the ETF page at the overview. The standalone QQQ route also reported a market-data cooldown during diagnosis. VI-07 links shared ETF spark cards directly to the ETF chart section. Production verification is pending.

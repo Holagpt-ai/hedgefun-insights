@@ -1,6 +1,6 @@
-## VI-09 — Stock detail first load
+## VI-09 — Stock detail first load (closed)
 
-Bind middleware HTML to the build’s JavaScript and CSS entry files and require browser revalidation of generated HTML.
+Middleware embeds the current deployment’s JS and CSS entry paths and requires HTML revalidation. [PR #379](https://github.com/Holagpt-ai/hedgefun-insights/pull/379) merged at `997d3d825b208f578eb60311a52f09822bb6fe05`. [Vercel production deployment](https://vercel.com/carlos-acostas-projects-0ab3595d/hedgefun-insights/8E3viNWX8TZ8SgBWmsV32yP9DADd) succeeded. On December 22, 2026, a fresh tab opened [VBIO’s stock detail](https://stocksist.com/stocks/VBIO?range=1M) directly and rendered the 1M TradeCanvas chart on the first navigation without a reload.
 
 ## 2026-12-22 — VI-08 chart viewport fit
 
