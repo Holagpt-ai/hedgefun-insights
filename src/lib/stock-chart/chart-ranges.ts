@@ -62,14 +62,8 @@ export function resolveChartAggregateRequest(
     }
     case "1M": {
       const from = shiftCalendarDays(now, -30);
-      return {
-        rangeId,
-        from,
-        to,
-        multiplier: 1,
-        timespan: "hour",
-        granularity: "intraday",
-      };
+      // Daily bars keep the full month within the provider's base-bar limit.
+      return { rangeId, from, to, multiplier: 1, timespan: "day", granularity: "daily" };
     }
     case "3M": {
       const from = shiftCalendarDays(now, -90);
