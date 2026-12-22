@@ -33,7 +33,7 @@ export function TradeCanvasSparkline({ values, positive, label }: {
     chart.current?.update(values.filter(Number.isFinite));
   }, [values, positive, label]);
 
-  return <div ref={host} className="h-full w-full" data-testid="tradecanvas-sparkline" />;
+  return <div ref={host} className="pointer-events-none h-full w-full" data-testid="tradecanvas-sparkline" />;
 }
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {

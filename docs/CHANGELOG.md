@@ -1,3 +1,7 @@
+## VI-07 — ETF spark card chart links
+
+ETF spark cards now open the chart section of the corresponding ETF detail page. Clicking the mini-plot activates the same link.
+
 ## 2026-12-22 — VI-06 stock chart layout and controls
 
 Fixed the stock detail chart grid width and consolidated the expanded chart controls. Stock detail and expanded charts now share URL-backed range, intraday interval, session, style and indicators. The expanded header shows the ticker and company name when available.

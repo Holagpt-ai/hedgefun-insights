@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { etfPriceChartPath } from "@/lib/etf/price-chart-path";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -118,7 +119,7 @@ export function StockIndexCarousel() {
             return (
               <Link
                 key={idx.symbol}
-                to={`/etf/${idx.symbol.toLowerCase()}`}
+                to={etfPriceChartPath(idx.symbol)}
                 className="hp-index"
               >
                 <div className="min-w-0 flex-1">

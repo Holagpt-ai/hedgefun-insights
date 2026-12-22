@@ -1,3 +1,7 @@
+## VI-07 — ETF spark card chart links
+
+The QQQ spark card opened the ETF page at the overview. The standalone QQQ route also reported a market-data cooldown during diagnosis. VI-07 links shared ETF spark cards directly to the ETF chart section. Production verification is pending.
+
 ## Stock chart layout and settings parity
 
 The stock detail grid allocated the full width to its columns before the gap. Its chart controls and expanded view also had different settings. VI-06 corrects the grid, puts one renderer toolbar in the expanded view and passes view settings through the URL. Verify narrow-width layout and CPHI in the deployment preview.

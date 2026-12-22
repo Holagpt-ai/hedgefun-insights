@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { etfPriceChartPath } from "@/lib/etf/price-chart-path";
 import { supabase } from "@/integrations/supabase/client";
 import { TradeCanvasSparkline } from "@/components/charts/TradeCanvasPlots";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -66,7 +67,7 @@ export function IndexSparklines() {
               return (
                 <Link
                   key={idx.symbol}
-                  to={`/etf/${INDEX_TO_ETF[idx.symbol as string] ?? (idx.symbol as string).toLowerCase()}`}
+                  to={etfPriceChartPath(INDEX_TO_ETF[idx.symbol] ?? idx.symbol)}
                   className={MOVERS_INDEX_CARD_CLASS}
                 >
                   <ArrowUpRight className="absolute top-2 right-2 h-3 w-3 text-muted-foreground" />
