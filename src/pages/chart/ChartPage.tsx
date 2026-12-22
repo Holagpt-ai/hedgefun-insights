@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense, useMemo } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { getEffectiveLanguage } from "@/config/locale-v1.policy";
 import type { ChartFreshness } from "@/lib/chart/types";
@@ -20,12 +20,9 @@ import { searchTickers, EXCHANGE_LABELS, type SearchResult } from "@/lib/search-
 import { toast } from "sonner";
 import { isTradeCanvasEnabled } from "@/config/chart-renderer.config";
 import TradingViewChart, { type OHLCVData } from "@/components/charts/TradingViewChart";
-import {
-  intradayFallbackSessionDates,
-  resolveChartAggregateRequest,
-} from "@/lib/stock-chart/chart-ranges";
+import { fetchChartAggregateBars } from "@/lib/stock-chart/fetch-aggregates";
 import { formatChartDataDisclosure, type ChartDisplayMeta } from "@/lib/stock-chart/chart-disclosure";
-import { chartSeriesMeta, normalizeAggregateBars, toOhlcvSeries, type NormalizedBar } from "@/lib/stock-chart/normalize-bars";
+import { chartSeriesMeta, toOhlcvSeries, type NormalizedBar } from "@/lib/stock-chart/normalize-bars";
 import { createRequestFence } from "@/lib/stock-chart/request-fence";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { BRAND } from "@/config/brand";
@@ -41,7 +38,7 @@ interface ChartPoint {
   volume: number;
 }
 
-const TIME_RANGES = ["1D", "1W", "1M", "3M", "6M", "YTD", "1Y", "5Y"] as const;
+const TIME_RANGES = ["1D", "5D", "1W", "1M", "3M", "6M", "YTD", "1Y", "5Y", "MAX"] as const;
 
 const ChartIntelligencePanel = lazy(() =>
   import("@/components/charts/ChartIntelligencePanel").then((m) => ({ default: m.ChartIntelligencePanel })),
@@ -52,17 +49,6 @@ type TVChartType = "area" | "line" | "candlestick" | "heikinashi";
 
 function fmtDate(d: Date): string {
   return d.toISOString().split("T")[0];
-}
-
-function getDateRange(range: string) {
-  const req = resolveChartAggregateRequest(range === "1W" ? "1W" : range);
-  return {
-    from: req.from,
-    to: req.to,
-    multiplier: req.multiplier,
-    timespan: req.timespan,
-    granularity: req.granularity,
-  };
 }
 
 function normalizedBarsToChartPoints(bars: NormalizedBar[]): ChartPoint[] {
@@ -122,7 +108,16 @@ export default function ChartPage() {
   const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
   const [panelCollapsed, setPanelCollapsed] = useState(() => localStorage.getItem("chartPanelCollapsed") === "true");
   const [searchQuery, setSearchQuery] = useState("");
-  const [timeRange, setTimeRange] = useState("6M");
+  const [chartParams, setChartParams] = useSearchParams();
+  const requestedRange = chartParams.get("range");
+  const timeRange = TIME_RANGES.find((range) => range === requestedRange) ?? "6M";
+  const setTimeRange = (range: (typeof TIME_RANGES)[number]) => {
+    setChartParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set("range", range);
+      return next;
+    }, { replace: true });
+  };
   const [chartData, setChartData] = useState<ChartPoint[]>([]);
   const [chartGranularity, setChartGranularity] = useState<"intraday" | "daily" | "weekly">("daily");
   const [loading, setLoading] = useState(false);
@@ -150,7 +145,7 @@ export default function ChartPage() {
   const [chartViewMode, setChartViewMode] = useState<ChartViewMode>(
     () => "tradingview",
   );
-  const [tvChartType, setTvChartType] = useState<TVChartType>("area");
+  const [tvChartType, setTvChartType] = useState<TVChartType>("candlestick");
   const [showViewsDropdown, setShowViewsDropdown] = useState(false);
   const viewsRef = useRef<HTMLDivElement>(null);
 
@@ -222,44 +217,11 @@ export default function ChartPage() {
     setLoading(true);
     setHoveredPoint(null);
 
-    const fetchHeaders = {
-      Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      "Content-Type": "application/json",
-    };
-
-    async function doFetch(fromDate: string, toDate: string, mult: number, ts: string) {
-      const url = new URL(MARKET_DATA_URL);
-      url.searchParams.set("type", "aggregates");
-      url.searchParams.set("ticker", ticker!);
-      url.searchParams.set("multiplier", String(mult));
-      url.searchParams.set("timespan", ts);
-      url.searchParams.set("from", fromDate);
-      url.searchParams.set("to", toDate);
-      console.log(`[ChartPage] Fetching chart data: ${url.toString()}`);
-      const r = await fetch(url.toString(), { signal: abortController.signal, headers: fetchHeaders });
-      if (!r.ok) throw new Error(`Error ${r.status}`);
-      const json = await r.json();
-      return json?.results || json || [];
-    }
-
     (async () => {
       try {
-        const { from, to, multiplier, timespan, granularity } = getDateRange(timeRange);
-        let rawResults = await doFetch(from, to, multiplier, timespan);
-        let usesPriorSessionFallback = false;
-
-        if (timeRange === "1D" && (!Array.isArray(rawResults) || rawResults.length === 0)) {
-          for (const sessionDate of intradayFallbackSessionDates(new Date()).slice(1)) {
-            rawResults = await doFetch(sessionDate, sessionDate, multiplier, timespan);
-            if (Array.isArray(rawResults) && rawResults.length > 0) {
-              usesPriorSessionFallback = true;
-              break;
-            }
-          }
-        }
-
+        const { request, bars, usesPriorSessionFallback } = await fetchChartAggregateBars(ticker, timeRange);
         if (abortController.signal.aborted) return;
-        const bars = normalizeAggregateBars(rawResults);
+        const { granularity } = request;
         const seriesMeta = chartSeriesMeta(bars, granularity, usesPriorSessionFallback);
         const displayMeta: ChartDisplayMeta = {
           granularity,
@@ -285,7 +247,7 @@ export default function ChartPage() {
           setChartDisplayMeta(displayMeta);
         }
       } catch (err: any) {
-        if (err.name === "AbortError") return;
+        if (abortController.signal.aborted || err.name === "AbortError") return;
         console.error(`[ChartPage] Fetch failed for ${ticker}:`, err.message);
         setError(`Unable to load chart data for ${ticker}. ${err.message}`);
       } finally {
@@ -430,7 +392,7 @@ export default function ChartPage() {
     { type: "heikinashi", label: "Heikin-Ashi" },
   ];
 
-  const currentViewLabel = VIEW_OPTIONS.find((v) => v.type === tvChartType)?.label ?? "Area";
+  const currentViewLabel = VIEW_OPTIONS.find((v) => v.type === tvChartType)?.label ?? "Candles";
 
   const searchDropdown = (
     <>

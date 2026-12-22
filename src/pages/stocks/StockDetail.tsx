@@ -202,6 +202,7 @@ const StockDetail = () => {
         loading={snapLoading || detailsLoading}
         ticker={ticker}
         quoteView={quoteView}
+        chartRange={timeRange}
       />
 
       <div className="border-b-2 border-border sticky top-header z-10 bg-surface-card px-4 overflow-x-auto">
