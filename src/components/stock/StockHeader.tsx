@@ -21,10 +21,10 @@ interface Props {
   loading: boolean;
   ticker: string;
   quoteView: StockQuoteViewModel;
-  chartRange?: string;
+  chartSearch?: string;
 }
 
-export default function StockHeader({ snapshot, details, loading, ticker, quoteView, chartRange }: Props) {
+export default function StockHeader({ snapshot, details, loading, ticker, quoteView, chartSearch }: Props) {
   if (loading) {
     return (
       <div className="px-4 pt-4 pb-2 space-y-2">
@@ -115,7 +115,7 @@ export default function StockHeader({ snapshot, details, loading, ticker, quoteV
         </div>
         {!loading && (
           <div className="flex w-full sm:w-auto min-w-0 max-w-full pt-1">
-            <StockCtaButtons ticker={ticker} chartRange={chartRange} />
+            <StockCtaButtons ticker={ticker} chartSearch={chartSearch} />
           </div>
         )}
       </div>

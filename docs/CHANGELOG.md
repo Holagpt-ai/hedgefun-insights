@@ -1,3 +1,7 @@
+## 2026-12-22 — VI-06 stock chart layout and controls
+
+Fixed the stock detail chart grid width and consolidated the expanded chart controls. Stock detail and expanded charts now share URL-backed range, intraday interval, session, style and indicators. The expanded header shows the ticker and company name when available.
+
 ## Shared price chart controls
 
 [PR #373](https://github.com/Holagpt-ai/hedgefun-insights/pull/373) at implementation commit `3074a151` adds fullscreen to the shared chart and exposes styles and indicators in stock overview, Radar detail and calendar full charts. Compact hover previews retain their existing layout. All 37 focused tests passed locally. Verify fullscreen, style switches and indicators in the deployment preview before production release.
