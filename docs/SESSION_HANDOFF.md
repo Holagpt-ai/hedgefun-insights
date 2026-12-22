@@ -1,3 +1,7 @@
+## VI-09 — Stock detail first load
+
+Verify a fresh direct `/stocks/VBIO?range=1M` navigation on the Vercel preview and after an authorized production release. Check that the chart renders and the HTML points to that deployment’s JS and CSS.
+
 ## VI-08 — TradeCanvas viewport fit
 
 The shared TradeCanvas renderer refits when a different history window loads and retains the viewport on price updates within the same window. Four focused tests passed locally. Verify VBIO’s 1M chart on the Vercel preview, including a switch between 1Y and 1M.
