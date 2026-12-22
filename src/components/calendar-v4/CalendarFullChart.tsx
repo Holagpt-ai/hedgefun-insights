@@ -1,3 +1,4 @@
+import { toOhlcvSeries } from "@/lib/stock-chart/normalize-bars";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -52,7 +53,7 @@ export function CalendarFullChart({ open, onOpenChange, symbol, event }: Props) 
 
   const positive = (snapshot?.todaysChangePerc ?? snapshot?.change_percent ?? 0) >= 0;
   const prevClose = snapshot?.prevDay?.c ?? null;
-  const chartData = (chartBundle?.bars ?? []).map((b) => ({ t: b.utcMs, c: b.close }));
+  const chartData = chartBundle ? toOhlcvSeries(chartBundle.bars, chartBundle.request.granularity) : [];
 
   const journalHref = event
     ? buildCalendarJournalHref({ symbol: upper, eventTitle: event.title, eventDate: event.eventDate })
@@ -71,6 +72,7 @@ export function CalendarFullChart({ open, onOpenChange, symbol, event }: Props) 
           </DialogTitle>
         </DialogHeader>
         <StockChart
+          ticker={upper}
           chartData={chartData}
           chartLoading={chartLoading || snapLoading}
           timeRange={timeRange}

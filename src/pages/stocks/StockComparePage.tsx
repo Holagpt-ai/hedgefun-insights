@@ -13,7 +13,7 @@ import {
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
-import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { comparisonSeries, TradeCanvasComparison } from "@/components/charts/TradeCanvasPlots";
 import { AdBanner } from "@/components/layout/AdBanner";
 
 import { tickerToSlug } from "@/lib/ticker-utils";
@@ -102,37 +102,11 @@ export default function StockComparePage() {
   };
 
   // Normalize all series to % change from first data point
-  const chartData = useMemo(() => {
-    if (!histData || selectedTickers.length === 0) return [];
-
-    const tsSet = new Set<number>();
-    selectedTickers.forEach((t) => histData[t]?.forEach((d) => tsSet.add(d.t)));
-    const sortedTs = Array.from(tsSet).sort((a, b) => a - b);
-    if (sortedTs.length === 0) return [];
-
-    const firstPrice: Record<string, number> = {};
-    selectedTickers.forEach((t) => {
-      const series = histData[t];
-      if (series && series.length > 0) firstPrice[t] = series[0].c;
-    });
-
-    const byTs: Record<string, Record<number, number>> = {};
-    selectedTickers.forEach((t) => {
-      byTs[t] = {};
-      histData[t]?.forEach((d) => { byTs[t][d.t] = d.c; });
-    });
-
-    return sortedTs.map((ts) => {
-      const row: Record<string, any> = { date: format(new Date(ts), "MMM d") };
-      selectedTickers.forEach((t) => {
-        const price = byTs[t]?.[ts];
-        if (price != null && firstPrice[t]) {
-          row[t] = Number((((price - firstPrice[t]) / firstPrice[t]) * 100).toFixed(2));
-        }
-      });
-      return row;
-    });
-  }, [histData, selectedTickers]);
+  const chartData = useMemo(() => comparisonSeries(selectedTickers.map((symbol, index) => ({
+    symbol,
+    color: CHART_COLORS[index % CHART_COLORS.length],
+    bars: histData?.[symbol] ?? [],
+  }))), [histData, selectedTickers]);
 
   return (
     <div className="min-w-0">
@@ -215,17 +189,7 @@ export default function StockComparePage() {
             <p className="text-muted-foreground text-base">Add a symbol to get started</p>
           ) : (
             <div className="w-full h-[350px] p-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData}>
-                  <XAxis dataKey="date" tick={{ fontSize: 12 }} interval="preserveStartEnd" />
-                  <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `${v}%`} />
-                  <Tooltip />
-                  <Legend />
-                  {selectedTickers.map((t, i) => (
-                    <Line key={t} type="monotone" dataKey={t} stroke={CHART_COLORS[i % CHART_COLORS.length]} strokeWidth={2} dot={false} />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
+              <TradeCanvasComparison series={chartData} />
             </div>
           )}
         </div>

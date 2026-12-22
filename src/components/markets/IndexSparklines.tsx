@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { AreaChart, Area, YAxis, ResponsiveContainer } from "recharts";
+import { TradeCanvasSparkline } from "@/components/charts/TradeCanvasPlots";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowUpRight } from "lucide-react";
 import {
@@ -50,7 +50,7 @@ export function IndexSparklines() {
           ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-14 rounded" />)
           : items.map((idx: MarketIndexSpark) => {
               const rawSparkline = Array.isArray(idx.sparkline_data)
-                ? idx.sparkline_data.map((v: number, i: number) => ({ v, i }))
+                ? (idx.sparkline_data as number[])
                 : [];
               const sparkArr = Array.isArray(idx.sparkline_data) ? idx.sparkline_data as number[] : [];
               const lastVal = sparkArr.length > 0 ? sparkArr[sparkArr.length - 1] : 0;
@@ -62,7 +62,6 @@ export function IndexSparklines() {
               const pct = rawPct !== 0 ? rawPct : computedPct;
               const positive = pct >= 0;
               const color = positive ? "hsl(var(--green))" : "hsl(var(--red))";
-              const sparkData = rawSparkline;
 
               return (
                 <Link
@@ -79,13 +78,8 @@ export function IndexSparklines() {
                     <p className="text-[0.8125rem] font-medium" style={{ color }}>{positive ? "↑" : "↓"} {Math.abs(pct).toFixed(2)}%</p>
                   </div>
                   <div className={MOVERS_SPARKLINE_CHART_CLASS}>
-                    {sparkData.length > 1 && (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={sparkData}>
-                          <YAxis domain={["auto", "auto"]} hide />
-                          <Area type="monotone" dataKey="v" stroke={color} strokeWidth={1.5} fill={color} fillOpacity={0.1} dot={false} isAnimationActive={false} />
-                        </AreaChart>
-                      </ResponsiveContainer>
+                    {rawSparkline.length > 1 && (
+                      <TradeCanvasSparkline values={rawSparkline} positive={positive} label={`${idx.name} price trend`} />
                     )}
                   </div>
                 </Link>
