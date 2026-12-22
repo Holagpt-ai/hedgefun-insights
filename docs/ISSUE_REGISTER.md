@@ -1,6 +1,6 @@
-## VI-08 — TradeCanvas viewport fit
+## VI-09 — Stock detail first load
 
-Live VBIO’s 1M chart plots multiple daily bars compressed at the right edge. The existing interval label reads “1 day bars.” The source change refits the renderer when the history window changes and labels the interval “Daily bars.” Preview verification remains open.
+A fresh stock-detail load could show a blank page because middleware fetched the asset manifest at request time and used hard-coded filenames on failure. A successful fetch could also read a different deployment during rollout. The source fix embeds the current build’s verified entry paths. Production acceptance remains open.
 
 ## VI-07 — ETF spark card chart links
 
