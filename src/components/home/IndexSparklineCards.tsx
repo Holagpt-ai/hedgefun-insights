@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { etfPriceChartPath } from "@/lib/etf/price-chart-path";
 import { supabase } from "@/integrations/supabase/client";
 import { TradeCanvasSparkline } from "@/components/charts/TradeCanvasPlots";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -86,7 +87,7 @@ export function IndexSparklineCards() {
           return (
             <Link
               key={idx.symbol}
-              to={`/etf/${idx.symbol.toLowerCase()}`}
+              to={etfPriceChartPath(idx.symbol)}
               className="fintech-card px-3 py-1.5 flex flex-row items-center gap-2 cursor-pointer hover:border-primary/50 transition-colors duration-200 relative"
             >
               <ArrowUpRight className="absolute top-2 right-2 h-3 w-3 text-muted-foreground" />

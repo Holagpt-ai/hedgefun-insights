@@ -1,3 +1,7 @@
+## VI-07 — ETF spark card chart links
+
+ETF spark cards link to the price chart section. Verify the homepage QQQ click, chart focus and TradeCanvas render after the frontend preview is available.
+
 ## VI-06 — Stock chart layout and controls
 
 Stock detail and expanded charts share URL-backed view settings. The responsive detail grid reserves room for the column gap and the expanded view shows range and intraday controls above the shared renderer. Deployment preview and live CPHI browser verification remain pending.

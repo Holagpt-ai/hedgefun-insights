@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { etfPriceChartPath } from "@/lib/etf/price-chart-path";
 import { TradeCanvasSparkline } from "@/components/charts/TradeCanvasPlots";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -114,7 +115,7 @@ export default function DashboardIndexCards() {
               return (
                 <Link
                   key={idx.symbol}
-                  to={`/etf/${idx.symbol.toLowerCase()}`}
+                  to={etfPriceChartPath(idx.symbol)}
                   className="fintech-card flex-shrink-0 px-3 py-2 flex flex-col gap-1 hover:border-primary/50 transition-colors duration-200"
                   style={{ minWidth: 190, borderRadius: "var(--radius)" }}
                 >

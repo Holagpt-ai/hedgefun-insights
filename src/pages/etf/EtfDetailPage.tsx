@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { getEffectiveLanguage } from "@/config/locale-v1.policy";
@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { fetchChartAggregateBars } from "@/lib/stock-chart/fetch-aggregates";
 import { chartSeriesMeta, toOhlcvSeries } from "@/lib/stock-chart/normalize-bars";
 import { formatChartDataDisclosure } from "@/lib/stock-chart/chart-disclosure";
+import { ETF_PRICE_CHART_ID } from "@/lib/etf/price-chart-path";
 import { descriptiveProfile, RELATED_ETF_LINKS } from "@/lib/etf/descriptive-profile";
 import { buildEtfStatGrid, buildFundDetailRows } from "@/lib/etf/fund-metrics";
 import { presentEtfHoldings } from "@/lib/etf/holdings-evidence";
@@ -51,7 +52,17 @@ type EtfRow = Database["public"]["Tables"]["etfs"]["Row"];
 export default function EtfDetailPage() {
   const { symbol: rawSymbol } = useParams<{ symbol: string }>();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, hash, key } = useLocation();
+  const priceChartRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (hash !== `#${ETF_PRICE_CHART_ID}`) return;
+    const frame = requestAnimationFrame(() => {
+      priceChartRef.current?.scrollIntoView?.({ block: "start" });
+      priceChartRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hash, key]);
   const { language } = useLanguage();
   const viLang = getEffectiveLanguage(language, pathname) as VisualIntelligenceLang;
   const symbol = (rawSymbol ?? "").toUpperCase();
@@ -249,7 +260,8 @@ export default function EtfDetailPage() {
               )}
             </div>
 
-            <div className="mb-6">
+            <section id={ETF_PRICE_CHART_ID} ref={priceChartRef} tabIndex={-1}
+              aria-label={`${symbol} price chart`} className="mb-6 scroll-mt-20">
               <div className="flex items-center gap-1 flex-wrap mb-2">
                 {TIME_RANGES.map((range) => (
                   <button
@@ -290,7 +302,7 @@ export default function EtfDetailPage() {
                   lang={viLang}
                 />
               </Suspense>
-            </div>
+            </section>
 
             {etfPending || historyPending ? (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6" data-testid="etf-stats">
