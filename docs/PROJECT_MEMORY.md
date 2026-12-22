@@ -1,3 +1,7 @@
+## VI-08 — TradeCanvas viewport fit
+
+TradeCanvas fits the supplied history when the series window changes. The daily, weekly and monthly labels describe bar intervals. Stocksist remains the source for delayed price bars.
+
 ## VI-04 — TradeCanvas comparison, calendar and sparklines
 
 Dedicated comparison and sparkline surfaces use TradeCanvas finance charts. Calendar full price charts use the shared OHLCV renderer. Inputs remain the existing Stocksist market-data series.

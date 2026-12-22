@@ -1,3 +1,7 @@
+## VI-08 — TradeCanvas viewport fit
+
+Live VBIO’s 1M chart plots multiple daily bars compressed at the right edge. The existing interval label reads “1 day bars.” The source change refits the renderer when the history window changes and labels the interval “Daily bars.” Preview verification remains open.
+
 ## VI-07 — ETF spark card chart links
 
 The QQQ spark card opened the ETF page at the overview. The standalone QQQ route also reported a market-data cooldown during diagnosis. VI-07 links shared ETF spark cards directly to the ETF chart section. Production verification is pending.
