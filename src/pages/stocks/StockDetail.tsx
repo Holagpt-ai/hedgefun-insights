@@ -264,11 +264,13 @@ const StockDetail = () => {
               {/* Chart */}
               {chartMeta?.lastObservedAt && (
                 <p className="text-[0.6875rem] text-muted-foreground">
-                  Chart data as of {new Date(chartMeta.lastObservedAt).toLocaleString("en-US", { timeZone: "America/New_York", timeZoneName: "short" })}
+                  {chartMeta.granularity === "intraday"
+                    ? `Chart data as of ${new Date(chartMeta.lastObservedAt).toLocaleString("en-US", { timeZone: "America/New_York", timeZoneName: "short" })}`
+                    : `Latest chart bar: ${chartMeta.lastObservedAt.slice(0, 10)}`}
                   {chartMeta.usesPriorSessionFallback ? " · Prior regular session" : ""}
                 </p>
               )}
-              <TradingViewChart
+              <TradingViewChart key={`${ticker}:${timeRange}`}
                 data={ohlcvData}
                 ticker={ticker}
                 companyName={details?.name}
@@ -330,7 +332,7 @@ const StockDetail = () => {
               </button>
             ))}
           </div>
-          <TradingViewChart data={ohlcvData} ticker={ticker} companyName={details?.name} isPositive={positive} height={480} loading={chartLoading} />
+          <TradingViewChart key={`${ticker}:${timeRange}`} data={ohlcvData} ticker={ticker} companyName={details?.name} isPositive={positive} height={480} loading={chartLoading} />
           <Suspense fallback={null}>
             <ChartIntelligencePanel
               ticker={ticker}
