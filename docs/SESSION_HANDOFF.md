@@ -1,3 +1,7 @@
+## VI-05 — Stock overview chart controls
+
+The stock overview starts at 1D and opens a viewport-sized chart with the same ticker and selected range. Verify range changes, fullscreen open/close and mobile layout in the frontend preview. Production acceptance is pending.
+
 ## VI-04 — TradeCanvas comparison, calendar and sparklines
 
 Verify the live stock and ETF comparison pages, calendar full chart, and homepage sparkline after the frontend deployment. SEC stays paused.
