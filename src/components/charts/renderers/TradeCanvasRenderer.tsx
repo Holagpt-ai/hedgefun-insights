@@ -109,6 +109,7 @@ export default function TradeCanvasRenderer({
           key={`${ticker}:${intraday}`}
           symbol={ticker}
           data={bars}
+          onReady={(chart) => chart.fitContent()}
           stream={false}
           chartType={chartType === "heikinashi" ? "heikinAshi" : chartType}
           theme={isDark ? "dark" : "light"}
