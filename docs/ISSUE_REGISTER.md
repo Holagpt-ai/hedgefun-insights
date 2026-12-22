@@ -1,3 +1,7 @@
+## Stock chart layout and settings parity
+
+The stock detail grid allocated the full width to its columns before the gap. Its chart controls and expanded view also had different settings. VI-06 corrects the grid, puts one renderer toolbar in the expanded view and passes view settings through the URL. Verify narrow-width layout and CPHI in the deployment preview.
+
 ## Shared price chart controls
 
 [PR #373](https://github.com/Holagpt-ai/hedgefun-insights/pull/373) at implementation commit `3074a151` adds fullscreen to the shared chart and exposes styles and indicators in stock overview, Radar detail and calendar full charts. Compact hover previews retain their existing layout. All 37 focused tests passed locally. Verify fullscreen, style switches and indicators in the deployment preview before production release.
