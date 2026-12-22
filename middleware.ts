@@ -1,4 +1,5 @@
 import { next } from "@vercel/functions/middleware";
+import { assets } from "./.tmp/middleware-assets.js";
 import {
   CANONICAL_SITE_ORIGIN,
   MIDDLEWARE_PUBLIC_META,
@@ -78,22 +79,6 @@ function buildEtfMeta(ticker: string, companyName: string | null) {
   return {
     title: `${label} ETF — Price & Holdings | ${BRAND_NAME}`,
     description: `Get the latest ${label} ETF price, performance, holdings, sector breakdown, and news on ${BRAND_NAME}.`,
-  };
-}
-
-async function getAssets(origin: string): Promise<{ js: string; css: string }> {
-  try {
-    const res = await fetch(`${origin}/asset-manifest.json`);
-    if (res.ok) {
-      const data = await res.json() as { js: string; css: string };
-      if (data.js && data.css) return data;
-    }
-  } catch {
-    // fall through to defaults
-  }
-  return {
-    js: "/assets/index-CvPywv0l.js",
-    css: "/assets/index-KAwZanpy.css",
   };
 }
 
@@ -185,8 +170,6 @@ function buildHtml(options: {
   description: string;
   canonicalUrl?: string | null;
   robotsNoindex?: boolean;
-  js: string;
-  css: string;
 }): string {
   const title = escapeHtml(options.title);
   const description = escapeHtml(options.description);
@@ -219,8 +202,8 @@ function buildHtml(options: {
     <meta name="twitter:description" content="${description}" />
     <meta name="twitter:image" content="${ogImage}" />
     ${canonical}
-    <script type="module" crossorigin src="${options.js}"></script>
-    <link rel="stylesheet" crossorigin href="${options.css}" />
+    <script type="module" crossorigin src="${assets.js}"></script>
+    <link rel="stylesheet" crossorigin href="${assets.css}" />
   </head>
   <body>
     <div id="root"></div>
@@ -239,7 +222,7 @@ function htmlResponse(
       "content-type": "text/html; charset=utf-8",
       "cache-control": cachePolicy === "no-store"
         ? "private, no-cache, no-store, max-age=0, s-maxage=0"
-        : "public, max-age=3600, s-maxage=3600",
+        : "public, max-age=0, must-revalidate",
       ...extraHeaders,
     },
   });
@@ -250,22 +233,18 @@ export default async function middleware(request: Request): Promise<Response> {
   const pathname = url.pathname;
 
   if (isNoindexPath(pathname)) {
-    const { js, css } = await getAssets(url.origin);
     const html = buildHtml({
       title: `${BRAND_NAME}`,
       description: "Private Stocksist account area.",
       robotsNoindex: true,
       canonicalUrl: null,
-      js,
-      css,
     });
     return htmlResponse(html, { "X-Robots-Tag": "noindex, nofollow" });
   }
 
   const stockSymbol = stockDetailSymbolFromPath(pathname);
   if (stockSymbol) {
-    const [{ js, css }, companyName, catalogResolution] = await Promise.all([
-      getAssets(url.origin),
+    const [companyName, catalogResolution] = await Promise.all([
       getCompanyName(stockSymbol),
       resolveStockCatalogResolution(stockSymbol),
     ]);
@@ -279,8 +258,6 @@ export default async function middleware(request: Request): Promise<Response> {
         ...meta,
         canonicalUrl: catalogMeta.canonicalUrl,
         robotsNoindex: catalogMeta.robotsNoindex,
-        js,
-        css,
       }),
       extraHeaders,
       catalogMeta.cachePolicy,
@@ -293,17 +270,12 @@ export default async function middleware(request: Request): Promise<Response> {
       ? `/etfs/${etfSymbol}`
       : `/etf/${etfSymbol}`;
     const canonicalUrl = `${SITE_URL}${canonicalPath}`;
-    const [{ js, css }, companyName] = await Promise.all([
-      getAssets(url.origin),
-      getCompanyName(etfSymbol),
-    ]);
+    const companyName = await getCompanyName(etfSymbol);
     const meta = buildEtfMeta(etfSymbol, companyName);
     return htmlResponse(
       buildHtml({
         ...meta,
         canonicalUrl,
-        js,
-        css,
       }),
     );
   }
@@ -311,13 +283,10 @@ export default async function middleware(request: Request): Promise<Response> {
   const staticMeta = MIDDLEWARE_PUBLIC_META[pathname] ?? null;
   if (staticMeta) {
     const canonicalUrl = `${SITE_URL}${pathname.replace(/\/+$/, "") || "/"}`;
-    const { js, css } = await getAssets(url.origin);
     return htmlResponse(
       buildHtml({
         ...staticMeta,
         canonicalUrl,
-        js,
-        css,
       }),
     );
   }
