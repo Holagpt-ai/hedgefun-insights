@@ -48,7 +48,8 @@ const StockDetail = () => {
   const viLang = getEffectiveLanguage(language, pathname) as VisualIntelligenceLang;
   const ticker = slugToTicker(slug ?? "");
   const [activeTab, setActiveTab] = useState("Overview");
-  const [timeRange, setTimeRange] = useState("1M");
+  const [chartRange, setChartRange] = useState({ ticker, range: "1D" });
+  const timeRange = chartRange.ticker === ticker ? chartRange.range : "1D";
 
   const companyName = undefined as string | undefined; // populated after details fetch below
 
@@ -249,7 +250,7 @@ const StockDetail = () => {
                 {["1D","5D","1M","3M","6M","YTD","1Y","5Y","MAX"].map((r) => (
                   <button
                     key={r}
-                    onClick={() => setTimeRange(r)}
+                    onClick={() => setChartRange({ ticker, range: r })}
                     className={cn(
                       "px-2.5 py-1 text-xs font-medium rounded border transition-colors",
                       timeRange === r
@@ -320,7 +321,7 @@ const StockDetail = () => {
             {["1D","5D","1M","3M","6M","YTD","1Y","5Y","MAX"].map((r) => (
               <button
                 key={r}
-                onClick={() => setTimeRange(r)}
+                onClick={() => setChartRange({ ticker, range: r })}
                 className={cn(
                   "px-2.5 py-1 text-xs font-medium rounded border transition-colors",
                   timeRange === r
