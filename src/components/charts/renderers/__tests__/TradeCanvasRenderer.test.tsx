@@ -1,11 +1,18 @@
+import { useEffect } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { TradeCanvasProps } from "@tradecanvas/react";
 import { describe, expect, it, vi } from "vitest";
 import TradeCanvasRenderer from "../TradeCanvasRenderer";
 
+const fitContent = vi.hoisted(() => vi.fn());
 const vendorRender = vi.hoisted(() => vi.fn<(props: TradeCanvasProps) => null>(() => null));
 vi.mock("@tradecanvas/react", () => ({
-  TradeCanvas: (props: TradeCanvasProps) => vendorRender(props),
+  TradeCanvas: function MockTradeCanvas(props: TradeCanvasProps) {
+    useEffect(() => {
+      props.onReady?.({ fitContent } as Parameters<NonNullable<TradeCanvasProps["onReady"]>>[0]);
+    }, []);
+    return vendorRender(props);
+  },
 }));
 
 const firstBar = { time: 1_700_000_000, open: 10, high: 12, low: 9, close: 11, volume: 300 };
@@ -26,6 +33,20 @@ describe("TradeCanvas renderer", () => {
     });
     expect(props?.adapter).toBeUndefined();
     expect(props?.feed).toBeUndefined();
+  });
+
+  it("refits when the history window changes and preserves the viewport when a bar updates", () => {
+    fitContent.mockClear();
+    const recent = { ...firstBar, time: "2026-12-21" };
+    const earlier = { ...firstBar, time: "2026-11-22" };
+    const { rerender } = render(<TradeCanvasRenderer ticker="VBIO" data={[recent]} />);
+    expect(fitContent).toHaveBeenCalledTimes(1);
+
+    rerender(<TradeCanvasRenderer ticker="VBIO" data={[earlier, recent]} />);
+    expect(fitContent).toHaveBeenCalledTimes(2);
+
+    rerender(<TradeCanvasRenderer ticker="VBIO" data={[earlier, { ...recent, close: 12 }]} />);
+    expect(fitContent).toHaveBeenCalledTimes(2);
   });
 
   it("honors controlled studies and uses UTC for date-only bars", () => {

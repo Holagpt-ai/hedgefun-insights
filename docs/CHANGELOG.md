@@ -1,3 +1,7 @@
+## 2026-12-22 — VI-08 chart viewport fit
+
+Refit TradeCanvas when the history window changes and clarify daily, weekly and monthly bar interval labels.
+
 ## VI-07 — ETF spark card chart links
 
 ETF spark cards now open the chart section of the corresponding ETF detail page. Clicking the mini-plot activates the same link.

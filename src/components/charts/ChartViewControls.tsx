@@ -69,7 +69,7 @@ export function ChartViewControls({ view }: { view: ReturnType<typeof useChartVi
             </select>
           </label>
         </>
-      ) : <span className="text-muted-foreground">1 {view.request.timespan} bars</span>}
+      ) : <span className="text-muted-foreground">{{ minute: "Minute", hour: "Hourly", day: "Daily", week: "Weekly", month: "Monthly" }[view.request.timespan ]} bars</span>}
     </div>
   );
 }
