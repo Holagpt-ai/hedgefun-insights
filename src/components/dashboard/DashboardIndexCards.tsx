@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { AreaChart, Area, ResponsiveContainer, YAxis, ReferenceLine } from "recharts";
+import { TradeCanvasSparkline } from "@/components/charts/TradeCanvasPlots";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -92,7 +92,6 @@ export default function DashboardIndexCards() {
               const rawSparkline = Array.isArray(idx.sparkline_data)
                 ? (idx.sparkline_data as number[])
                 : [];
-              const sparkData = rawSparkline.map((v, i) => ({ v, i }));
               const lastSparkValue =
                 rawSparkline.length > 0 ? rawSparkline[rawSparkline.length - 1] : 0;
               const prevDayClose =
@@ -139,39 +138,8 @@ export default function DashboardIndexCards() {
                     </span>
                   </div>
                   <div className="h-8 w-full">
-                    {sparkData.length > 1 && (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={sparkData}>
-                          <YAxis domain={["auto", "auto"]} hide />
-                          <defs>
-                            <linearGradient
-                              id={`dash-fill-${idx.symbol}`}
-                              x1="0"
-                              y1="0"
-                              x2="0"
-                              y2="1"
-                            >
-                              <stop offset="0%" stopColor={color} stopOpacity={0.15} />
-                              <stop offset="100%" stopColor={color} stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <ReferenceLine
-                            y={prevDayClose}
-                            stroke="#a1a1aa"
-                            strokeDasharray="3 3"
-                            strokeWidth={1}
-                          />
-                          <Area
-                            type="monotone"
-                            dataKey="v"
-                            stroke={color}
-                            strokeWidth={1.5}
-                            fill={`url(#dash-fill-${idx.symbol})`}
-                            dot={false}
-                            isAnimationActive={false}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
+                    {rawSparkline.length > 1 && (
+                      <TradeCanvasSparkline values={rawSparkline} positive={positive} label={`${idx.name} price trend`} />
                     )}
                   </div>
                 </Link>

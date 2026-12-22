@@ -1,3 +1,7 @@
+## VI-04 — TradeCanvas comparison, calendar and sparklines
+
+Verify the live stock and ETF comparison pages, calendar full chart, and homepage sparkline after the frontend deployment. SEC stays paused.
+
 ## VI-03 — TradeCanvas chart default
 
 The frontend release sets TradeCanvas as the source default for shared market price charts. Verify the production deployment and live data, hover, and interval changes. SEC remains paused.

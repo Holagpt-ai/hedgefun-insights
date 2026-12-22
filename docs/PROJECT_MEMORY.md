@@ -1,3 +1,7 @@
+## VI-04 — TradeCanvas comparison, calendar and sparklines
+
+Dedicated comparison and sparkline surfaces use TradeCanvas finance charts. Calendar full price charts use the shared OHLCV renderer. Inputs remain the existing Stocksist market-data series.
+
 ## VI-03 — TradeCanvas chart default
 
 TradeCanvas is the source default for shared market price charts. The adapter consumes Stocksist bars with vendor streaming and trading disabled. Lightweight Charts remains available as a fallback.
