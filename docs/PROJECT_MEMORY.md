@@ -1,3 +1,9 @@
+## 2026-12-22 — R05 news runtime and R02 recurrence
+
+On December 22, 2026, Lovable submitted exactly one `sync-catalyst-news` deployment at 23:49:55.710–23:50:11.003 UTC from integration `12416223ed87089e42153cc7106df7e96bfd60d1`, matching main `13f297f2fd69d8ba66c32bf3b9698773a93f3201` and closure `a73355afc793aa921c33a23ba1142e1b1b0cea038089733cbbced25b11afd8fc`. The no-write `OPTIONS` check returned 200 on revision 256 before and 258 after. Bundle readback and ingestion remain unverified. The bot stayed off, the Polygon flag and registry row stayed absent, and no news collector schedule exists. SEC remained paused at state revision 15. Ledger 100 and 36 jobs were unchanged.
+
+Twelve other observed functions advanced once. `radar-worker-bridge` last served 384 at 23:50:01.629 UTC and first served 385 at 23:50:04.084 UTC, during the deploy call. This repeats the December 21 pattern and strengthens the inference that the managed deployment path causes broader revision changes. Job/actor attribution and whether the bundles changed remain open. Treat further managed deployments as potentially having broader scope pending platform confirmation.
+
 ## VI-09 — Stock detail first load
 
 The Vite build generates `.tmp/middleware-assets.js` from its verified entry files. Vercel middleware embeds the generated paths, with no runtime asset-manifest lookup.
