@@ -1,3 +1,7 @@
+## VI-09 — Stock detail first load
+
+Bind middleware HTML to the build’s JavaScript and CSS entry files and require browser revalidation of generated HTML.
+
 ## 2026-12-22 — VI-08 chart viewport fit
 
 Refit TradeCanvas when the history window changes and clarify daily, weekly and monthly bar interval labels.
