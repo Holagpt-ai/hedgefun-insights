@@ -1,3 +1,7 @@
+## Stock detail one-month chart
+
+[PR #370](https://github.com/Holagpt-ai/hedgefun-insights/pull/370) changes the 1M request to daily bars across 30 days. The previous hourly request could hit the provider's base-bar cap and return only the oldest session. The code and regression test are at `de3df4fb`. All 19 focused chart tests passed locally. Production verification is pending. Verify the 1M range after frontend deployment.
+
 ## VI-04 — TradeCanvas comparison, calendar and sparklines
 
 Verify the live stock and ETF comparison pages, calendar full chart, and homepage sparkline after the frontend deployment. SEC stays paused.
