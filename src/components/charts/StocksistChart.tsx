@@ -1,4 +1,5 @@
 import React, { Component, lazy, Suspense, type ReactNode } from "react";
+import { trackEvent } from "@/lib/analytics";
 import { isTradeCanvasEnabled, resolveChartRenderer } from "@/config/chart-renderer.config";
 import type { ChartIndicatorId, ChartRendererId, ChartSeriesType, OHLCVData } from "@/lib/chart/types";
 import LightweightChartsRenderer from "./renderers/LightweightChartsRenderer";
@@ -36,6 +37,7 @@ class RendererErrorBoundary extends Component<
 
   componentDidCatch(): void {
     this.props.onError();
+    trackEvent("chart_renderer_fallback", { renderer: "tradecanvas", fallback: "lightweight" });
   }
 
   render() {
@@ -101,7 +103,13 @@ export default function StocksistChart({ renderer, initialChartType, ...props }:
     </Suspense>
   ) : fallback;
 
-  if (props.hideToolbar) return chart;
+  const fallbackNotice = tradeCanvasFailed && (
+    <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
+      TradeCanvas could not load. Showing the fallback chart.
+    </p>
+  );
+
+  if (props.hideToolbar) return <>{fallbackNotice}{chart}</>;
 
   return (
     <div ref={containerRef} className="min-w-0 max-w-full bg-background fullscreen:overflow-auto fullscreen:p-3">
@@ -116,6 +124,7 @@ export default function StocksistChart({ renderer, initialChartType, ...props }:
           {fullscreen ? "Exit fullscreen" : "Fullscreen"}
         </button>
       </div>
+      {fallbackNotice}
       {chart}
     </div>
   );
