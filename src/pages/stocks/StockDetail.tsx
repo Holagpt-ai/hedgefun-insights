@@ -278,7 +278,6 @@ const StockDetail = () => {
                 isPositive={positive}
                 height={320}
                 loading={chartLoading}
-                hideToolbar={true}
               />
               <Suspense fallback={null}>
                 <ChartIntelligencePanel

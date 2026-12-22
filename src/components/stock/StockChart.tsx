@@ -37,10 +37,8 @@ export default function StockChart({ ticker, chartData, chartLoading, timeRange,
         ticker={ticker}
         data={chartData}
         loading={chartLoading}
-        chartType="area"
         isPositive={positive}
         height={280}
-        hideToolbar
         showCrosshairTooltip
       />
       {prevClose != null && (

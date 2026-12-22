@@ -336,8 +336,7 @@ export function RadarDetailPanel({
               companyName={company}
               isPositive={(row.change_percent ?? 0) >= 0}
               height={220}
-              hideToolbar
-              chartType="candlestick"
+              initialChartType="candlestick"
             />
           )}
           {chartStatus === "idle" && (
