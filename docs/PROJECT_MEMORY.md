@@ -1,3 +1,7 @@
+## VI-03 — TradeCanvas chart default
+
+TradeCanvas is the source default for shared market price charts. The adapter consumes Stocksist bars with vendor streaming and trading disabled. Lightweight Charts remains available as a fallback.
+
 ## 2026-12-21 — R02 ACL activation and closeout
 
 Managed migration `20261221230000` applied by itself from `ebb4a84e`, ledger 99→100. The canonical SQL SHA-256 is `6e4d7cca66f0c6702304b2760e65b4cde7cb69ffd95933c971ed8ed40553f6d9`. Independent production catalog checks found no anon or authenticated TRUNCATE grants on all 20 targets, no app-role EXECUTE on both trigger functions, three trigger bindings and all target RLS and service-role privileges retained. Job count remains 36. Welcome remains on and bulk/execute/admin stay off. No Edge deploy or email change. Lovable recorded its tracking overlay at `e3f98fa2`. R02 verdict is conditional: ACL remediation verified; 12 unexpected Edge revision increments remain unattributed and GA4 conversion delivery and separate Free-session acceptance remain unverified. QT-03 draft #360 passed a genuine offline rejection replay on the original SGOV event and 24 Polygon minute bars (`below_vwap`, zero fills, reconciliation passed). A qualifying real capture still needs a filled-trade replay. SEC read-only state confirms 42/49, next 2026-12-07, revision 15, unreconciled with no lease. No new provider clearance found after the recorded 403; no provider probe, writes or resume.
