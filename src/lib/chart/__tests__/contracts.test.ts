@@ -1,20 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { parseChartRenderer, isTradeCanvasCandidateEnabled, isChartCopilotEnabled } from "@/config/chart-renderer.config";
+import { parseChartRenderer, isTradeCanvasEnabled, isChartCopilotEnabled } from "@/config/chart-renderer.config";
 import { intervalFromAggregateRequest } from "@/lib/chart/intervals";
 import { honestDelayClass, parseMarketSession } from "@/lib/chart/session";
 import { chartFeedCacheKey } from "@/lib/chart/market-data-feed";
 
 describe("VI-01 chart contracts", () => {
-  it("defaults the renderer to lightweight-charts", () => {
-    expect(parseChartRenderer(undefined)).toBe("lightweight");
-    expect(parseChartRenderer("")).toBe("lightweight");
-    expect(parseChartRenderer("nope")).toBe("lightweight");
-    expect(isTradeCanvasCandidateEnabled({})).toBe(false);
+  it("defaults the renderer to TradeCanvas", () => {
+    expect(parseChartRenderer(undefined)).toBe("tradecanvas");
+    expect(parseChartRenderer("")).toBe("tradecanvas");
+    expect(parseChartRenderer("nope")).toBe("tradecanvas");
+    expect(isTradeCanvasEnabled({})).toBe(true);
+    expect(isTradeCanvasEnabled({ VITE_STOCKSIST_CHART_RENDERER: "lightweight" })).toBe(false);
     expect(isChartCopilotEnabled({})).toBe(false);
   });
 
   it("enables TradeCanvas only with an explicit env value", () => {
-    expect(isTradeCanvasCandidateEnabled({ VITE_STOCKSIST_CHART_RENDERER: "tradecanvas" })).toBe(true);
+    expect(isTradeCanvasEnabled({ VITE_STOCKSIST_CHART_RENDERER: "tradecanvas" })).toBe(true);
     expect(parseChartRenderer("tradecanvas")).toBe("tradecanvas");
   });
 

@@ -1,5 +1,5 @@
 import React, { Component, lazy, Suspense, type ReactNode } from "react";
-import { isTradeCanvasCandidateEnabled, resolveChartRenderer } from "@/config/chart-renderer.config";
+import { isTradeCanvasEnabled, resolveChartRenderer } from "@/config/chart-renderer.config";
 import type { ChartIndicatorId, ChartRendererId, ChartSeriesType, OHLCVData } from "@/lib/chart/types";
 import LightweightChartsRenderer from "./renderers/LightweightChartsRenderer";
 
@@ -47,7 +47,7 @@ export default function StocksistChart({ renderer, ...props }: StocksistChartPro
   const [tradeCanvasFailed, setTradeCanvasFailed] = React.useState(false);
   const requested = renderer ?? resolveChartRenderer();
   const useTradeCanvas = requested === "tradecanvas"
-    && isTradeCanvasCandidateEnabled()
+    && isTradeCanvasEnabled()
     && !tradeCanvasFailed;
   const fallback = <LightweightChartsRenderer {...props} />;
 
@@ -55,14 +55,7 @@ export default function StocksistChart({ renderer, ...props }: StocksistChartPro
     return (
       <Suspense fallback={fallback}>
         <RendererErrorBoundary fallback={fallback} onError={() => setTradeCanvasFailed(true)}>
-          <TradeCanvasRenderer
-            data={props.data}
-            ticker={props.ticker}
-            companyName={props.companyName}
-            height={props.height}
-            loading={props.loading}
-            chartType={props.chartType}
-          />
+          <TradeCanvasRenderer {...props} />
         </RendererErrorBoundary>
       </Suspense>
     );
