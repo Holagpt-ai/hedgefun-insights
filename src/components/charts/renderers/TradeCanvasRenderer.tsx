@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { IndicatorSpec, OHLCBar } from "@tradecanvas/chart";
-import { TradeCanvas } from "@tradecanvas/react";
+import { TradeCanvas, type TradeCanvasProps } from "@tradecanvas/react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BRAND } from "@/config/brand";
 import { seriesUsesIntradayTimestamps } from "@/lib/chart/indicators";
@@ -52,6 +52,9 @@ export default function TradeCanvasRenderer({
     () => Array.from(activeIndicators).flatMap((id) => id === "volume" ? [] : [indicatorSpecs[id]]),
     [activeIndicators],
   );
+  const chartRef = useRef<Parameters<NonNullable<TradeCanvasProps["onReady"]>>[0] | null>(null);
+  const firstBarTime = bars[0]?.time;
+  const secondBarTime = bars[1]?.time;
   const intraday = seriesUsesIntradayTimestamps(data);
   const seoTitle = companyName
     ? `${companyName} (${ticker}) Chart & Technical Analysis | ${BRAND.name}`
@@ -63,6 +66,10 @@ export default function TradeCanvasRenderer({
     observer.observe(root, { attributes: true, attributeFilter: ["class"] });
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!loading && firstBarTime !== undefined) chartRef.current?.fitContent();
+  }, [ticker, intraday, loading, firstBarTime, secondBarTime]);
 
   function setChartType(type: ChartSeriesType) {
     setLocalChartType(type);
@@ -109,7 +116,7 @@ export default function TradeCanvasRenderer({
           key={`${ticker}:${intraday}`}
           symbol={ticker}
           data={bars}
-          onReady={(chart) => chart.fitContent()}
+          onReady={(chart) => { chartRef.current = chart; }}
           stream={false}
           chartType={chartType === "heikinashi" ? "heikinAshi" : chartType}
           theme={isDark ? "dark" : "light"}
