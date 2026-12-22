@@ -1,6 +1,23 @@
-## VI-07 — ETF spark card chart links
+## R02 — Edge deployment attribution (open)
 
-The QQQ spark card opened the ETF page at the overview. The standalone QQQ route also reported a market-data cooldown during diagnosis. VI-07 links shared ETF spark cards directly to the ETF chart section. Production verification is pending.
+The [Lovable project transcript](https://lovable.dev/projects/417e2d28-74eb-46af-bc29-6f03aed6facf) records one explicit deployment request with `function_names: ["chat", "sync-economic-calendar"]` on December 21, 2026. Invocation logs showed those two advance `802 → 804` and `74 → 76`. The 22:37:25 UTC R02 report records 12 other functions advancing once in the 22:30–22:35 UTC observation window. Each returned HTTP 200 afterward. Functions without post-change invocations were unverified, so 12 is the observed count.
+
+| Function | Revision before | Revision after |
+| --- | ---: | ---: |
+| `analyze-watchlist-tickers-v2` | 425 | 426 |
+| `backfill-sectors` | 731 | 732 |
+| `brief-dispatch` | 444 | 445 |
+| `game-sync-prices` | 515 | 516 |
+| `market-data` | 869 | 870 |
+| `radar-worker-bridge` | 383 | 384 |
+| `run-watchlist-analysis-v2-batch` | 423 | 424 |
+| `sync-after-hours-movers` | 350 | 351 |
+| `sync-catalyst-company-events` | 253 | 254 |
+| `sync-catalyst-sec` | 250 | 251 |
+| `sync-indexes` | 836 | 837 |
+| `sync-screener-data` | 607 | 608 |
+
+The revision pattern is consistent with a broader platform rollout in the same window. Invocation logs do not identify its trigger, actor, exact deployment time, or bundle source. GitHub integration commit `fd328d85` is a source-sync record. The Supabase connector denied access to project metadata and function history, the direct dashboard required sign-in, and the Lovable transcript reported no deployment-history or live bundle readback access. Obtain the managed project's platform audit events from Lovable or Supabase for project `zcjptaolpumhtlwhlemq`, 22:30–22:35 UTC. Match request IDs, actors, requested targets, old and new revisions, and source or bundle identifiers. R02 attribution remains open.
 
 ## Stock chart layout and settings parity
 

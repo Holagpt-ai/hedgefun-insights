@@ -6,9 +6,9 @@ Middleware embeds the current deployment’s JS and CSS entry paths and requires
 
 Refit TradeCanvas when the history window changes and clarify daily, weekly and monthly bar interval labels.
 
-## VI-07 — ETF spark card chart links
+## VI-07 — ETF spark card chart links (closed)
 
-ETF spark cards now open the chart section of the corresponding ETF detail page. Clicking the mini-plot activates the same link.
+Production verified on December 22, 2026. Clicking the homepage Nasdaq 100 ETF (QQQ) spark card opened [the ETF chart section](https://stocksist.com/etf/qqq#price-chart), focused `#price-chart`, and rendered two TradeCanvas canvas layers on the first navigation.
 
 ## 2026-12-22 — VI-06 stock chart layout and controls
 
