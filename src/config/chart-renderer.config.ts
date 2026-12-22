@@ -5,8 +5,8 @@ import {
   type ChartRendererId,
 } from "@/lib/chart/types";
 
-/** Default production renderer. TradeCanvas stays a disabled candidate. */
-export const DEFAULT_CHART_RENDERER: ChartRendererId = "lightweight";
+/** Default for Stocksist price charts. Lightweight Charts is the rollback option. */
+export const DEFAULT_CHART_RENDERER: ChartRendererId = "tradecanvas";
 
 export const CHART_RENDERER_ENV = "VITE_STOCKSIST_CHART_RENDERER";
 export const CHART_COPILOT_ENV = "VITE_STOCKSIST_CHART_COPILOT_ENABLED";
@@ -34,8 +34,8 @@ export function resolveChartRenderer(
   return parseChartRenderer(typeof raw === "string" ? raw : undefined);
 }
 
-/** TradeCanvas is never the production default. Only an explicit env value enables the candidate. */
-export function isTradeCanvasCandidateEnabled(
+/** Honor an explicit Lightweight Charts rollback. */
+export function isTradeCanvasEnabled(
   env?: Record<string, string | boolean | undefined>,
 ): boolean {
   return resolveChartRenderer(env) === "tradecanvas";

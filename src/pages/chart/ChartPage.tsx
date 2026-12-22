@@ -18,6 +18,7 @@ import {
 } from "recharts";
 import { searchTickers, EXCHANGE_LABELS, type SearchResult } from "@/lib/search-tickers";
 import { toast } from "sonner";
+import { isTradeCanvasEnabled } from "@/config/chart-renderer.config";
 import TradingViewChart, { type OHLCVData } from "@/components/charts/TradingViewChart";
 import {
   intradayFallbackSessionDates,
@@ -145,7 +146,10 @@ export default function ChartPage() {
   >(new Map());
   const tickerRequestFence = useRef(createRequestFence());
   // Chart view mode
-  const [chartViewMode, setChartViewMode] = useState<ChartViewMode>("recharts");
+  const tradeCanvasEnabled = isTradeCanvasEnabled();
+  const [chartViewMode, setChartViewMode] = useState<ChartViewMode>(
+    () => "tradingview",
+  );
   const [tvChartType, setTvChartType] = useState<TVChartType>("area");
   const [showViewsDropdown, setShowViewsDropdown] = useState(false);
   const viewsRef = useRef<HTMLDivElement>(null);
@@ -577,7 +581,7 @@ export default function ChartPage() {
                         {label}
                       </button>
                     ))}
-                    <div className="border-t border-border">
+                    {!tradeCanvasEnabled && <div className="border-t border-border">
                       <button
                         onClick={() => {
                           setChartViewMode("recharts");
@@ -591,7 +595,7 @@ export default function ChartPage() {
                       >
                         Default (Area)
                       </button>
-                    </div>
+                    </div>}
                   </div>
                 )}
               </div>
@@ -665,7 +669,8 @@ export default function ChartPage() {
                     loading={false}
                     chartType={tvChartType}
                     onChartTypeChange={setTvChartType}
-                    hideToolbar
+                    hideToolbar={!tradeCanvasEnabled}
+                    showCrosshairTooltip={tradeCanvasEnabled}
                   />
                 </div>
                 <div className="h-10 flex items-center justify-center gap-1 border-t border-border shrink-0 px-2 overflow-x-auto">
