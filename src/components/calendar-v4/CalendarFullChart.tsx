@@ -1,3 +1,4 @@
+import { snapshotProviderUpdatedIso } from "@/lib/market-data/snapshot-observation-time";
 import { toOhlcvSeries } from "@/lib/stock-chart/normalize-bars";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -58,9 +59,7 @@ export function CalendarFullChart({ open, onOpenChange, symbol, event }: Props) 
   const journalHref = event
     ? buildCalendarJournalHref({ symbol: upper, eventTitle: event.title, eventDate: event.eventDate })
     : `/journal/trades/new?symbol=${encodeURIComponent(upper)}`;
-  const quoteObservedAt = snapshot?.updated
-    ? new Date(snapshot.updated).toISOString()
-    : null;
+  const quoteObservedAt = snapshot ? snapshotProviderUpdatedIso(snapshot) : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
