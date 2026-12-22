@@ -1,3 +1,7 @@
+## VI-05 — Stock overview chart controls
+
+The stock overview defaults to 1D and can open a fullscreen chart for the current ticker and range.
+
 ## VI-04 — TradeCanvas comparison, calendar and sparklines
 
 Stock and ETF return comparisons, the calendar full price chart, and index and intraday sparklines use TradeCanvas. Comparison curves retain per-symbol timestamps.

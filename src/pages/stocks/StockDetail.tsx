@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Maximize } from "lucide-react";
 import { useLocation, useParams } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { getEffectiveLanguage } from "@/config/locale-v1.policy";
@@ -12,6 +13,7 @@ import { getTickerSnapshot, getTickerDetails, getTickerNews, getAggregates, getD
 import { fetchChartAggregateBars } from "@/lib/stock-chart/fetch-aggregates";
 import { normalizeAggregateBars, toOhlcvSeries, chartSeriesMeta } from "@/lib/stock-chart/normalize-bars";
 import { resolveChartAggregateRequest } from "@/lib/stock-chart/chart-ranges";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import StockHeader from "@/components/stock/StockHeader";
 import StockStatsTable from "@/components/stock/StockStatsTable";
@@ -41,6 +43,8 @@ const ChartIntelligencePanel = lazy(() =>
 
 const TABS = ["Overview", "Financials", "Statistics", "Forecast", "Chart", "News", "Dividends", "Splits"];
 
+const CHART_RANGES = ["1D", "5D", "1M", "3M", "6M", "YTD", "1Y", "5Y", "MAX"];
+
 const StockDetail = () => {
   const { ticker: slug } = useParams<{ ticker: string }>();
   const { pathname } = useLocation();
@@ -48,7 +52,19 @@ const StockDetail = () => {
   const viLang = getEffectiveLanguage(language, pathname) as VisualIntelligenceLang;
   const ticker = slugToTicker(slug ?? "");
   const [activeTab, setActiveTab] = useState("Overview");
-  const [timeRange, setTimeRange] = useState("1M");
+  const [chartRange, setChartRange] = useState({ ticker, range: "1D" });
+  const timeRange = chartRange.ticker === ticker ? chartRange.range : "1D";
+  const [chartExpanded, setChartExpanded] = useState(false);
+  const [expandedChartHeight, setExpandedChartHeight] = useState(320);
+  const fullscreenLabel = viLang === "es" ? "Pantalla completa" : "Fullscreen";
+
+  useEffect(() => {
+    if (!chartExpanded) return;
+    const resize = () => setExpandedChartHeight(Math.max(160, window.innerHeight - 160));
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, [chartExpanded]);
 
   const companyName = undefined as string | undefined; // populated after details fetch below
 
@@ -193,6 +209,27 @@ const StockDetail = () => {
 
   const ohlcvYearData: OHLCVData[] = toOhlcvSeries(yearAggs, "daily");
 
+  const rangePicker = (
+    <div className="flex items-center gap-1 flex-wrap">
+      {CHART_RANGES.map((range) => (
+        <button
+          key={range}
+          type="button"
+          aria-pressed={timeRange === range}
+          onClick={() => setChartRange({ ticker, range })}
+          className={cn(
+            "px-2.5 py-1 text-xs font-medium rounded border transition-colors",
+            timeRange === range
+              ? "bg-accent-blue text-white border-accent-blue"
+              : "border-border text-muted-foreground hover:border-accent-blue hover:text-accent-blue",
+          )}
+        >
+          {range}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="flex flex-col min-w-0 max-w-full">
       <StockHeader
@@ -244,22 +281,35 @@ const StockDetail = () => {
             </div>
             {/* Right: Time range + Chart + CTA buttons */}
             <div className="flex flex-col gap-3 min-w-0 max-w-full overflow-hidden">
-              {/* Time range selector */}
-              <div className="flex items-center gap-1 flex-wrap">
-                {["1D","5D","1M","3M","6M","YTD","1Y","5Y","MAX"].map((r) => (
-                  <button
-                    key={r}
-                    onClick={() => setTimeRange(r)}
-                    className={cn(
-                      "px-2.5 py-1 text-xs font-medium rounded border transition-colors",
-                      timeRange === r
-                        ? "bg-accent-blue text-white border-accent-blue"
-                        : "border-border text-muted-foreground hover:border-accent-blue hover:text-accent-blue"
-                    )}
+              <div className="flex items-start justify-between gap-2">
+                {rangePicker}
+                <Dialog open={chartExpanded} onOpenChange={setChartExpanded}>
+                  <DialogTrigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded border border-border px-2 py-1 text-xs font-medium hover:bg-muted"
+                    >
+                      <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
+                      {fullscreenLabel}
+                    </button>
+                  </DialogTrigger>
+                  <DialogContent
+                    className="h-[100dvh] max-h-none w-screen max-w-none content-start rounded-none p-4"
+                    aria-describedby={undefined}
                   >
-                    {r}
-                  </button>
-                ))}
+                    <DialogTitle className="pr-8">{ticker} · {fullscreenLabel}</DialogTitle>
+                    {rangePicker}
+                    <TradingViewChart
+                      data={ohlcvData}
+                      ticker={ticker}
+                      companyName={details?.name}
+                      isPositive={positive}
+                      height={expandedChartHeight}
+                      loading={chartLoading}
+                      showCrosshairTooltip
+                    />
+                  </DialogContent>
+                </Dialog>
               </div>
               {/* Chart */}
               {chartMeta?.lastObservedAt && (
@@ -314,22 +364,7 @@ const StockDetail = () => {
 
       {activeTab === "Chart" && (
         <div className="px-4 py-4 space-y-6">
-          <div className="flex items-center gap-1 flex-wrap">
-            {["1D","5D","1M","3M","6M","YTD","1Y","5Y","MAX"].map((r) => (
-              <button
-                key={r}
-                onClick={() => setTimeRange(r)}
-                className={cn(
-                  "px-2.5 py-1 text-xs font-medium rounded border transition-colors",
-                  timeRange === r
-                    ? "bg-accent-blue text-white border-accent-blue"
-                    : "border-border text-muted-foreground hover:border-accent-blue hover:text-accent-blue"
-                )}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
+          {rangePicker}
           <TradingViewChart data={ohlcvData} ticker={ticker} companyName={details?.name} isPositive={positive} height={480} loading={chartLoading} />
           <Suspense fallback={null}>
             <ChartIntelligencePanel
