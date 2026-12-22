@@ -1,3 +1,7 @@
+## Shared price chart controls
+
+[PR #373](https://github.com/Holagpt-ai/hedgefun-insights/pull/373) at implementation commit `3074a151` adds fullscreen to the shared chart and exposes styles and indicators in stock overview, Radar detail and calendar full charts. Compact hover previews retain their existing layout. All 37 focused tests passed locally. Verify fullscreen, style switches and indicators in the deployment preview before production release.
+
 ## Stock detail one-month chart
 
 [PR #370](https://github.com/Holagpt-ai/hedgefun-insights/pull/370) changes the 1M request to daily bars across 30 days. The previous hourly request could hit the provider's base-bar cap and return only the oldest session. The code and regression test are at `de3df4fb`. All 19 focused chart tests passed locally. Production verification is pending. Verify the 1M range after frontend deployment.
