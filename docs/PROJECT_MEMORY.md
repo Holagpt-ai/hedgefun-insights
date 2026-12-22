@@ -1,3 +1,7 @@
+## VI-09 — Stock detail first load
+
+The Vite build generates `.tmp/middleware-assets.js` from its verified entry files. Vercel middleware embeds the generated paths, with no runtime asset-manifest lookup.
+
 ## VI-08 — TradeCanvas viewport fit
 
 TradeCanvas fits the supplied history when the series window changes. The daily, weekly and monthly labels describe bar intervals. Stocksist remains the source for delayed price bars.
