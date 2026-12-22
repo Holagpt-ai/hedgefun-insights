@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage,
 } from "@/components/ui/breadcrumb";
-import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { comparisonSeries, TradeCanvasComparison } from "@/components/charts/TradeCanvasPlots";
 import { cn } from "@/lib/utils";
 import { AdBanner } from "@/components/layout/AdBanner";
 
@@ -131,41 +131,11 @@ export default function EtfComparePage() {
   const chartLoading = chartQueries.some((q) => q.isLoading);
 
   // Normalize all series to percentage return from start
-  const chartData = useMemo(() => {
-    if (selectedTickers.length === 0) return [];
-
-    // Find the series with the most data points as the base timeline
-    const seriesMap: Record<string, { date: string; pct: number }[]> = {};
-    let maxLen = 0;
-
-    selectedTickers.forEach((ticker, i) => {
-      const raw = chartQueries[i]?.data;
-      if (!Array.isArray(raw) || raw.length < 2) return;
-      const startPrice = raw[0].c;
-      seriesMap[ticker] = raw.map((d: any) => ({
-        date: new Date(d.t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: timeRange === "3Y" || timeRange === "5Y" ? "2-digit" : undefined }),
-        pct: ((d.c - startPrice) / startPrice) * 100,
-      }));
-      if (seriesMap[ticker].length > maxLen) maxLen = seriesMap[ticker].length;
-    });
-
-    if (maxLen === 0) return [];
-
-    // Build unified chart data array using the longest series' dates
-    const baseTicker = selectedTickers.find((t) => seriesMap[t]?.length === maxLen);
-    if (!baseTicker || !seriesMap[baseTicker]) return [];
-
-    return seriesMap[baseTicker].map((point, idx) => {
-      const row: Record<string, any> = { date: point.date };
-      selectedTickers.forEach((ticker) => {
-        const series = seriesMap[ticker];
-        if (series && idx < series.length) {
-          row[ticker] = Math.round(series[idx].pct * 100) / 100;
-        }
-      });
-      return row;
-    });
-  }, [selectedTickers, chartQueries.map((q) => q.dataUpdatedAt).join(","), timeRange]);
+  const chartData = useMemo(() => comparisonSeries(selectedTickers.map((symbol, index) => ({
+    symbol,
+    color: CHART_COLORS[index % CHART_COLORS.length],
+    bars: chartQueries[index]?.data ?? [],
+  }))), [selectedTickers, chartQueries.map((query) => query.dataUpdatedAt).join(","), timeRange]);
 
   const addTicker = (symbol: string) => {
     if (!selectedTickers.includes(symbol) && selectedTickers.length < 6) {
@@ -268,50 +238,7 @@ export default function EtfComparePage() {
             <Skeleton className="w-full h-[350px] m-4" />
           ) : chartData.length > 0 ? (
             <div className="w-full h-[360px] p-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData}>
-                  <XAxis
-                    dataKey="date"
-                    tick={{ fontSize: 10 }}
-                    stroke="hsl(var(--muted-foreground))"
-                    tickLine={false}
-                    axisLine={false}
-                    interval="preserveStartEnd"
-                  />
-                  <YAxis
-                    tick={{ fontSize: 10 }}
-                    stroke="hsl(var(--muted-foreground))"
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v: number) => `${v > 0 ? "+" : ""}${v.toFixed(0)}%`}
-                    width={50}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      background: "hsl(var(--popover))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "var(--radius)",
-                      fontSize: 12,
-                    }}
-                    formatter={(v: number, name: string) => [
-                      `${v > 0 ? "+" : ""}${v.toFixed(2)}%`,
-                      name,
-                    ]}
-                  />
-                  <Legend />
-                  {selectedTickers.map((t, i) => (
-                    <Line
-                      key={t}
-                      type="monotone"
-                      dataKey={t}
-                      stroke={CHART_COLORS[i % CHART_COLORS.length]}
-                      strokeWidth={2}
-                      dot={false}
-                      connectNulls
-                    />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
+              <TradeCanvasComparison series={chartData} />
             </div>
           ) : (
             <p className="text-muted-foreground text-sm">No chart data available for the selected period</p>

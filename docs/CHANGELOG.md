@@ -1,3 +1,7 @@
+## VI-04 — TradeCanvas comparison, calendar and sparklines
+
+Stock and ETF return comparisons, the calendar full price chart, and index and intraday sparklines use TradeCanvas. Comparison curves retain per-symbol timestamps.
+
 ## VI-03 — TradeCanvas chart default
 
 TradeCanvas is the application default for the shared Stocksist price charts and ticker chart route. Native OHLCV hover, chart types, and studies are wired to delayed Stocksist bars.
