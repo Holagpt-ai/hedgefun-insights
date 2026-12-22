@@ -1,3 +1,4 @@
+import { getEtParts, isTradingDay, MARKET_EARLY_CLOSES } from "@/lib/market-calendar";
 import { CHART_FEED_LIMITS } from "@/config/chart-renderer.config";
 import { getAggregatesWithMeta } from "@/lib/polygon";
 import type { MarketDataClientMeta } from "@/lib/market-data/client-session-cache";
@@ -22,6 +23,8 @@ export interface ChartFeedQuery {
   rangeId: string;
   session?: MarketSessionId;
   now?: Date;
+  minuteInterval?: number;
+  regularHoursOnly?: boolean;
 }
 
 export interface CanonicalChartSeries {
@@ -132,24 +135,37 @@ export async function loadCanonicalChartSeries(query: ChartFeedQuery): Promise<C
   const symbol = query.symbol.trim().toUpperCase();
   const now = query.now ?? new Date();
   const request = resolveChartAggregateRequest(query.rangeId, now);
+  if (request.timespan === "minute" && query.minuteInterval !== undefined) {
+    request.multiplier = query.minuteInterval;
+  }
   const interval = intervalFromAggregateRequest(request);
   const requestedSession = query.session ?? "regular";
-  const provisionalKey = chartFeedCacheKey({
+  const provisionalKey = JSON.stringify([request.from, request.to, request.rangeId, query.regularHoursOnly, chartFeedCacheKey({
     symbol,
     interval,
     session: requestedSession,
     dataTimestamp: null,
-  });
+  })]);
 
   const pending = inflight.get(provisionalKey);
   if (pending) return pending;
 
   const work = (async () => {
     let usesPriorSessionFallback = false;
-    let loaded = await loadRawWindow(symbol, request, request.from, request.to);
+    const loadWindow = async (from: string, to: string) => {
+      const loaded = await loadRawWindow(symbol, request, from, to);
+      if (!query.regularHoursOnly || request.timespan !== "minute") return loaded;
+      const bars = loaded.bars.filter((bar) => {
+        const { date, weekday, minutes } = getEtParts(new Date(bar.utcMs));
+        return isTradingDay(date, weekday) && minutes >= 570
+          && minutes + request.multiplier <= (MARKET_EARLY_CLOSES[date] ?? 960);
+      });
+      return { ...loaded, bars };
+    };
+    let loaded = await loadWindow(request.from, request.to);
     if (request.granularity === "intraday" && request.rangeId === "1D" && loaded.bars.length === 0) {
       for (const sessionDate of intradayFallbackSessionDates(now).slice(1)) {
-        loaded = await loadRawWindow(symbol, request, sessionDate, sessionDate);
+        loaded = await loadWindow(sessionDate, sessionDate);
         if (loaded.bars.length > 0) {
           usesPriorSessionFallback = true;
           break;
