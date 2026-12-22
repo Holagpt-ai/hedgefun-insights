@@ -1,3 +1,7 @@
+## Stock detail one-month chart
+
+[PR #370](https://github.com/Holagpt-ai/hedgefun-insights/pull/370) changes the 1M request to daily bars across 30 days. The previous hourly request could hit the provider's base-bar cap and return only the oldest session. The code and regression test are at `de3df4fb`. All 19 focused chart tests passed locally. Production verification is pending. Verify the 1M range after frontend deployment.
+
 ## 2026-12-21 — R02 ACL activation and closeout
 
 R02 targeted ACL finding is remediated in production. Managed migration `20261221230000` applied by itself from `ebb4a84e`, ledger 99→100. The canonical SQL SHA-256 is `6e4d7cca66f0c6702304b2760e65b4cde7cb69ffd95933c971ed8ed40553f6d9`. Independent production catalog checks found no anon or authenticated TRUNCATE grants on all 20 targets, no app-role EXECUTE on both trigger functions, three trigger bindings and all target RLS and service-role privileges retained. Job count remains 36. Welcome remains on and bulk/execute/admin stay off. No Edge deploy or email change. Lovable recorded its tracking overlay at `e3f98fa2`. R02 verdict is conditional: ACL remediation verified; 12 unexpected Edge revision increments remain unattributed and GA4 conversion delivery and separate Free-session acceptance remain unverified.
