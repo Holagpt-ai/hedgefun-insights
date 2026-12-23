@@ -4,6 +4,7 @@
 // an authenticated {"mode":"write"} request and SEC_EDGAR_WRITE_ENABLED=true.
 
 import { timingSafeMatch } from "../_shared/timing-safe.ts";
+import { fetchMassiveFilingDay, isMassiveFilingDate } from "../_shared/sec-edgar/massive-filings.ts";
 import {
   countIncludedForms,
   isSecEdgarWriteEnabled,
@@ -345,6 +346,42 @@ export async function handleSyncSecEdgarFilings(
   }
 
   const bodyText = await req.text();
+  if (new TextEncoder().encode(bodyText).length > SEC_SYNC_MAX_BODY_BYTES) {
+    return respondError(400, "VALIDATION_ERROR");
+  }
+
+  // The explicit Massive diagnostic has no store calls, lease, or checkpoint mutation.
+  let diagnostic: { mode?: unknown; filing_date?: unknown } | null = null;
+  try {
+    diagnostic = JSON.parse(bodyText);
+  } catch {
+    // The existing parser owns empty and malformed request handling.
+  }
+  if (diagnostic?.mode === "massive_diagnostic") {
+    if (!isMassiveFilingDate(diagnostic.filing_date)) return respondError(400, "VALIDATION_ERROR");
+    const result = await fetchMassiveFilingDay(
+      diagnostic.filing_date,
+      deps.env("POLYGON_API_KEY"),
+      deps.fetchFn,
+    );
+    if (!result.ok) return respondJson(result.error === "MASSIVE_KEY_MISSING" ? 503 : 502, result);
+    const eligible = result.entries.filter((entry) => SEC_INCLUDED_FORMS.has(entry.form_type));
+    return respondJson(200, {
+      mode: "massive_diagnostic",
+      filing_date: diagnostic.filing_date,
+      pages_fetched: result.pages,
+      raw_rows: result.rawRows,
+      duplicate_pairs: result.duplicates,
+      eligible_rows: eligible.length,
+      eligible_pairs: eligible.map((entry) => ({
+        accession_number: entry.accession_number,
+        cik: entry.cik,
+        form_type: entry.form_type,
+      })),
+      persisted: false,
+    });
+  }
+
   const parsedMode = parseSecSyncRequestBody(bodyText);
   if (!parsedMode.ok) {
     log("VALIDATION_ERROR");
