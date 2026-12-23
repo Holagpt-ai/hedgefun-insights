@@ -19,16 +19,35 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
     queryFn: () => fetchPublicCatalystCalendarRange(from, to),
     staleTime: 60_000,
   });
+  // A capped month can omit the selected day before the UI applies ticker filters.
+  const needsSelectedDay = catalystQuery.data?.coverageIncomplete === true && from !== to;
+  const selectedDayQuery = useQuery({
+    queryKey: ["public-catalyst-calendar", selectedDate, selectedDate],
+    queryFn: () => fetchPublicCatalystCalendarRange(selectedDate, selectedDate),
+    enabled: needsSelectedDay,
+    staleTime: 60_000,
+  });
+  const selectedDayData = needsSelectedDay ? selectedDayQuery.data : undefined;
   const economicQuery = useEconomicCalendarMonth(viewYear, viewMonth);
 
   const retrievedAt = catalystQuery.dataUpdatedAt
     ? new Date(catalystQuery.dataUpdatedAt).toISOString()
     : null;
 
+  const selectedDayRetrievedAt = selectedDayQuery.dataUpdatedAt
+    ? new Date(selectedDayQuery.dataUpdatedAt).toISOString()
+    : null;
+
   const events = useMemo((): CalendarV4Event[] => {
-    const catalystRows = (catalystQuery.data?.events ?? []).map((e) =>
-      catalystToCalendarV4Event(e, etToday, retrievedAt),
-    );
+    // Selected-day rows go first so they win over the month copy during dedupe.
+    const catalystRows = [
+      ...(selectedDayData?.events ?? []).map((event) =>
+        catalystToCalendarV4Event(event, etToday, selectedDayRetrievedAt),
+      ),
+      ...(catalystQuery.data?.events ?? []).map((event) =>
+        catalystToCalendarV4Event(event, etToday, retrievedAt),
+      ),
+    ];
     const economicRows = (economicQuery.data?.events ?? []).map((row) =>
       economicToCalendarV4Event(row, etToday),
     );
@@ -39,8 +58,9 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
       if (ta !== tb) return ta.localeCompare(tb);
       return a.title.localeCompare(b.title);
     });
-  }, [catalystQuery.data?.events, economicQuery.data?.events, etToday, retrievedAt]);
+  }, [catalystQuery.data?.events, selectedDayData, economicQuery.data?.events, etToday, retrievedAt, selectedDayRetrievedAt]);
 
+  // The day supplement must not blank the month view, so it has its own flag.
   const isLoading = catalystQuery.isLoading;
   const isError = catalystQuery.isError;
   const economicStatus = economicQuery.isLoading
@@ -51,6 +71,8 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
     events,
     isLoading,
     isError,
+    selectedDayLoading: needsSelectedDay && selectedDayQuery.isLoading,
+    selectedDayUnavailable: needsSelectedDay && selectedDayQuery.isError,
     error: catalystQuery.error,
     refetch: catalystQuery.refetch,
     economicStatus,

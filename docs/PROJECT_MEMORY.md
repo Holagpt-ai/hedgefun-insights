@@ -1,3 +1,7 @@
+## 2026-12-23 — Polygon guest calendar coverage
+
+Managed run `5a9ca2d1-2294-49c0-99fc-52dcb86f415c` published DDC event `be6ae3f7-363e-44a8-bee2-afd7672930b1`. The public daily RPC returns that row. The guest calendar omitted it when the monthly feed hit its 6,000-row cap before local ticker filtering. The source correction supplements a capped month with the existing public daily feed for the selected date. Preview and production verification pending. SEC remains paused.
+
 ## 2026-12-23 — Chart and catalyst closeout
 
 Stock detail now proposes the existing Candles style as its 1D default. The full chart carries the selected style in its URL. The production CPHI check showed Area before this change and reported a market-data cooldown.

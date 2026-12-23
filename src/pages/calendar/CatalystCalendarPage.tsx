@@ -177,8 +177,12 @@ export default function CatalystCalendarPage() {
           {macroSourceLine ? <p className="text-xs text-muted-foreground mt-1">{macroSourceLine}</p> : null}
           {feed.catalystCoverageIncomplete ? (
             <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
-              Catalyst feed truncated — showing {feed.catalystFetchedCount} of {feed.catalystTotalCount} catalyst events in range. Narrow
-              the month or filter to see more.
+              Monthly catalyst feed capped at {feed.catalystFetchedCount} of {feed.catalystTotalCount} events.
+              {" "}{feed.selectedDayUnavailable
+                ? "Additional events for the selected date are temporarily unavailable."
+                : feed.selectedDayLoading
+                  ? "Loading additional events for the selected date."
+                  : "Events for the selected date are loaded separately."}
             </p>
           ) : null}
         </div>
@@ -285,6 +289,7 @@ export default function CatalystCalendarPage() {
           onPin={pinTicker}
           onOpenChart={openChart}
           selectedEventId={url.highlightedEventId}
+          loading={feed.selectedDayLoading}
         />
         <CalendarPinnedIntelligence
           symbol={pinnedSymbol}

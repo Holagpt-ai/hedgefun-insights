@@ -1,3 +1,21 @@
+## 2026-12-23 — SEC refusal research (read-only, nothing changed)
+
+- At main `bdfcf6f3`, the source deployed on December 13, a refused ticker-map request returns 502 `CIK_MAP_UNAVAILABLE`. Only a refused daily-index request returns 403 `PROVIDER_FORBIDDEN` or 429 `PROVIDER_RATE_LIMITED`. The December 14 responses (requests 104676, 105285, 105693) carry the latter, so they came from the daily-index request. This rests on source and the deployment record. Running bytes were not read back, and no URL, refusal text or egress IP was stored.
+- The diagnostic build (`recover-sec-edgar-gap`, submitted hash `1cdb5245…`, from `8107fdf4`) was deployed December 15 per `docs/release/r12.3-containment-deployment/`. It has no recorded execution.
+- Next step, only with separate owner approval: confirm that deployment in Lovable Cloud, then send one `dry_run` for 2026-12-07 on the existing path. Stop on any refusal. SEC stays paused at 42/49, revision 15.
+
+## 2026-12-23 — Polygon guest calendar review (PR #389)
+
+- Code commit `1a34ca4c` on [PR #389](https://github.com/Holagpt-ai/hedgefun-insights/pull/389): the selected-day fetch no longer replaces the calendar with a loading skeleton, and four hook tests cover it. Typecheck, build, integrity and 49 focused tests passed locally.
+- A local dev server against the public feed, signed out, showed the DDC headline with GlobeNewswire links at `/calendar?q=DDC&calEvent=be6ae3f7-363e-44a8-bee2-afd7672930b1`. That link has no `calDate`, so it opens today. Use `&calDate=2026-12-23` after December 23 ET.
+- Vercel rejected the earlier heads through `b9a43d44` with "You don't have permission to create a Preview Deployment" and created no deployment. The cause is unverified.
+- Open: December had 18,776 public rows against the 6,000-row cap, so month cells after about December 7 show only the selected day. The DDC story also appears twice, from two source labels.
+- Not merged or deployed to production. SEC remains paused at 42/49, revision 15.
+
+## 2026-12-23 — Polygon guest calendar coverage
+
+Managed run `5a9ca2d1-2294-49c0-99fc-52dcb86f415c` published DDC event `be6ae3f7-363e-44a8-bee2-afd7672930b1`. The public daily RPC returns that row. The guest calendar omitted it when the monthly feed hit its 6,000-row cap before local ticker filtering. The source correction supplements a capped month with the existing public daily feed for the selected date. Preview and production verification pending. SEC remains paused.
+
 ## 2026-12-23 — Stock chart defaults and release evidence
 
 - Default the stock overview to Candles at the existing 1D range and carry its selected style to Full Chart.
