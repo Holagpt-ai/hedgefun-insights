@@ -1,3 +1,7 @@
+## 2026-12-23 — Polygon guest calendar coverage
+
+Managed run `5a9ca2d1-2294-49c0-99fc-52dcb86f415c` published DDC event `be6ae3f7-363e-44a8-bee2-afd7672930b1`. The public daily RPC returns that row. The guest calendar omitted it when the monthly feed hit its 6,000-row cap before local ticker filtering. The source correction supplements a capped month with the existing public daily feed for the selected date. Preview and production verification pending. SEC remains paused.
+
 ## 2026-12-23 — Remaining release evidence
 
 - Production CPHI confirmed 1D Candles and delayed chart data after #387. The cloud browser rejected native fullscreen. This branch adds an in-page fullscreen fallback with button and Escape exit. Preview and release verification pending.
