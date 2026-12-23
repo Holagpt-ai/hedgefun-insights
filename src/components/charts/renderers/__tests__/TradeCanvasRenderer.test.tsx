@@ -9,7 +9,7 @@ const vendorRender = vi.hoisted(() => vi.fn<(props: TradeCanvasProps) => null>((
 vi.mock("@tradecanvas/react", () => ({
   TradeCanvas: function MockTradeCanvas(props: TradeCanvasProps) {
     useEffect(() => {
-      props.onReady?.({ fitContent } as Parameters<NonNullable<TradeCanvasProps["onReady"]>>[0]);
+      props.onReady?.({ fitContent } as unknown as Parameters<NonNullable<TradeCanvasProps["onReady"]>>[0]);
     }, []);
     return vendorRender(props);
   },
