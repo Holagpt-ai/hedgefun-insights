@@ -1,3 +1,9 @@
+## 2026-12-23 — SEC Massive feed cutover preparation
+
+Official EDGAR backfill is complete through December 22 (58/58). Dec 14–22 ledger totals: 2,359 public Catalyst rows and 3,056 private issuer rows. Recurring SEC ingestion remains paused at canonical revision 15. Massive Dec 22 matched 276/276 public and 553/553 issuer ledger records by accession and CIK. The Dec 23 query before finalization returned zero.
+
+The source branch adds an authenticated, read-only `massive_diagnostic` feed adapter to `sync-sec-edgar-filings`. No production activation or deployment has occurred. The recurring write path still uses the direct Atom feed. A Massive write cutover needs a filing-date window with late-arrival handling and a validated overlap boundary; Massive index responses omit acceptance timestamps. Do not reuse Atom order or fabricate acceptance times. Verify the finalized date, compare eligible accession/CIK evidence, and keep revision 15 paused until a supported writer and reconciliation are verified.
+
 ## 2026-12-23 — SEC refusal research (read-only, nothing changed)
 
 - At main `bdfcf6f3`, the source deployed on December 13, a refused ticker-map request returns 502 `CIK_MAP_UNAVAILABLE`. Only a refused daily-index request returns 403 `PROVIDER_FORBIDDEN` or 429 `PROVIDER_RATE_LIMITED`. The December 14 responses (requests 104676, 105285, 105693) carry the latter, so they came from the daily-index request. This rests on source and the deployment record. Running bytes were not read back, and no URL, refusal text or egress IP was stored.
