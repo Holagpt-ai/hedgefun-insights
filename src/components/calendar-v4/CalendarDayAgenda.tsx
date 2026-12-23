@@ -13,6 +13,7 @@ interface Props {
   onPin: (symbol: string, event: CalendarV4Event) => void;
   onOpenChart: (symbol: string, event: CalendarV4Event) => void;
   selectedEventId: string | null;
+  loading?: boolean;
 }
 
 function formatTime(t: string | null): string {
@@ -20,7 +21,7 @@ function formatTime(t: string | null): string {
   return t.slice(0, 5);
 }
 
-export function CalendarDayAgenda({ date, events, onPin, onOpenChart, selectedEventId }: Props) {
+export function CalendarDayAgenda({ date, events, onPin, onOpenChart, selectedEventId, loading }: Props) {
   const { add, isAdded } = useAddToWatchlist();
   const heading = new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
     weekday: "long",
@@ -39,7 +40,7 @@ export function CalendarDayAgenda({ date, events, onPin, onOpenChart, selectedEv
       </header>
       {!events.length ? (
         <p className="cal-agenda-empty px-4 py-6 text-sm text-muted-foreground">
-          No verified events on this day for the active filters.
+          {loading ? "Loading events for this date." : "No verified events on this day for the active filters."}
         </p>
       ) : (
         <div className="cal-ev-list">
