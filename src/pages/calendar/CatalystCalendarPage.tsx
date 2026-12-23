@@ -180,7 +180,9 @@ export default function CatalystCalendarPage() {
               Monthly catalyst feed capped at {feed.catalystFetchedCount} of {feed.catalystTotalCount} events.
               {" "}{feed.selectedDayUnavailable
                 ? "Additional events for the selected date are temporarily unavailable."
-                : "Select a date to load its events separately."}
+                : feed.isLoading
+                  ? "Loading additional events for the selected date."
+                  : "Events for the selected date are loaded separately."}
             </p>
           ) : null}
         </div>
