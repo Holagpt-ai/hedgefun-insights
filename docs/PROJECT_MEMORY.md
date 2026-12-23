@@ -1,3 +1,9 @@
+## 2026-12-23 — Chart and catalyst closeout
+
+Stock detail now proposes the existing Candles style as its 1D default. The full chart carries the selected style in its URL. The production CPHI check showed Area before this change and reported a market-data cooldown.
+
+Lovable reports deploying `sync-catalyst-news` from #386 source `3183753cb6d30ad9cdbfdf864d52db9f6b41e6d9`. Serving revision advanced 264 → 266. Job 55 reached write mode. The two observed runs produced zero eligible public stories. SEC remains paused at revision 15.
+
 ## R05 Polygon news scheduling and public distribution
 
 Job 55 `catalyst-intel-news` runs every 15 minutes. The first scheduled run (`33120510-6585-4761-a970-c70221ad9492`) completed on December 23 at 00:08 UTC with HTTP 200 on revision 259, 8 new raw stories and 6 new internal events. Global distribution remains off. A Polygon-specific publication gate is prepared in source. Guest publication verification remains open pending deployment and activation.
