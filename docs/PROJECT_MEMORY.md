@@ -1,3 +1,9 @@
+## R05 Polygon news scheduling and public distribution
+
+Job 55 `catalyst-intel-news` runs every 15 minutes. The first scheduled run (`33120510-6585-4761-a970-c70221ad9492`) completed on December 23 at 00:08 UTC with HTTP 200 on revision 259, 8 new raw stories and 6 new internal events. Global distribution remains off. A Polygon-specific publication gate is prepared in source. Guest publication verification remains open pending deployment and activation.
+
+SEC recovery remains paused. `recover-sec-edgar-gap` uses a direct requester for daily indexes and ticker data. `SEC_TRANSPORT_MODE=gateway` applies to Catalyst’s separate feed. Both December 14 refusals predate diagnostic source changes, so the rejected URL, response classification and observed egress IP remain unverified. Verify the live diagnostic closure before any separately authorized request on the existing path.
+
 ## VI-09 — Stock detail first load
 
 The Vite build generates `.tmp/middleware-assets.js` from its verified entry files. Vercel middleware embeds the generated paths, with no runtime asset-manifest lookup.

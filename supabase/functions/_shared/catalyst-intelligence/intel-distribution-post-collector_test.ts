@@ -289,3 +289,44 @@ Deno.test("post-collector writes remain blocked without operator authorization",
     else Deno.env.set("CATALYST_INTEL_DISTRIBUTION_WRITES_ENABLED", prevWrites);
   }
 });
+Deno.test("Polygon publication ignores other collectors and rejects mixed-source evidence", async () => {
+  const store = createMemoryStore();
+  const { event, ticker, evidence } = seedDistributionReadyObservation(store);
+  await store.insertEvent({ ...event, distributionStatus: "ready" });
+  await store.upsertTicker(ticker);
+  await store.saveSource({ ...companySource("polygon"), sourceKey: "polygon-globenewswire-news", sourceType: "NEWS_PR" });
+  await store.saveSource(companySource("s1"));
+  await store.insertEvidence({ ...evidence, sourceId: "polygon" });
+
+  let writes = 0;
+  const publicWriteClient = {
+    from: () => ({
+      select: () => ({
+        in: async () => ({ data: [] as Array<{ dedupe_key: string }>, error: null }),
+      }),
+      upsert: async () => {
+        writes += 1;
+        return { error: null, count: 1 };
+      },
+    }),
+  };
+  const input = {
+    store,
+    eventIds: [event.id],
+    now: NOW,
+    env: (key: string) => key === "CATALYST_POLYGON_NEWS_PUBLICATION_ENABLED" ? "true" : undefined,
+    publicWriteClient,
+  };
+
+  assertEquals(await runPostCollectorIntelDistribution({ ...input, sourceType: "COMPANY_IR" }), null);
+  const polygonOnly = await runPostCollectorIntelDistribution({ ...input, sourceType: "NEWS_PR" });
+  assertEquals(polygonOnly?.mode, "write");
+  assert(Number(polygonOnly?.eligible) + Number(polygonOnly?.rejected) > 0);
+
+  writes = 0;
+  await store.insertEvidence({ ...evidence, id: "evidence-other", rawItemId: "raw-other" });
+  const mixed = await runPostCollectorIntelDistribution({ ...input, sourceType: "NEWS_PR" });
+  assertEquals(mixed?.eligible, 0);
+  assertEquals(mixed?.rejected, 0);
+  assertEquals(writes, 0);
+});
