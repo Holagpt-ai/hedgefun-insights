@@ -1,3 +1,9 @@
+## 2026-12-23 — SEC Massive feed cutover preparation
+
+Official EDGAR backfill is complete through December 22 (58/58). Dec 14–22 ledger totals: 2,359 public Catalyst rows and 3,056 private issuer rows. Recurring SEC ingestion remains paused at canonical revision 15. Massive Dec 22 matched 276/276 public and 553/553 issuer ledger records by accession and CIK. The Dec 23 query before finalization returned zero.
+
+The source branch adds an authenticated, read-only `massive_diagnostic` feed adapter to `sync-sec-edgar-filings`. No production activation or deployment has occurred. The recurring write path still uses the direct Atom feed. A Massive write cutover needs a filing-date window with late-arrival handling and a validated overlap boundary; Massive index responses omit acceptance timestamps. Do not reuse Atom order or fabricate acceptance times. Verify the finalized date, compare eligible accession/CIK evidence, and keep revision 15 paused until a supported writer and reconciliation are verified.
+
 ## 2026-12-23 — Calendar follow-ups from the PR #389 review
 
 - Open: a month with more than 6,000 public catalyst rows (December: 18,776) loads only its first 6,000, so later month cells and the week snapshot miss events. PR #389 restores only the selected date.
