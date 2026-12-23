@@ -1,3 +1,9 @@
+## 2026-12-23 — SEC Massive feed cutover preparation
+
+Official EDGAR backfill is complete through December 22 (58/58). Dec 14–22 ledger totals: 2,359 public Catalyst rows and 3,056 private issuer rows. Recurring SEC ingestion remains paused at canonical revision 15. Massive Dec 22 matched 276/276 public and 553/553 issuer ledger records by accession and CIK. The Dec 23 query before finalization returned zero.
+
+PR #390 adds a read-only `massive_diagnostic` plus an opt-in `SEC_EDGAR_FEED_PROVIDER=massive` recurring writer. The separate filing-date cursor advances at most one finalized Eastern date per run and rotates through the previous seven calendar dates for late arrivals. Its transaction verifies first-run public and private recovery overlap, rejects shrinking previously observed eligible coverage, writes both row types idempotently, and commits the cursor only after readback. Reconciliation and independent validation at canonical revision 16 or later are required. Production remains paused at revision 15. The migration is unapplied and does not seed the cursor. Following verified cutover, seed `through_date` and `replay_date` at the proven recovery boundary, pin the validated SEC issuer-universe snapshot, and explicitly configure any verified weekday closures. Existing direct SEC mode remains the default. Local adapter fixtures, strict shared-module typecheck and isolated PostgreSQL checks passed. Hosted verification and managed migration/deployment remain pending.
+
 ## 2026-12-23 — Calendar follow-ups from the PR #389 review
 
 - Open: a month with more than 6,000 public catalyst rows (December: 18,776) loads only its first 6,000, so later month cells and the week snapshot miss events. PR #389 restores only the selected date.
