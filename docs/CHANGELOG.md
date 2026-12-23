@@ -1,3 +1,11 @@
+## 2026-12-23 — Polygon guest calendar review (PR #389)
+
+- Code commit `1a34ca4c` on [PR #389](https://github.com/Holagpt-ai/hedgefun-insights/pull/389): the selected-day fetch no longer replaces the calendar with a loading skeleton, and four hook tests cover it. Typecheck, build, integrity and 49 focused tests passed locally.
+- A local dev server against the public feed, signed out, showed the DDC headline with GlobeNewswire links at `/calendar?q=DDC&calEvent=be6ae3f7-363e-44a8-bee2-afd7672930b1`. That link has no `calDate`, so it opens today. Use `&calDate=2026-12-23` after December 23 ET.
+- Vercel rejected the earlier heads through `b9a43d44` with "You don't have permission to create a Preview Deployment" and created no deployment. The cause is unverified.
+- Open: December had 18,776 public rows against the 6,000-row cap, so month cells after about December 7 show only the selected day. The DDC story also appears twice, from two source labels.
+- Not merged or deployed to production. SEC remains paused at 42/49, revision 15.
+
 ## 2026-12-23 — Polygon guest calendar coverage
 
 Managed run `5a9ca2d1-2294-49c0-99fc-52dcb86f415c` published DDC event `be6ae3f7-363e-44a8-bee2-afd7672930b1`. The public daily RPC returns that row. The guest calendar omitted it when the monthly feed hit its 6,000-row cap before local ticker filtering. The source correction supplements a capped month with the existing public daily feed for the selected date. Preview and production verification pending. SEC remains paused.
