@@ -1,3 +1,11 @@
+## 2026-12-23 — Remaining launch acceptance
+
+#377 and #359 are merged. QQQ spark navigation and VBIO first load have prior production evidence. Verify stock chart Candles default and explicit URL style retention after release, plus the remaining chart surfaces and mobile layout when market data is available. Complete one cross-platform acceptance pass, including a separate Free session, GA4 conversions, SEO coverage and normal welcome delivery.
+
+Polygon #386 is serving on revision 266 per Lovable. Job 55 runs every 15 minutes. Runs `d036fd20-5378-486b-a1de-fabe571d013f` and `63dfe1ed-555b-4ff1-a62e-99ed7e5ba868` produced no eligible public story. Observe a normal qualifying event and verify its guest route. Distinguish older news pipeline rows using their source markers. The managed observation ended on exhausted credits.
+
+QT-03 #360 remains a draft with a genuine rejected replay already recorded. A qualifying genuine filled replay with reconciled fees and P&L remains open. Hosted AI Trader remains deferred.
+
 ## R05 Polygon news scheduling and public distribution
 
 Job 55 `catalyst-intel-news` runs every 15 minutes. The first scheduled run (`33120510-6585-4761-a970-c70221ad9492`) completed on December 23 at 00:08 UTC with HTTP 200 on revision 259, 8 new raw stories and 6 new internal events. Global distribution remains off. A Polygon-specific publication gate is prepared in source. Guest publication verification remains open pending deployment and activation.
