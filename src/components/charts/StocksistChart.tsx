@@ -51,35 +51,50 @@ export default function StocksistChart({ renderer, initialChartType, ...props }:
   const [chartType, setChartType] = React.useState(initialChartType);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [fullscreenHeight, setFullscreenHeight] = React.useState<number>();
-  const [fullscreenError, setFullscreenError] = React.useState(false);
+  const [viewportFullscreen, setViewportFullscreen] = React.useState(false);
 
   React.useEffect(() => {
     if (props.hideToolbar) return;
     const updateSize = () => {
       const chart = containerRef.current;
       const controls = chart?.firstElementChild;
-      setFullscreenHeight(chart && document.fullscreenElement === chart
+      setFullscreenHeight(chart && (viewportFullscreen || document.fullscreenElement === chart)
         ? Math.max(160, chart.clientHeight - (controls?.clientHeight ?? 0) - 88)
         : undefined);
     };
+    updateSize();
     document.addEventListener("fullscreenchange", updateSize);
     window.addEventListener("resize", updateSize);
     return () => {
       document.removeEventListener("fullscreenchange", updateSize);
       window.removeEventListener("resize", updateSize);
     };
-  }, [props.hideToolbar]);
+  }, [props.hideToolbar, viewportFullscreen]);
+
+  React.useEffect(() => {
+    if (!viewportFullscreen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setViewportFullscreen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [viewportFullscreen]);
 
   async function toggleFullscreen() {
-    setFullscreenError(false);
+    const chart = containerRef.current;
+    if (!chart) return;
+    if (viewportFullscreen) {
+      setViewportFullscreen(false);
+      return;
+    }
+    if (document.fullscreenElement === chart) {
+      await document.exitFullscreen();
+      return;
+    }
     try {
-      if (document.fullscreenElement === containerRef.current) {
-        await document.exitFullscreen();
-      } else {
-        await containerRef.current?.requestFullscreen();
-      }
+      await chart.requestFullscreen();
     } catch {
-      setFullscreenError(true);
+      setViewportFullscreen(true);
     }
   }
 
@@ -87,7 +102,7 @@ export default function StocksistChart({ renderer, initialChartType, ...props }:
   const useTradeCanvas = requested === "tradecanvas"
     && isTradeCanvasEnabled()
     && !tradeCanvasFailed;
-  const fullscreen = fullscreenHeight !== undefined;
+  const fullscreen = viewportFullscreen || fullscreenHeight !== undefined;
   const chartProps = {
     ...props,
     height: fullscreenHeight ?? props.height,
@@ -112,9 +127,10 @@ export default function StocksistChart({ renderer, initialChartType, ...props }:
   if (props.hideToolbar) return <>{fallbackNotice}{chart}</>;
 
   return (
-    <div ref={containerRef} className="min-w-0 max-w-full bg-background fullscreen:overflow-auto fullscreen:p-3">
+    <div ref={containerRef} className={viewportFullscreen
+      ? "fixed inset-0 z-[100] overflow-auto bg-background p-3"
+      : "min-w-0 max-w-full bg-background fullscreen:overflow-auto fullscreen:p-3"}>
       <div className="flex items-center justify-end gap-2 pb-1">
-        {fullscreenError && <span role="status" className="text-xs text-muted-foreground">Fullscreen is unavailable.</span>}
         <button
           type="button"
           aria-pressed={fullscreen}

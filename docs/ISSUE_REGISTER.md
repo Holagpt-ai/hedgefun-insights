@@ -1,5 +1,6 @@
 ## 2026-12-23 — Remaining release evidence
 
+- Production CPHI confirmed 1D Candles and delayed chart data after #387. The cloud browser rejected native fullscreen. This branch adds an in-page fullscreen fallback with button and Escape exit. Preview and release verification pending.
 - Stock chart default reopened from live CPHI evidence. Stock detail selected 1D and passed `type=area` to Full Chart. The source correction uses Candles as the initial style and retains explicit URL preferences. Live verification awaits release and usable market data.
 - R02 remains open pending Lovable Support attribution for the 12 observed revision increments. The targeted ACL remediation was verified previously.
 - R05 Polygon release reached write mode on revision 266. First scoped public story and guest view remain open. ISS-070 BLS/Fed runtime refresh passed previously. ISS-069 HPE trial returned zero explicitly dated announcements and remains off.
