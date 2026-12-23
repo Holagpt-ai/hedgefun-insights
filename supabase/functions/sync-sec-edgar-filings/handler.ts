@@ -3,6 +3,7 @@
 // FACT-ONLY ingestion. Default mode is dry_run. Write requires both
 // an authenticated {"mode":"write"} request and SEC_EDGAR_WRITE_ENABLED=true.
 
+import type { writeMassiveRecurring } from "../_shared/sec-edgar/massive-recurring.ts";
 import { timingSafeMatch } from "../_shared/timing-safe.ts";
 import { fetchMassiveFilingDay, isMassiveFilingDate } from "../_shared/sec-edgar/massive-filings.ts";
 import {
@@ -120,6 +121,7 @@ export type HandlerDeps = {
   fetchFn: typeof fetch;
   store: SecEdgarStore;
   nowMs?: () => number;
+  writeMassive?: () => ReturnType<typeof writeMassiveRecurring>;
   /** When gap recovery is pending/running, recurring ingestion must not race recovery. */
   loadGapRecoveryState?: () => Promise<import("../_shared/sec-edgar/gap-recovery.ts").GapRecoveryState | null>;
   recordIndependentValidation?: (revision: number) => Promise<boolean>;
@@ -392,6 +394,22 @@ export async function handleSyncSecEdgarFilings(
   if (mode === "write" && !isSecEdgarWriteEnabled(deps.env("SEC_EDGAR_WRITE_ENABLED"))) {
     log("WRITE_DISABLED");
     return respondError(409, "WRITE_DISABLED");
+  }
+
+  const provider = deps.env("SEC_EDGAR_FEED_PROVIDER")?.trim() || "sec";
+  if (provider !== "sec" && provider !== "massive") {
+    return respondError(500, "VALIDATION_ERROR");
+  }
+  if (provider === "massive") {
+    if (mode !== "write") {
+      return respondJson(409, { error: "USE_MASSIVE_DIAGNOSTIC" });
+    }
+    const control = await deps.store.loadSyncControl();
+    if (!control) return respondError(503, "DATABASE_ERROR");
+    if (control.ingestion_paused) return respondError(409, "INGESTION_PAUSED");
+    if (!deps.writeMassive) return respondError(503, "DATABASE_ERROR");
+    const result = await deps.writeMassive();
+    return respondJson(result.ok ? 200 : 409, result);
   }
 
   const supabaseUrl = deps.env("SUPABASE_URL") ?? "";
