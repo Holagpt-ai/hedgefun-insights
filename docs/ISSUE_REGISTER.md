@@ -4,6 +4,8 @@ PR #383 merged at `3430249334c4880acf6b84f937c55e02ab3361c1`. PR #384 reconciled
 
 Initial scheduled run `15942351-6ebb-4781-9cff-8fe4aadc4a09` and bounded run `cc8df714-531b-47fd-94cd-0014d00980c3` each returned HTTP 200 and ingested 8 new items. Neither inserted a public row. The manual run's 3 candidates lacked a primary ticker. The prior MDXG public row predates the Polygon registry source and cannot verify this release. Guest publication acceptance remains open.
 
+The 00:53 UTC scheduled run `6cfb942f-04f4-45dd-9c2c-0084eaf0f194` ingested 6 new items, created 4 events and cleared the source queue. All 4 lacked a primary ticker. Source inspection also confirmed the downstream write bridge rechecks the global write gate and blocks eligible Polygon-scoped rows while that gate is off. PR #386 carries source-scoped authorization to that bridge and revalidates evidence there. Keep the global gate unset.
+
 SEC stays paused. The recorded December 15 `recover-sec-edgar-gap` deployment from `8107fdf4` has diagnostics closure `530246af08fd559bb2864347580066c9f8ca4fbcf5055157e2625e415e900d89`. Current serving bundle and revision remain unverified. No SEC provider call or state change was made.
 
 ## R05 Polygon news scheduling and public distribution
