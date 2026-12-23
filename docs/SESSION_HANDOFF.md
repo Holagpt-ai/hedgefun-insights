@@ -1,3 +1,7 @@
+## 2026-12-23 — Polygon guest calendar coverage
+
+Managed run `5a9ca2d1-2294-49c0-99fc-52dcb86f415c` published DDC event `be6ae3f7-363e-44a8-bee2-afd7672930b1`. The public daily RPC returns that row. The guest calendar omitted it when the monthly feed hit its 6,000-row cap before local ticker filtering. The source correction supplements a capped month with the existing public daily feed for the selected date. Preview and production verification pending. SEC remains paused.
+
 ## 2026-12-23 — Remaining launch acceptance
 
 #377 and #359 are merged. QQQ spark navigation and VBIO first load have prior production evidence. Verify stock chart Candles default and explicit URL style retention after release, plus the remaining chart surfaces and mobile layout when market data is available. Complete one cross-platform acceptance pass, including a separate Free session, GA4 conversions, SEO coverage and normal welcome delivery.
