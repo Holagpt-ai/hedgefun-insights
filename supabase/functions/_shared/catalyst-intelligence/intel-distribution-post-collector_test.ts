@@ -9,6 +9,8 @@ import {
 import {
   evaluateIntelDistributionBundle,
   loadIntelDistributionBundle,
+  resolveIntelDistributionWriteMode,
+  runIntelDistributionBatch,
 } from "./distribution-bridge.ts";
 import { projectIntelDistributionBundleReadiness } from "./intel-distribution-readiness.ts";
 import { createMemoryStore } from "./persistence.ts";
@@ -329,4 +331,27 @@ Deno.test("Polygon publication ignores other collectors and rejects mixed-source
   assertEquals(mixed?.eligible, 0);
   assertEquals(mixed?.rejected, 0);
   assertEquals(writes, 0);
+});
+
+Deno.test("Polygon scope reaches the write bridge while the global write gate is off", async () => {
+  const key = "CATALYST_INTEL_DISTRIBUTION_WRITES_ENABLED";
+  const previous = Deno.env.get(key);
+  Deno.env.delete(key);
+  try {
+    const authorization = { operatorAuthorized: true, enableWrites: true };
+    assertEquals(resolveIntelDistributionWriteMode(authorization), "blocked");
+    const scoped = { ...authorization, polygonSourceId: "allowed-source" };
+    assertEquals(resolveIntelDistributionWriteMode(scoped), "write");
+    const { event, ticker, evidence } = seedDistributionReadyObservation(createMemoryStore());
+    const result = await runIntelDistributionBatch({
+      authorization: scoped,
+      bundles: [{ event, tickers: [ticker], evidence: [evidence] }],
+      now: NOW,
+      upsert: async () => { throw new Error("A foreign source must not reach the upsert"); },
+    });
+    assertEquals(result.items, [{ status: "rejected", code: "writes_disabled", detail: "polygon_source_mismatch" }]);
+  } finally {
+    if (previous === undefined) Deno.env.delete(key);
+    else Deno.env.set(key, previous);
+  }
 });

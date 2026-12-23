@@ -260,6 +260,7 @@ export async function runPostCollectorIntelDistribution(
       authorization: {
         operatorAuthorized: operatorAuthorized(input.env) || polygonSourceId !== undefined,
         enableWrites,
+        polygonSourceId,
       },
       existingPublicDedupeKeys: existingKeys,
       evidenceProvenanceFor: (bundle) => classifyEvidenceProvenance(bundle.evidence, sourceTypeById),

@@ -31,6 +31,8 @@ export interface IntelDistributionAuthorization {
   operatorAuthorized: boolean;
   /** When true, upsert runs only if env CATALYST_INTEL_DISTRIBUTION_WRITES_ENABLED === "true". */
   enableWrites?: boolean;
+  /** Set only after the collector verifies the enabled Polygon registry row and scoped gate. */
+  polygonSourceId?: string;
 }
 
 export type IntelDistributionItemOutcome =
@@ -70,7 +72,7 @@ export function resolveIntelDistributionWriteMode(
 ): "dry_run" | "write" | "blocked" {
   if (!authorization.operatorAuthorized) return "dry_run";
   if (!authorization.enableWrites) return "dry_run";
-  return readsDistributionWritesEnabled() ? "write" : "blocked";
+  return authorization.polygonSourceId || readsDistributionWritesEnabled() ? "write" : "blocked";
 }
 
 export async function loadIntelDistributionBundle(
@@ -212,6 +214,13 @@ export async function runIntelDistributionBatch(input: {
   const seenKeys = input.existingPublicDedupeKeys ?? new Set<string>();
 
   for (const bundle of input.bundles) {
+    const polygonSourceId = input.authorization.polygonSourceId;
+    if (polygonSourceId && (bundle.evidence.length === 0 ||
+      bundle.evidence.some((row) => row.sourceId !== polygonSourceId))) {
+      summary.rejected += 1;
+      items.push({ status: "rejected", code: "writes_disabled", detail: "polygon_source_mismatch" });
+      continue;
+    }
     const outcome = evaluateIntelDistributionBundle(bundle, {
       now: input.now,
       existingPublicDedupeKeys: seenKeys,
