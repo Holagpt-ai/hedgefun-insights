@@ -19,6 +19,15 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
     queryFn: () => fetchPublicCatalystCalendarRange(from, to),
     staleTime: 60_000,
   });
+  // A capped month can omit the selected day before the UI applies ticker filters.
+  const needsSelectedDay = catalystQuery.data?.coverageIncomplete === true && from !== to;
+  const selectedDayQuery = useQuery({
+    queryKey: ["public-catalyst-calendar", selectedDate, selectedDate],
+    queryFn: () => fetchPublicCatalystCalendarRange(selectedDate, selectedDate),
+    enabled: needsSelectedDay,
+    staleTime: 60_000,
+  });
+  const selectedDayData = needsSelectedDay ? selectedDayQuery.data : undefined;
   const economicQuery = useEconomicCalendarMonth(viewYear, viewMonth);
 
   const retrievedAt = catalystQuery.dataUpdatedAt
@@ -26,9 +35,10 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
     : null;
 
   const events = useMemo((): CalendarV4Event[] => {
-    const catalystRows = (catalystQuery.data?.events ?? []).map((e) =>
-      catalystToCalendarV4Event(e, etToday, retrievedAt),
-    );
+    const catalystRows = [
+      ...(selectedDayData?.events ?? []),
+      ...(catalystQuery.data?.events ?? []),
+    ].map((event) => catalystToCalendarV4Event(event, etToday, retrievedAt));
     const economicRows = (economicQuery.data?.events ?? []).map((row) =>
       economicToCalendarV4Event(row, etToday),
     );
@@ -39,9 +49,9 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
       if (ta !== tb) return ta.localeCompare(tb);
       return a.title.localeCompare(b.title);
     });
-  }, [catalystQuery.data?.events, economicQuery.data?.events, etToday, retrievedAt]);
+  }, [catalystQuery.data?.events, selectedDayData, economicQuery.data?.events, etToday, retrievedAt]);
 
-  const isLoading = catalystQuery.isLoading;
+  const isLoading = catalystQuery.isLoading || (needsSelectedDay && selectedDayQuery.isLoading);
   const isError = catalystQuery.isError;
   const economicStatus = economicQuery.isLoading
     ? "loading"
@@ -51,6 +61,7 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
     events,
     isLoading,
     isError,
+    selectedDayUnavailable: needsSelectedDay && selectedDayQuery.isError,
     error: catalystQuery.error,
     refetch: catalystQuery.refetch,
     economicStatus,
