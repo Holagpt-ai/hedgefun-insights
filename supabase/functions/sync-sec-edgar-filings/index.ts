@@ -3,6 +3,7 @@
 // Server only. Bearer SYNC_SECRET. OPTIONS + POST only.
 // Default mode is dry_run. Write requires SEC_EDGAR_WRITE_ENABLED=true.
 
+import { writeMassiveRecurring, type MassiveCheckpoint } from "../_shared/sec-edgar/massive-recurring.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleSyncSecEdgarFilings, type SecEdgarStore } from "./handler.ts";
@@ -270,6 +271,26 @@ serve(async (req) => {
     fetchFn: fetch,
     store,
     loadGapRecoveryState,
+    writeMassive: () => writeMassiveRecurring({
+      apiKey: env("POLYGON_API_KEY"),
+      fetchFn: fetch,
+      now: new Date(),
+      load: async () => {
+        const { data, error } = await supabase.from("sec_edgar_massive_checkpoint")
+          .select("generation,through_date,replay_date,issuer_universe,allowed_empty_dates")
+          .eq("singleton", true).maybeSingle();
+        return error ? null : data as MassiveCheckpoint | null;
+      },
+      commit: async (write) => {
+        const { data, error } = await supabase.rpc("commit_sec_edgar_massive_window_v1", {
+          p_generation: write.generation,
+          p_through_date: write.through_date,
+          p_replay_date: write.replay_date,
+          p_days: write.days,
+        });
+        return error ? null : data;
+      },
+    }),
     recordIndependentValidation: async (revision) => {
       const { data, error } = await supabase.rpc("record_sec_edgar_gap_independent_validation_v1", {
         p_stream_key: "issuer_direct_latest_filings",
