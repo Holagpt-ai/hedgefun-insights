@@ -49,7 +49,7 @@ const StockDetail = () => {
   const viLang = getEffectiveLanguage(language, pathname) as VisualIntelligenceLang;
   const ticker = slugToTicker(slug ?? "");
   const [activeTab, setActiveTab] = useState("Overview");
-  const chartView = useChartView("1D", "area");
+  const chartView = useChartView("1D", "candlestick");
   const { range: timeRange, interval, session } = chartView;
 
   const companyName = undefined as string | undefined; // populated after details fetch below

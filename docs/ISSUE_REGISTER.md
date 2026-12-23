@@ -1,3 +1,9 @@
+## 2026-12-23 — Remaining release evidence
+
+- Stock chart default reopened from live CPHI evidence. Stock detail selected 1D and passed `type=area` to Full Chart. The source correction uses Candles as the initial style and retains explicit URL preferences. Live verification awaits release and usable market data.
+- R02 remains open pending Lovable Support attribution for the 12 observed revision increments. The targeted ACL remediation was verified previously.
+- R05 Polygon release reached write mode on revision 266. First scoped public story and guest view remain open. ISS-070 BLS/Fed runtime refresh passed previously. ISS-069 HPE trial returned zero explicitly dated announcements and remains off.
+
 ## R05 Polygon news scheduling and public distribution
 
 Job 55 `catalyst-intel-news` runs every 15 minutes. The first scheduled run (`33120510-6585-4761-a970-c70221ad9492`) completed on December 23 at 00:08 UTC with HTTP 200 on revision 259, 8 new raw stories and 6 new internal events. Global distribution remains off. A Polygon-specific publication gate is prepared in source. Guest publication verification remains open pending deployment and activation.
