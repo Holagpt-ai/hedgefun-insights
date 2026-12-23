@@ -11,9 +11,10 @@ import { invalidateWatchlistClientCaches } from "@/lib/watchlist-v2/invalidate-w
 
 interface Props {
   ticker: string;
+  chartSearch?: string;
 }
 
-export default function StockCtaButtons({ ticker }: Props) {
+export default function StockCtaButtons({ ticker, chartSearch }: Props) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -61,7 +62,7 @@ export default function StockCtaButtons({ ticker }: Props) {
     <div className="flex flex-row flex-wrap gap-2">
       <Button
         disabled={!chartPath}
-        onClick={() => chartPath && navigate(chartPath)}
+        onClick={() => chartPath && navigate(chartSearch ? `${chartPath}?${chartSearch}` : chartPath)}
       >
         <ExternalLink className="w-4 h-4 mr-1.5" />
         Full Chart

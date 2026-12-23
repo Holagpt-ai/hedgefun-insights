@@ -36,6 +36,7 @@ import {
 import { etfResearchQueryKeys } from "@/lib/etf/query-keys";
 import { presentEtfQuote } from "@/lib/etf/quote-state";
 import { presentSectorExposure } from "@/lib/etf/sector-exposure";
+import { etfPriceChartPath } from "@/lib/etf/price-chart-path";
 import EtfDetailPage from "@/pages/etf/EtfDetailPage";
 
 const { aggregatesMock, snapshotMock, detailsMock, newsMock, fromMock, invokeMock } = vi.hoisted(() => ({
@@ -45,6 +46,10 @@ const { aggregatesMock, snapshotMock, detailsMock, newsMock, fromMock, invokeMoc
   newsMock: vi.fn(),
   fromMock: vi.fn(),
   invokeMock: vi.fn(),
+}));
+
+vi.mock("@/contexts/LanguageContext", () => ({
+  useLanguage: () => ({ language: "en" }),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -157,11 +162,11 @@ function ytdBars(): NormalizedBar[] {
   ];
 }
 
-function renderEtf(symbol = "spy") {
+function renderEtf(symbol = "spy", entry = `/etf/${symbol}`) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[`/etf/${symbol}`]}>
+      <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="/etf/:symbol" element={<EtfDetailPage />} />
           <Route
@@ -234,6 +239,13 @@ beforeEach(() => {
   }));
 });
 
+it("focuses the QQQ price chart when opened from an ETF spark card", async () => {
+  renderEtf("qqq", etfPriceChartPath("QQQ"));
+  const chart = screen.getByRole("region", { name: "QQQ price chart" });
+  expect(chart.id).toBe("price-chart");
+  await waitFor(() => expect(document.activeElement).toBe(chart));
+});
+
 describe("Batch 20 — holdings evidence", () => {
   it("does not show the old hardcoded SPY book as current holdings", () => {
     expect(presentEtfHoldings("SPY", null)).toEqual({ status: "unavailable", reason: "no_verified_feed" });
@@ -288,9 +300,11 @@ describe("Batch 20 — holdings evidence", () => {
     expect(evidence.asOf).toBe("2026-09-30");
     expect(evidence.holdings.map((row) => row.symbol)).toEqual(["AAPL", "NVDA"]);
     render(
-      <MemoryRouter>
-        <EtfHoldingsSection evidence={evidence} />
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <EtfHoldingsSection evidence={evidence} />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
     expect(screen.getByRole("link", { name: "AAPL" })).toHaveAttribute("href", "/stocks/aapl");
     expect(screen.getByText("Source: Issuer holdings file · As of 2026-09-30")).toBeInTheDocument();

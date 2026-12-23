@@ -1,3 +1,46 @@
+## 2026-12-23 — Stock chart defaults and release evidence
+
+- Default the stock overview to Candles at the existing 1D range and carry its selected style to Full Chart.
+- Record the #386 Polygon collector deployment and write-mode verification, including the remaining publication evidence.
+
+## R05 Polygon news scheduling and public distribution
+
+Job 55 `catalyst-intel-news` runs every 15 minutes. The first scheduled run (`33120510-6585-4761-a970-c70221ad9492`) completed on December 23 at 00:08 UTC with HTTP 200 on revision 259, 8 new raw stories and 6 new internal events. Global distribution remains off. A Polygon-specific publication gate is prepared in source. Guest publication verification remains open pending deployment and activation.
+
+SEC recovery remains paused. `recover-sec-edgar-gap` uses a direct requester for daily indexes and ticker data. `SEC_TRANSPORT_MODE=gateway` applies to Catalyst’s separate feed. Both December 14 refusals predate diagnostic source changes, so the rejected URL, response classification and observed egress IP remain unverified. Verify the live diagnostic closure before any separately authorized request on the existing path.
+
+## VI-09 — Stock detail first load (closed)
+
+Middleware embeds the current deployment’s JS and CSS entry paths and requires HTML revalidation. [PR #379](https://github.com/Holagpt-ai/hedgefun-insights/pull/379) merged at `997d3d825b208f578eb60311a52f09822bb6fe05`. [Vercel production deployment](https://vercel.com/carlos-acostas-projects-0ab3595d/hedgefun-insights/8E3viNWX8TZ8SgBWmsV32yP9DADd) succeeded. On December 22, 2026, a fresh tab opened [VBIO’s stock detail](https://stocksist.com/stocks/VBIO?range=1M) directly and rendered the 1M TradeCanvas chart on the first navigation without a reload.
+
+## 2026-12-22 — VI-08 chart viewport fit
+
+Refit TradeCanvas when the history window changes and clarify daily, weekly and monthly bar interval labels.
+
+## VI-07 — ETF spark card chart links (closed)
+
+Production verified on December 22, 2026. Clicking the homepage Nasdaq 100 ETF (QQQ) spark card opened [the ETF chart section](https://stocksist.com/etf/qqq#price-chart), focused `#price-chart`, and rendered two TradeCanvas canvas layers on the first navigation.
+
+## 2026-12-22 — VI-06 stock chart layout and controls
+
+Fixed the stock detail chart grid width and consolidated the expanded chart controls. Stock detail and expanded charts now share URL-backed range, intraday interval, session, style and indicators. The expanded header shows the ticker and company name when available.
+
+## Shared price chart controls
+
+[PR #373](https://github.com/Holagpt-ai/hedgefun-insights/pull/373) at implementation commit `3074a151` adds fullscreen to the shared chart and exposes styles and indicators in stock overview, Radar detail and calendar full charts. Compact hover previews retain their existing layout. All 37 focused tests passed locally. Verify fullscreen, style switches and indicators in the deployment preview before production release.
+
+## Stock detail one-month chart
+
+[PR #370](https://github.com/Holagpt-ai/hedgefun-insights/pull/370) changes the 1M request to daily bars across 30 days. The previous hourly request could hit the provider's base-bar cap and return only the oldest session. The code and regression test are at `de3df4fb`. All 19 focused chart tests passed locally. Production verification is pending. Verify the 1M range after frontend deployment.
+
+## VI-04 — TradeCanvas comparison, calendar and sparklines
+
+Stock and ETF return comparisons, the calendar full price chart, and index and intraday sparklines use TradeCanvas. Comparison curves retain per-symbol timestamps.
+
+## VI-03 — TradeCanvas chart default
+
+TradeCanvas is the application default for the shared Stocksist price charts and ticker chart route. Native OHLCV hover, chart types, and studies are wired to delayed Stocksist bars.
+
 ## 2026-12-21 — R02 ACL activation and closeout
 
 Managed migration `20261221230000` applied by itself from `ebb4a84e`, ledger 99→100. The canonical SQL SHA-256 is `6e4d7cca66f0c6702304b2760e65b4cde7cb69ffd95933c971ed8ed40553f6d9`. Independent production catalog checks found no anon or authenticated TRUNCATE grants on all 20 targets, no app-role EXECUTE on both trigger functions, three trigger bindings and all target RLS and service-role privileges retained. Job count remains 36. Welcome remains on and bulk/execute/admin stay off. No Edge deploy or email change. Lovable recorded its tracking overlay at `e3f98fa2`. R02 verdict is conditional: ACL remediation verified; 12 unexpected Edge revision increments remain unattributed and GA4 conversion delivery and separate Free-session acceptance remain unverified.

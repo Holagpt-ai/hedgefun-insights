@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { etfPriceChartPath } from "@/lib/etf/price-chart-path";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,7 +11,7 @@ import {
   HOMEPAGE_V21_INDEX_SYMBOLS,
 } from "@/config/homepage-v21";
 import { PUBLIC_MARKET_DATA_DELAY_DISCLOSURE } from "@/lib/price-utils";
-import { AreaChart, Area, ResponsiveContainer, YAxis, ReferenceLine } from "recharts";
+import { TradeCanvasSparkline } from "@/components/charts/TradeCanvasPlots";
 import { cn } from "@/lib/utils";
 
 export function StockIndexCarousel() {
@@ -106,7 +107,6 @@ export function StockIndexCarousel() {
           {slice.map((idx) => {
             if (!idx) return null;
             const rawSparkline = Array.isArray(idx.sparkline_data) ? (idx.sparkline_data as number[]) : [];
-            const sparkData = rawSparkline.map((v, i) => ({ v, i }));
             const lastSpark = rawSparkline.length > 0 ? rawSparkline[rawSparkline.length - 1] : 0;
             const prevClose = rawSparkline.length >= 2 ? rawSparkline[rawSparkline.length - 2] : rawSparkline[0] ?? 0;
             const rawPct = idx.change_percent ?? 0;
@@ -119,7 +119,7 @@ export function StockIndexCarousel() {
             return (
               <Link
                 key={idx.symbol}
-                to={`/etf/${idx.symbol.toLowerCase()}`}
+                to={etfPriceChartPath(idx.symbol)}
                 className="hp-index"
               >
                 <div className="min-w-0 flex-1">
@@ -138,14 +138,8 @@ export function StockIndexCarousel() {
                   </div>
                 </div>
                 <div className="hp-spark">
-                  {sparkData.length > 1 && (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={sparkData}>
-                        <YAxis domain={["auto", "auto"]} hide />
-                        <ReferenceLine y={prevClose} stroke="#a1a1aa" strokeDasharray="3 3" strokeWidth={1} />
-                        <Area type="monotone" dataKey="v" stroke={color} fill={color} fillOpacity={0.12} strokeWidth={1.5} />
-                      </AreaChart>
-                    </ResponsiveContainer>
+                  {rawSparkline.length > 1 && (
+                    <TradeCanvasSparkline values={rawSparkline} positive={positive} label={`${idx.name} price trend`} />
                   )}
                 </div>
               </Link>

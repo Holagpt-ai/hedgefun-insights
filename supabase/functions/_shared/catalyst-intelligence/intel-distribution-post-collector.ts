@@ -39,6 +39,9 @@ export const CATALYST_INTEL_DISTRIBUTION_OPERATOR_AUTHORIZED_ENV =
 /** Bounded batch size per bridge invocation (Batch 176). */
 export const INTEL_DISTRIBUTION_BATCH_SIZE = 25;
 
+const POLYGON_NEWS_SOURCE_KEY = "polygon-globenewswire-news";
+const POLYGON_NEWS_PUBLICATION_ENV = "CATALYST_POLYGON_NEWS_PUBLICATION_ENABLED";
+
 export type IntelDistributionPostCollectorDeps = {
   store: CatalystIntelStore;
   eventIds: readonly string[];
@@ -109,7 +112,10 @@ function resolvedWritePrefix(
 export async function runPostCollectorIntelDistribution(
   input: IntelDistributionPostCollectorDeps,
 ): Promise<Record<string, unknown> | null> {
-  if (!integrationEnabled(input.env)) return null;
+  const globalDistributionEnabled = integrationEnabled(input.env);
+  const polygonPublicationRequested = input.sourceType === "NEWS_PR"
+    && input.env(POLYGON_NEWS_PUBLICATION_ENV) === "true";
+  if (!globalDistributionEnabled && !polygonPublicationRequested) return null;
 
   const unique = [...new Set(
     input.eventIds.filter((id) => typeof id === "string" && id.length > 0),
@@ -126,8 +132,22 @@ export async function runPostCollectorIntelDistribution(
     };
   }
 
-  const enableWrites = operatorAuthorized(input.env) && writesRequested(input.env);
-  const persistReadiness = readinessPersistAuthorized(input.env);
+  const globalWrites = operatorAuthorized(input.env) && writesRequested(input.env);
+  let polygonSourceId: string | undefined;
+  if (polygonPublicationRequested && !globalWrites) {
+    try {
+      const sources = await input.store.listSources({ sourceKeys: [POLYGON_NEWS_SOURCE_KEY] });
+      const source = sources.find((entry) =>
+        entry.sourceKey === POLYGON_NEWS_SOURCE_KEY && entry.sourceType === "NEWS_PR" && entry.enabled
+      );
+      polygonSourceId = source?.id;
+    } catch {
+      return { stop_reason: "polygon_source_lookup_failed", upserted: 0 };
+    }
+    if (!polygonSourceId) return { stop_reason: "polygon_source_inactive", upserted: 0 };
+  }
+  const enableWrites = globalWrites || polygonSourceId !== undefined;
+  const persistReadiness = globalDistributionEnabled && readinessPersistAuthorized(input.env);
   const sourceTypeById = await loadEvidenceSourceTypeMap(input.store);
   if (!input.publicWriteClient || !sourceTypeById) {
     return {
@@ -175,6 +195,8 @@ export async function runPostCollectorIntelDistribution(
     for (const eventId of batchIds) {
       const bundle = await loadIntelDistributionBundle(input.store, eventId);
       if (!bundle) continue;
+      if (polygonSourceId && (bundle.evidence.length === 0 ||
+        bundle.evidence.some((evidence) => evidence.sourceId !== polygonSourceId))) continue;
       const evidenceProvenance = classifyEvidenceProvenance(bundle.evidence, sourceTypeById);
       bundles.push(
         projectIntelDistributionBundleReadiness(bundle, {
@@ -236,8 +258,9 @@ export async function runPostCollectorIntelDistribution(
       bundles: batch.bundles,
       now: input.now,
       authorization: {
-        operatorAuthorized: operatorAuthorized(input.env),
+        operatorAuthorized: operatorAuthorized(input.env) || polygonSourceId !== undefined,
         enableWrites,
+        polygonSourceId,
       },
       existingPublicDedupeKeys: existingKeys,
       evidenceProvenanceFor: (bundle) => classifyEvidenceProvenance(bundle.evidence, sourceTypeById),

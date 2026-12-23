@@ -9,7 +9,7 @@ describe("TradeCanvas compatibility gate (source)", () => {
     dependencies: Record<string, string>;
   };
 
-  it("keeps TradeCanvas behind a lazy adapter and disabled default", () => {
+  it("keeps TradeCanvas behind a lazy adapter with a lightweight fallback", () => {
     expect(facade).toMatch(/lazy\(\(\) => import\("\.\/renderers\/TradeCanvasRenderer"\)\)/);
     expect(facade).toMatch(/LightweightChartsRenderer/);
     expect(vite).toMatch(/vendor-tradecanvas/);

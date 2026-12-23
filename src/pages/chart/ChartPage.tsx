@@ -1,3 +1,4 @@
+import { ChartViewControls, useChartView } from "@/components/charts/ChartViewControls";
 import { useState, useEffect, useRef, useCallback, lazy, Suspense, useMemo } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -5,26 +6,19 @@ import { getEffectiveLanguage } from "@/config/locale-v1.policy";
 import type { ChartFreshness } from "@/lib/chart/types";
 import { chartFreshnessFromBars } from "@/lib/visual-intelligence/envelope-builders";
 import type { VisualIntelligenceLang } from "@/lib/visual-intelligence/copy";
-import { Search, ChevronLeft, Menu, X, TrendingUp, Pencil, Plus, Type, ChevronDown, Settings, Download, Lock, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { Search, ChevronLeft, Menu, X, Lock, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AuthModals } from "@/components/auth/AuthModals";
 import { useAuth } from "@/contexts/AuthContext";
 import { useOwnedWatchlist } from "@/hooks/useOwnedWatchlist";
 import { useTheme } from "@/contexts/ThemeContext";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer,
-} from "recharts";
 import { searchTickers, EXCHANGE_LABELS, type SearchResult } from "@/lib/search-tickers";
 import { toast } from "sonner";
 import TradingViewChart, { type OHLCVData } from "@/components/charts/TradingViewChart";
-import {
-  intradayFallbackSessionDates,
-  resolveChartAggregateRequest,
-} from "@/lib/stock-chart/chart-ranges";
+import { fetchChartAggregateBars } from "@/lib/stock-chart/fetch-aggregates";
 import { formatChartDataDisclosure, type ChartDisplayMeta } from "@/lib/stock-chart/chart-disclosure";
-import { chartSeriesMeta, normalizeAggregateBars, toOhlcvSeries, type NormalizedBar } from "@/lib/stock-chart/normalize-bars";
+import { chartSeriesMeta, toOhlcvSeries, type NormalizedBar } from "@/lib/stock-chart/normalize-bars";
 import { createRequestFence } from "@/lib/stock-chart/request-fence";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { BRAND } from "@/config/brand";
@@ -40,29 +34,9 @@ interface ChartPoint {
   volume: number;
 }
 
-const TIME_RANGES = ["1D", "1W", "1M", "3M", "6M", "YTD", "1Y", "5Y"] as const;
-
 const ChartIntelligencePanel = lazy(() =>
   import("@/components/charts/ChartIntelligencePanel").then((m) => ({ default: m.ChartIntelligencePanel })),
 );
-
-type ChartViewMode = "recharts" | "tradingview";
-type TVChartType = "area" | "line" | "candlestick" | "heikinashi";
-
-function fmtDate(d: Date): string {
-  return d.toISOString().split("T")[0];
-}
-
-function getDateRange(range: string) {
-  const req = resolveChartAggregateRequest(range === "1W" ? "1W" : range);
-  return {
-    from: req.from,
-    to: req.to,
-    multiplier: req.multiplier,
-    timespan: req.timespan,
-    granularity: req.granularity,
-  };
-}
 
 function normalizedBarsToChartPoints(bars: NormalizedBar[]): ChartPoint[] {
   return bars.map((bar) => ({
@@ -73,24 +47,6 @@ function normalizedBarsToChartPoints(bars: NormalizedBar[]): ChartPoint[] {
     low: bar.low,
     volume: bar.volume,
   }));
-}
-
-function abbr(n: number): string {
-  if (n >= 1e9) return (n / 1e9).toFixed(0) + "m";
-  if (n >= 1e6) return (n / 1e6).toFixed(1) + "m";
-  if (n >= 1e3) return (n / 1e3).toFixed(0) + "k";
-  return n.toString();
-}
-
-function formatXLabel(dateStr: string, range: string): string {
-  const d = new Date(dateStr);
-  if (["1D", "1W"].includes(range)) {
-    return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-  }
-  if (["1M", "3M"].includes(range)) {
-    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  }
-  return d.toLocaleDateString("en-US", { month: "short", year: range === "6M" || range === "YTD" || range === "1Y" ? undefined : "2-digit" });
 }
 
 function downloadCSV(data: ChartPoint[], ticker: string) {
@@ -121,16 +77,16 @@ export default function ChartPage() {
   const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
   const [panelCollapsed, setPanelCollapsed] = useState(() => localStorage.getItem("chartPanelCollapsed") === "true");
   const [searchQuery, setSearchQuery] = useState("");
-  const [timeRange, setTimeRange] = useState("6M");
+  const chartView = useChartView("6M", "candlestick");
+  const { range: timeRange, interval, session, settings } = chartView;
+  const exitPath = `/stocks/${encodeURIComponent(ticker)}?${settings}`;
   const [chartData, setChartData] = useState<ChartPoint[]>([]);
   const [chartGranularity, setChartGranularity] = useState<"intraday" | "daily" | "weekly">("daily");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [tickerDetails, setTickerDetails] = useState<any>(null);
-  const [snapshot, setSnapshot] = useState<any>(null);
   const { watchlist } = useOwnedWatchlist(user?.id);
   const [chartDisplayMeta, setChartDisplayMeta] = useState<ChartDisplayMeta | null>(null);
-  const [hoveredPoint, setHoveredPoint] = useState<ChartPoint | null>(null);
   const chartCacheRef = useRef<
     Map<
       string,
@@ -144,12 +100,6 @@ export default function ChartPage() {
     >
   >(new Map());
   const tickerRequestFence = useRef(createRequestFence());
-  // Chart view mode
-  const [chartViewMode, setChartViewMode] = useState<ChartViewMode>("recharts");
-  const [tvChartType, setTvChartType] = useState<TVChartType>("area");
-  const [showViewsDropdown, setShowViewsDropdown] = useState(false);
-  const viewsRef = useRef<HTMLDivElement>(null);
-
   // Search dropdown state
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [showSearchResults, setShowSearchResults] = useState(false);
@@ -176,9 +126,6 @@ export default function ChartPage() {
       if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
         setShowSearchResults(false);
       }
-      if (viewsRef.current && !viewsRef.current.contains(e.target as Node)) {
-        setShowViewsDropdown(false);
-      }
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -192,7 +139,7 @@ export default function ChartPage() {
   useEffect(() => {
     if (!ticker) return;
 
-    const cacheKey = `${ticker}:${timeRange}`;
+    const cacheKey = `${ticker}:${timeRange}:${interval}:${session}`;
     const cached = chartCacheRef.current.get(cacheKey);
     const STALE_MS = 5 * 60_000;
     if (cached && Date.now() - cached.ts < STALE_MS) {
@@ -205,7 +152,6 @@ export default function ChartPage() {
       });
       setError("");
       setLoading(false);
-      setHoveredPoint(null);
       return;
     }
 
@@ -216,46 +162,12 @@ export default function ChartPage() {
     setChartDisplayMeta(null);
     setError("");
     setLoading(true);
-    setHoveredPoint(null);
-
-    const fetchHeaders = {
-      Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      "Content-Type": "application/json",
-    };
-
-    async function doFetch(fromDate: string, toDate: string, mult: number, ts: string) {
-      const url = new URL(MARKET_DATA_URL);
-      url.searchParams.set("type", "aggregates");
-      url.searchParams.set("ticker", ticker!);
-      url.searchParams.set("multiplier", String(mult));
-      url.searchParams.set("timespan", ts);
-      url.searchParams.set("from", fromDate);
-      url.searchParams.set("to", toDate);
-      console.log(`[ChartPage] Fetching chart data: ${url.toString()}`);
-      const r = await fetch(url.toString(), { signal: abortController.signal, headers: fetchHeaders });
-      if (!r.ok) throw new Error(`Error ${r.status}`);
-      const json = await r.json();
-      return json?.results || json || [];
-    }
 
     (async () => {
       try {
-        const { from, to, multiplier, timespan, granularity } = getDateRange(timeRange);
-        let rawResults = await doFetch(from, to, multiplier, timespan);
-        let usesPriorSessionFallback = false;
-
-        if (timeRange === "1D" && (!Array.isArray(rawResults) || rawResults.length === 0)) {
-          for (const sessionDate of intradayFallbackSessionDates(new Date()).slice(1)) {
-            rawResults = await doFetch(sessionDate, sessionDate, multiplier, timespan);
-            if (Array.isArray(rawResults) && rawResults.length > 0) {
-              usesPriorSessionFallback = true;
-              break;
-            }
-          }
-        }
-
+        const { request, bars, usesPriorSessionFallback } = await fetchChartAggregateBars(ticker, timeRange, undefined, { interval, session });
         if (abortController.signal.aborted) return;
-        const bars = normalizeAggregateBars(rawResults);
+        const { granularity } = request;
         const seriesMeta = chartSeriesMeta(bars, granularity, usesPriorSessionFallback);
         const displayMeta: ChartDisplayMeta = {
           granularity,
@@ -281,7 +193,7 @@ export default function ChartPage() {
           setChartDisplayMeta(displayMeta);
         }
       } catch (err: any) {
-        if (err.name === "AbortError") return;
+        if (abortController.signal.aborted || err.name === "AbortError") return;
         console.error(`[ChartPage] Fetch failed for ${ticker}:`, err.message);
         setError(`Unable to load chart data for ${ticker}. ${err.message}`);
       } finally {
@@ -290,17 +202,13 @@ export default function ChartPage() {
     })();
 
     return () => abortController.abort();
-  }, [ticker, timeRange]);
+  }, [ticker, timeRange, interval, session]);
 
   // Fetch snapshot + details (ignore stale ticker responses)
   useEffect(() => {
     if (!ticker) return;
     const generation = tickerRequestFence.current.bump();
-    setSnapshot(null);
     setTickerDetails(null);
-    const url1 = new URL(MARKET_DATA_URL);
-    url1.searchParams.set("type", "snapshot");
-    url1.searchParams.set("ticker", ticker);
     const url2 = new URL(MARKET_DATA_URL);
     url2.searchParams.set("type", "details");
     url2.searchParams.set("ticker", ticker);
@@ -308,12 +216,8 @@ export default function ChartPage() {
       Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
       "Content-Type": "application/json",
     };
-    Promise.all([
-      fetch(url1.toString(), { headers }).then((r) => r.json()).catch(() => null),
-      fetch(url2.toString(), { headers }).then((r) => r.json()).catch(() => null),
-    ]).then(([snap, det]) => {
+    fetch(url2.toString(), { headers }).then((response) => response.json()).catch(() => null).then((det) => {
       if (!tickerRequestFence.current.isCurrent(generation)) return;
-      setSnapshot(snap);
       setTickerDetails(det?.results || det);
     });
   }, [ticker]);
@@ -340,7 +244,7 @@ export default function ChartPage() {
     setShowSearchResults(false);
     setSearchQuery("");
     setSearchHighlight(-1);
-    navigate(`/chart/${r.ticker.toUpperCase()}`);
+    navigate(`/chart/${r.ticker.toUpperCase()}?${settings}`);
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -349,7 +253,7 @@ export default function ChartPage() {
       selectSearchResult(searchResults[searchHighlight]);
       return;
     }
-    if (searchQuery.trim()) navigate(`/chart/${searchQuery.trim().toUpperCase()}`);
+    if (searchQuery.trim()) navigate(`/chart/${searchQuery.trim().toUpperCase()}?${settings}`);
   };
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -378,14 +282,7 @@ export default function ChartPage() {
 
   const lastPoint = chartData[chartData.length - 1];
   const firstPoint = chartData[0];
-  const currentPrice = lastPoint?.close ?? 0;
-  const priceChange =
-    lastPoint && firstPoint && firstPoint.open > 0 ? lastPoint.close - firstPoint.open : null;
-  const pctChange =
-    priceChange != null && firstPoint && firstPoint.open > 0
-      ? (priceChange / firstPoint.open) * 100
-      : null;
-  const displayPoint = hoveredPoint || lastPoint;
+  const priceChange = lastPoint && firstPoint ? lastPoint.close - firstPoint.open : 0;
 
   // Convert chartData to OHLCVData for TradingViewChart
   const chartDisclosure = formatChartDataDisclosure(chartDisplayMeta);
@@ -418,15 +315,6 @@ export default function ChartPage() {
       sourceAsOfMs: observedMs ?? base.sourceAsOfMs,
     };
   }, [chartData, chartDisplayMeta]);
-
-  const VIEW_OPTIONS: { type: TVChartType; label: string }[] = [
-    { type: "area", label: "Area" },
-    { type: "line", label: "Line" },
-    { type: "candlestick", label: "Candlestick" },
-    { type: "heikinashi", label: "Heikin-Ashi" },
-  ];
-
-  const currentViewLabel = VIEW_OPTIONS.find((v) => v.type === tvChartType)?.label ?? "Area";
 
   const searchDropdown = (
     <>
@@ -503,7 +391,7 @@ export default function ChartPage() {
                 {["NVDA", "AAPL", "SPY", "QQQ"].map((t, i) => (
                   <span key={t}>
                     {i > 0 && ", "}
-                    <button onClick={() => navigate(`/chart/${t}`)} className="text-accent-blue hover:underline">{t}</button>
+                    <button onClick={() => navigate(`/chart/${t}?${settings}`)} className="text-accent-blue hover:underline">{t}</button>
                   </span>
                 ))}
               </p>
@@ -514,7 +402,7 @@ export default function ChartPage() {
             onToggle={() => setPanelCollapsed(!panelCollapsed)}
             user={user}
             watchlist={watchlist}
-            onTickerClick={(t) => navigate(`/chart/${t}`)}
+            onTickerClick={(t) => navigate(`/chart/${t}?${settings}`)}
             onAuthMode={setAuthMode}
             theme={theme}
           />
@@ -526,8 +414,11 @@ export default function ChartPage() {
 
   // CHART STATE
   return (
-    <div className="h-screen flex flex-col bg-background">
+    <div className="h-dvh flex flex-col bg-background">
       <ChartHeader
+        ticker={ticker}
+        companyName={tickerDetails?.name}
+        exitPath={exitPath}
         searchQuery={searchQuery}
         setSearchQuery={handleSearchInput}
         onSearchSubmit={handleSearchSubmit}
@@ -539,99 +430,16 @@ export default function ChartPage() {
       />
       <div className="flex flex-1 min-h-0">
         <div className="flex-1 flex flex-col min-w-0">
-          {/* Toolbar */}
-          <div className="h-12 flex items-center px-3 gap-1 border-b border-border shrink-0">
-            <div className="flex items-center gap-1">
-              <ToolbarBtn icon={<TrendingUp className="h-4 w-4" />} />
-              <ToolbarBtn icon={<Pencil className="h-4 w-4" />} />
-              <ToolbarBtn icon={<Plus className="h-4 w-4" />} label="" />
-              <ToolbarBtn icon={<Type className="h-4 w-4" />} />
-            </div>
-            <div className="flex-1" />
-            <div className="flex items-center gap-1">
-              {/* Views dropdown */}
-              <div ref={viewsRef} className="relative">
-                <button
-                  onClick={() => setShowViewsDropdown((v) => !v)}
-                  className="h-8 px-2.5 flex items-center gap-1 border border-border rounded-[var(--radius)] text-[0.8125rem] text-foreground hover:bg-accent transition-colors"
-                >
-                  <span>▲ {currentViewLabel}</span>
-                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                </button>
-                {showViewsDropdown && (
-                  <div className="absolute top-full right-0 mt-1 bg-surface-card border border-border rounded-lg shadow-lg overflow-hidden z-50 min-w-[160px]">
-                    {VIEW_OPTIONS.map(({ type, label }) => (
-                      <button
-                        key={type}
-                        onClick={() => {
-                          setTvChartType(type);
-                          setChartViewMode("tradingview");
-                          setShowViewsDropdown(false);
-                        }}
-                        className={`w-full px-4 py-2 text-sm text-left transition-colors ${
-                          tvChartType === type && chartViewMode === "tradingview"
-                            ? "bg-accent text-accent-blue font-medium"
-                            : "text-foreground hover:bg-accent"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                    <div className="border-t border-border">
-                      <button
-                        onClick={() => {
-                          setChartViewMode("recharts");
-                          setShowViewsDropdown(false);
-                        }}
-                        className={`w-full px-4 py-2 text-sm text-left transition-colors ${
-                          chartViewMode === "recharts"
-                            ? "bg-accent text-accent-blue font-medium"
-                            : "text-foreground hover:bg-accent"
-                        }`}
-                      >
-                        Default (Area)
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <ToolbarBtn
-                label="Studies"
-                hasChevron
-                onClick={() => toast.info("Studies — Coming Soon", { description: "Technical studies will be available in a future update." })}
-              />
-              <ToolbarBtn
-                label="Signals"
-                hasChevron
-                onClick={() => toast.info("Signals — Coming Soon", { description: "Trading signals will be available in a future update." })}
-              />
-              <ToolbarBtn
-                label="Events"
-                hasChevron
-                onClick={() => toast.info("Events — Coming Soon", { description: "Market events overlay will be available in a future update." })}
-              />
-              <ToolbarBtn
-                label="Download"
-                hasChevron
-                onClick={() => {
-                  if (!chartData.length) {
-                    toast.error("No chart data to download.");
-                    return;
-                  }
-                  downloadCSV(chartData, ticker);
-                  toast.success(`Downloaded ${ticker} chart data as CSV.`);
-                }}
-              />
-              <ToolbarBtn
-                icon={<Settings className="h-4 w-4" />}
-                onClick={() => toast.info("Settings — Coming Soon", { description: "Chart settings will be available in a future update." })}
-              />
-            </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+            <ChartViewControls view={chartView} />
+            <Button variant="outline" size="sm" disabled={!chartData.length}
+              onClick={() => downloadCSV(chartData, ticker)}>
+              Download CSV
+            </Button>
           </div>
 
           {/* Chart Area */}
-          <div className="flex-1 relative min-h-0">
+          <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
             {/* Ticker watermark */}
             {ticker && (
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0 select-none">
@@ -651,175 +459,19 @@ export default function ChartPage() {
               <div className="flex items-center justify-center h-full">
                 <p className="text-sm text-muted-foreground max-w-md text-center">{error}</p>
               </div>
-            ) : chartViewMode === "tradingview" ? (
-              <div className="h-full flex flex-col">
-                {chartDisclosure ? (
-                  <p className="text-[0.6875rem] text-muted-foreground px-3 pt-2 shrink-0">{chartDisclosure}</p>
-                ) : null}
-                <div className="flex-1 min-h-0 p-2">
+            ) : (
+              <div className="min-w-0">
+                {chartDisclosure && <p className="px-3 pt-2 text-xs text-muted-foreground">{chartDisclosure}</p>}
+                <div className="min-w-0 p-2">
                   <TradingViewChart
+                    {...chartView.rendererProps}
                     data={ohlcvData}
                     ticker={ticker}
-                    isPositive={(priceChange ?? 0) >= 0}
+                    companyName={tickerDetails?.name}
+                    isPositive={priceChange >= 0}
                     height={600}
-                    loading={false}
-                    chartType={tvChartType}
-                    onChartTypeChange={setTvChartType}
-                    hideToolbar
+                    showCrosshairTooltip
                   />
-                </div>
-                <div className="h-10 flex items-center justify-center gap-1 border-t border-border shrink-0 px-2 overflow-x-auto">
-                  {TIME_RANGES.map((r) => (
-                    <button
-                      key={r}
-                      onClick={() => setTimeRange(r)}
-                      className={`px-2.5 py-1 text-[0.8125rem] rounded-[var(--radius)] transition-colors ${
-                        timeRange === r
-                          ? "bg-accent-blue text-primary-foreground font-medium"
-                          : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                      }`}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="h-full flex flex-col">
-                {chartDisclosure ? (
-                  <p className="text-[0.6875rem] text-muted-foreground px-3 pt-2 shrink-0 relative z-10">{chartDisclosure}</p>
-                ) : null}
-                {/* OHLCV Overlay */}
-                <div className="absolute top-3 left-3 z-10">
-                  <div className="flex items-baseline gap-2 mb-1">
-                    <span className="text-xl font-bold text-foreground">{ticker}</span>
-                    <span className="text-lg font-semibold text-foreground">{currentPrice.toFixed(2)}</span>
-                    {priceChange != null && pctChange != null ? (
-                      <span className={`text-lg font-medium ${priceChange >= 0 ? "text-green" : "text-red"}`}>
-                        {priceChange >= 0 ? "▲" : "▼"} {Math.abs(priceChange).toFixed(2)} ({priceChange >= 0 ? "+" : ""}{pctChange.toFixed(2)}%)
-                      </span>
-                    ) : (
-                      <span className="text-sm text-muted-foreground">Range change unavailable</span>
-                    )}
-                  </div>
-                  {displayPoint && (
-                    <>
-                      <div className="hidden sm:block">
-                        <div className="flex gap-4 text-[0.8125rem]">
-                          <span><span className="text-muted-foreground">Price:</span> <span className="text-foreground">{displayPoint.close.toFixed(2)}</span></span>
-                          <span><span className="text-muted-foreground">Open:</span> <span className="text-foreground">{displayPoint.open.toFixed(2)}</span></span>
-                          <span><span className="text-muted-foreground">Close:</span> <span className="text-foreground">{displayPoint.close.toFixed(2)}</span></span>
-                          <span><span className="text-muted-foreground">Change:</span> <span className="text-foreground">{(displayPoint.close - displayPoint.open).toFixed(2)}</span></span>
-                        </div>
-                        <div className="flex gap-4 text-[0.8125rem]">
-                          <span><span className="text-muted-foreground">Vol:</span> <span className="text-foreground">{abbr(displayPoint.volume)}</span></span>
-                          <span><span className="text-muted-foreground">High:</span> <span className="text-foreground">{displayPoint.high.toFixed(2)}</span></span>
-                          <span><span className="text-muted-foreground">Low:</span> <span className="text-foreground">{displayPoint.low.toFixed(2)}</span></span>
-                          <span><span className="text-muted-foreground">Chg.%:</span> <span className="text-foreground">{((displayPoint.close - displayPoint.open) / displayPoint.open * 100).toFixed(2)}%</span></span>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-x-3 gap-y-1 sm:hidden">
-                        {[
-                          { label: "Price", value: displayPoint.close.toFixed(2) },
-                          { label: "Open", value: displayPoint.open.toFixed(2) },
-                          { label: "Close", value: displayPoint.close.toFixed(2) },
-                          { label: "Change", value: (displayPoint.close - displayPoint.open).toFixed(2) },
-                          { label: "Vol", value: abbr(displayPoint.volume) },
-                          { label: "High", value: displayPoint.high.toFixed(2) },
-                          { label: "Low", value: displayPoint.low.toFixed(2) },
-                          { label: "Chg.%", value: `${((displayPoint.close - displayPoint.open) / displayPoint.open * 100).toFixed(2)}%` },
-                        ].map((s) => (
-                          <div key={s.label} className="overflow-hidden text-ellipsis whitespace-nowrap">
-                            <span className="text-[0.6875rem] text-muted-foreground">{s.label}</span>
-                            <br />
-                            <span className="text-[0.8125rem] font-medium text-foreground">{s.value}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {/* Price Chart */}
-                <div className="flex-1 min-h-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={chartData} syncId="chart" margin={{ top: 60, right: 60, left: 0, bottom: 0 }}
-                      onMouseMove={(e: any) => {
-                        if (e?.activePayload?.[0]?.payload) setHoveredPoint(e.activePayload[0].payload);
-                      }}
-                      onMouseLeave={() => setHoveredPoint(null)}
-                    >
-                      <defs>
-                        <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="hsl(var(--accent-blue))" stopOpacity={0.15} />
-                          <stop offset="100%" stopColor="hsl(var(--accent-blue))" stopOpacity={0.02} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="" vertical={true} />
-                      <XAxis
-                        dataKey="date"
-                        tickFormatter={(v) => formatXLabel(v, timeRange)}
-                        tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-                        axisLine={{ stroke: "hsl(var(--border))" }}
-                        tickLine={false}
-                        minTickGap={50}
-                      />
-                      <YAxis
-                        orientation="right"
-                        domain={["auto", "auto"]}
-                        tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-                        axisLine={false}
-                        tickLine={false}
-                        tickFormatter={(v) => v.toFixed(2)}
-                      />
-                      <Tooltip content={() => null} />
-                      <Area
-                        type="monotone"
-                        dataKey="close"
-                        stroke="hsl(var(--accent-blue))"
-                        strokeWidth={1.5}
-                        fill="url(#areaFill)"
-                        dot={false}
-                        activeDot={{ r: 3, fill: "hsl(var(--accent-blue))" }}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-
-                {/* Volume Chart */}
-                <div className="h-[80px] shrink-0 border-t border-border">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData} syncId="chart" margin={{ top: 4, right: 60, left: 0, bottom: 0 }}>
-                      <XAxis dataKey="date" hide />
-                      <YAxis
-                        orientation="right"
-                        tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                        axisLine={false}
-                        tickLine={false}
-                        tickFormatter={(v) => abbr(v)}
-                        width={55}
-                      />
-                      <Tooltip content={() => null} />
-                      <Bar dataKey="volume" fill="hsl(var(--muted-foreground))" opacity={0.3} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-
-                {/* Time Range Selector */}
-                <div className="h-10 flex items-center justify-center gap-1 border-t border-border shrink-0 px-2 overflow-x-auto">
-                  {TIME_RANGES.map((r) => (
-                    <button
-                      key={r}
-                      onClick={() => setTimeRange(r)}
-                      className={`px-2.5 py-1 text-[0.8125rem] rounded-[var(--radius)] transition-colors ${
-                        timeRange === r
-                          ? "bg-accent-blue text-primary-foreground font-medium"
-                          : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                      }`}
-                    >
-                      {r}
-                    </button>
-                  ))}
                 </div>
               </div>
             )}
@@ -844,7 +496,7 @@ export default function ChartPage() {
           onToggle={() => setPanelCollapsed(!panelCollapsed)}
           user={user}
           watchlist={watchlist}
-          onTickerClick={(t) => navigate(`/chart/${t}`)}
+          onTickerClick={(t) => navigate(`/chart/${t}?${settings}`)}
           onAuthMode={setAuthMode}
           theme={theme}
         />
@@ -857,8 +509,10 @@ export default function ChartPage() {
 // --- Sub-components ---
 
 function ChartHeader({
+  ticker, companyName, exitPath,
   searchQuery, setSearchQuery, onSearchSubmit, onSearchKeyDown, searchDropdown, searchContainerRef, onAuthMode, user,
 }: {
+  ticker?: string; companyName?: string; exitPath?: string;
   searchQuery: string; setSearchQuery: (v: string) => void;
   onSearchSubmit: (e: React.FormEvent) => void;
   onSearchKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
@@ -869,7 +523,7 @@ function ChartHeader({
   const navigate = useNavigate();
   return (
     <header className="h-12 flex items-center px-4 gap-3 border-b border-border bg-surface-card shrink-0">
-      <button onClick={() => window.history.back()} className="text-muted-foreground hover:text-foreground">
+      <button onClick={() => exitPath ? navigate(exitPath) : navigate(-1)} className="text-muted-foreground hover:text-foreground">
         <ChevronLeft className="h-5 w-5" />
       </button>
       <button className="text-muted-foreground hover:text-foreground">
@@ -879,7 +533,13 @@ function ChartHeader({
         <BrandMark size={28} decorative className="h-7 w-7 rounded-md" />
         <span className="hidden sm:block font-display text-base text-foreground font-semibold">{BRAND.name}</span>
       </div>
-      <div ref={searchContainerRef} className="relative flex-1 max-w-[600px]">
+      {ticker && (
+        <div className="flex min-w-0 items-baseline gap-2">
+          <strong className="shrink-0">{ticker}</strong>
+          {companyName && <span className="hidden max-w-48 truncate text-sm text-muted-foreground lg:block" title={companyName}>{companyName}</span>}
+        </div>
+      )}
+      <div ref={searchContainerRef} className="relative min-w-0 flex-1 max-w-[600px]">
         <form onSubmit={onSearchSubmit}>
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
@@ -895,7 +555,7 @@ function ChartHeader({
         {searchDropdown}
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <button onClick={() => navigate("/chart")} className="hidden sm:flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <button onClick={() => navigate(exitPath ?? "/chart")} className="hidden sm:flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <X className="h-4 w-4" /> Exit Chart View
         </button>
         {!user && (
@@ -936,7 +596,7 @@ function RightPanel({
   return (
     <div
       className={`border-l border-border bg-surface-card shrink-0 flex flex-col transition-all duration-200 ease-in-out overflow-hidden ${
-        collapsed ? "w-0 border-l-0" : "w-[300px]"
+        collapsed ? "w-0 border-l-0" : "hidden lg:flex w-[300px]"
       } hidden md:flex`}
     >
       {!collapsed && (
@@ -1030,18 +690,5 @@ function RightPanel({
         </button>
       )}
     </div>
-  );
-}
-
-function ToolbarBtn({ icon, label, hasChevron, onClick }: { icon?: React.ReactNode; label?: string; hasChevron?: boolean; onClick?: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="h-8 px-2.5 flex items-center gap-1 border border-border rounded-[var(--radius)] text-[0.8125rem] text-foreground hover:bg-accent transition-colors"
-    >
-      {icon}
-      {label && <span>{label}</span>}
-      {hasChevron && <ChevronDown className="h-3 w-3 text-muted-foreground" />}
-    </button>
   );
 }

@@ -1,3 +1,48 @@
+## 2026-12-23 — Remaining release evidence
+
+- Stock chart default reopened from live CPHI evidence. Stock detail selected 1D and passed `type=area` to Full Chart. The source correction uses Candles as the initial style and retains explicit URL preferences. Live verification awaits release and usable market data.
+- R02 remains open pending Lovable Support attribution for the 12 observed revision increments. The targeted ACL remediation was verified previously.
+- R05 Polygon release reached write mode on revision 266. First scoped public story and guest view remain open. ISS-070 BLS/Fed runtime refresh passed previously. ISS-069 HPE trial returned zero explicitly dated announcements and remains off.
+
+## R05 Polygon news scheduling and public distribution
+
+Job 55 `catalyst-intel-news` runs every 15 minutes. The first scheduled run (`33120510-6585-4761-a970-c70221ad9492`) completed on December 23 at 00:08 UTC with HTTP 200 on revision 259, 8 new raw stories and 6 new internal events. Global distribution remains off. A Polygon-specific publication gate is prepared in source. Guest publication verification remains open pending deployment and activation.
+
+SEC recovery remains paused. `recover-sec-edgar-gap` uses a direct requester for daily indexes and ticker data. `SEC_TRANSPORT_MODE=gateway` applies to Catalyst’s separate feed. Both December 14 refusals predate diagnostic source changes, so the rejected URL, response classification and observed egress IP remain unverified. Verify the live diagnostic closure before any separately authorized request on the existing path.
+
+## R02 — Edge deployment attribution (open)
+
+The [Lovable project transcript](https://lovable.dev/projects/417e2d28-74eb-46af-bc29-6f03aed6facf) records one explicit deployment request with `function_names: ["chat", "sync-economic-calendar"]` on December 21, 2026. Invocation logs showed those two advance `802 → 804` and `74 → 76`. The 22:37:25 UTC R02 report records 12 other functions advancing once in the 22:30–22:35 UTC observation window. Each returned HTTP 200 afterward. Functions without post-change invocations were unverified, so 12 is the observed count.
+
+| Function | Revision before | Revision after |
+| --- | ---: | ---: |
+| `analyze-watchlist-tickers-v2` | 425 | 426 |
+| `backfill-sectors` | 731 | 732 |
+| `brief-dispatch` | 444 | 445 |
+| `game-sync-prices` | 515 | 516 |
+| `market-data` | 869 | 870 |
+| `radar-worker-bridge` | 383 | 384 |
+| `run-watchlist-analysis-v2-batch` | 423 | 424 |
+| `sync-after-hours-movers` | 350 | 351 |
+| `sync-catalyst-company-events` | 253 | 254 |
+| `sync-catalyst-sec` | 250 | 251 |
+| `sync-indexes` | 836 | 837 |
+| `sync-screener-data` | 607 | 608 |
+
+The revision pattern is consistent with a broader platform rollout in the same window. Invocation logs do not identify its trigger, actor, exact deployment time, or bundle source. GitHub integration commit `fd328d85` is a source-sync record. The Supabase connector denied access to project metadata and function history, the direct dashboard required sign-in, and the Lovable transcript reported no deployment-history or live bundle readback access. Obtain the managed project's platform audit events from Lovable or Supabase for project `zcjptaolpumhtlwhlemq`, 22:30–22:35 UTC. Match request IDs, actors, requested targets, old and new revisions, and source or bundle identifiers. R02 attribution remains open.
+
+## Stock chart layout and settings parity
+
+The stock detail grid allocated the full width to its columns before the gap. Its chart controls and expanded view also had different settings. VI-06 corrects the grid, puts one renderer toolbar in the expanded view and passes view settings through the URL. Verify narrow-width layout and CPHI in the deployment preview.
+
+## Shared price chart controls
+
+[PR #373](https://github.com/Holagpt-ai/hedgefun-insights/pull/373) at implementation commit `3074a151` adds fullscreen to the shared chart and exposes styles and indicators in stock overview, Radar detail and calendar full charts. Compact hover previews retain their existing layout. All 37 focused tests passed locally. Verify fullscreen, style switches and indicators in the deployment preview before production release.
+
+## Stock detail one-month chart
+
+[PR #370](https://github.com/Holagpt-ai/hedgefun-insights/pull/370) changes the 1M request to daily bars across 30 days. The previous hourly request could hit the provider's base-bar cap and return only the oldest session. The code and regression test are at `de3df4fb`. All 19 focused chart tests passed locally. Production verification is pending. Verify the 1M range after frontend deployment.
+
 ## 2026-12-21 — R02 ACL activation and closeout
 
 R02 targeted ACL finding is remediated in production. Managed migration `20261221230000` applied by itself from `ebb4a84e`, ledger 99→100. The canonical SQL SHA-256 is `6e4d7cca66f0c6702304b2760e65b4cde7cb69ffd95933c971ed8ed40553f6d9`. Independent production catalog checks found no anon or authenticated TRUNCATE grants on all 20 targets, no app-role EXECUTE on both trigger functions, three trigger bindings and all target RLS and service-role privileges retained. Job count remains 36. Welcome remains on and bulk/execute/admin stay off. No Edge deploy or email change. Lovable recorded its tracking overlay at `e3f98fa2`. R02 verdict is conditional: ACL remediation verified; 12 unexpected Edge revision increments remain unattributed and GA4 conversion delivery and separate Free-session acceptance remain unverified.

@@ -14,7 +14,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-async function sendWelcomeEmail(email: string): Promise<boolean> {
+async function sendWelcomeEmail(email: string, deliveryKey: string): Promise<boolean> {
   const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
   if (!RESEND_API_KEY) return false;
 
@@ -37,6 +37,7 @@ async function sendWelcomeEmail(email: string): Promise<boolean> {
       headers: {
         Authorization: `Bearer ${RESEND_API_KEY}`,
         "Content-Type": "application/json",
+        "Idempotency-Key": deliveryKey,
       },
       body: JSON.stringify({
         from: welcomeEnvelope.from,
@@ -244,34 +245,47 @@ Deno.serve(async (req) => {
       }, { headers: corsHeaders });
     }
 
-    const { data: afterPersist } = await supabase
+    const { data: afterPersist, error: deliveryReadError } = await supabase
       .from("newsletter_subscribers")
-      .select("welcome_sent_at, welcome_delivery_status")
+      .select("id, consent_at, unsubscribed_at, welcome_sent_at")
       .eq("email", email)
       .maybeSingle();
 
-    let welcomeSent = false;
-    if (afterPersist?.welcome_sent_at) {
-      welcomeSent = true;
-    } else {
-      await supabase
-        .from("newsletter_subscribers")
-        .update({ welcome_delivery_status: "pending" })
-        .eq("email", email);
-      welcomeSent = await sendWelcomeEmail(email);
-      if (welcomeSent) {
-        await supabase
-          .from("newsletter_subscribers")
-          .update({
-            welcome_sent_at: new Date().toISOString(),
-            welcome_delivery_status: "sent",
-          })
-          .eq("email", email);
-      } else {
-        await supabase
-          .from("newsletter_subscribers")
-          .update({ welcome_delivery_status: "failed" })
-          .eq("email", email);
+    let welcomeSent = Boolean(afterPersist?.welcome_sent_at);
+    if (deliveryReadError) {
+      console.error("Welcome delivery subscriber read failed:", deliveryReadError.code);
+    } else if (afterPersist?.id && afterPersist.unsubscribed_at === null && !welcomeSent) {
+      const subscriber = afterPersist;
+      const updateCurrentWelcome = (patch: {
+        welcome_delivery_status: "pending" | "sent" | "failed";
+        welcome_sent_at?: string;
+      }) => {
+        const update = supabase.from("newsletter_subscribers")
+          .update(patch)
+          .eq("id", subscriber.id)
+          .is("unsubscribed_at", null)
+          .is("welcome_sent_at", null);
+        return subscriber.consent_at === null
+          ? update.is("consent_at", null)
+          : update.eq("consent_at", subscriber.consent_at);
+      };
+
+      const { data: pending, error: pendingError } = await updateCurrentWelcome({
+        welcome_delivery_status: "pending",
+      }).select("id").maybeSingle();
+      if (pendingError) {
+        console.error("Welcome delivery pending update failed:", pendingError.code);
+      } else if (pending) {
+        // Resend deduplicates overlapping attempts for the same consent cycle.
+        const deliveryKey = `stocksist-welcome/${subscriber.id}/${subscriber.consent_at ?? "legacy"}`;
+        welcomeSent = await sendWelcomeEmail(email, deliveryKey);
+        const { error: statusError } = await updateCurrentWelcome(welcomeSent ? {
+          welcome_sent_at: new Date().toISOString(),
+          welcome_delivery_status: "sent",
+        } : { welcome_delivery_status: "failed" });
+        if (statusError) {
+          console.error("Welcome delivery status update failed:", statusError.code);
+        }
       }
     }
 

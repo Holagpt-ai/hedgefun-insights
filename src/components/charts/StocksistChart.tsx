@@ -1,5 +1,6 @@
 import React, { Component, lazy, Suspense, type ReactNode } from "react";
-import { isTradeCanvasCandidateEnabled, resolveChartRenderer } from "@/config/chart-renderer.config";
+import { trackEvent } from "@/lib/analytics";
+import { isTradeCanvasEnabled, resolveChartRenderer } from "@/config/chart-renderer.config";
 import type { ChartIndicatorId, ChartRendererId, ChartSeriesType, OHLCVData } from "@/lib/chart/types";
 import LightweightChartsRenderer from "./renderers/LightweightChartsRenderer";
 
@@ -15,6 +16,7 @@ export interface StocksistChartProps {
   height?: number;
   loading?: boolean;
   chartType?: ChartSeriesType;
+  initialChartType?: ChartSeriesType;
   onChartTypeChange?: (type: ChartSeriesType) => void;
   hideToolbar?: boolean;
   activeIndicators?: Set<ChartIndicatorId>;
@@ -35,6 +37,7 @@ class RendererErrorBoundary extends Component<
 
   componentDidCatch(): void {
     this.props.onError();
+    trackEvent("chart_renderer_fallback", { renderer: "tradecanvas", fallback: "lightweight" });
   }
 
   render() {
@@ -43,30 +46,86 @@ class RendererErrorBoundary extends Component<
   }
 }
 
-export default function StocksistChart({ renderer, ...props }: StocksistChartProps) {
+export default function StocksistChart({ renderer, initialChartType, ...props }: StocksistChartProps) {
   const [tradeCanvasFailed, setTradeCanvasFailed] = React.useState(false);
-  const requested = renderer ?? resolveChartRenderer();
-  const useTradeCanvas = requested === "tradecanvas"
-    && isTradeCanvasCandidateEnabled()
-    && !tradeCanvasFailed;
-  const fallback = <LightweightChartsRenderer {...props} />;
+  const [chartType, setChartType] = React.useState(initialChartType);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [fullscreenHeight, setFullscreenHeight] = React.useState<number>();
+  const [fullscreenError, setFullscreenError] = React.useState(false);
 
-  if (useTradeCanvas) {
-    return (
-      <Suspense fallback={fallback}>
-        <RendererErrorBoundary fallback={fallback} onError={() => setTradeCanvasFailed(true)}>
-          <TradeCanvasRenderer
-            data={props.data}
-            ticker={props.ticker}
-            companyName={props.companyName}
-            height={props.height}
-            loading={props.loading}
-            chartType={props.chartType}
-          />
-        </RendererErrorBoundary>
-      </Suspense>
-    );
+  React.useEffect(() => {
+    if (props.hideToolbar) return;
+    const updateSize = () => {
+      const chart = containerRef.current;
+      const controls = chart?.firstElementChild;
+      setFullscreenHeight(chart && document.fullscreenElement === chart
+        ? Math.max(160, chart.clientHeight - (controls?.clientHeight ?? 0) - 88)
+        : undefined);
+    };
+    document.addEventListener("fullscreenchange", updateSize);
+    window.addEventListener("resize", updateSize);
+    return () => {
+      document.removeEventListener("fullscreenchange", updateSize);
+      window.removeEventListener("resize", updateSize);
+    };
+  }, [props.hideToolbar]);
+
+  async function toggleFullscreen() {
+    setFullscreenError(false);
+    try {
+      if (document.fullscreenElement === containerRef.current) {
+        await document.exitFullscreen();
+      } else {
+        await containerRef.current?.requestFullscreen();
+      }
+    } catch {
+      setFullscreenError(true);
+    }
   }
 
-  return fallback;
+  const requested = renderer ?? resolveChartRenderer();
+  const useTradeCanvas = requested === "tradecanvas"
+    && isTradeCanvasEnabled()
+    && !tradeCanvasFailed;
+  const fullscreen = fullscreenHeight !== undefined;
+  const chartProps = {
+    ...props,
+    height: fullscreenHeight ?? props.height,
+    chartType: props.chartType ?? chartType,
+    onChartTypeChange: props.onChartTypeChange ?? setChartType,
+  };
+  const fallback = <LightweightChartsRenderer {...chartProps} />;
+  const chart = useTradeCanvas ? (
+    <Suspense fallback={fallback}>
+      <RendererErrorBoundary fallback={fallback} onError={() => setTradeCanvasFailed(true)}>
+        <TradeCanvasRenderer {...chartProps} />
+      </RendererErrorBoundary>
+    </Suspense>
+  ) : fallback;
+
+  const fallbackNotice = tradeCanvasFailed && (
+    <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
+      TradeCanvas could not load. Showing the fallback chart.
+    </p>
+  );
+
+  if (props.hideToolbar) return <>{fallbackNotice}{chart}</>;
+
+  return (
+    <div ref={containerRef} className="min-w-0 max-w-full bg-background fullscreen:overflow-auto fullscreen:p-3">
+      <div className="flex items-center justify-end gap-2 pb-1">
+        {fullscreenError && <span role="status" className="text-xs text-muted-foreground">Fullscreen is unavailable.</span>}
+        <button
+          type="button"
+          aria-pressed={fullscreen}
+          onClick={toggleFullscreen}
+          className="rounded border border-border px-2 py-1 text-xs hover:bg-muted"
+        >
+          {fullscreen ? "Exit fullscreen" : "Fullscreen"}
+        </button>
+      </div>
+      {fallbackNotice}
+      {chart}
+    </div>
+  );
 }

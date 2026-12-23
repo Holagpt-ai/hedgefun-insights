@@ -1,3 +1,31 @@
+## 2026-12-23 — Chart and catalyst closeout
+
+Stock detail now proposes the existing Candles style as its 1D default. The full chart carries the selected style in its URL. The production CPHI check showed Area before this change and reported a market-data cooldown.
+
+Lovable reports deploying `sync-catalyst-news` from #386 source `3183753cb6d30ad9cdbfdf864d52db9f6b41e6d9`. Serving revision advanced 264 → 266. Job 55 reached write mode. The two observed runs produced zero eligible public stories. SEC remains paused at revision 15.
+
+## R05 Polygon news scheduling and public distribution
+
+Job 55 `catalyst-intel-news` runs every 15 minutes. The first scheduled run (`33120510-6585-4761-a970-c70221ad9492`) completed on December 23 at 00:08 UTC with HTTP 200 on revision 259, 8 new raw stories and 6 new internal events. Global distribution remains off. A Polygon-specific publication gate is prepared in source. Guest publication verification remains open pending deployment and activation.
+
+SEC recovery remains paused. `recover-sec-edgar-gap` uses a direct requester for daily indexes and ticker data. `SEC_TRANSPORT_MODE=gateway` applies to Catalyst’s separate feed. Both December 14 refusals predate diagnostic source changes, so the rejected URL, response classification and observed egress IP remain unverified. Verify the live diagnostic closure before any separately authorized request on the existing path.
+
+## VI-09 — Stock detail first load
+
+The Vite build generates `.tmp/middleware-assets.js` from its verified entry files. Vercel middleware embeds the generated paths, with no runtime asset-manifest lookup.
+
+## VI-08 — TradeCanvas viewport fit
+
+TradeCanvas fits the supplied history when the series window changes. The daily, weekly and monthly labels describe bar intervals. Stocksist remains the source for delayed price bars.
+
+## VI-04 — TradeCanvas comparison, calendar and sparklines
+
+Dedicated comparison and sparkline surfaces use TradeCanvas finance charts. Calendar full price charts use the shared OHLCV renderer. Inputs remain the existing Stocksist market-data series.
+
+## VI-03 — TradeCanvas chart default
+
+TradeCanvas is the source default for shared market price charts. The adapter consumes Stocksist bars with vendor streaming and trading disabled. Lightweight Charts remains available as a fallback.
+
 ## 2026-12-21 — R02 ACL activation and closeout
 
 Managed migration `20261221230000` applied by itself from `ebb4a84e`, ledger 99→100. The canonical SQL SHA-256 is `6e4d7cca66f0c6702304b2760e65b4cde7cb69ffd95933c971ed8ed40553f6d9`. Independent production catalog checks found no anon or authenticated TRUNCATE grants on all 20 targets, no app-role EXECUTE on both trigger functions, three trigger bindings and all target RLS and service-role privileges retained. Job count remains 36. Welcome remains on and bulk/execute/admin stay off. No Edge deploy or email change. Lovable recorded its tracking overlay at `e3f98fa2`. R02 verdict is conditional: ACL remediation verified; 12 unexpected Edge revision increments remain unattributed and GA4 conversion delivery and separate Free-session acceptance remain unverified. QT-03 draft #360 passed a genuine offline rejection replay on the original SGOV event and 24 Polygon minute bars (`below_vwap`, zero fills, reconciliation passed). A qualifying real capture still needs a filled-trade replay. SEC read-only state confirms 42/49, next 2026-12-07, revision 15, unreconciled with no lease. No new provider clearance found after the recorded 403; no provider probe, writes or resume.

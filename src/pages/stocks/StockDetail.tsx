@@ -1,3 +1,4 @@
+import { ChartViewControls, useChartView } from "@/components/charts/ChartViewControls";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -48,7 +49,8 @@ const StockDetail = () => {
   const viLang = getEffectiveLanguage(language, pathname) as VisualIntelligenceLang;
   const ticker = slugToTicker(slug ?? "");
   const [activeTab, setActiveTab] = useState("Overview");
-  const [timeRange, setTimeRange] = useState("1M");
+  const chartView = useChartView("1D", "candlestick");
+  const { range: timeRange, interval, session } = chartView;
 
   const companyName = undefined as string | undefined; // populated after details fetch below
 
@@ -124,8 +126,8 @@ const StockDetail = () => {
   });
 
   const { data: chartBundle, isLoading: chartLoading } = useQuery({
-    queryKey: ["chart-aggregates", ticker, timeRange],
-    queryFn: () => fetchChartAggregateBars(ticker, timeRange),
+    queryKey: ["chart-aggregates", ticker, timeRange, interval, session],
+    queryFn: () => fetchChartAggregateBars(ticker, timeRange, undefined, { interval, session }),
     enabled: !!ticker && snapshotFetched,
     retry: (count, error) =>
       count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
@@ -201,6 +203,7 @@ const StockDetail = () => {
         loading={snapLoading || detailsLoading}
         ticker={ticker}
         quoteView={quoteView}
+        chartSearch={chartView.settings.toString()}
       />
 
       <div className="border-b-2 border-border sticky top-header z-10 bg-surface-card px-4 overflow-x-auto">
@@ -230,7 +233,7 @@ const StockDetail = () => {
           />
           <StockHistoricalRadarLink ticker={ticker} />
           {/* Two-column layout: stats left, chart right */}
-          <div className="grid grid-cols-1 lg:grid-cols-[45%_55%] gap-6 items-start min-w-0 max-w-full">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] gap-6 items-start min-w-0 max-w-full">
             {/* Left: Stats Table */}
             <div className="min-w-0 max-w-full">
               <StockStatsTable
@@ -244,38 +247,23 @@ const StockDetail = () => {
             </div>
             {/* Right: Time range + Chart + CTA buttons */}
             <div className="flex flex-col gap-3 min-w-0 max-w-full overflow-hidden">
-              {/* Time range selector */}
-              <div className="flex items-center gap-1 flex-wrap">
-                {["1D","5D","1M","3M","6M","YTD","1Y","5Y","MAX"].map((r) => (
-                  <button
-                    key={r}
-                    onClick={() => setTimeRange(r)}
-                    className={cn(
-                      "px-2.5 py-1 text-xs font-medium rounded border transition-colors",
-                      timeRange === r
-                        ? "bg-accent-blue text-white border-accent-blue"
-                        : "border-border text-muted-foreground hover:border-accent-blue hover:text-accent-blue"
-                    )}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
+              <ChartViewControls view={chartView} />
               {/* Chart */}
               {chartMeta?.lastObservedAt && (
                 <p className="text-[0.6875rem] text-muted-foreground">
-                  Chart data as of {new Date(chartMeta.lastObservedAt).toLocaleString("en-US", { timeZone: "America/New_York", timeZoneName: "short" })}
-                  {chartMeta.usesPriorSessionFallback ? " · Prior regular session" : ""}
+                  {chartMeta.granularity === "intraday"
+                    ? `Chart data as of ${new Date(chartMeta.lastObservedAt).toLocaleString("en-US", { timeZone: "America/New_York", timeZoneName: "short" })}`
+                    : `Latest chart bar: ${chartMeta.lastObservedAt.slice(0, 10)}`}
+                  {chartMeta.usesPriorSessionFallback ? " · Prior trading day" : ""}
                 </p>
               )}
-              <TradingViewChart
+              <TradingViewChart {...chartView.rendererProps}
                 data={ohlcvData}
                 ticker={ticker}
                 companyName={details?.name}
                 isPositive={positive}
                 height={320}
                 loading={chartLoading}
-                hideToolbar={true}
               />
               <Suspense fallback={null}>
                 <ChartIntelligencePanel
@@ -314,23 +302,8 @@ const StockDetail = () => {
 
       {activeTab === "Chart" && (
         <div className="px-4 py-4 space-y-6">
-          <div className="flex items-center gap-1 flex-wrap">
-            {["1D","5D","1M","3M","6M","YTD","1Y","5Y","MAX"].map((r) => (
-              <button
-                key={r}
-                onClick={() => setTimeRange(r)}
-                className={cn(
-                  "px-2.5 py-1 text-xs font-medium rounded border transition-colors",
-                  timeRange === r
-                    ? "bg-accent-blue text-white border-accent-blue"
-                    : "border-border text-muted-foreground hover:border-accent-blue hover:text-accent-blue"
-                )}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
-          <TradingViewChart data={ohlcvData} ticker={ticker} companyName={details?.name} isPositive={positive} height={480} loading={chartLoading} />
+          <ChartViewControls view={chartView} />
+          <TradingViewChart {...chartView.rendererProps} data={ohlcvData} ticker={ticker} companyName={details?.name} isPositive={positive} height={480} loading={chartLoading} />
           <Suspense fallback={null}>
             <ChartIntelligencePanel
               ticker={ticker}

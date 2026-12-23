@@ -72,15 +72,3 @@ V2 publication RPC `replace_radar_v22_candidates_v1` (pending `20261110193000`) 
 - SEC gateway transport stays off until `SEC_TRANSPORT_MODE=gateway` is set on `sync-catalyst-sec`.
 
 Current pause flags, the write flag, and the latest SEC checkpoint were not re-read for this record.
-
-### Radar replay capture
-
-The development-only Strategy Lab accepts an offline capture with `schema_version: "1"`, `data_delay: "delayed"`, a venue MIC, and three records:
-
-| Capture field | Source and required fields |
-| --- | --- |
-| `event` | Persisted Radar V2 event: `symbol`, `generation_id`, `trading_date`, `session_kind`, `event_type`, `event_at`. Supports market-session `HOD_BREAK` and `VWAP_RECLAIM`. |
-| `candidate` | Original Radar V2 candidate with matching identity, generation and session, plus `last_price`, `last_price_at`, `session_vwap`, `session_high`, `session_low`, `geometry_partial`, `vwap_partial`, `provider_as_of`, `updated_at`. Geometry and VWAP must be complete. |
-| `minute_bars` | Delayed canonical chart bars: `symbol`, `interval: "1m"`, `data_delay: "delayed"`, `session_open_utc_ms`, `session_close_utc_ms`, and `bars` using the canonical OHLCV shape. |
-
-Candidate `updated_at` controls replay decision eligibility. The viewer converts the capture locally to the existing native replay export. The worker accepts the downloaded file through `stocksist-paper-replay --native --replay-export FILE --output result.json`.

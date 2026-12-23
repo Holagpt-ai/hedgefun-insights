@@ -9,6 +9,8 @@ import {
 import {
   evaluateIntelDistributionBundle,
   loadIntelDistributionBundle,
+  resolveIntelDistributionWriteMode,
+  runIntelDistributionBatch,
 } from "./distribution-bridge.ts";
 import { projectIntelDistributionBundleReadiness } from "./intel-distribution-readiness.ts";
 import { createMemoryStore } from "./persistence.ts";
@@ -287,5 +289,69 @@ Deno.test("post-collector writes remain blocked without operator authorization",
     else Deno.env.set(CATALYST_INTEL_DISTRIBUTION_OPERATOR_AUTHORIZED_ENV, prevOp);
     if (prevWrites === undefined) Deno.env.delete("CATALYST_INTEL_DISTRIBUTION_WRITES_ENABLED");
     else Deno.env.set("CATALYST_INTEL_DISTRIBUTION_WRITES_ENABLED", prevWrites);
+  }
+});
+Deno.test("Polygon publication ignores other collectors and rejects mixed-source evidence", async () => {
+  const store = createMemoryStore();
+  const { event, ticker, evidence } = seedDistributionReadyObservation(store);
+  await store.insertEvent({ ...event, distributionStatus: "ready" });
+  await store.upsertTicker(ticker);
+  await store.saveSource({ ...companySource("polygon"), sourceKey: "polygon-globenewswire-news", sourceType: "NEWS_PR" });
+  await store.saveSource(companySource("s1"));
+  await store.insertEvidence({ ...evidence, sourceId: "polygon" });
+
+  let writes = 0;
+  const publicWriteClient = {
+    from: () => ({
+      select: () => ({
+        in: async () => ({ data: [] as Array<{ dedupe_key: string }>, error: null }),
+      }),
+      upsert: async () => {
+        writes += 1;
+        return { error: null, count: 1 };
+      },
+    }),
+  };
+  const input = {
+    store,
+    eventIds: [event.id],
+    now: NOW,
+    env: (key: string) => key === "CATALYST_POLYGON_NEWS_PUBLICATION_ENABLED" ? "true" : undefined,
+    publicWriteClient,
+  };
+
+  assertEquals(await runPostCollectorIntelDistribution({ ...input, sourceType: "COMPANY_IR" }), null);
+  const polygonOnly = await runPostCollectorIntelDistribution({ ...input, sourceType: "NEWS_PR" });
+  assertEquals(polygonOnly?.mode, "write");
+  assert(Number(polygonOnly?.eligible) + Number(polygonOnly?.rejected) > 0);
+
+  writes = 0;
+  await store.insertEvidence({ ...evidence, id: "evidence-other", rawItemId: "raw-other" });
+  const mixed = await runPostCollectorIntelDistribution({ ...input, sourceType: "NEWS_PR" });
+  assertEquals(mixed?.eligible, 0);
+  assertEquals(mixed?.rejected, 0);
+  assertEquals(writes, 0);
+});
+
+Deno.test("Polygon scope reaches the write bridge while the global write gate is off", async () => {
+  const key = "CATALYST_INTEL_DISTRIBUTION_WRITES_ENABLED";
+  const previous = Deno.env.get(key);
+  Deno.env.delete(key);
+  try {
+    const authorization = { operatorAuthorized: true, enableWrites: true };
+    assertEquals(resolveIntelDistributionWriteMode(authorization), "blocked");
+    const scoped = { ...authorization, polygonSourceId: "allowed-source" };
+    assertEquals(resolveIntelDistributionWriteMode(scoped), "write");
+    const { event, ticker, evidence } = seedDistributionReadyObservation(createMemoryStore());
+    const result = await runIntelDistributionBatch({
+      authorization: scoped,
+      bundles: [{ event, tickers: [ticker], evidence: [evidence] }],
+      now: NOW,
+      upsert: async () => { throw new Error("A foreign source must not reach the upsert"); },
+    });
+    assertEquals(result.items, [{ status: "rejected", code: "writes_disabled", detail: "polygon_source_mismatch" }]);
+  } finally {
+    if (previous === undefined) Deno.env.delete(key);
+    else Deno.env.set(key, previous);
   }
 });
