@@ -89,6 +89,33 @@ begin
     raise exception 'Massive SEC requested window does not match the checkpoint';
   end if;
 
+  if v_checkpoint.generation = 0 then
+    if cardinality(v_window) <> 2 or v_replay is distinct from v_checkpoint.through_date
+       or not exists (
+         select 1 from public.sec_edgar_gap_recovery_state
+         where recovery_id = 'issuer_direct_oct26_dec03_v1' and coverage_end = v_replay
+       )
+       or jsonb_array_length(coalesce(p_days->1->'eligible_pairs', '[]'::jsonb)) = 0 then
+      raise exception 'Massive SEC first run requires the verified recovery boundary and a fresh eligible day';
+    end if;
+    if not exists (
+         select 1 from public.sec_edgar_gap_recovery_insertions where recovery_id = 'issuer_direct_oct26_dec03_v1'
+           and partition_date = v_replay
+       ) or exists (
+         select 1 from public.sec_edgar_gap_recovery_insertions l
+         left join public.catalyst_events c using (dedupe_key)
+         where l.recovery_id = 'issuer_direct_oct26_dec03_v1' and l.partition_date = v_replay
+           and not coalesce((p_days->0->'eligible_pairs') ?
+             (c.provider_article_id || '|' || (c.facts->>'cik')), false)
+       ) or exists (
+         select 1 from public.sec_edgar_issuer_filing_evidence i
+         where i.recovery_id = 'issuer_direct_oct26_dec03_v1' and i.partition_date = v_replay
+           and not coalesce((p_days->0->'eligible_pairs') ? (i.accession_number || '|' || i.cik), false)
+       ) then
+      raise exception 'Massive SEC recovery boundary overlap failed';
+    end if;
+  end if;
+
   for v_payload in select value from jsonb_array_elements(p_days) loop
     v_date := (v_payload->>'date')::date;
     v_pairs := v_payload->'eligible_pairs';
