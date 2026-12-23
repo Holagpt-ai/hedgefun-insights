@@ -1,3 +1,9 @@
+## R05 Polygon news scheduling and public distribution
+
+Job 55 `catalyst-intel-news` runs every 15 minutes. The first scheduled run (`33120510-6585-4761-a970-c70221ad9492`) completed on December 23 at 00:08 UTC with HTTP 200 on revision 259, 8 new raw stories and 6 new internal events. Global distribution remains off. A Polygon-specific publication gate is prepared in source. Guest publication verification remains open pending deployment and activation.
+
+SEC recovery remains paused. `recover-sec-edgar-gap` uses a direct requester for daily indexes and ticker data. `SEC_TRANSPORT_MODE=gateway` applies to Catalyst’s separate feed. Both December 14 refusals predate diagnostic source changes, so the rejected URL, response classification and observed egress IP remain unverified. Verify the live diagnostic closure before any separately authorized request on the existing path.
+
 ## R02 — Edge deployment attribution (open)
 
 The [Lovable project transcript](https://lovable.dev/projects/417e2d28-74eb-46af-bc29-6f03aed6facf) records one explicit deployment request with `function_names: ["chat", "sync-economic-calendar"]` on December 21, 2026. Invocation logs showed those two advance `802 → 804` and `74 → 76`. The 22:37:25 UTC R02 report records 12 other functions advancing once in the 22:30–22:35 UTC observation window. Each returned HTTP 200 afterward. Functions without post-change invocations were unverified, so 12 is the observed count.
