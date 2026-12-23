@@ -180,7 +180,7 @@ export default function CatalystCalendarPage() {
               Monthly catalyst feed capped at {feed.catalystFetchedCount} of {feed.catalystTotalCount} events.
               {" "}{feed.selectedDayUnavailable
                 ? "Additional events for the selected date are temporarily unavailable."
-                : feed.isLoading
+                : feed.selectedDayLoading
                   ? "Loading additional events for the selected date."
                   : "Events for the selected date are loaded separately."}
             </p>
@@ -289,6 +289,7 @@ export default function CatalystCalendarPage() {
           onPin={pinTicker}
           onOpenChart={openChart}
           selectedEventId={url.highlightedEventId}
+          loading={feed.selectedDayLoading}
         />
         <CalendarPinnedIntelligence
           symbol={pinnedSymbol}

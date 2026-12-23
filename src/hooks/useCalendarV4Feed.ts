@@ -34,11 +34,20 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
     ? new Date(catalystQuery.dataUpdatedAt).toISOString()
     : null;
 
+  const selectedDayRetrievedAt = selectedDayQuery.dataUpdatedAt
+    ? new Date(selectedDayQuery.dataUpdatedAt).toISOString()
+    : null;
+
   const events = useMemo((): CalendarV4Event[] => {
+    // Selected-day rows go first so they win over the month copy during dedupe.
     const catalystRows = [
-      ...(selectedDayData?.events ?? []),
-      ...(catalystQuery.data?.events ?? []),
-    ].map((event) => catalystToCalendarV4Event(event, etToday, retrievedAt));
+      ...(selectedDayData?.events ?? []).map((event) =>
+        catalystToCalendarV4Event(event, etToday, selectedDayRetrievedAt),
+      ),
+      ...(catalystQuery.data?.events ?? []).map((event) =>
+        catalystToCalendarV4Event(event, etToday, retrievedAt),
+      ),
+    ];
     const economicRows = (economicQuery.data?.events ?? []).map((row) =>
       economicToCalendarV4Event(row, etToday),
     );
@@ -49,9 +58,10 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
       if (ta !== tb) return ta.localeCompare(tb);
       return a.title.localeCompare(b.title);
     });
-  }, [catalystQuery.data?.events, selectedDayData, economicQuery.data?.events, etToday, retrievedAt]);
+  }, [catalystQuery.data?.events, selectedDayData, economicQuery.data?.events, etToday, retrievedAt, selectedDayRetrievedAt]);
 
-  const isLoading = catalystQuery.isLoading || (needsSelectedDay && selectedDayQuery.isLoading);
+  // The day supplement must not blank the month view, so it has its own flag.
+  const isLoading = catalystQuery.isLoading;
   const isError = catalystQuery.isError;
   const economicStatus = economicQuery.isLoading
     ? "loading"
@@ -61,6 +71,7 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
     events,
     isLoading,
     isError,
+    selectedDayLoading: needsSelectedDay && selectedDayQuery.isLoading,
     selectedDayUnavailable: needsSelectedDay && selectedDayQuery.isError,
     error: catalystQuery.error,
     refetch: catalystQuery.refetch,
