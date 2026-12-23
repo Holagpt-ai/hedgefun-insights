@@ -1,3 +1,9 @@
+## 2026-12-23 — SEC Massive feed cutover preparation
+
+Official EDGAR backfill is complete through December 22 (58/58). Dec 14–22 ledger totals: 2,359 public Catalyst rows and 3,056 private issuer rows. Recurring SEC ingestion remains paused at canonical revision 15. Massive Dec 22 matched 276/276 public and 553/553 issuer ledger records by accession and CIK. The Dec 23 query before finalization returned zero.
+
+The source branch adds an authenticated, read-only `massive_diagnostic` feed adapter to `sync-sec-edgar-filings`. No production activation or deployment has occurred. The recurring write path still uses the direct Atom feed. A Massive write cutover needs a filing-date window with late-arrival handling and a validated overlap boundary; Massive index responses omit acceptance timestamps. Do not reuse Atom order or fabricate acceptance times. Verify the finalized date, compare eligible accession/CIK evidence, and keep revision 15 paused until a supported writer and reconciliation are verified.
+
 ## 2026-12-23 — Polygon guest calendar coverage
 
 Managed run `5a9ca2d1-2294-49c0-99fc-52dcb86f415c` published DDC event `be6ae3f7-363e-44a8-bee2-afd7672930b1`. The public daily RPC returns that row. The guest calendar omitted it when the monthly feed hit its 6,000-row cap before local ticker filtering. The source correction supplements a capped month with the existing public daily feed for the selected date. Preview and production verification pending. SEC remains paused.
