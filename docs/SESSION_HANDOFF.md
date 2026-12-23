@@ -1,3 +1,9 @@
+## 2026-12-23 — SEC refusal research (read-only, nothing changed)
+
+- At main `bdfcf6f3`, the source deployed on December 13, a refused ticker-map request returns 502 `CIK_MAP_UNAVAILABLE`. Only a refused daily-index request returns 403 `PROVIDER_FORBIDDEN` or 429 `PROVIDER_RATE_LIMITED`. The December 14 responses (requests 104676, 105285, 105693) carry the latter, so they came from the daily-index request. This rests on source and the deployment record. Running bytes were not read back, and no URL, refusal text or egress IP was stored.
+- The diagnostic build (`recover-sec-edgar-gap`, submitted hash `1cdb5245…`, from `8107fdf4`) was deployed December 15 per `docs/release/r12.3-containment-deployment/`. It has no recorded execution.
+- Next step, only with separate owner approval: confirm that deployment in Lovable Cloud, then send one `dry_run` for 2026-12-07 on the existing path. Stop on any refusal. SEC stays paused at 42/49, revision 15.
+
 ## 2026-12-23 — Polygon guest calendar review (PR #389)
 
 - Code commit `1a34ca4c` on [PR #389](https://github.com/Holagpt-ai/hedgefun-insights/pull/389): the selected-day fetch no longer replaces the calendar with a loading skeleton, and four hook tests cover it. Typecheck, build, integrity and 49 focused tests passed locally.
