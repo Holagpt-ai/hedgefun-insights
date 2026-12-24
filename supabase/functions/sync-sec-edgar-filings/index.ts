@@ -262,6 +262,9 @@ serve(async (req) => {
       .maybeSingle();
     if (error) throw new Error("RECOVERY_STATE_UNAVAILABLE");
     if (!data) return null;
+    if (data.recovery_acceptance?.kind === "massive_filing_date") {
+      throw new Error("MASSIVE_PROVIDER_REQUIRED");
+    }
     const { gapRecoveryStateFromRow } = await import("../_shared/sec-edgar/gap-recovery-store.ts");
     return gapRecoveryStateFromRow(data as never);
   }

@@ -1,5 +1,7 @@
 ## 2026-12-24 - SEC prevalidated checkpoint
 
+Massive cutover bridges the completed recovery ledger by exact filing-date identities and independently compares the next finalized date with the official EDGAR daily master index. The activation RPC commits revision 16, the filing-date cursor, and the first successful Massive write in one transaction. Direct-feed anchors stay historical. Production remains paused at revision 15 pending both live gates.
+
 The recovery worker independently re-fetches Latest Filings against the proposed anchors before bridge writes. The service-only v2 reconcile RPC advances the canonical revision and records independent validation in the same transaction. A rejected validation leaves the prior revision paused. Production remains paused at rev 15. Dec 22 Massive overlap and Dec 23 attribution passed. The recovery bridge can read up to 100 pages with a checked overlap between adjacent pages. Ordinary ingestion keeps its 20-page limit. The cutover still requires the live SEC bridge, independent prevalidation, managed migrations and writer setup, and a successful first Massive sync.
 
 ## 2026-12-23 — SEC Massive feed cutover preparation
