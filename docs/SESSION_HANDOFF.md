@@ -1,3 +1,7 @@
+## 2026-12-24 — AIR amendment takeaway
+
+PR #397 merged at `d1be04bf`. All six homepage rows showed substantive excerpts and Eastern filing times in production. AIR’s Item 9.01 sentence appeared twice in its detail view because it was extracted from both the introductory note and the item text. This follow-up preserves the first occurrence before the takeaway limit and deduplicates the normalized client response. Verify AIR from Homepage and Catalyst Calendar after the scoped Edge release.
+
 ## 2026-12-24 — Live homepage filing excerpt audit
 
 At PR #396, all six homepage records were audited. AIAI and AIR used generic form labels and lacked a time. Their official filings contain the quarter and going-concern disclosure, and the MRO Holdings acquisition financial-statement amendment, respectively. The filing brief now reads the primary document of a large SEC submission within a bounded stream, preserves the EDGAR header, and avoids reading exhibits. The homepage surfaces source-backed actions for short 8-K excerpts and identifies unavailable excerpts. Release verification covers all six visible records and leaves recurring SEC ingestion outside the change.
