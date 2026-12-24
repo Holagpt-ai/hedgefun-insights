@@ -1,6 +1,8 @@
-## 2026-12-24 — Homepage filings empty state and shared detail panel
+## 2026-12-24 — Filing briefs and ticker preview
 
-Confirmed: the homepage Filings card stayed empty against the public feed because selection required undashed accession-directory URLs while production rows use complete-submission `.txt` links, and the 7-day ASC page window never reached the newest dates. Source now accepts those `.txt` URLs and reads newest days first. Freshness stays unverified until Lovable Cloud applies `public_sec_filing_coverage_v1`. Grounded takeaways and filing-context Ask answers need a `homepage-intelligence` deploy; until then the panel shows the public source record only.
+- Closed in production by PR #393: homepage filings are listed and headline links from Homepage and Catalyst Calendar open the same filing ID. The coverage RPC is live.
+- Open pending PR #394 production acceptance: the December 23 ADT 8-K returned source-only fallback on Calendar while Homepage rendered extracted takeaways with encoded punctuation. The proposed shared filing query caches successes and retries a transient failure once. Both extractors decode numeric entities.
+- Open pending PR #394 preview acceptance: the ADBT ticker hover chart was too compact to read. The proposed TradeCanvas price plot places the latest close and data timing outside the plot and links to the full chart.
 
 ## 2026-12-24 - SEC prevalidated checkpoint
 

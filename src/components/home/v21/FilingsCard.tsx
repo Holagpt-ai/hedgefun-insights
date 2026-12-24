@@ -24,8 +24,9 @@ export function FilingsCard() {
     {query.isLoading ? <p role="status">{labels.loading}</p> : query.isError ? <p role="status">{labels.error}</p>
       : !query.data?.rows.length ? <p className="hp-empty">{labels.empty}</p>
       : <ul className="hp-brief">{query.data.rows.map((row) => <li key={row.id}>
-        <div className="hp-head"><TickerQuickViewLink symbol={row.symbol} href={publicStockDetailPath(row.symbol)} className="text-[var(--hp-blue)] hover:underline" />
-          <HomepageExplainButton context={{ kind: "filing", id: row.id }} subject={row.title} /></div>
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1"><TickerQuickViewLink symbol={row.symbol} href={publicStockDetailPath(row.symbol)} className="text-[var(--hp-blue)] hover:underline" />
+          {row.companyName && <span className="min-w-0 text-muted-foreground">{row.companyName}</span>}
+          <HomepageExplainButton context={{ kind: "filing", id: row.id }} subject={row.title} className="hp-ask-icon ml-auto" /></div>
         <button type="button" className="text-left text-[var(--hp-blue)] hover:underline" onClick={() => {
           setParams(new URLSearchParams(filingDetailSearch(row.id, row.date, params)), { replace: false });
         }}>{row.title}</button>
