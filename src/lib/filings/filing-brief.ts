@@ -34,8 +34,9 @@ async function fetchFilingBrief(id: string, language: FilingLang): Promise<Filin
     ? value.filter((item): item is string => typeof item === "string").map((item) => normalizeFilingSpacing(decodeFilingEntities(item)))
     : [];
   const bullets = textList(body.bullets);
-  if (body.documentAvailable !== true || !bullets.length) throw new FilingBriefError(true);
-  return { bullets, items: textList(body.items), acceptedAt: typeof body.acceptedAt === "string" ? body.acceptedAt : null };
+  const acceptedAt = typeof body.acceptedAt === "string" ? body.acceptedAt : null;
+  if ((body.documentAvailable !== true || !bullets.length) && !acceptedAt) throw new FilingBriefError(true);
+  return { bullets, items: textList(body.items), acceptedAt };
 }
 
 export function filingBriefQuery(id: string, lang: FilingLang) {

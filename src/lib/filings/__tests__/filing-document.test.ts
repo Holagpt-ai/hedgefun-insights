@@ -83,3 +83,13 @@ it("uses the ALCO officer disclosure and preserves the effective date in its car
   expect(bullets[1]).toMatch(/^Mr\. Heine/);
   expect(filingDisclosurePreview(bullets)).toBe("CFO Bradley Heine plans to resign effective January 1, 2027.");
 });
+
+const cardCases: [string[], string][] = [
+  [["In connection with the Reverse Stock Split, every 100 shares will be automatically converted into one share of common stock."], "Announced a 1-for-100 reverse stock split."],
+  [["The Merger Agreement was described in the Definitive Proxy Statement, and three complaints have been filed by purported stockholders."], "Disclosed three shareholder complaints related to the proxy statement for its proposed merger."],
+  [["The parties entered into a Termination Agreement to terminate the Debt-to-Equity Rights Purchase Agreement."], "Agreed to terminate its debt-to-equity rights purchase agreement."],
+  [["AAR completed its acquisition of a controlling interest in MRO Holdings, Inc., a company organized in Panama.", "The Amendment provides the required financial statements and pro forma financial information related to the Acquisition."], "Amended its 8-K to add financial statements and pro forma figures for the MRO Holdings, Inc. acquisition."],
+];
+it.each(cardCases)("uses the source-supported action on the filing card", (bullets, expected) => {
+  expect(filingDisclosurePreview(bullets)).toBe(expected);
+});

@@ -106,7 +106,7 @@ export function FilingDetailPanel({
 
   if (!filing) return null;
   const sourceUrl = safeHomepageSourceUrl(filing.url);
-  const fallbackBullets = !brief && filing.description
+  const fallbackBullets = !brief?.bullets.length && filing.description
     ? extractFilingDocument(filing.description).bullets
     : [];
   const takeaways = brief?.bullets ?? [];

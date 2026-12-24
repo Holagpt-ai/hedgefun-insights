@@ -53,6 +53,7 @@ export function FilingsCard() {
         const brief = briefs[index]?.data;
         const publication = filingPublication(brief?.acceptedAt ?? row.publishedAt, lang);
         const preview = filingDisclosurePreview(brief?.bullets ?? []) ?? filingPreview(row, lang);
+        const previewText = preview ?? (briefs[index]?.isFetching ? labels.loading : labels.excerptUnavailable);
         return <li key={row.id}>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1"><TickerQuickViewLink symbol={row.symbol} href={publicStockDetailPath(row.symbol)} className="text-[var(--hp-blue)] hover:underline" />
           {row.companyName && <span className="min-w-0 text-muted-foreground">{row.companyName}</span>}
@@ -63,7 +64,7 @@ export function FilingsCard() {
         <small>{row.source} · {row.date}{publication && <> · <time dateTime={publication.iso}>
           {publication.easternDate === row.date ? "" : publication.easternDate + " "}{publication.clock}
         </time> · {publication.age}</>}</small>
-        {preview && <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{preview}</p>}
+        <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{previewText}</p>
       </li>;
       })}</ul>}
     {query.data?.partial && <p className="hp-data-note">{labels.partial}</p>}
