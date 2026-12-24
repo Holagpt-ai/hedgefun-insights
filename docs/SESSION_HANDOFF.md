@@ -1,6 +1,6 @@
 ## 2026-12-24 — Filings & Announcements
 
-- Branch `cursor/filings-announcements-v1` from `origin/main` `111f9dc3`. Pull request URL and head SHA are recorded after the PR is opened.
+- [PR #393](https://github.com/Holagpt-ai/hedgefun-insights/pull/393) on `cursor/filings-announcements-v1`, implementation `1200ca8729b3357d4f3e260694398591a9b2bd6c`, from `origin/main` `111f9dc3`. Not merged.
 - Homepage Filings now reads the public catalyst feed newest-day first and accepts official complete-submission `.txt` links. Signed out, the card lists the Dec 23 ADT 8-K (`2083cf7f-7995-47e6-a094-e831ded40cf3`) with freshness copy that stays unverified until `public_sec_filing_coverage_v1` is applied.
 - Homepage and Catalyst Calendar open the same panel at `?filing=<id>&filingDate=YYYY-MM-DD`. Local checks covered that ADT event signed out, on a 390-wide mobile sheet and a 1280 desktop sheet, in English and Spanish. Ask Stocksist prompts for sign-in. Grounded bullets stay on the source-only fallback until `homepage-intelligence` is deployed in Lovable Cloud.
 - Checks that passed locally: typecheck, build, `verify:migrations`, `test:integrity`, `integrity`, 13 focused Vitest tests, 13 Deno homepage-intelligence tests.
