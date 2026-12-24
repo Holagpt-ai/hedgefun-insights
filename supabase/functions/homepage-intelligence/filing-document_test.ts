@@ -32,3 +32,16 @@ Deno.test("uses the acceptance time in the SEC submission header", () => {
   check(filingAcceptedAt("<ACCEPTANCE-DATETIME>20260230123000") === null, "invalid date");
   check(filingAcceptedAt("No official acceptance header") === null, "no assumed time");
 });
+
+Deno.test("ADT court citation stays in one disclosure point", () => {
+  const { bullets } = extractFilingDocument("Item 8.01 Other Events. The Company disclosed three complaints, styled Clark v. ADT Inc., et al. , Index No. 656991/2026 (N.Y. Dec. 14, 2026), Connolly v. ADT Inc., et al., Index No. 657028/2026 (N.Y. Dec. 15, 2026) and Ashby v. DeVries, et al., Case No. CACE-26-020208 (Fla. Dec. 16, 2026). The issuer supplemented the definitive proxy statement.");
+  check(bullets[0] === "The Company disclosed three complaints, styled Clark v. ADT Inc., et al., Index No. 656991/2026 (N.Y. Dec. 14, 2026), Connolly v. ADT Inc., et al., Index No. 657028/2026 (N.Y. Dec. 15, 2026) and Ashby v. DeVries, et al., Case No. CACE-26-020208 (Fla. Dec. 16, 2026).", "full citation with all three cases");
+  check(bullets[1] === "The issuer supplemented the definitive proxy statement.", "separate following sentence");
+});
+
+Deno.test("Alico officer disclosure precedes boilerplate and preserves the effective date", () => {
+  const { bullets, items } = extractFilingDocument("<p>Item 5.02.</p><p>Departure of Directors or Certain Officers; Election of Directors; Appointment of Certain Officers; Compensatory Arrangements of Certain Officers.</p><p>On December 17, 2026, Bradley Heine, Chief Financial Officer of Alico, Inc. (the “Company”), notified the Company of his intent to resign from his position, effective January 1, 2027.</p><p>Mr. Heine will assist the Company during the transition.</p>");
+  check(items[0]?.startsWith("Item 5.02"), "item identified");
+  check(bullets[0] === "On December 17, 2026, Bradley Heine, Chief Financial Officer of Alico, Inc. (the “Company”), notified the Company of his intent to resign from his position, effective January 1, 2027.", "first takeaway has resignation and effective date");
+  check(bullets[1]?.startsWith("Mr. Heine"), "honorific stays with name");
+});
