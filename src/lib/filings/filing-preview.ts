@@ -35,10 +35,8 @@ export function filingPreview(filing: HomepageFiling, lang: FilingLang): string 
     const topics = codes.filter((code) => code in ITEM_TOPICS && code !== "9.01");
     return (topics.length ? topics : codes.filter((code) => code in ITEM_TOPICS))
       .map((code) => ITEM_TOPICS[code][index]).slice(0, 2).join(" · ")
-      || (lang === "es" ? "Informe de hechos relevantes" : "Current report");
+      || null;
   }
-  if (form === "10-Q") return lang === "es" ? "Informe trimestral" : "Quarterly report";
-  if (form === "10-K" || form === "20-F") return lang === "es" ? "Informe anual" : "Annual report";
   return null;
 }
 
@@ -69,7 +67,24 @@ export function filingDisclosurePreview(bullets: readonly string[]): string | nu
     const match = /(?:^|\b(?:19|20)\d{2},\s+)([\p{L}][\p{L}.'’ -]{1,60}),\s+Chief Financial Officer\b.{0,140}?\bnotified\b.{0,80}?\b(?:his|her|their) intent to resign\b.{0,100}?\beffective\s+((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4})\b/iu.exec(bullet);
     if (match) return `CFO ${match[1].trim()} plans to resign effective ${match[2]}.`;
   }
-  const first = bullets[0];
+  const text = bullets.join(" ");
+  const ratio = /\bevery\s+([\d,]+)\s+shares\b.{0,260}\bconverted into\s+one share\b/i.exec(text)?.[1];
+  if (ratio && /\breverse stock split\b/i.test(text)) {
+    const date = /\breverse stock split is expected to become effective on ([A-Z][a-z]+ \d{1,2},\s+\d{4})\b/i.exec(text)?.[1];
+    return "Announced a 1-for-" + ratio + " reverse stock split" + (date ? ", expected to take effect " + date : "") + ".";
+  }
+  if (/\bthree complaints have been filed by purported stockholders\b/i.test(text)
+      && /\bDefinitive Proxy Statement\b/i.test(text) && /\bMerger Agreement\b/i.test(text)) {
+    return "Disclosed three shareholder complaints related to the proxy statement for its proposed merger.";
+  }
+  if (/\bentered into a Termination Agreement\b.{0,140}\bterminate the Debt-to-Equity Rights Purchase Agreement\b/i.test(text)) {
+    return "Agreed to terminate its debt-to-equity rights purchase agreement.";
+  }
+  const target = /\bacquisition\b.{0,70}\bof a controlling interest in ([A-Z][\p{L}\d &'’-]*(?:, Inc\.| Ltd\.| LLC)?)/u.exec(text)?.[1]?.trim();
+  if (target && /\bAmendment provides the required financial statements and pro forma financial information\b/i.test(text)) {
+    return "Amended its 8-K to add financial statements and pro forma figures for the " + target + " acquisition.";
+  }
+  const first = bullets.find((bullet) => !/^(?:Item\s+\d+[a-z]?(?:\.\d+)?\b|financial statements and exhibits\.?$|table of contents\b)/i.test(bullet));
   if (!first) return null;
   return first.length > 155 ? first.slice(0, 154).replace(/\s+\S*$/, "") + "…" : first;
 }

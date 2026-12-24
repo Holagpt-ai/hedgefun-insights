@@ -1,7 +1,7 @@
 ## 2026-12-24 — Filing briefs and ticker preview
 
 - Closed in production by PR #393: homepage filings are listed and headline links from Homepage and Catalyst Calendar open the same filing ID. The coverage RPC is live.
-- Closed by PR #394: the December 23 ADT 8-K showed takeaways without raw HTML entities in both live entry points. PR #395 verified tight quote spacing live. Open pending follow-up acceptance: ADT court abbreviations split the full citation, and the ALCO card needs the resignation and effective date instead of the Item 5.02 heading.
+- Closed by PR #394: the December 23 ADT 8-K showed takeaways without raw HTML entities in both live entry points. PR #395 verified tight quote spacing live. Closed by PR #396: both live entry points showed the intact ADT court citation and the ALCO card showed the CFO resignation and effective date. Open pending release verification: missing disclosures and times for large AIAI and AIR filings, and incomplete inline excerpts for ADBT, ADT, and AIFA.
 - Closed by PR #394: the ADBT quick view uses a TradeCanvas price plot with the latest close and data timing outside the plot.
 
 ## 2026-12-24 - SEC prevalidated checkpoint
