@@ -67,7 +67,9 @@ Deno.test("large SEC submissions retain the primary filing and acceptance header
 });
 
 Deno.test("retain an acquisition amendment introduction before the Item 9.01 heading", () => {
-  const result = extractFilingDocument("FORM 8-K/A Introductory Note On December 22, 2026, AAR CORP. completed its previously announced acquisition of a controlling interest in MRO Holdings, Inc., a company organized in Panama. The Company is filing this Current Report on Form 8-K/A solely to amend Item 9.01 of the Original Report. The Amendment provides the required financial statements and pro forma financial information related to the Acquisition. Item 9.01. Financial Statements and Exhibits. The statements appear in the attached exhibits.");
+  const result = extractFilingDocument("FORM 8-K/A Introductory Note On December 22, 2026, AAR CORP. completed its previously announced acquisition of a controlling interest in MRO Holdings, Inc., a company organized in Panama. The Company is filing this Current Report on Form 8-K/A solely to amend Item 9.01 of the Original Report. The Amendment provides the required financial statements and pro forma financial information related to the Acquisition. Item 9.01. Financial Statements and Exhibits. The Amendment provides the required financial statements and pro forma financial information related to the Acquisition. The statements appear in the attached exhibits.");
   check(result.bullets[0]?.includes("MRO Holdings"), "retain target from the introduction");
   check(result.bullets[1]?.startsWith("The Amendment provides"), "retain the substance of the amendment");
+  check(result.bullets.filter((line) => line.startsWith("The Amendment provides")).length === 1, "show the repeated amendment takeaway once");
+  check(result.bullets.includes("The statements appear in the attached exhibits."), "retain the distinct disclosure");
 });

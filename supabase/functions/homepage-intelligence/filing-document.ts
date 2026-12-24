@@ -105,27 +105,27 @@ export function extractFilingDocument(raw: string): FilingDocumentExtract {
   const introSentences = intro ? sentences(intro) : [];
   const acquisition = introSentences.find((line) => /\b(?:completed|closed)\b.{0,100}\bacquisition\b/i.test(line));
   const amendment = introSentences.find((line) => /\bAmendment provides the required financial statements and pro forma financial information\b/i.test(line));
-  const bullets: string[] = [acquisition, amendment].flatMap((line) => line ? [clip(line)] : []);
+  const bullets = new Set([acquisition, amendment].flatMap((line) => line ? [clip(line)] : []));
   const itemStarts = [...disclosure.matchAll(/\bItem\s+\d+\.\d+\b/gi)].map((match) => match.index!);
   const itemBlocks = itemStarts.map((start, index) => disclosure.slice(start, itemStarts[index + 1]));
   for (const block of itemBlocks) {
     const body = block.replace(ITEM_502_HEADING, "");
     for (const sentence of sentences(body)) {
       if (/^(Item\s+\d+\.\d+|Check the appropriate|Indicate by check mark)/i.test(sentence)) continue;
-      bullets.push(clip(sentence));
-      if (bullets.length >= MAX_BULLETS) break;
+      bullets.add(clip(sentence));
+      if (bullets.size >= MAX_BULLETS) break;
     }
-    if (bullets.length >= MAX_BULLETS) break;
+    if (bullets.size >= MAX_BULLETS) break;
   }
-  if (!bullets.length) {
+  if (!bullets.size) {
     for (const sentence of sentences(disclosure.replace(ITEM_502_HEADING, "")).slice(0, 8)) {
       if (/securities and exchange commission|washington, d\.c/i.test(sentence)) continue;
-      bullets.push(clip(sentence));
-      if (bullets.length >= MAX_BULLETS) break;
+      bullets.add(clip(sentence));
+      if (bullets.size >= MAX_BULLETS) break;
     }
   }
 
-  return { items, bullets, excerpt: clip(disclosure.slice(0, 1200), 1200) };
+  return { items, bullets: [...bullets], excerpt: clip(disclosure.slice(0, 1200), 1200) };
 }
 
 export async function fetchOfficialFilingDocument(url: string, userAgent: string): Promise<string | null> {

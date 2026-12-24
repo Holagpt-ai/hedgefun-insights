@@ -33,7 +33,7 @@ async function fetchFilingBrief(id: string, language: FilingLang): Promise<Filin
   const textList = (value: unknown) => Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string").map((item) => normalizeFilingSpacing(decodeFilingEntities(item)))
     : [];
-  const bullets = textList(body.bullets);
+  const bullets = [...new Set(textList(body.bullets))];
   const acceptedAt = typeof body.acceptedAt === "string" ? body.acceptedAt : null;
   if ((body.documentAvailable !== true || !bullets.length) && !acceptedAt) throw new FilingBriefError(true);
   return { bullets, items: textList(body.items), acceptedAt };
