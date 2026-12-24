@@ -135,7 +135,7 @@ export function TickerQuickView({
   );
 
   const closes = series.map((bar) => bar.close).filter((price) => Number.isFinite(price) && price > 0);
-  const lastClose = closes.at(-1);
+  const lastClose = closes[closes.length - 1];
   const chartLabel = lang === "es" ? `Evolución del precio de ${symbol}` : `${symbol} price trend`;
   const renderChart = () => open && lastClose != null ? (
     <div className="mt-2">

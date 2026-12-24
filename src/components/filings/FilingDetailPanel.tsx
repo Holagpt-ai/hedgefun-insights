@@ -73,7 +73,8 @@ export function FilingDetailPanel({
   });
   const { data: brief, isPending: briefLoading } = briefQuery;
   const quote = useTickerQuickViewSeries(filing?.symbol ?? "", open && Boolean(filing));
-  const lastClose = quote.data?.ohlcv.at(-1)?.close;
+  const bars = quote.data?.ohlcv ?? [];
+  const lastClose = bars[bars.length - 1]?.close;
   const price = lastClose != null && Number.isFinite(lastClose) && lastClose > 0
     ? new Intl.NumberFormat(lang === "es" ? "es-US" : "en-US", {
       style: "currency", currency: "USD", maximumFractionDigits: lastClose < 1 ? 4 : 2,
