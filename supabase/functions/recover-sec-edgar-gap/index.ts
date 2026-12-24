@@ -10,6 +10,7 @@ import {
 } from "../_shared/sec-edgar/gap-recovery-runner.ts";
 import { isSecEdgarWriteEnabled } from "../_shared/sec-edgar/activation.ts";
 import { emptySecSummary } from "../_shared/sec-edgar/ingest.ts";
+import { prepareMassiveCutover } from "../_shared/sec-edgar/massive-cutover.ts";
 import { createGapRecoveryStore } from "./store.ts";
 import { resolveRecoverSecGapEnv } from "./config.ts";
 
@@ -37,7 +38,7 @@ serve(async (req) => {
   }
 
   const mode = parseSecGapRecoveryMode(body.mode);
-  if (!mode) {
+  if (!mode && body.mode !== "massive_cutover" && body.mode !== "massive_cutover_preflight") {
     return new Response(JSON.stringify({ error: "UNSUPPORTED_MODE" }), {
       status: 400,
       headers: { ...cors, "Content-Type": "application/json" },
@@ -60,6 +61,38 @@ serve(async (req) => {
   const store = createGapRecoveryStore(supabase);
   const summary = emptySecSummary();
   const secFetch = buildGapRecoverySecFetch(userAgent, summary);
+  if (body.mode === "massive_cutover" || body.mode === "massive_cutover_preflight") {
+    const reply = (status: number, value: unknown) => new Response(JSON.stringify(value), {
+      status, headers: { ...cors, "Content-Type": "application/json" },
+    });
+    const activate = body.mode === "massive_cutover";
+    if (activate && (!authorize || !isSecEdgarWriteEnabled(Deno.env.get("SEC_EDGAR_WRITE_ENABLED")) ||
+      Deno.env.get("SEC_EDGAR_FEED_PROVIDER")?.trim() !== "massive")) {
+      return reply(409, { error: "MASSIVE_CUTOVER_NOT_ENABLED" });
+    }
+    const recovery = await store.lookup();
+    if (recovery.status !== "found" || recovery.state.status !== "completed" ||
+      recovery.state.canonical_checkpoint_revision !== 15 ||
+      recovery.state.reconciliation_status !== "unreconciled") {
+      return reply(409, { error: "RECOVERY_CHECKPOINT_UNAVAILABLE" });
+    }
+    const boundary = recovery.state.coverage_end;
+    const prepared = await prepareMassiveCutover({
+      boundary, now: new Date(), apiKey: Deno.env.get("POLYGON_API_KEY"), secFetch, fetchFn: fetch,
+    });
+    if (!prepared.ok) {
+      const status = "provider_status" in prepared ? prepared.provider_status : null;
+      return reply(status === 403 || status === 429 ? status : 409, prepared);
+    }
+    const { data, error } = await supabase.rpc("cutover_sec_edgar_massive_v1", {
+      p_boundary: boundary, p_issuer_universe: prepared.issuerUniverse,
+      p_official_pairs: prepared.officialPairs, p_days: prepared.days, p_activate: activate,
+    });
+    if (error || !data) return reply(409, { error: "MASSIVE_CUTOVER_REJECTED", detail: error?.message });
+    return reply(200, data);
+  }
+  if (!mode) return new Response(null, { status: 400, headers: cors });
+
   const runId = crypto.randomUUID();
 
   const result = await runSecGapRecoveryPartition(

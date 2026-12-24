@@ -195,6 +195,7 @@ export type GapRecoveryStore = {
     observedAt: string;
     headUpdatedAt: string | null;
     writeAuthorized: boolean;
+    independentBoundaryReached: boolean;
   }): Promise<"ok" | "conflict" | "denied" | "error">;
 };
 

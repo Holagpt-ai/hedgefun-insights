@@ -200,7 +200,7 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
     },
     async reconcileCheckpointAtomic(input) {
       if (!input.writeAuthorized) return "denied";
-      const { data, error } = await supabase.rpc("reconcile_sec_edgar_gap_checkpoint_v1", {
+      const { data, error } = await supabase.rpc("reconcile_sec_edgar_gap_checkpoint_v2", {
         p_recovery_id: SEC_GAP_RECOVERY_ID,
         p_lease_holder: input.leaseHolder,
         p_expected_revision: input.expectedRevision,
@@ -208,6 +208,7 @@ export function createGapRecoveryStore(supabase: SupabaseClient): GapRecoverySto
         p_observed_at: input.observedAt,
         p_head_updated_at: input.headUpdatedAt,
         p_write_authorized: input.writeAuthorized,
+        p_independent_boundary_reached: input.independentBoundaryReached,
       });
       if (error) return "error";
       if (data === "ok" || data === "conflict" || data === "denied" || data === "error") return data;
