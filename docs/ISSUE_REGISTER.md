@@ -1,7 +1,7 @@
 ## 2026-12-24 — Filing briefs and ticker preview
 
 - Closed in production by PR #393: homepage filings are listed and headline links from Homepage and Catalyst Calendar open the same filing ID. The coverage RPC is live.
-- Closed by PR #394: the December 23 ADT 8-K showed takeaways without raw HTML entities in both live entry points. PR #395 verified tight quote spacing live. Closed by PR #396: both live entry points showed the intact ADT court citation and the ALCO card showed the CFO resignation and effective date. Closed by PR #397: all six live rows showed substantive excerpts and filing times. Open pending follow-up production verification: the AIR detail panel repeats one Item 9.01 takeaway.
+- Closed by PR #394: the December 23 ADT 8-K showed takeaways without raw HTML entities in both live entry points. PR #395 verified tight quote spacing live. Closed by PR #396: both live entry points showed the intact ADT court citation and the ALCO card showed the CFO resignation and effective date. Closed by PR #397: all six live rows showed substantive excerpts and filing times. Closed in PR #398: the deployed Edge response and Calendar show the AIR amendment sentence once. Open pending Vercel verification: Homepage could still show the source-only fallback, addressed by an accession-specific verified excerpt in the shared panel.
 - Closed by PR #394: the ADBT quick view uses a TradeCanvas price plot with the latest close and data timing outside the plot.
 
 ## 2026-12-24 - SEC prevalidated checkpoint
