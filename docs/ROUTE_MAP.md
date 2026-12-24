@@ -8,7 +8,7 @@ Dynamic segments (`:ticker`, `:slug`, `:symbol`, `:type`, journal ids) are real 
 
 | Path | Page |
 | --- | --- |
-| `/` | Home |
+| `/` | Home. `?filing=<event-id>&filingDate=YYYY-MM-DD` opens the shared filing detail panel. |
 | `/stocks`, `/stocks/:ticker` | Stock list, stock detail |
 | `/stocks/exchanges`, `/stocks/compare`, `/stocks/industry`, `/stocks/lists`, `/stocks/lists/:slug` | Stock research |
 | `/stocks/analysts`, `/stocks/analysts/:slug`, `/stocks/top-stocks`, `/stocks/corporate-actions` | Analysts, lists, actions |
@@ -17,7 +17,7 @@ Dynamic segments (`:ticker`, `:slug`, `:symbol`, `:type`, journal ids) are real 
 | `/markets/gainers`, `/markets/losers`, `/markets/active`, `/markets/premarket`, `/markets/after-hours`, `/markets/heatmap` | Market boards |
 | `/ipos`, `/ipos/recent`, `/ipos/calendar`, `/ipos/upcoming`, `/ipos/statistics`, `/ipos/news`, `/ipos/screener`, `/ipos/spac` | IPO section |
 | `/earnings` | Earnings calendar |
-| `/calendar` | Public Catalyst Calendar V4 (month/list, filters, chart handoffs) |
+| `/calendar` | Public Catalyst Calendar V4 (month/list, filters, chart handoffs). The same `filing` / `filingDate` query opens the shared filing detail panel. |
 | `/news` | News |
 | `/trending` | Trending |
 | `/articles`, `/articles/:slug` | Articles |

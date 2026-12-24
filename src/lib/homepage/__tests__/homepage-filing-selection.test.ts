@@ -11,6 +11,18 @@ describe("homepage filing selection", () => {
   it("includes matched SEC forms with official archive links", () => {
     expect(selectHomepageFilings([row])[0]).toMatchObject({ symbol: "AAPL", kind: "filing" });
   });
+  it("accepts the public feed complete-submission txt URL", () => {
+    const adt: FilingRow = {
+      ...row,
+      id: "2083cf7f-7995-47e6-a094-e831ded40cf3",
+      dedupe_key: "sec:0001628280-26-081143:ADT",
+      symbol: "ADT",
+      title: "ADT filed Form 8-K",
+      source_url: "https://www.sec.gov/Archives/edgar/data/1703056/0001628280-26-081143.txt",
+      event_date: "2026-12-23",
+    };
+    expect(selectHomepageFilings([adt])[0]).toMatchObject({ symbol: "ADT", kind: "filing", date: "2026-12-23" });
+  });
   it("rejects mismatched accession, ticker, host, and form", () => {
     for (const patch of [
       { dedupe_key: "sec:1234567890-26-000002:AAPL" }, { symbol: "MSFT" },

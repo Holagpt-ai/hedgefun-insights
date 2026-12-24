@@ -1,3 +1,7 @@
+## 2026-12-24 — Homepage filings empty state and shared detail panel
+
+Confirmed: the homepage Filings card stayed empty against the public feed because selection required undashed accession-directory URLs while production rows use complete-submission `.txt` links, and the 7-day ASC page window never reached the newest dates. Source now accepts those `.txt` URLs and reads newest days first. Freshness stays unverified until Lovable Cloud applies `public_sec_filing_coverage_v1`. Grounded takeaways and filing-context Ask answers need a `homepage-intelligence` deploy; until then the panel shows the public source record only.
+
 ## 2026-12-24 - SEC prevalidated checkpoint
 
 Massive cutover bridges the completed recovery ledger by exact filing-date identities and independently compares the next finalized date with the official EDGAR daily master index. The activation RPC commits revision 16, the filing-date cursor, and the first successful Massive write in one transaction. Direct-feed anchors stay historical. Production remains paused at revision 15 pending both live gates.
