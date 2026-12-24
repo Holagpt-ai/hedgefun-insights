@@ -118,3 +118,19 @@ export async function fetchOfficialFilingDocument(url: string, userAgent: string
   if (!buffer.byteLength || buffer.byteLength > MAX_DOCUMENT_BYTES) return null;
   return new TextDecoder("utf-8", { fatal: false }).decode(buffer);
 }
+
+const easternOffset = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York", timeZoneName: "longOffset",
+});
+
+export function filingAcceptedAt(document: string): string | null {
+  const stamp = /<ACCEPTANCE-DATETIME>[ \t]*(\d{14})(?!\d)/i.exec(document.slice(0, 16_384))?.[1];
+  if (!stamp) return null;
+  const [, y, m, d, h, min, sec] = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(stamp)!;
+  const clock = `${y}-${m}-${d}T${h}:${min}:${sec}`;
+  const asUtc = new Date(`${clock}Z`);
+  if (!Number.isFinite(asUtc.getTime()) || !asUtc.toISOString().startsWith(clock)) return null;
+  const offset = easternOffset.formatToParts(asUtc).find((part) => part.type === "timeZoneName")?.value;
+  if (!offset || !/^GMT[+-]\d{2}:\d{2}$/.test(offset)) return null;
+  return new Date(clock + offset.slice(3)).toISOString();
+}

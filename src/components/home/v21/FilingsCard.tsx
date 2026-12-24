@@ -1,8 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
 import { fetchHomepageFilings } from "@/lib/homepage/homepage-filings";
 import { filingCopy, filingFreshnessCopy } from "@/lib/filings/filing-copy";
+import { filingBriefQuery } from "@/lib/filings/filing-brief";
 import { filingPreview, filingPublication } from "@/lib/filings/filing-preview";
 import { filingDetailSearch } from "@/components/filings/FilingDetailHost";
 import { publicStockDetailPath } from "@/lib/public/public-workflow-links";
@@ -16,17 +18,44 @@ export function FilingsCard() {
   const query = useQuery({ queryKey: ["homepage-public-filings", new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
   }).format(new Date())], queryFn: fetchHomepageFilings, staleTime: 300_000, refetchInterval: 300_000 });
+  const cardRef = useRef<HTMLElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      setVisible(true);
+      observer.disconnect();
+    });
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
+
+  const rows = query.data?.rows ?? [];
+  const briefs = useQueries({
+    queries: rows.map((row) => ({
+      ...filingBriefQuery(row.id, lang),
+      enabled: visible && row.kind === "filing",
+      // The detail panel can retry if an inline preview could not be retrieved.
+      retry: false,
+    })),
+  });
   const freshness = query.data?.coverage
     ? filingFreshnessCopy(query.data.coverage, lang)
     : labels.unverified;
-  return <section className="hp-card hp-grow" aria-labelledby="hp-filings-title">
+  return <section ref={cardRef} className="hp-card hp-grow" aria-labelledby="hp-filings-title">
     <div className="hp-head"><h2 id="hp-filings-title">{labels.title}</h2><Link to="/calendar">{copy.viewAll}</Link></div>
     <p className="hp-data-note">{labels.window} · {freshness}</p>
     {query.isLoading ? <p role="status">{labels.loading}</p> : query.isError ? <p role="status">{labels.error}</p>
       : !query.data?.rows.length ? <p className="hp-empty">{labels.empty}</p>
-      : <ul className="hp-brief">{query.data.rows.map((row) => {
-        const publication = filingPublication(row.publishedAt, lang);
-        const preview = filingPreview(row, lang);
+      : <ul className="hp-brief">{rows.map((row, index) => {
+        const brief = briefs[index]?.data;
+        const publication = filingPublication(brief?.acceptedAt ?? row.publishedAt, lang);
+        const firstTakeaway = brief?.bullets[0];
+        const preview = firstTakeaway && firstTakeaway.length > 155
+          ? firstTakeaway.slice(0, 154).replace(/\s+\S*$/, "") + "…"
+          : firstTakeaway ?? filingPreview(row, lang);
         return <li key={row.id}>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1"><TickerQuickViewLink symbol={row.symbol} href={publicStockDetailPath(row.symbol)} className="text-[var(--hp-blue)] hover:underline" />
           {row.companyName && <span className="min-w-0 text-muted-foreground">{row.companyName}</span>}

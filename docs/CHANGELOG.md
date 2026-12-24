@@ -1,6 +1,6 @@
 ## 2026-12-24 — Filing timestamps and expanded disclosures
 
-The homepage shows the reported filing or announcement time in Eastern time when available. A short topic comes from the issuer description or reported SEC item code. The six-row, seven-calendar-day homepage window still rolls forward on refresh, and dated detail links resolve independently of that window. The shared panel shows the first three disclosure points and lets readers expand additional points. Both filing extractors normalize quote spacing and keep legal citations together. This release requires only a scoped `homepage-intelligence` deploy after merge.
+The homepage shows the reported filing or announcement time in Eastern time when available. Visible SEC rows can use the official submission header and a short excerpt from the same filing brief used by the panel. When that document is unavailable, metadata from the public record supplies the available time and topic. The six-row, seven-calendar-day homepage window still rolls forward on refresh, and dated detail links resolve independently of that window. The shared panel shows the first three disclosure points and lets readers expand additional points. Both filing extractors normalize quote spacing and keep legal citations together. This release requires only a scoped `homepage-intelligence` deploy after merge.
 
 ## 2026-12-24 — Filings & Announcements
 

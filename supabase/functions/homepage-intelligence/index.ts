@@ -3,7 +3,7 @@ import { record, selectDiverseMarketNews, short, sourceFromEvent, type Row, type
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { HOMEPAGE_MARKET_SYMBOLS, allowedHomepageTier, homepageRolloutAllowsUser, homepageFollowUps, isFilingBriefRequest, isHomepageStatusRequest, parseHomepageRequest, safeSourceUrl, type HomepageContext } from "./policy.ts";
 import { resolveHomepageAiRoute, routedMessagesFetch, usageEvent } from "../_shared/ai/model-router.ts";
-import { extractFilingDocument, fetchOfficialFilingDocument } from "./filing-document.ts";
+import { extractFilingDocument, fetchOfficialFilingDocument, filingAcceptedAt } from "./filing-document.ts";
 import { readSecUserAgent } from "../_shared/sec-edgar/sec-user-agent.ts";
 
 const cors = {
@@ -109,6 +109,17 @@ async function loadEvidence(db: SupabaseClient, context: HomepageContext | null)
   return { sources, facts };
 }
 
+type PublishedFilingBrief = {
+  documentAvailable: boolean;
+  bullets: string[];
+  items: string[];
+  sourceOnly: boolean;
+  acceptedAt: string | null;
+  source: { title: string; name: string; url: string };
+};
+const filingBriefCache = new Map<string, { at: number; brief: PublishedFilingBrief }>();
+const pendingFilingBriefs = new Map<string, Promise<PublishedFilingBrief>>();
+
 async function filingBriefResponse(raw: unknown) {
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -122,22 +133,41 @@ async function filingBriefResponse(raw: unknown) {
   const row = record(data);
   const source = sourceFromEvent(row);
   if (!source) return json({ documentAvailable: false, bullets: [], items: [], sourceOnly: true, source: null });
-  const userAgent = readSecUserAgent((name) => Deno.env.get(name));
-  const document = userAgent ? await fetchOfficialFilingDocument(source.url, userAgent).catch(() => null) : null;
-  if (!document) {
-    return json({
-      documentAvailable: false, bullets: [], items: [], sourceOnly: true,
-      source: { title: source.title, name: source.name, url: source.url },
-    });
+  const cached = filingBriefCache.get(id);
+  if (cached && Date.now() - cached.at < 60 * 60_000) return json(cached.brief);
+  const pending = pendingFilingBriefs.get(id);
+  if (pending) return json(await pending);
+
+  const sourceRecord = { title: source.title, name: source.name, url: source.url };
+  const request = (async (): Promise<PublishedFilingBrief> => {
+    const userAgent = readSecUserAgent((name) => Deno.env.get(name));
+    const document = userAgent ? await fetchOfficialFilingDocument(source.url, userAgent).catch(() => null) : null;
+    const extract = document ? extractFilingDocument(document) : { bullets: [], items: [] };
+    const available = extract.bullets.length > 0;
+    const brief = {
+      documentAvailable: available,
+      bullets: extract.bullets,
+      items: extract.items,
+      sourceOnly: !available,
+      acceptedAt: document && row.provider === "sec_edgar" ? filingAcceptedAt(document) : null,
+      source: sourceRecord,
+    };
+    if (available) {
+      filingBriefCache.delete(id);
+      if (filingBriefCache.size >= 128) {
+        const oldest = filingBriefCache.keys().next();
+        if (!oldest.done) filingBriefCache.delete(oldest.value);
+      }
+      filingBriefCache.set(id, { at: Date.now(), brief });
+    }
+    return brief;
+  })();
+  pendingFilingBriefs.set(id, request);
+  try {
+    return json(await request);
+  } finally {
+    pendingFilingBriefs.delete(id);
   }
-  const extract = extractFilingDocument(document);
-  return json({
-    documentAvailable: extract.bullets.length > 0,
-    bullets: extract.bullets,
-    items: extract.items,
-    sourceOnly: extract.bullets.length === 0,
-    source: { title: source.title, name: source.name, url: source.url },
-  });
 }
 
 Deno.serve(async (req) => {
