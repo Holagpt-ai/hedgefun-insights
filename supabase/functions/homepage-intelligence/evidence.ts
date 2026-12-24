@@ -1,4 +1,4 @@
-import { isSecArchive, safeSourceUrl } from "./policy.ts";
+import { isSecArchive, safeSourceUrl, secArchiveAccessionDigits } from "./policy.ts";
 import { classifyIssuerOfficialSource } from "../_shared/ai-analyst/catalyst-issuer-source-trust.ts";
 
 export type Source = { id: string; title: string; name: string; url: string; publishedAt: string | null };
@@ -53,9 +53,10 @@ export function sourceFromEvent(row: Row): Omit<Source, "id"> | null {
     const accession = short(facts.accession_number, 30);
     const cik = String(facts.cik ?? "").replace(/^0+/, "");
     const path = new URL(url).pathname.toLowerCase().split("/");
+    const accessionDigits = accession.replace(/-/g, "");
     if (!isSecArchive(url) || facts.source_kind !== "sec_filing" || facts.attribution_level !== "security" ||
       !/^\d{10}-\d{2}-\d{6}$/.test(accession) || !cik ||
-      path[4]?.replace(/^0+/, "") !== cik || path[5] !== accession.replace(/-/g, "") ||
+      path[4]?.replace(/^0+/, "") !== cik || secArchiveAccessionDigits(url) !== accessionDigits ||
       row.dedupe_key !== "sec:" + accession + ":" + symbol) return null;
   } else if (row.provider === "company_ir") {
     if (facts.attribution_class !== "direct" || facts.ticker_specific !== true ||

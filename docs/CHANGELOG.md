@@ -1,3 +1,7 @@
+## 2026-12-24 — Filings & Announcements
+
+Homepage Filings reads the public feed newest-day first, including complete-submission SEC `.txt` links, and reports freshness from verified ingestion status when `public_sec_filing_coverage_v1` is available. Homepage and Catalyst Calendar share a deep-linkable filing panel with source-grounded takeaways, the original source, suggested questions, and Ask Stocksist on the existing homepage AI limits. The panel falls back to the public source record when the filing document is unavailable. [PR #393](https://github.com/Holagpt-ai/hedgefun-insights/pull/393) records implementation `1200ca8729b3357d4f3e260694398591a9b2bd6c` and is not merged. The coverage migration and `homepage-intelligence` deploy are not applied.
+
 ## 2026-12-24 - SEC prevalidated checkpoint
 
 Massive cutover bridges the completed recovery ledger by exact filing-date identities and independently compares the next finalized date with the official EDGAR daily master index. The activation RPC commits revision 16, the filing-date cursor, and the first successful Massive write in one transaction. Direct-feed anchors stay historical. Production remains paused at revision 15 pending both live gates.

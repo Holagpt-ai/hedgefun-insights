@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { extractFilingDocument } from "../filing-document";
+import { filingFreshnessCopy, suggestedFilingQuestions } from "../filing-copy";
+
+const ADT_8K = `
+UNITED STATES SECURITIES AND EXCHANGE COMMISSION
+CURRENT REPORT
+Date of Report (Date of earliest event reported): December 23, 2026
+ADT Inc.
+Item 8.01 Other Events.
+As previously disclosed, on October 29, 2026, ADT Inc. entered into an Agreement and Plan of Merger with Abode Parent, LLC.
+Following the filing of the Definitive Proxy Statement, three complaints have been filed by purported stockholders of the Company.
+The Board continues to unanimously recommend that the Company's stockholders vote FOR the merger agreement proposal.
+This analysis indicated an approximate implied per share equity value reference range for the Company of $9.95 to $15.20, as compared to the closing share price of the common stock as of October 27, 2026, of $6.87, and the merger consideration of $10.00.
+`;
+
+describe("filing document extract", () => {
+  it("grounds ADT 8-K bullets in the Item 8.01 disclosure", () => {
+    const extract = extractFilingDocument(ADT_8K);
+    expect(extract.items.some((item) => /Item 8\.01/i.test(item))).toBe(true);
+    expect(extract.bullets.join(" ")).toMatch(/Agreement and Plan of Merger|three complaints|\$10\.00/);
+    expect(extract.bullets.length).toBeGreaterThan(0);
+    expect(extract.bullets.length).toBeLessThanOrEqual(3);
+  });
+
+  it("returns no bullets for empty documents", () => {
+    expect(extractFilingDocument("   ").bullets).toEqual([]);
+  });
+
+  it("starts the excerpt at the Item disclosure, not the EDGAR submission header", () => {
+    const extract = extractFilingDocument(`
+      0001628280-26-081143.txt : 20261223
+      ACCESSION NUMBER: 0001628280-26-081143
+      CONFORMED SUBMISSION TYPE: 8-K
+      COMPANY CONFORMED NAME: ADT Inc.
+      ${ADT_8K}
+    `);
+    expect(extract.excerpt).toMatch(/^Item 8\.01/);
+    expect(extract.excerpt).not.toMatch(/ACCESSION NUMBER/);
+  });
+});
+
+describe("filing copy", () => {
+  it("derives freshness from verified ingestion status", () => {
+    expect(filingFreshnessCopy({ verified: true, ingestionPaused: true, latestFilingDate: "2026-12-23" }, "en"))
+      .toBe("SEC recurring refresh is paused. Public filings through 2026-12-23.");
+    expect(filingFreshnessCopy({ verified: false, ingestionPaused: null, latestFilingDate: "2026-12-23" }, "es"))
+      .toContain("No se pudo verificar");
+  });
+
+  it("tailors suggested questions to the ADT 8-K", () => {
+    const questions = suggestedFilingQuestions({
+      symbol: "ADT", title: "ADT filed Form 8-K", kind: "filing", items: ["Item 8.01 Other Events"], lang: "en",
+    });
+    expect(questions[0]).toContain("Form 8-K");
+    expect(questions[1]).toContain("Item 8.01");
+  });
+});

@@ -67,8 +67,24 @@ export function isSecArchive(raw: unknown): boolean {
   const safe = safeSourceUrl(raw);
   if (!safe) return false;
   const u = new URL(safe);
-  return (u.hostname === "www.sec.gov" || u.hostname === "sec.gov") &&
-    /^\/Archives\/edgar\/data\/\d+\/\d+\//i.test(u.pathname);
+  if (u.hostname !== "www.sec.gov" && u.hostname !== "sec.gov") return false;
+  return /^\/Archives\/edgar\/data\/\d+\/(?:\d{18}|\d{10}-\d{2}-\d{6})(?:\.txt)?(?:\/|$)/i.test(u.pathname);
+}
+
+export function secArchiveAccessionDigits(raw: unknown): string | null {
+  const safe = safeSourceUrl(raw);
+  if (!safe || !isSecArchive(safe)) return null;
+  const token = new URL(safe).pathname.split("/").filter(Boolean)[4] ?? "";
+  if (/^\d{18}$/.test(token)) return token;
+  const dashed = /^(\d{10}-\d{2}-\d{6})(?:\.txt)?$/i.exec(token);
+  return dashed ? dashed[1].replace(/-/g, "") : null;
+}
+
+export function isFilingBriefRequest(raw: unknown): boolean {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+  const r = raw as Record<string, unknown>;
+  return r.action === "filing_brief" && typeof r.id === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.id);
 }
 
 export function homepageFollowUps(context: HomepageContext | null, language: "en" | "es", question = "", hasSources = false): string[] {
