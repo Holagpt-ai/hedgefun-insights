@@ -1,3 +1,7 @@
+## 2026-12-24 — Filing citation and ALCO excerpt follow-up
+
+PR #395 is live at `3401941f`. Its production check verified ALCO’s December 23 acceptance time at 5:21 p.m. EST, but the card showed the standard Item 5.02 heading. On ADT, quote spacing was clean and `Clark v.` stayed together, but court abbreviations still split the citation. This follow-up preserves citations inside parentheticals and displays the named officer’s resignation intent and effective date from the disclosure. Production acceptance requires the updated Vercel frontend and only the `homepage-intelligence` Edge deployment.
+
 ## 2026-12-24 — Filing timestamps and expanded disclosures
 
 The homepage shows the reported filing or announcement time in Eastern time when available. Visible SEC rows can use the official submission header and a short excerpt from the same filing brief used by the panel. When that document is unavailable, metadata from the public record supplies the available time and topic. The six-row, seven-calendar-day homepage window still rolls forward on refresh, and dated detail links resolve independently of that window. The shared panel shows the first three disclosure points and lets readers expand additional points. Both filing extractors normalize quote spacing and keep legal citations together. This release requires only a scoped `homepage-intelligence` deploy after merge.

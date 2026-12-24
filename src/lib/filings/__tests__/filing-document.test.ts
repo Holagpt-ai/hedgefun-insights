@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractFilingDocument, decodeFilingEntities } from "../filing-document";
+import { filingDisclosurePreview } from "../filing-preview";
 import { filingFreshnessCopy, suggestedFilingQuestions } from "../filing-copy";
 
 const ADT_8K = `
@@ -67,4 +68,18 @@ describe("filing copy", () => {
     expect(questions[0]).toContain("Form 8-K");
     expect(questions[1]).toContain("Item 8.01");
   });
+});
+
+it("keeps court abbreviations inside the full ADT citation", () => {
+  const { bullets } = extractFilingDocument("Item 8.01 Other Events. The Company disclosed three complaints, styled Clark v. ADT Inc., et al. , Index No. 656991/2026 (N.Y. Dec. 14, 2026), Connolly v. ADT Inc., et al., Index No. 657028/2026 (N.Y. Dec. 15, 2026) and Ashby v. DeVries, et al., Case No. CACE-26-020208 (Fla. Dec. 16, 2026). The issuer supplemented the definitive proxy statement.");
+  expect(bullets[0]).toBe("The Company disclosed three complaints, styled Clark v. ADT Inc., et al., Index No. 656991/2026 (N.Y. Dec. 14, 2026), Connolly v. ADT Inc., et al., Index No. 657028/2026 (N.Y. Dec. 15, 2026) and Ashby v. DeVries, et al., Case No. CACE-26-020208 (Fla. Dec. 16, 2026).");
+  expect(bullets[1]).toBe("The issuer supplemented the definitive proxy statement.");
+});
+
+it("uses the ALCO officer disclosure and preserves the effective date in its card excerpt", () => {
+  const { bullets, items } = extractFilingDocument("<p>Item 5.02.</p><p>Departure of Directors or Certain Officers; Election of Directors; Appointment of Certain Officers; Compensatory Arrangements of Certain Officers.</p><p>On December 17, 2026, Bradley Heine, Chief Financial Officer of Alico, Inc. (the “Company”), notified the Company of his intent to resign from his position, effective January 1, 2027.</p><p>Mr. Heine will assist the Company during the transition.</p>");
+  expect(items[0]).toMatch(/^Item 5.02/);
+  expect(bullets[0]).toBe("On December 17, 2026, Bradley Heine, Chief Financial Officer of Alico, Inc. (the “Company”), notified the Company of his intent to resign from his position, effective January 1, 2027.");
+  expect(bullets[1]).toMatch(/^Mr\. Heine/);
+  expect(filingDisclosurePreview(bullets)).toBe("CFO Bradley Heine plans to resign effective January 1, 2027.");
 });

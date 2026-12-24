@@ -60,3 +60,16 @@ export function filingPublication(publishedAt: string | null | undefined, lang: 
     .format(-Math.floor(elapsed / length), unit);
   return { clock, easternDate, age, iso: instant.toISOString() };
 }
+
+
+/** Keep an officer's stated resignation intent and effective date together on narrow cards. */
+export function filingDisclosurePreview(bullets: readonly string[]): string | null {
+  // Use the source's named officer, stated intent, and explicit effective date.
+  for (const bullet of bullets) {
+    const match = /(?:^|\b(?:19|20)\d{2},\s+)([\p{L}][\p{L}.'’ -]{1,60}),\s+Chief Financial Officer\b.{0,140}?\bnotified\b.{0,80}?\b(?:his|her|their) intent to resign\b.{0,100}?\beffective\s+((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4})\b/iu.exec(bullet);
+    if (match) return `CFO ${match[1].trim()} plans to resign effective ${match[2]}.`;
+  }
+  const first = bullets[0];
+  if (!first) return null;
+  return first.length > 155 ? first.slice(0, 154).replace(/\s+\S*$/, "") + "…" : first;
+}
