@@ -10,14 +10,17 @@ import {
   subscribeVisualIntelligence,
 } from "@/lib/visual-intelligence/action-bus";
 
-vi.mock("@/components/charts/StocksistChart", () => ({
-  default: () => <div data-testid="mini-chart" />,
+vi.mock("@/components/charts/TradeCanvasPlots", () => ({
+  TradeCanvasSparkline: () => <div data-testid="mini-chart" />,
 }));
 
 function renderQuickView() {
   return render(
     <MemoryRouter>
-      <TickerQuickView symbol="MSFT" href="/stocks/MSFT">MSFT</TickerQuickView>
+      <TickerQuickView symbol="MSFT" href="/stocks/MSFT" series={[
+        { time: "2026-12-22", open: 100, high: 101, low: 99, close: 100, volume: 1000 },
+        { time: "2026-12-23", open: 100, high: 103, low: 99, close: 102, volume: 1000 },
+      ]}>MSFT</TickerQuickView>
     </MemoryRouter>,
   );
 }
@@ -61,7 +64,7 @@ describe("TickerQuickView", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("keeps the preview open while pointer moves from ticker into the preview", () => {
+  it("keeps the preview open while pointer moves from ticker into the preview", async () => {
     renderQuickView();
     const wrap = screen.getByTestId("ticker-quick-view");
     fireEvent.mouseEnter(wrap);
@@ -72,7 +75,8 @@ describe("TickerQuickView", () => {
       vi.advanceTimersByTime(TICKER_QUICK_VIEW_CLOSE_DELAY_MS + 40);
     });
     expect(screen.getByTestId("ticker-quick-view-preview")).toBeInTheDocument();
-    expect(screen.getByTestId("mini-chart")).toBeInTheDocument();
+    vi.useRealTimers();
+    expect(await screen.findByTestId("mini-chart")).toBeInTheDocument();
   });
 
   it("moves keyboard focus into the preview and activates Open full chart and Explain", () => {

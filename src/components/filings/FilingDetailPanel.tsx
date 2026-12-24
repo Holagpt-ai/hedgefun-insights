@@ -1,20 +1,27 @@
 import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { CornerDownRight } from "lucide-react";
+import { useTickerQuickViewSeries } from "@/hooks/useTickerQuickViewSeries";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AuthModals } from "@/components/auth/AuthModals";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { filingCopy, suggestedFilingQuestions, type FilingLang } from "@/lib/filings/filing-copy";
-import { extractFilingDocument } from "@/lib/filings/filing-document";
+import { decodeFilingEntities, extractFilingDocument } from "@/lib/filings/filing-document";
 import type { HomepageFiling } from "@/lib/homepage/homepage-filing-selection";
 import { homepageIntelligenceCopy, safeHomepageSourceUrl, type HomepageAnswer } from "@/lib/homepage/homepage-intelligence";
 import { useHomepageIntelligence } from "@/components/home/v21/HomepageIntelligenceContext";
 
 type FilingBrief = {
-  documentAvailable: boolean;
   bullets: string[];
   items: string[];
-  sourceOnly: boolean;
 };
+
+class FilingBriefError extends Error {
+  constructor(readonly retryable: boolean) {
+    super("Filing document unavailable");
+  }
+}
 
 async function fetchFilingBrief(id: string, language: FilingLang): Promise<FilingBrief> {
   const { data: { session } } = await supabase.auth.getSession();
@@ -30,12 +37,14 @@ async function fetchFilingBrief(id: string, language: FilingLang): Promise<Filin
   });
   const body = await response.json().catch(() => null);
   if (!response.ok || !body || typeof body !== "object") {
-    return { documentAvailable: false, bullets: [], items: [], sourceOnly: true };
+    throw new FilingBriefError(response.status >= 500 || response.ok);
   }
-  const bullets = Array.isArray(body.bullets) ? body.bullets.filter((item: unknown) => typeof item === "string") : [];
-  const items = Array.isArray(body.items) ? body.items.filter((item: unknown) => typeof item === "string") : [];
-  const documentAvailable = body.documentAvailable === true && bullets.length > 0;
-  return { documentAvailable, bullets, items, sourceOnly: !documentAvailable };
+  const textList = (value: unknown) => Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string").map(decodeFilingEntities)
+    : [];
+  const bullets = textList(body.bullets);
+  if (body.documentAvailable !== true || !bullets.length) throw new FilingBriefError(true);
+  return { bullets, items: textList(body.items) };
 }
 
 export function FilingDetailPanel({
@@ -53,8 +62,24 @@ export function FilingDetailPanel({
   const aiCopy = homepageIntelligenceCopy[lang];
   const { user } = useAuth();
   const { availability } = useHomepageIntelligence();
-  const [brief, setBrief] = useState<FilingBrief | null>(null);
-  const [briefLoading, setBriefLoading] = useState(false);
+  const filingId = filing?.id;
+  const briefQuery = useQuery({
+    queryKey: ["public-filing-brief", filingId, lang],
+    queryFn: () => fetchFilingBrief(filingId!, lang),
+    enabled: open && Boolean(filingId),
+    staleTime: 15 * 60_000,
+    retry: (failureCount, error) => failureCount < 1
+      && (!(error instanceof FilingBriefError) || error.retryable),
+  });
+  const { data: brief, isPending: briefLoading } = briefQuery;
+  const quote = useTickerQuickViewSeries(filing?.symbol ?? "", open && Boolean(filing));
+  const bars = quote.data?.ohlcv ?? [];
+  const lastClose = bars[bars.length - 1]?.close;
+  const price = lastClose != null && Number.isFinite(lastClose) && lastClose > 0
+    ? new Intl.NumberFormat(lang === "es" ? "es-US" : "en-US", {
+      style: "currency", currency: "USD", maximumFractionDigits: lastClose < 1 ? 4 : 2,
+    }).format(lastClose)
+    : null;
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<HomepageAnswer | null>(null);
   const [answerError, setAnswerError] = useState("");
@@ -71,18 +96,10 @@ export function FilingDetailPanel({
   }, []);
 
   useEffect(() => {
-    if (!open || !filing) return;
-    let cancelled = false;
-    setBrief(null);
     setAnswer(null);
     setAnswerError("");
     setQuestion("");
-    setBriefLoading(true);
-    void fetchFilingBrief(filing.id, lang).then((result) => {
-      if (!cancelled) setBrief(result);
-    }).finally(() => { if (!cancelled) setBriefLoading(false); });
-    return () => { cancelled = true; };
-  }, [filing, lang, open]);
+  }, [filingId, lang, open]);
 
   const questions = useMemo(() => filing ? suggestedFilingQuestions({
     symbol: filing.symbol, title: filing.title, kind: filing.kind, items: brief?.items, lang,
@@ -126,10 +143,13 @@ export function FilingDetailPanel({
 
   if (!filing) return null;
   const sourceUrl = safeHomepageSourceUrl(filing.url);
-  const fallbackBullets = !brief?.documentAvailable && filing.description
+  const fallbackBullets = !brief && filing.description
     ? extractFilingDocument(filing.description).bullets
     : [];
-  const takeaways = brief?.documentAvailable ? brief.bullets : [];
+  const takeaways = brief?.bullets ?? [];
+  const topic = filing.kind === "filing" && /\breverse stock split\b/i.test(takeaways.join(" "))
+    ? copy.reverseSplit
+    : filing.title;
   const errorMessage = answerError === "SIGNUP_PROMPT" ? copy.signIn
     : answerError === "GATED" ? copy.gated
     : answerError === "DAILY_LIMIT_REACHED" || answerError === "RATE_LIMITED" ? copy.rate
@@ -145,15 +165,19 @@ export function FilingDetailPanel({
         >
           <SheetHeader className="space-y-2 text-left">
             <SheetTitle>{copy.detail}</SheetTitle>
-            <p className="text-sm text-muted-foreground">
-              {filing.symbol} · {filing.kind === "filing" ? copy.filingKind : copy.announcementKind} · {filing.date}
-            </p>
+            <div className="space-y-1 pr-5">
+              <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                <strong>{filing.symbol}{filing.companyName ? ":" : ""}</strong>
+                {filing.companyName && <span>{filing.companyName}</span>}
+                {price && <span className="text-muted-foreground">{price} · {copy.delayedPrice}</span>}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {filing.kind === "filing" ? copy.filingKind : copy.announcementKind} · {filing.date}
+              </p>
+              <h3 className="text-sm font-semibold">{topic}</h3>
+            </div>
           </SheetHeader>
           <div className="mt-4 space-y-4 text-sm">
-            <div>
-              <h3 className="font-semibold">{filing.title}</h3>
-              {filing.companyName ? <p className="text-muted-foreground">{filing.companyName}</p> : null}
-            </div>
             <section>
               <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{copy.takeaways}</h4>
               {briefLoading ? <p role="status">{copy.loading}</p>
@@ -173,10 +197,11 @@ export function FilingDetailPanel({
             </section>
             <section>
               <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{copy.suggested}</h4>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col divide-y divide-border border-y border-border">
                 {questions.map((item) => (
-                  <button key={item} type="button" className="rounded border border-border px-3 py-2 text-left text-sm" onClick={() => void ask(item)}>
-                    {item}
+                  <button key={item} type="button" className="flex items-start gap-2 px-2 py-3 text-left text-sm hover:bg-muted focus-visible:outline focus-visible:outline-ring" onClick={() => void ask(item)}>
+                    <CornerDownRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span>{item}</span>
                   </button>
                 ))}
               </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractFilingDocument } from "../filing-document";
+import { extractFilingDocument, decodeFilingEntities } from "../filing-document";
 import { filingFreshnessCopy, suggestedFilingQuestions } from "../filing-copy";
 
 const ADT_8K = `
@@ -15,6 +15,12 @@ This analysis indicated an approximate implied per share equity value reference 
 `;
 
 describe("filing document extract", () => {
+  it("decodes filing punctuation and spacing without interpreting markup", () => {
+    expect(decodeFilingEntities("&#8220;Company&#x201d;&#160;Company&#8217;s &amp; Co."))
+      .toBe("“Company” Company’s & Co.");
+    expect(decodeFilingEntities("&amp;#8220; &lt;script&gt; &#1114112;"))
+      .toBe("“ <script> &#1114112;");
+  });
   it("grounds ADT 8-K bullets in the Item 8.01 disclosure", () => {
     const extract = extractFilingDocument(ADT_8K);
     expect(extract.items.some((item) => /Item 8\.01/i.test(item))).toBe(true);
