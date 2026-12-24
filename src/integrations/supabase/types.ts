@@ -12092,6 +12092,10 @@ export type Database = {
         }
         Returns: Json
       }
+      public_sec_filing_coverage_v1: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       publish_screener_sync_staged_generation_v1: {
         Args: {
           p_expected_state_version: number

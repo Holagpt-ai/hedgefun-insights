@@ -715,6 +715,13 @@
       "when": 1798131233152,
       "tag": "0101_sec_massive_filing_date_cutover",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1798134530481,
+      "tag": "0102_public_sec_filing_coverage_v1",
+      "breakpoints": true
     }
   ]
 }
