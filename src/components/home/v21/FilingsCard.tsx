@@ -1,29 +1,36 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
 import { fetchHomepageFilings } from "@/lib/homepage/homepage-filings";
-import { homepageIntelligenceCopy } from "@/lib/homepage/homepage-intelligence";
+import { filingCopy, filingFreshnessCopy } from "@/lib/filings/filing-copy";
+import { filingDetailSearch } from "@/components/filings/FilingDetailHost";
 import { publicStockDetailPath } from "@/lib/public/public-workflow-links";
 import { useHomepageCopy } from "./HomepageTabs";
 import { HomepageExplainButton } from "./HomepageIntelligenceContext";
 
 export function FilingsCard() {
   const { copy, lang } = useHomepageCopy();
-  const labels = homepageIntelligenceCopy[lang];
+  const labels = filingCopy[lang];
+  const [params, setParams] = useSearchParams();
   const query = useQuery({ queryKey: ["homepage-public-filings", new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
   }).format(new Date())], queryFn: fetchHomepageFilings, staleTime: 300_000 });
+  const freshness = query.data?.coverage
+    ? filingFreshnessCopy(query.data.coverage, lang)
+    : labels.unverified;
   return <section className="hp-card hp-grow" aria-labelledby="hp-filings-title">
-    <div className="hp-head"><h2 id="hp-filings-title">{labels.filingTitle}</h2><Link to="/calendar">{copy.viewAll}</Link></div>
-    <p className="hp-data-note">{labels.filingWindow} · {labels.filingCoverage}</p>
-    {query.isLoading ? <p role="status">{labels.loading}</p> : query.isError ? <p role="status">{labels.filingError}</p>
-      : !query.data?.rows.length ? <p className="hp-empty">{labels.filingEmpty}</p>
+    <div className="hp-head"><h2 id="hp-filings-title">{labels.title}</h2><Link to="/calendar">{copy.viewAll}</Link></div>
+    <p className="hp-data-note">{labels.window} · {freshness}</p>
+    {query.isLoading ? <p role="status">{labels.loading}</p> : query.isError ? <p role="status">{labels.error}</p>
+      : !query.data?.rows.length ? <p className="hp-empty">{labels.empty}</p>
       : <ul className="hp-brief">{query.data.rows.map((row) => <li key={row.id}>
         <div className="hp-head"><TickerQuickViewLink symbol={row.symbol} href={publicStockDetailPath(row.symbol)} className="text-[var(--hp-blue)] hover:underline" />
           <HomepageExplainButton context={{ kind: "filing", id: row.id }} subject={row.title} /></div>
-        <a href={row.url} target="_blank" rel="noopener noreferrer">{row.title}</a>
+        <button type="button" className="text-left text-[var(--hp-blue)] hover:underline" onClick={() => {
+          setParams(new URLSearchParams(filingDetailSearch(row.id, row.date, params)), { replace: false });
+        }}>{row.title}</button>
         <small>{row.source} · {row.date}</small>
       </li>)}</ul>}
-    {query.data?.partial && <p className="hp-data-note">{labels.filingPartial}</p>}
+    {query.data?.partial && <p className="hp-data-note">{labels.partial}</p>}
   </section>;
 }

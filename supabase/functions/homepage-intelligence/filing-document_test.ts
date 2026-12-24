@@ -1,0 +1,16 @@
+import { extractFilingDocument } from "./filing-document.ts";
+
+function check(value: unknown, message: string) { if (!value) throw new Error(message); }
+
+Deno.test("ADT 8-K extract stays grounded in Item 8.01", () => {
+  const extract = extractFilingDocument(`
+    ADT Inc. Current Report
+    Item 8.01 Other Events.
+    As previously disclosed, on October 29, 2026, ADT Inc. entered into an Agreement and Plan of Merger with Abode Parent, LLC.
+    Following the filing of the Definitive Proxy Statement, three complaints have been filed by purported stockholders of the Company.
+    The merger consideration of $10.00 per share remains the disclosed cash amount in this supplemental 8-K.
+  `);
+  check(extract.items.some((item) => item.includes("Item 8.01")), "item extracted");
+  check(extract.bullets.join(" ").includes("Agreement and Plan of Merger"), "grounded bullet");
+  check(extract.excerpt.startsWith("Item 8.01"), "excerpt starts at the item disclosure");
+});

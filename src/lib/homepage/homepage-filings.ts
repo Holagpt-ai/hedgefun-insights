@@ -1,24 +1,93 @@
 import { supabase } from "@/integrations/supabase/client";
 import { etTodayParts } from "@/lib/homepage/calendar-month";
-import { selectHomepageFilings, type FilingRow } from "./homepage-filing-selection";
+import { selectHomepageFiling, selectHomepageFilings, type FilingRow, type HomepageFiling } from "./homepage-filing-selection";
+import type { FilingCoverageStatus } from "@/lib/filings/filing-copy";
+
+const WINDOW_DAYS = 7;
+const PAGE_SIZE = 500;
+const MAX_PAGES_PER_DAY = 4;
+
+type RpcPage = { rows?: FilingRow[]; has_more?: boolean; total_count?: number };
+
+const client = supabase as unknown as {
+  rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: RpcPage | FilingCoverageStatus | null; error: unknown }>;
+};
+
+function shiftIsoDate(iso: string, deltaDays: number): string {
+  const start = new Date(iso + "T12:00:00Z");
+  start.setUTCDate(start.getUTCDate() + deltaDays);
+  return start.toISOString().slice(0, 10);
+}
+
+async function fetchDayRows(day: string): Promise<{ rows: FilingRow[]; partial: boolean }> {
+  const rows: FilingRow[] = [];
+  let partial = false;
+  for (let page = 0; page < MAX_PAGES_PER_DAY; page++) {
+    const { data, error } = await client.rpc("public_catalyst_calendar_range_v1", {
+      p_from: day, p_to: day, p_limit: PAGE_SIZE, p_offset: page * PAGE_SIZE,
+    });
+    if (error) throw error;
+    const pageRows = Array.isArray((data as RpcPage | null)?.rows) ? (data as RpcPage).rows! : [];
+    rows.push(...pageRows);
+    const hasMore = (data as RpcPage | null)?.has_more === true;
+    if (!hasMore) return { rows, partial };
+    partial = true;
+  }
+  return { rows, partial };
+}
+
+export async function fetchHomepageFilingCoverage(): Promise<FilingCoverageStatus> {
+  const { data, error } = await client.rpc("public_sec_filing_coverage_v1", {});
+  if (error || !data || typeof data !== "object") {
+    return { verified: false, ingestionPaused: null, latestFilingDate: null };
+  }
+  const row = data as Record<string, unknown>;
+  const latest = typeof row.latest_filing_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.latest_filing_date)
+    ? row.latest_filing_date
+    : null;
+  return {
+    verified: row.verified === true,
+    ingestionPaused: typeof row.ingestion_paused === "boolean" ? row.ingestion_paused : null,
+    latestFilingDate: latest,
+  };
+}
 
 export async function fetchHomepageFilings() {
   const today = etTodayParts().iso;
-  const start = new Date(today + "T12:00:00Z");
-  start.setUTCDate(start.getUTCDate() - 6);
-  const from = start.toISOString().slice(0, 10);
-  const rows: FilingRow[] = [];
-  let hasMore = false;
-  // The public RPC is bounded. Flag truncation instead of claiming complete coverage.
-  const client = supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) =>
-    Promise<{ data: { rows?: FilingRow[]; has_more?: boolean } | null; error: unknown }> };
-  for (let page = 0; page < 3; page++) {
-    const { data, error } = await client.rpc("public_catalyst_calendar_range_v1",
-      { p_from: from, p_to: today, p_limit: 500, p_offset: page * 500 });
-    if (error) throw error;
-    rows.push(...(Array.isArray(data?.rows) ? data.rows : []));
-    hasMore = data?.has_more === true;
-    if (!hasMore) break;
+  const collected: FilingRow[] = [];
+  let partial = false;
+  let latestFilingDate: string | null = null;
+  for (let offset = 0; offset < WINDOW_DAYS; offset++) {
+    const day = shiftIsoDate(today, -offset);
+    const page = await fetchDayRows(day);
+    partial = partial || page.partial;
+    collected.push(...page.rows);
+    const selectedToday = selectHomepageFilings(page.rows, 50);
+    if (!latestFilingDate && selectedToday[0]) latestFilingDate = selectedToday[0].date;
+    if (selectHomepageFilings(collected).length >= 6 && latestFilingDate) break;
   }
-  return { rows: selectHomepageFilings(rows), partial: hasMore, date: today };
+  const coverage = await fetchHomepageFilingCoverage();
+  return {
+    rows: selectHomepageFilings(collected),
+    partial,
+    date: today,
+    coverage: {
+      ...coverage,
+      latestFilingDate: coverage.latestFilingDate ?? latestFilingDate,
+    } satisfies FilingCoverageStatus,
+  };
+}
+
+export async function fetchPublicFilingById(id: string, date?: string | null): Promise<HomepageFiling | null> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
+  const today = etTodayParts().iso;
+  const days = date && /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? [date]
+    : Array.from({ length: WINDOW_DAYS }, (_, offset) => shiftIsoDate(today, -offset));
+  for (const day of days) {
+    const page = await fetchDayRows(day);
+    const match = page.rows.find((row) => row.id === id);
+    if (match) return selectHomepageFiling(match);
+  }
+  return null;
 }

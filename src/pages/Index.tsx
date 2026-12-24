@@ -15,12 +15,15 @@ import { FeatureGridV21 } from "@/components/home/v21/FeatureGridV21";
 import { MarketNewsV21 } from "@/components/home/v21/MarketNewsV21";
 import { TrendingNowRail } from "@/components/home/v21/TrendingNowRail";
 import { FilingsCard } from "@/components/home/v21/FilingsCard";
+import { FilingDetailHost } from "@/components/filings/FilingDetailHost";
+import { useHomepageCopy } from "@/components/home/v21/HomepageTabs";
 import { MarketOverviewCard } from "@/components/home/v21/MarketOverviewCard";
 import { HomepageV21Ipos } from "@/components/home/v21/HomepageV21Ipos";
 import { HomepageV21Footer } from "@/components/home/v21/HomepageV21Footer";
 import "@/components/home/v21/homepage-v21.css";
 
 const Index = () => {
+  const { lang } = useHomepageCopy();
 
   usePageSeo({
     title: `${BRAND.name} — ${HOMEPAGE_V21_HEADLINE}`,
@@ -67,6 +70,7 @@ const Index = () => {
           <FilingsCard />
         </div>
       </div>
+      <FilingDetailHost lang={lang} />
 
       <div className="hp-disclaimer">
         <Disclaimer />

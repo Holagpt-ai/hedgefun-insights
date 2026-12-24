@@ -1,4 +1,4 @@
-import { homepageRolloutAllowsUser, allowedHomepageTier, homepageFollowUps, isHomepageStatusRequest, isSecArchive, parseHomepageRequest, safeSourceUrl } from "./policy.ts";
+import { homepageRolloutAllowsUser, allowedHomepageTier, homepageFollowUps, isFilingBriefRequest, isHomepageStatusRequest, isSecArchive, parseHomepageRequest, safeSourceUrl } from "./policy.ts";
 
 function equal(actual: unknown, expected: unknown) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("Expected " + JSON.stringify(expected) + ", got " + JSON.stringify(actual));
@@ -24,6 +24,10 @@ Deno.test("homepage status probe requires the exact bounded action", () => {
   equal(isHomepageStatusRequest([]), false);
   equal(isHomepageStatusRequest(null), false);
 });
+Deno.test("filing brief requests require a UUID event id", () => {
+  equal(isFilingBriefRequest({ action: "filing_brief", id: "2083cf7f-7995-47e6-a094-e831ded40cf3" }), true);
+  equal(isFilingBriefRequest({ action: "filing_brief", id: "ADT" }), false);
+});
 Deno.test("server plan policy prevents tier escalation", () => {
   equal(allowedHomepageTier("deep", "free"), "fast");
   equal(allowedHomepageTier("standard", "unknown"), "fast");
@@ -33,6 +37,7 @@ Deno.test("server plan policy prevents tier escalation", () => {
 });
 Deno.test("source URL validation rejects spoofed SEC hosts and insecure links", () => {
   equal(isSecArchive("https://www.sec.gov/Archives/edgar/data/123/123456789024000001/report.htm"), true);
+  equal(isSecArchive("https://www.sec.gov/Archives/edgar/data/1703056/0001628280-26-081143.txt"), true);
   equal(isSecArchive("https://sec.gov.evil.example/Archives/edgar/data/123/123456789024000001/report.htm"), false);
   equal(safeSourceUrl("javascript:alert(1)"), null);
   equal(safeSourceUrl("https://user:pass@example.com"), null);

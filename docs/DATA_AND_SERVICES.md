@@ -48,7 +48,8 @@ V2 publication RPC `replace_radar_v22_candidates_v1` (pending `20261110193000`) 
 | Action Center | `src/pages/dashboard/ActionCenter.tsx`, `src/lib/action-center/` |
 | AI Analyst | `src/pages/dashboard/AIAnalyst.tsx`, `src/lib/ai-analyst/`, `supabase/functions/chat/` |
 | Journal | `src/journal/` |
-| Homepage | `src/pages/Index.tsx`, `src/lib/homepage/`, `homepage-intelligence` |
+| Homepage | `src/pages/Index.tsx`, `src/lib/homepage/`, `src/lib/filings/`, `homepage-intelligence` (`filing_brief` plus existing Ask/Explain actions) |
+| Filings and announcements | Public catalyst RPC, `src/components/filings/`, coverage RPC `public_sec_filing_coverage_v1` (unapplied until Lovable Cloud) |
 | Charts / visual intelligence | `src/lib/chart/`, `src/components/charts/`, `src/lib/visual-intelligence/`. Client bars still come from `market-data` aggregates (15-minute delayed). |
 | Operations Control Center | `src/lib/ops/`, `src/pages/admin/AdminOperationsPage.tsx`. Reads `screener_feed_state`, `radar_v22_feed_state`, and the admin-only RPC `get_ops_scanner_diagnostics_v1` (Batch 213 migration `20261106200000`, not applied until Lovable Cloud approval). |
 | Public mover tabs | `src/lib/markets/movers-integrity.ts`, `src/pages/markets/PremarketPage.tsx` |

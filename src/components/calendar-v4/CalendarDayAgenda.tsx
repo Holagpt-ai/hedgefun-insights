@@ -12,6 +12,7 @@ interface Props {
   events: CalendarV4Event[];
   onPin: (symbol: string, event: CalendarV4Event) => void;
   onOpenChart: (symbol: string, event: CalendarV4Event) => void;
+  onOpenFiling?: (event: CalendarV4Event) => void;
   selectedEventId: string | null;
   loading?: boolean;
 }
@@ -21,7 +22,7 @@ function formatTime(t: string | null): string {
   return t.slice(0, 5);
 }
 
-export function CalendarDayAgenda({ date, events, onPin, onOpenChart, selectedEventId, loading }: Props) {
+export function CalendarDayAgenda({ date, events, onPin, onOpenChart, onOpenFiling, selectedEventId, loading }: Props) {
   const { add, isAdded } = useAddToWatchlist();
   const heading = new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
     weekday: "long",
@@ -60,7 +61,11 @@ export function CalendarDayAgenda({ date, events, onPin, onOpenChart, selectedEv
                         {sym}
                       </button>
                     ) : null}
-                    <span>{ev.title}</span>
+                    {onOpenFiling ? (
+                      <button type="button" className="text-left hover:underline" onClick={() => onOpenFiling(ev)}>
+                        {ev.title}
+                      </button>
+                    ) : <span>{ev.title}</span>}
                     <span className={cn("cal-badge type", chipClassForCategory(ev.legendCategory))}>
                       {ev.legendCategory.replace("_", " ")}
                     </span>

@@ -32,10 +32,23 @@ import { CalendarFullChart } from "@/components/calendar-v4/CalendarFullChart";
 import { CalendarPinnedIntelligence } from "@/components/calendar-v4/CalendarPinnedIntelligence";
 import { CalendarPowerSection } from "@/components/calendar-v4/CalendarPowerSection";
 import type { CalendarV4Event } from "@/lib/calendar-v4/contract";
+import { HomepageIntelligenceProvider } from "@/components/home/v21/HomepageIntelligenceContext";
+import { FilingDetailHost } from "@/components/filings/FilingDetailHost";
+import { FILING_QUERY } from "@/lib/filings/filing-copy";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { getEffectiveLanguage } from "@/config/locale-v1.policy";
+import { useLocation } from "react-router-dom";
 import "@/components/calendar-v4/calendar-v4.css";
+
+function isFilingCalendarEvent(event: CalendarV4Event): boolean {
+  return event.provider === "sec_edgar" || event.provider === "company_ir" || event.legendCategory === "sec_filing";
+}
 
 export default function CatalystCalendarPage() {
   const url = useCalendarUrlState();
+  const { language } = useLanguage();
+  const { pathname } = useLocation();
+  const lang = getEffectiveLanguage(language, pathname) === "es" ? "es" : "en";
   const today = etTodayParts();
   const watchlist = useCalendarWatchlistSymbols();
   const feed = useCalendarV4Feed(url.viewYear, url.viewMonth, url.selectedDate);
@@ -111,7 +124,13 @@ export default function CatalystCalendarPage() {
   const pinTicker = (symbol: string, event: CalendarV4Event) => {
     setPinnedSymbol(symbol.toUpperCase());
     setPinnedEvent(event);
-    url.patch({ [CALENDAR_V4_QUERY.event]: event.eventId });
+    url.patch({
+      [CALENDAR_V4_QUERY.event]: event.eventId,
+      [CALENDAR_V4_QUERY.date]: event.eventDate,
+      ...(isFilingCalendarEvent(event)
+        ? { [FILING_QUERY.event]: event.eventId, [FILING_QUERY.date]: event.eventDate }
+        : { [FILING_QUERY.event]: null, [FILING_QUERY.date]: null }),
+    });
   };
 
   const openChart = (symbol: string, event: CalendarV4Event | null) => {
@@ -164,6 +183,7 @@ export default function CatalystCalendarPage() {
   );
 
   return (
+    <HomepageIntelligenceProvider>
     <div className="cal-v4-page cal-muse">
       <header className="cal-page-head">
         <div>
@@ -250,7 +270,6 @@ export default function CatalystCalendarPage() {
             onSelectEvent={(ev) => {
               url.setSelectedDate(ev.eventDate);
               pinTicker(ev.symbols[0] ?? "", ev);
-              url.patch({ [CALENDAR_V4_QUERY.event]: ev.eventId });
             }}
             onHoverSymbol={(sym, ev) => {
               if (sym && ev) {
@@ -288,6 +307,7 @@ export default function CatalystCalendarPage() {
           events={dayEvents}
           onPin={pinTicker}
           onOpenChart={openChart}
+          onOpenFiling={(ev) => pinTicker(ev.symbols[0] ?? "", ev)}
           selectedEventId={url.highlightedEventId}
           loading={feed.selectedDayLoading}
         />
@@ -303,6 +323,8 @@ export default function CatalystCalendarPage() {
       <CalendarPowerSection />
 
       <CalendarFullChart open={chartOpen} onOpenChange={setChartOpen} symbol={chartSymbol} event={chartEvent} />
+      <FilingDetailHost lang={lang} />
     </div>
+    </HomepageIntelligenceProvider>
   );
 }

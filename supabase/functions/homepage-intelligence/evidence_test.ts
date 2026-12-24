@@ -10,6 +10,10 @@ const sec = {
 };
 Deno.test("SEC evidence requires matching official archive, accession and security attribution", () => {
   check(sourceFromEvent(sec)?.name === "SEC EDGAR", "valid SEC source");
+  check(sourceFromEvent({
+    ...sec,
+    source_url: "https://www.sec.gov/Archives/edgar/data/123/1234567890-26-000001.txt",
+  })?.url.includes(".txt"), "complete submission txt accepted");
   for (const patch of [
     { source_url: "https://www.sec.gov.evil.example/Archives/edgar/data/123/123456789026000001/report.htm" },
     { dedupe_key: "sec:1234567890-26-000001:MSFT" },
