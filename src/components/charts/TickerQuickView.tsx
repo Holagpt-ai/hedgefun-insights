@@ -10,7 +10,7 @@ import {
 import { visualIntelligenceCopy, type VisualIntelligenceLang } from "@/lib/visual-intelligence/copy";
 import { VisualIntelligenceAction } from "./VisualIntelligenceAction";
 
-const StocksistChart = lazy(() => import("./StocksistChart"));
+const QuickViewPlot = lazy(() => import("./TradeCanvasPlots").then(({ TradeCanvasSparkline }) => ({ default: TradeCanvasSparkline })));
 
 export const TICKER_QUICK_VIEW_CLOSE_DELAY_MS = 180;
 
@@ -134,13 +134,25 @@ export function TickerQuickView({
     </div>
   );
 
-  const renderChart = () => (
-    open ? (
-      <Suspense fallback={<div className="mt-2 h-[140px] animate-pulse rounded bg-muted" />}>
-        <StocksistChart data={series} ticker={symbol} height={140} hideToolbar chartType="area" />
-      </Suspense>
-    ) : null
-  );
+  const closes = series.map((bar) => bar.close).filter((price) => Number.isFinite(price) && price > 0);
+  const lastClose = closes.at(-1);
+  const chartLabel = lang === "es" ? `Evolución del precio de ${symbol}` : `${symbol} price trend`;
+  const renderChart = () => open && lastClose != null ? (
+    <div className="mt-2">
+      <p className="text-xs font-semibold tabular-nums">
+        {new Intl.NumberFormat(lang === "es" ? "es-US" : "en-US", {
+          style: "currency", currency: "USD", maximumFractionDigits: lastClose < 1 ? 4 : 2,
+        }).format(lastClose)}
+      </p>
+      {closes.length > 1 && (
+        <div className="mt-1 h-28 w-full overflow-hidden rounded bg-muted/30">
+          <Suspense fallback={<div className="h-full animate-pulse bg-muted" />}>
+            <QuickViewPlot values={closes} positive={lastClose >= closes[0]} label={chartLabel} />
+          </Suspense>
+        </div>
+      )}
+    </div>
+  ) : null;
 
   return (
     <div
@@ -175,7 +187,7 @@ export function TickerQuickView({
           id={tooltipId}
           role="dialog"
           aria-labelledby={`${tooltipId}-title`}
-          className="absolute left-0 top-full z-40 mt-0 hidden w-[280px] max-w-[90vw] rounded border border-border bg-background p-3 pt-4 shadow-lg md:block"
+          className="absolute left-0 top-full z-40 mt-0 hidden w-[320px] max-w-[90vw] rounded border border-border bg-background p-3 pt-4 shadow-lg md:block"
           data-testid="ticker-quick-view-preview"
           onMouseEnter={openDesktop}
           onPointerEnter={openDesktop}

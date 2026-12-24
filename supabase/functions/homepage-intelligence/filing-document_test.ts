@@ -1,4 +1,4 @@
-import { extractFilingDocument } from "./filing-document.ts";
+import { extractFilingDocument, filingPlainText } from "./filing-document.ts";
 
 function check(value: unknown, message: string) { if (!value) throw new Error(message); }
 
@@ -13,4 +13,9 @@ Deno.test("ADT 8-K extract stays grounded in Item 8.01", () => {
   check(extract.items.some((item) => item.includes("Item 8.01")), "item extracted");
   check(extract.bullets.join(" ").includes("Agreement and Plan of Merger"), "grounded bullet");
   check(extract.excerpt.startsWith("Item 8.01"), "excerpt starts at the item disclosure");
+});
+
+Deno.test("filing text decodes EDGAR numeric punctuation and spacing", () => {
+  const text = filingPlainText("<p>&#8220;Company&#x201D;&#160;Company&#8217;s report</p>");
+  check(text === "“Company” Company’s report", "numeric entities decoded before extraction");
 });

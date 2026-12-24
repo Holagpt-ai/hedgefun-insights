@@ -8,20 +8,26 @@ export type FilingDocumentExtract = {
   excerpt: string;
 };
 
-function decodeEntities(value: string): string {
-  return value
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">");
+function decodeFilingEntities(value: string): string {
+  const named: Readonly<Record<string, string>> = {
+    nbsp: " ", amp: "&", quot: '"', apos: "'", lt: "<", gt: ">",
+    lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—", hellip: "…",
+  };
+  return value.replace(/&(?:amp;)?(#(?:x[0-9a-f]+|[0-9]+)|[a-z]+);/gi, (entity, code: string) => {
+    const normalized = code.toLowerCase();
+    if (!normalized.startsWith("#")) return named[normalized] ?? entity;
+    const hex = normalized.startsWith("#x");
+    const point = Number.parseInt(normalized.slice(hex ? 2 : 1), hex ? 16 : 10);
+    return point > 0 && point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff)
+      ? String.fromCodePoint(point)
+      : entity;
+  });
 }
 
 export function filingPlainText(raw: string): string {
   const withoutScripts = raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ");
   const withoutTags = withoutScripts.replace(/<[^>]+>/g, " ");
-  return decodeEntities(withoutTags).replace(/\s+/g, " ").trim();
+  return decodeFilingEntities(withoutTags).replace(/\s+/g, " ").trim();
 }
 
 function clip(value: string, max = MAX_BULLET_CHARS): string {

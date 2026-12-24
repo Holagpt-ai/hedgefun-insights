@@ -1,11 +1,10 @@
-## 2026-12-24 — Filings & Announcements
+## 2026-12-24 — Filing panel and ticker preview follow-up
 
-- [PR #393](https://github.com/Holagpt-ai/hedgefun-insights/pull/393) on `cursor/filings-announcements-v1`, implementation `1200ca8729b3357d4f3e260694398591a9b2bd6c`, from `origin/main` `111f9dc3`. Not merged.
-- Homepage Filings now reads the public catalyst feed newest-day first and accepts official complete-submission `.txt` links. Signed out, the card lists the Dec 23 ADT 8-K (`2083cf7f-7995-47e6-a094-e831ded40cf3`) with freshness copy that stays unverified until `public_sec_filing_coverage_v1` is applied.
-- Homepage and Catalyst Calendar open the same panel at `?filing=<id>&filingDate=YYYY-MM-DD`. Local checks covered that ADT event signed out, on a 390-wide mobile sheet and a 1280 desktop sheet, in English and Spanish. Ask Stocksist prompts for sign-in. Grounded bullets stay on the source-only fallback until `homepage-intelligence` is deployed in Lovable Cloud.
-- Checks that passed locally: typecheck, build, `verify:migrations`, `test:integrity`, `integrity`, 13 focused Vitest tests, 13 Deno homepage-intelligence tests.
-- Not applied or deployed: migration `20261224170000_public_sec_filing_coverage_v1.sql` and the `homepage-intelligence` filing brief. Production SEC remains paused at revision 15.
-- Next approved step: review this pull request. Do not merge, apply the coverage RPC, or deploy the Edge function until the owner asks.
+PR #394 adds shared caching and one bounded retry for public filing briefs across Homepage and Catalyst Calendar. It decodes filing punctuation and uses arrow-led question rows, a company and delayed-price header, and a price-only ticker preview. The December 23 ADT 8-K and the ADBT preview still require production verification after merge and a scoped `homepage-intelligence` deployment. No migration or recurring SEC operation is part of this release.
+
+## 2026-12-24 — Filings & Announcements rollout
+
+PR #393 was squash-merged at `301f0080` after CI and the Vercel preview passed. Lovable Cloud applied the coverage RPC at managed ledger ID 104 and deployed only `homepage-intelligence`. Both live entry points opened the same December 23 ADT 8-K. The homepage retrieved document takeaways, while Calendar showed the public-source fallback on recheck. Some takeaways included encoded HTML punctuation. The existing recurring SEC stream was active at revision 16 and was not changed by the filings release.
 
 ## 2026-12-24 - SEC prevalidated checkpoint
 
