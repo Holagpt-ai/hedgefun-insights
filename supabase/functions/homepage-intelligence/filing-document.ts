@@ -28,6 +28,7 @@ function normalizeFilingSpacing(value: string): string {
   return value.replace(/\s+/g, " ").trim()
     .replace(/[“‘] +/g, (match) => match[0])
     .replace(/ +[”’]/g, (match) => match[match.length - 1])
+    .replace(/ +([,;])/g, "$1")
     .replace(/" +([^"]*?\S) +"/g, '"$1"');
 }
 
@@ -46,17 +47,30 @@ function clip(value: string, max = MAX_BULLET_CHARS): string {
 function sentences(value: string): string[] {
   const parts: string[] = [];
   let start = 0;
-  for (const boundary of value.matchAll(/(?<=[.!?“”"])\s+(?=[A-Z“"])/g)) {
+  let parentheses = 0;
+  for (const boundary of value.matchAll(/[()]|(?<=[.!?…”"])\s+(?=[A-Z“"])/g)) {
+    const token = boundary[0];
+    if (token === "(") {
+      parentheses += 1;
+      continue;
+    }
+    if (token === ")") {
+      parentheses = Math.max(0, parentheses - 1);
+      continue;
+    }
+    if (parentheses > 0) continue;
     const end = boundary.index!;
     const part = value.slice(start, end).trim();
-    if (!/[.!?][”"]?$/.test(part) || /\b(?:v|vs|no|nos|inc|corp|ltd|co|al|u\.s|n\.a)\.$/i.test(part)) continue;
+    if (!/[.!?][”"]?$/.test(part) || /(?:\b(?:v|vs|no|nos|inc|corp|ltd|co|al|mr|ms|mrs|dr|fla|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)|\b(?:[a-z]\.)+[a-z])\.$/i.test(part)) continue;
     if (part.length >= 40) parts.push(part);
-    start = end + boundary[0].length;
+    start = end + token.length;
   }
   const tail = value.slice(start).trim();
   if (tail.length >= 40) parts.push(tail);
   return parts;
 }
+
+const ITEM_502_HEADING = /^(Item\s+5\.02\b)[.:\s]+Departure of Directors or Certain Officers;\s*Election of Directors;\s*Appointment of Certain Officers;\s*Compensatory Arrangements of Certain Officers[.:\s]*/i;
 
 function disclosureText(text: string): string {
   const itemAt = text.search(/\bItem\s+\d+\.\d+\b/i);
@@ -69,7 +83,7 @@ function disclosureText(text: string): string {
 export function extractFilingDocument(raw: string): FilingDocumentExtract {
   const text = filingPlainText(raw).slice(0, 80_000);
   const disclosure = disclosureText(text);
-  const items = [...disclosure.matchAll(/\bItem\s+(\d+\.\d+)\s+([A-Z][^.]{0,80})/g)]
+  const items = [...disclosure.matchAll(/\bItem\s+(\d+\.\d+)[.:]?\s+([A-Z][^.]{0,80})/g)]
     .map((match) => `Item ${match[1]} ${match[2].trim()}`)
     .filter((item, index, all) => all.indexOf(item) === index)
     .slice(0, 6);
@@ -78,7 +92,8 @@ export function extractFilingDocument(raw: string): FilingDocumentExtract {
   const itemStarts = [...disclosure.matchAll(/\bItem\s+\d+\.\d+\b/gi)].map((match) => match.index!);
   const itemBlocks = itemStarts.map((start, index) => disclosure.slice(start, itemStarts[index + 1]));
   for (const block of itemBlocks) {
-    for (const sentence of sentences(block)) {
+    const body = block.replace(ITEM_502_HEADING, "");
+    for (const sentence of sentences(body)) {
       if (/^(Item\s+\d+\.\d+|Check the appropriate|Indicate by check mark)/i.test(sentence)) continue;
       bullets.push(clip(sentence));
       if (bullets.length >= MAX_BULLETS) break;
@@ -86,7 +101,7 @@ export function extractFilingDocument(raw: string): FilingDocumentExtract {
     if (bullets.length >= MAX_BULLETS) break;
   }
   if (!bullets.length) {
-    for (const sentence of sentences(disclosure).slice(0, 8)) {
+    for (const sentence of sentences(disclosure.replace(ITEM_502_HEADING, "")).slice(0, 8)) {
       if (/securities and exchange commission|washington, d\.c/i.test(sentence)) continue;
       bullets.push(clip(sentence));
       if (bullets.length >= MAX_BULLETS) break;

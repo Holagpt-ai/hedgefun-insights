@@ -5,7 +5,7 @@ import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuic
 import { fetchHomepageFilings } from "@/lib/homepage/homepage-filings";
 import { filingCopy, filingFreshnessCopy } from "@/lib/filings/filing-copy";
 import { filingBriefQuery } from "@/lib/filings/filing-brief";
-import { filingPreview, filingPublication } from "@/lib/filings/filing-preview";
+import { filingDisclosurePreview, filingPreview, filingPublication } from "@/lib/filings/filing-preview";
 import { filingDetailSearch } from "@/components/filings/FilingDetailHost";
 import { publicStockDetailPath } from "@/lib/public/public-workflow-links";
 import { useHomepageCopy } from "./HomepageTabs";
@@ -52,10 +52,7 @@ export function FilingsCard() {
       : <ul className="hp-brief">{rows.map((row, index) => {
         const brief = briefs[index]?.data;
         const publication = filingPublication(brief?.acceptedAt ?? row.publishedAt, lang);
-        const firstTakeaway = brief?.bullets[0];
-        const preview = firstTakeaway && firstTakeaway.length > 155
-          ? firstTakeaway.slice(0, 154).replace(/\s+\S*$/, "") + "…"
-          : firstTakeaway ?? filingPreview(row, lang);
+        const preview = filingDisclosurePreview(brief?.bullets ?? []) ?? filingPreview(row, lang);
         return <li key={row.id}>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1"><TickerQuickViewLink symbol={row.symbol} href={publicStockDetailPath(row.symbol)} className="text-[var(--hp-blue)] hover:underline" />
           {row.companyName && <span className="min-w-0 text-muted-foreground">{row.companyName}</span>}
@@ -66,7 +63,7 @@ export function FilingsCard() {
         <small>{row.source} · {row.date}{publication && <> · <time dateTime={publication.iso}>
           {publication.easternDate === row.date ? "" : publication.easternDate + " "}{publication.clock}
         </time> · {publication.age}</>}</small>
-        {preview && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{preview}</p>}
+        {preview && <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{preview}</p>}
       </li>;
       })}</ul>}
     {query.data?.partial && <p className="hp-data-note">{labels.partial}</p>}
