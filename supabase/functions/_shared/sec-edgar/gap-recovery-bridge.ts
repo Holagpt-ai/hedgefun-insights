@@ -1,6 +1,15 @@
-import { SEC_LATEST_FILINGS_MAX_PAGES } from "./checkpoint.ts";
 import { buildLatestFilingsAtomUrl, parseLatestFilingsAtom, SEC_INCLUDED_FORMS, SEC_LATEST_FILINGS_PAGE_SIZE, type SecFeedEntry, type SecFetchResult } from "./ingest.ts";
 import { secIssuerIdentityKey } from "./sec-filing-attribution.ts";
+
+// Recovery can span several filing dates. The ordinary ingestion budget is independent.
+export const SEC_RECOVERY_BRIDGE_MAX_PAGES = 100;
+const BRIDGE_PAGE_OVERLAP = 10;
+const PAGE_STRIDE = SEC_LATEST_FILINGS_PAGE_SIZE - BRIDGE_PAGE_OVERLAP;
+
+function sameFiling(left: SecFeedEntry, right: SecFeedEntry): boolean {
+  return left.accession_number === right.accession_number && left.cik === right.cik &&
+    left.form_type === right.form_type && left.accepted_at === right.accepted_at;
+}
 
 export type FreshFeedBridgeEvidence = {
   status: "complete";
@@ -37,7 +46,7 @@ export function evaluateFreshFeedBridge(input: {
   expectedRevision: number;
   coverageEnd: string;
 }): { ok: true; evidence: FreshFeedBridgeEvidence } | { ok: false; error: string; missingEligible: string[] } {
-  if (input.pagesFetched < 1 || input.pagesFetched > SEC_LATEST_FILINGS_MAX_PAGES) {
+  if (input.pagesFetched < 1 || input.pagesFetched > SEC_RECOVERY_BRIDGE_MAX_PAGES) {
     return { ok: false, error: "BRIDGE_PAGE_BUDGET", missingEligible: [] };
   }
   const persistedIssuer = input.persistedIssuerAccessions ?? new Set<string>();
@@ -105,9 +114,9 @@ export async function walkFreshFeedBridge(input: {
   const entries: BridgeFeedEntry[] = [];
   const feed: SecFeedEntry[] = [];
   let page0Accessions: string[] = [];
-  let previousFirst = "";
-  for (let page = 0; page < SEC_LATEST_FILINGS_MAX_PAGES; page += 1) {
-    const res = await input.fetchSec(buildLatestFilingsAtomUrl(page * SEC_LATEST_FILINGS_PAGE_SIZE));
+  let previousPage: SecFeedEntry[] = [];
+  for (let page = 0; page < SEC_RECOVERY_BRIDGE_MAX_PAGES; page += 1) {
+    const res = await input.fetchSec(buildLatestFilingsAtomUrl(page * PAGE_STRIDE));
     if (!res.ok) return { ok: false, error: res.reason ?? "PROVIDER_ERROR", missingEligible: [], feed, pagesFetched: page, page0Accessions };
     const parsed = parseLatestFilingsAtom(res.text);
     if (parsed.length > SEC_LATEST_FILINGS_PAGE_SIZE) {
@@ -119,12 +128,26 @@ export async function walkFreshFeedBridge(input: {
     if (page > 0 && parsed.length === 0) {
       return { ok: false, error: "BRIDGE_INCOMPLETE_MATERIAL", missingEligible: [], feed, pagesFetched: page + 1, page0Accessions };
     }
-    if (page > 0 && parsed[0]?.accession_number === previousFirst) {
-      return { ok: false, error: "BRIDGE_INCONSISTENT_PAGE", missingEligible: [], feed, pagesFetched: page + 1, page0Accessions };
+    let continuation = 0;
+    if (page > 0) {
+      // New filings can shift offsets between requests. Match the full shared prefix
+      // to a suffix of the previous page before accepting any unseen records.
+      const tail = previousPage[previousPage.length - 1];
+      continuation = parsed.findIndex((entry, index) =>
+        index >= BRIDGE_PAGE_OVERLAP - 1 && sameFiling(tail, entry) &&
+        index < previousPage.length &&
+        parsed.slice(0, index + 1).every((overlap, i) =>
+          sameFiling(previousPage[previousPage.length - index - 1 + i], overlap)
+        )
+      ) + 1;
+      if (continuation === 0 || continuation === parsed.length) {
+        return { ok: false, error: "BRIDGE_INCONSISTENT_PAGE", missingEligible: [], feed, pagesFetched: page + 1, page0Accessions };
+      }
+    } else {
+      page0Accessions = parsed.map((entry) => entry.accession_number);
     }
-    previousFirst = parsed[0]?.accession_number ?? previousFirst;
-    if (page === 0) page0Accessions = parsed.map((entry) => entry.accession_number);
-    for (const entry of parsed) {
+    previousPage = parsed;
+    for (const entry of parsed.slice(continuation)) {
       feed.push(entry);
       entries.push({
         accession: entry.accession_number,
@@ -139,7 +162,7 @@ export async function walkFreshFeedBridge(input: {
       persistedAccessions: input.persistedAccessions,
       persistedIssuerAccessions: input.persistedIssuerAccessions,
       pagesFetched: page + 1,
-      exhaustedPageBudget: page + 1 >= SEC_LATEST_FILINGS_MAX_PAGES,
+      exhaustedPageBudget: page + 1 >= SEC_RECOVERY_BRIDGE_MAX_PAGES,
       expectedRevision: input.expectedRevision,
       coverageEnd: input.coverageEnd,
     });
@@ -152,8 +175,11 @@ export async function walkFreshFeedBridge(input: {
     ) {
       return { ...evaluated, feed, pagesFetched: page + 1, page0Accessions };
     }
+    if (parsed.length < SEC_LATEST_FILINGS_PAGE_SIZE) {
+      return { ok: false, error: "BRIDGE_INCOMPLETE_MATERIAL", missingEligible: [], feed, pagesFetched: page + 1, page0Accessions };
+    }
   }
-  return { ok: false, error: "BRIDGE_BUDGET_EXHAUSTED", missingEligible: [], feed, pagesFetched: SEC_LATEST_FILINGS_MAX_PAGES, page0Accessions };
+  return { ok: false, error: "BRIDGE_BUDGET_EXHAUSTED", missingEligible: [], feed, pagesFetched: SEC_RECOVERY_BRIDGE_MAX_PAGES, page0Accessions };
 }
 
 export function freshAnchorsBoundToWalk(page0: readonly string[], proposed: readonly string[]): boolean {

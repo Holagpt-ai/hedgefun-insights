@@ -288,7 +288,7 @@ export async function runSecGapRecoveryPartition(
     if (lookedUp.status !== "found") return { ok: false, status: 409, error: "RECOVERY_NOT_INITIALIZED" };
     let loaded = lookedUp.state;
 
-    const leased = await deps.store.tryAcquireLease(deps.runId, 120);
+    const leased = await deps.store.tryAcquireLease(deps.runId, 300);
     if (leased === null) return { ok: false, status: 500, error: "DATABASE_ERROR" };
     if (!leased) return { ok: false, status: 409, error: "RECOVERY_LEASE_BUSY" };
 
@@ -463,7 +463,7 @@ export async function runSecGapRecoveryPartition(
           error: bridgeResult.error,
           details: bridgeResult.error === "BRIDGE_UNRESOLVED_ISSUER"
             ? unresolvedIssuerDiagnostics(bridgeResult.feed, bridgeUniverse)
-            : undefined,
+            : { pages_fetched: bridgeResult.pagesFetched, entries_scanned: bridgeResult.feed.length },
         };
       }
       if (!deps.store.recordBridgeEvidence) {

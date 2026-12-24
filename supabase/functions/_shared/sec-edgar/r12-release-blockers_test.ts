@@ -23,43 +23,59 @@ Deno.test("bridge confirmation rejects partial mapping and incomplete writes", (
   if (partial.ok || partial.error !== "BRIDGE_PARTIAL_WRITE") throw new Error("missing dedupe evidence must fail closed");
 });
 
-Deno.test("bounded bridge can reach a recovered accession after page zero", async () => {
-  const page = (accession: string, form: string) => `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">
+function bridgeFeed(accessions: string[], form: string): string {
+  return `<feed xmlns="http://www.w3.org/2005/Atom">${accessions.map((accession) => `
     <entry>
       <title>${form} - EXAMPLE (0001045810) (Filer)</title>
       <id>urn:tag:sec.gov,2008:accession-number=${accession}</id>
-      <updated>2026-12-12T12:00:00-05:00</updated>
+      <updated>2026-12-22T12:00:00-05:00</updated>
       <category term="${form}" scheme="https://www.sec.gov/" />
-    </entry></feed>`;
-  let calls = 0;
+    </entry>`).join("")}</feed>`;
+}
+
+Deno.test("recovery bridge reaches a boundary beyond the ordinary 20-page budget", async () => {
+  const entries = Array.from({ length: 2050 }, (_, i) => `0001045810-26-${String(2050 - i).padStart(6, "0")}`);
+  const boundary = entries.at(-1)!;
+  const offsets: number[] = [];
   const walked = await walkFreshFeedBridge({
-    fetchSec: async () => {
-      calls += 1;
-      const body = calls === 1
-        ? page("0001045810-26-000099", "8-K")
-        : page("0000320193-24-000123", "10-Q");
-      return { ok: true, status: 200, text: body, json: null };
+    fetchSec: async (url) => {
+      const offset = Number(new URL(url).searchParams.get("start"));
+      offsets.push(offset);
+      return { ok: true, status: 200, text: bridgeFeed(entries.slice(offset, offset + 100), "4"), json: null };
     },
-    recoveredAccessions: new Set(["0000320193-24-000123"]),
-    persistedAccessions: new Set(["0000320193-24-000123"]),
+    recoveredAccessions: new Set([boundary]),
+    persistedAccessions: new Set([boundary]),
     expectedRevision: 15,
-    coverageEnd: "2026-12-03",
+    coverageEnd: "2026-12-22",
   });
-  if (walked.ok || walked.error !== "BRIDGE_ELIGIBLE_UNPERSISTED") {
-    throw new Error(`page zero must not be treated as the whole bridge: ${walked.ok ? "ok" : walked.error}`);
+  if (!walked.ok || walked.evidence.boundary_accession !== boundary || walked.pagesFetched !== 23) {
+    throw new Error(`must prove the older boundary: ${walked.ok ? walked.pagesFetched : walked.error}`);
   }
-  if (walked.page0Accessions[0] !== "0001045810-26-000099") throw new Error("fresh anchors must come from page zero of this walk");
-  if (freshAnchorsBoundToWalk(walked.page0Accessions, ["0000320193-24-000123"])) {
-    throw new Error("a later-page boundary must not replace the page-zero anchors");
+  if (offsets[1] !== 90 || walked.feed.length !== entries.length || walked.evidence.excluded_forms !== entries.length - 1) {
+    throw new Error("page overlap must preserve and count each record once");
   }
-  const confirmed = confirmEligiblePersistence({
-    requiredAccessions: walked.missingEligible,
-    expectedDedupeKeys: ["sec:0001045810-26-000099:NVDA"],
-    presentAccessions: new Set(walked.missingEligible),
-    presentDedupeKeys: new Set(["sec:0001045810-26-000099:NVDA"]),
-    unmappedAccessions: [],
+  if (walked.page0Accessions[0] !== entries[0] || freshAnchorsBoundToWalk(walked.page0Accessions, [boundary])) {
+    throw new Error("fresh anchors must come from page zero of this walk");
+  }
+});
+
+Deno.test("recovery bridge rejects an offset shift even when the later page contains the boundary", async () => {
+  const entries = Array.from({ length: 101 }, (_, i) => `0001045810-26-${String(101 - i).padStart(6, "0")}`);
+  const boundary = entries.at(-1)!;
+  const walked = await walkFreshFeedBridge({
+    fetchSec: async (url) => {
+      const offset = Number(new URL(url).searchParams.get("start"));
+      const page = offset === 0 ? entries.slice(0, 100) : [boundary];
+      return { ok: true, status: 200, text: bridgeFeed(page, "4"), json: null };
+    },
+    recoveredAccessions: new Set([boundary]),
+    persistedAccessions: new Set([boundary]),
+    expectedRevision: 15,
+    coverageEnd: "2026-12-22",
   });
-  if (!confirmed.ok) throw new Error(confirmed.error);
+  if (walked.ok || walked.error !== "BRIDGE_INCONSISTENT_PAGE" || walked.pagesFetched !== 2) {
+    throw new Error("a moving feed must not bridge over missing entries");
+  }
 });
 
 Deno.test("historical anchor accounting keeps the original requirements", () => {
