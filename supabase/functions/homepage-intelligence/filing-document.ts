@@ -1,5 +1,5 @@
-const MAX_BULLETS = 3;
-const MAX_BULLET_CHARS = 280;
+const MAX_BULLETS = 5;
+const MAX_BULLET_CHARS = 1800;
 const MAX_DOCUMENT_BYTES = 400_000;
 
 export type FilingDocumentExtract = {
@@ -24,10 +24,17 @@ function decodeFilingEntities(value: string): string {
   });
 }
 
+function normalizeFilingSpacing(value: string): string {
+  return value.replace(/\s+/g, " ").trim()
+    .replace(/[“‘] +/g, (match) => match[0])
+    .replace(/ +[”’]/g, (match) => match[match.length - 1])
+    .replace(/" +([^"]*?\S) +"/g, '"$1"');
+}
+
 export function filingPlainText(raw: string): string {
   const withoutScripts = raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ");
   const withoutTags = withoutScripts.replace(/<[^>]+>/g, " ");
-  return decodeFilingEntities(withoutTags).replace(/\s+/g, " ").trim();
+  return normalizeFilingSpacing(decodeFilingEntities(withoutTags));
 }
 
 function clip(value: string, max = MAX_BULLET_CHARS): string {
@@ -37,10 +44,18 @@ function clip(value: string, max = MAX_BULLET_CHARS): string {
 }
 
 function sentences(value: string): string[] {
-  return value
-    .split(/(?<=[.!?])\s+(?=[A-Z“"])/)
-    .map((part) => part.trim())
-    .filter((part) => part.length >= 40);
+  const parts: string[] = [];
+  let start = 0;
+  for (const boundary of value.matchAll(/(?<=[.!?“”"])\s+(?=[A-Z“"])/g)) {
+    const end = boundary.index!;
+    const part = value.slice(start, end).trim();
+    if (!/[.!?][”"]?$/.test(part) || /\b(?:v|vs|no|nos|inc|corp|ltd|co|al|u\.s|n\.a)\.$/i.test(part)) continue;
+    if (part.length >= 40) parts.push(part);
+    start = end + boundary[0].length;
+  }
+  const tail = value.slice(start).trim();
+  if (tail.length >= 40) parts.push(tail);
+  return parts;
 }
 
 function disclosureText(text: string): string {
@@ -60,7 +75,8 @@ export function extractFilingDocument(raw: string): FilingDocumentExtract {
     .slice(0, 6);
 
   const bullets: string[] = [];
-  const itemBlocks = [...disclosure.matchAll(/\bItem\s+\d+\.\d+\b[\s\S]{0,1200}/g)].map((match) => match[0]);
+  const itemStarts = [...disclosure.matchAll(/\bItem\s+\d+\.\d+\b/gi)].map((match) => match.index!);
+  const itemBlocks = itemStarts.map((start, index) => disclosure.slice(start, itemStarts[index + 1]));
   for (const block of itemBlocks) {
     for (const sentence of sentences(block)) {
       if (/^(Item\s+\d+\.\d+|Check the appropriate|Indicate by check mark)/i.test(sentence)) continue;
@@ -101,4 +117,20 @@ export async function fetchOfficialFilingDocument(url: string, userAgent: string
   const buffer = new Uint8Array(await response.arrayBuffer());
   if (!buffer.byteLength || buffer.byteLength > MAX_DOCUMENT_BYTES) return null;
   return new TextDecoder("utf-8", { fatal: false }).decode(buffer);
+}
+
+const easternOffset = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York", timeZoneName: "longOffset",
+});
+
+export function filingAcceptedAt(document: string): string | null {
+  const stamp = /<ACCEPTANCE-DATETIME>[ \t]*(\d{14})(?!\d)/i.exec(document.slice(0, 16_384))?.[1];
+  if (!stamp) return null;
+  const [, y, m, d, h, min, sec] = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(stamp)!;
+  const clock = `${y}-${m}-${d}T${h}:${min}:${sec}`;
+  const asUtc = new Date(`${clock}Z`);
+  if (!Number.isFinite(asUtc.getTime()) || !asUtc.toISOString().startsWith(clock)) return null;
+  const offset = easternOffset.formatToParts(asUtc).find((part) => part.type === "timeZoneName")?.value;
+  if (!offset || !/^GMT[+-]\d{2}:\d{2}$/.test(offset)) return null;
+  return new Date(clock + offset.slice(3)).toISOString();
 }

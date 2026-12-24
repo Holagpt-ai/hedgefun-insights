@@ -1,3 +1,7 @@
+## 2026-12-24 — Filing timestamps and expanded disclosures
+
+The homepage shows the reported filing or announcement time in Eastern time when available. Visible SEC rows can use the official submission header and a short excerpt from the same filing brief used by the panel. When that document is unavailable, metadata from the public record supplies the available time and topic. The six-row, seven-calendar-day homepage window still rolls forward on refresh, and dated detail links resolve independently of that window. The shared panel shows the first three disclosure points and lets readers expand additional points. Both filing extractors normalize quote spacing and keep legal citations together. This release requires only a scoped `homepage-intelligence` deploy after merge.
+
 ## 2026-12-24 — Filings & Announcements
 
 Homepage Filings reads the public feed newest-day first, including complete-submission SEC `.txt` links, and reports freshness from verified ingestion status when `public_sec_filing_coverage_v1` is available. Homepage and Catalyst Calendar share a deep-linkable filing panel with source-grounded takeaways, the original source, suggested questions, and Ask Stocksist on the existing homepage AI limits. The panel falls back to the public source record when the filing document is unavailable. [PR #393](https://github.com/Holagpt-ai/hedgefun-insights/pull/393) records implementation `1200ca8729b3357d4f3e260694398591a9b2bd6c` and was squash-merged as `301f0080bf4ba1a146ac4dc1242ac87f7417ebf0` after CI and Vercel preview passed.
