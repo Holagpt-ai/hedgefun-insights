@@ -16,7 +16,7 @@ function identities(entries: SecFeedEntry[]) {
 
 export function compareFilingDateIndex(date: string, text: string, entries: SecFeedEntry[]) {
   const parsed = parseEdgarDailyMasterIndex(text);
-  if (!text.endsWith("\n") || validateDailyIndexMaterial(parsed) || parsed.malformed_lines ||
+  if (validateDailyIndexMaterial(parsed) || parsed.malformed_lines ||
     parsed.entries.some((entry) => SEC_INCLUDED_FORMS.has(entry.form_type) && entry.filing_date !== date)) {
     return { ok: false as const, error: "OFFICIAL_INDEX_INCOMPLETE" };
   }

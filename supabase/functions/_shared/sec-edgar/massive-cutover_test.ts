@@ -32,3 +32,14 @@ Deno.test("independent daily index requires exact accession, CIK, form, and date
     throw new Error("wrong date or partial material must fail");
   }
 });
+
+Deno.test("official daily index accepts a complete final record without a newline", () => {
+  const result = compareFilingDateIndex(date, index.trimEnd(), [entry]);
+  if (!result.ok || result.count !== 1) throw new Error("complete final record must pass");
+  const missing = compareFilingDateIndex(date, index.trimEnd(), [
+    entry, { ...entry, accession_number: "0000320193-26-000002" },
+  ]);
+  if (missing.ok || missing.error !== "OFFICIAL_INDEX_COVERAGE_MISMATCH") {
+    throw new Error("a missing filing must still fail");
+  }
+});
