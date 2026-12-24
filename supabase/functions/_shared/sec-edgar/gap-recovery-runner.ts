@@ -40,7 +40,7 @@ import {
   type SecSyncSummary,
 } from "./ingest.ts";
 import { secIssuerIdentityKey } from "./sec-filing-attribution.ts";
-import { normalizeAnchorAccessions, type CheckpointAnchorLoad } from "./checkpoint.ts";
+import { normalizeAnchorAccessions, walkLatestFilingsPages, type CheckpointAnchorLoad } from "./checkpoint.ts";
 import { classifySecNonPublicationDay } from "./sec-non-publication-calendar.ts";
 
 export type GapRecoveryRunResult =
@@ -374,6 +374,29 @@ export async function runSecGapRecoveryPartition(
         coverageEnd: loaded.coverage_end,
         classifyEntry,
       });
+      if (bridgeResult.ok || bridgeResult.error === "BRIDGE_ELIGIBLE_UNPERSISTED" ||
+        bridgeResult.error === "BRIDGE_ISSUER_EVIDENCE_UNPERSISTED") {
+        const proposedAnchors = normalizeAnchorAccessions(bridgeResult.page0Accessions);
+        if (!proposedAnchors) return { ok: false, status: 409, error: "FRESH_ANCHORS_INVALID" };
+
+        // Re-fetch the feed independently against the proposed checkpoint before bridge writes.
+        const validation = await walkLatestFilingsPages(deps.secFetch, proposedAnchors);
+        if (!validation.ok) {
+          const status = validation.httpStatus === 403 || validation.httpStatus === 429
+            ? validation.httpStatus
+            : 409;
+          return { ok: false, status, error: validation.reason };
+        }
+        if (!validation.boundaryReached) {
+          return { ok: false, status: 409, error: "INDEPENDENT_VALIDATION_BOUNDARY_MISSING" };
+        }
+        if (validation.entries.some((entry) => classifyEntry(entry) === "unresolved")) {
+          return { ok: false, status: 422, error: "INDEPENDENT_VALIDATION_ISSUER_UNRESOLVED" };
+        }
+        const validationRows = toCatalystRowsFromSec(validation.entries, bridgeUniverse.map, emptySecSummary());
+        const existing = await deps.store.findExistingDedupeKeys(validationRows.map((row) => row.dedupe_key));
+        if (existing === null) return { ok: false, status: 500, error: "DATABASE_ERROR" };
+      }
       for (let attempt = 0; attempt < 2 && !bridgeResult.ok; attempt += 1) {
         if (bridgeResult.error === "BRIDGE_ELIGIBLE_UNPERSISTED") {
           const persisted = await persistBridgeFilings(
@@ -461,6 +484,7 @@ export async function runSecGapRecoveryPartition(
         observedAt,
         headUpdatedAt,
         writeAuthorized: authorizeCheckpointAdvance && deps.writeEnabled,
+        independentBoundaryReached: true,
       });
       if (atomic === "denied") return { ok: false, status: 409, error: "WRITE_DISABLED" };
       if (atomic === "conflict") return { ok: false, status: 409, error: "CHECKPOINT_CONFLICT" };
@@ -476,8 +500,7 @@ export async function runSecGapRecoveryPartition(
           fresh_anchors: freshAnchors,
           overlap_accessions: freshAnchors.filter((accession) => gapAccessions.has(accession)),
           reconciliation_plan_validated: true,
-          independent_ingestion_dry_run_required: true,
-          post_reconcile_ingestion_would_reach_anchors: false,
+          independent_validation_passed: true,
           ingestion_paused_preserved: true,
         },
       };

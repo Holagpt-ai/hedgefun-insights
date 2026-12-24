@@ -18,14 +18,16 @@ Deno.test("reconcile RPC argument names match the SQL signature", async () => {
     observedAt: "2026-12-12T18:00:00.000Z",
     headUpdatedAt: "2026-12-12T17:00:00.000Z",
     writeAuthorized: true,
+    independentBoundaryReached: true,
   });
   if (result !== "ok") throw new Error(result);
   const sql = Deno.readTextFileSync("supabase/migrations/20261212220000_r12_sec_gap_recovery_integrity_v1.sql");
-  const signature = sql.match(/FUNCTION public\.reconcile_sec_edgar_gap_checkpoint_v1\(([\s\S]*?)\)\s*RETURNS text/);
+  const migration = Deno.readTextFileSync("supabase/migrations/20261224150000_sec_reconcile_prevalidated_checkpoint.sql");
+  const signature = migration.match(/FUNCTION public\.reconcile_sec_edgar_gap_checkpoint_v2\(([\s\S]*?)\)\s*RETURNS text/);
   if (!signature) throw new Error("reconcile signature missing");
   const params = [...signature[1].matchAll(/\bp_[a-z0-9_]+/g)].map((match) => match[0]);
   const sent = Object.keys(calls[0].args);
-  if (calls[0].name !== "reconcile_sec_edgar_gap_checkpoint_v1") throw new Error(calls[0].name);
+  if (calls[0].name !== "reconcile_sec_edgar_gap_checkpoint_v2") throw new Error(calls[0].name);
   if (sent.join(",") !== params.join(",")) {
     throw new Error(`PostgREST args ${sent.join(",")} do not match SQL ${params.join(",")}`);
   }

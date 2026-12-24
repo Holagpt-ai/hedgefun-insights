@@ -1,3 +1,7 @@
+## 2026-12-24 - SEC prevalidated checkpoint
+
+The recovery worker independently re-fetches Latest Filings against the proposed anchors before bridge writes. The service-only v2 reconcile RPC advances the canonical revision and records independent validation in the same transaction. A rejected validation leaves the prior revision paused. Production remains paused at rev 15. Dec 22 Massive overlap and Dec 23 attribution passed. The cutover still requires the live, bounded SEC bridge, independent prevalidation, managed migrations and writer setup, and a successful first Massive sync.
+
 ## 2026-12-23 — SEC refusal research (read-only, nothing changed)
 
 - At main `bdfcf6f3`, the source deployed on December 13, a refused ticker-map request returns 502 `CIK_MAP_UNAVAILABLE`. Only a refused daily-index request returns 403 `PROVIDER_FORBIDDEN` or 429 `PROVIDER_RATE_LIMITED`. The December 14 responses (requests 104676, 105285, 105693) carry the latter, so they came from the daily-index request. This rests on source and the deployment record. Running bytes were not read back, and no URL, refusal text or egress IP was stored.

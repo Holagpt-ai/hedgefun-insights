@@ -1,3 +1,7 @@
+## 2026-12-24 - SEC prevalidated checkpoint
+
+The recovery worker independently re-fetches Latest Filings against the proposed anchors before bridge writes. The service-only v2 reconcile RPC advances the canonical revision and records independent validation in the same transaction. A rejected validation leaves the prior revision paused. Production remains paused at rev 15. Dec 22 Massive overlap and Dec 23 attribution passed. The cutover still requires the live, bounded SEC bridge, independent prevalidation, managed migrations and writer setup, and a successful first Massive sync.
+
 ## 2026-12-23 — SEC Massive feed cutover preparation
 
 Official EDGAR backfill is complete through December 22 (58/58). Dec 14–22 ledger totals: 2,359 public Catalyst rows and 3,056 private issuer rows. Recurring SEC ingestion remains paused at canonical revision 15. Massive Dec 22 matched 276/276 public and 553/553 issuer ledger records by accession and CIK. The Dec 23 query before finalization returned zero.

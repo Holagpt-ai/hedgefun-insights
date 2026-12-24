@@ -13,6 +13,7 @@ class MemoryGapStore implements GapRecoveryStore {
   outcomes: Record<string, PartitionOutcomeRecord> = {};
   inserted: Record<string, unknown>[] = [];
   upsertCalls = 0;
+  bridgeEvidenceWrites = 0;
   lease = false;
   leaseHolder: string | null = null;
 
@@ -20,13 +21,18 @@ class MemoryGapStore implements GapRecoveryStore {
     const state = await this.load();
     return state ? { status: "found" as const, state } : { status: "absent" as const };
   }
+  async recordBridgeEvidence() {
+    this.bridgeEvidenceWrites += 1;
+    return true;
+  }
   async reconcileCheckpointAtomic(input: {
     leaseHolder: string;
     expectedRevision: number;
     freshAnchors: string[];
     writeAuthorized: boolean;
+    independentBoundaryReached: boolean;
   }) {
-    if (!input.writeAuthorized) return "denied" as const;
+    if (!input.writeAuthorized || !input.independentBoundaryReached) return "denied" as const;
     if (!this.lease || this.leaseHolder !== input.leaseHolder) return "conflict" as const;
     this.state = {
       ...this.state,
@@ -235,3 +241,48 @@ Deno.test("write mode dedupe lookup failure leaves recovery state unchanged", as
     throw new Error("completed Oct 26 partition must be preserved");
   }
 });
+for (const failValidation of [true, false]) {
+  Deno.test(`reconciliation only commits after independent feed validation (failure: ${failValidation})`, async () => {
+    const store = new MemoryGapStore();
+    store.state.status = "completed";
+    store.state.canonical_checkpoint_revision = 15;
+    const accession = store.state.historical_anchor_accessions[0];
+    const feed = `<feed xmlns="http://www.w3.org/2005/Atom"><entry>
+      <title>8-K - Apple Inc. (0000320193) (Filer)</title>
+      <id>urn:tag:sec.gov,2008:accession-number=${accession}</id>
+      <updated>2026-12-21T13:17:00-04:00</updated>
+      <summary type="html">Filed: 2026-12-21 AccNo: ${accession}</summary>
+      <link rel="alternate" href="https://www.sec.gov/Archives/edgar/data/320193/${accession}-index.htm" />
+      <category term="8-K" />
+    </entry></feed>`;
+    let feedRequests = 0;
+    const result = await runSecGapRecoveryPartition({
+      store,
+      secUserAgent: "Stocksist test",
+      secFetch: async (url) => {
+        if (url.includes("company_tickers_exchange")) {
+          return { ok: true, status: 200, text: "", json: { data: [[320193, "Apple Inc.", "AAPL", "Nasdaq"]] } };
+        }
+        feedRequests += 1;
+        if (feedRequests === 2 && failValidation) {
+          return { ok: false, status: 429, reason: "PROVIDER_RATE_LIMITED", retryAfterSeconds: 60 };
+        }
+        return { ok: true, status: 200, text: feed, json: null };
+      },
+      nowIso: () => "2026-12-24T14:00:00.000Z",
+      nowMs: () => Date.parse("2026-12-24T14:00:00.000Z"),
+      runId: "worker-a",
+      writeEnabled: true,
+    }, "reconcile_checkpoint", "", true);
+
+    if (feedRequests !== 2 || store.lease) throw new Error("expected a fresh second feed request and lease release");
+    if (failValidation) {
+      if (result.ok || result.status !== 429 || store.state.canonical_checkpoint_revision !== 15 ||
+        store.bridgeEvidenceWrites !== 0 || store.inserted.length !== 0) {
+        throw new Error(`failed validation must preserve revision 15 without writes: ${JSON.stringify(result)}`);
+      }
+    } else if (!result.ok || store.state.canonical_checkpoint_revision !== 16 || store.bridgeEvidenceWrites !== 1) {
+      throw new Error(`validated checkpoint should advance once: ${JSON.stringify(result)}`);
+    }
+  });
+}
