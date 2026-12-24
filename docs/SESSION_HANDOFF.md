@@ -1,6 +1,10 @@
+## 2026-12-24 — Filing timestamps and expanded disclosures
+
+The homepage shows the reported filing or announcement time in Eastern time when available. Visible SEC rows can use the official submission header and a short excerpt from the same filing brief used by the panel. When that document is unavailable, metadata from the public record supplies the available time and topic. The six-row, seven-calendar-day homepage window still rolls forward on refresh, and dated detail links resolve independently of that window. The shared panel shows the first three disclosure points and lets readers expand additional points. Both filing extractors normalize quote spacing and keep legal citations together. This release requires only a scoped `homepage-intelligence` deploy after merge.
+
 ## 2026-12-24 — Filing panel and ticker preview follow-up
 
-PR #394 adds shared caching and one bounded retry for public filing briefs across Homepage and Catalyst Calendar. It decodes filing punctuation and uses arrow-led question rows, a company and delayed-price header, and a price-only ticker preview. The December 23 ADT 8-K and the ADBT preview still require production verification after merge and a scoped `homepage-intelligence` deployment. No migration or recurring SEC operation is part of this release.
+PR #394 adds shared caching and one bounded retry for public filing briefs across Homepage and Catalyst Calendar. It decodes filing punctuation and uses arrow-led question rows, a company and delayed-price header, and a price-only ticker preview. PR #394 merged at `9887a0d4`, Lovable deployed `homepage-intelligence`, and both live ADT entry points showed Item 8.01 takeaways. No migration or recurring SEC operation is part of this release.
 
 ## 2026-12-24 — Filings & Announcements rollout
 

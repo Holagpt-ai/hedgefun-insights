@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { filingPreview, filingPublication } from "@/lib/filings/filing-preview";
 import { selectHomepageFilings, type FilingRow } from "../homepage-filing-selection";
 
 const row: FilingRow = {
@@ -38,4 +39,15 @@ describe("homepage filing selection", () => {
   it("deduplicates and sorts dates", () => {
     expect(selectHomepageFilings([row, row, { ...row, id: "b", event_date: "2026-12-17" }]).map(x => x.id)).toEqual(["b", "a"]);
   });
+});
+
+it("uses reported timestamps and SEC item metadata without inventing an announcement", () => {
+  const filing = selectHomepageFilings([{
+    ...row, title: "AAPL filed Form 8-K", description: "Form 8-K — Items 5.07 and 9.01",
+    published_at: "2026-12-23T17:30:00Z",
+  }])[0];
+  expect(filingPreview(filing, "en")).toBe("Shareholder voting results");
+  expect(filingPublication(filing.publishedAt, "en", Date.parse("2026-12-23T17:45:00Z")))
+    .toMatchObject({ easternDate: "2026-12-23", clock: "12:30 PM EST", age: "15 min. ago" });
+  expect(filingPublication(null, "en")).toBeNull();
 });

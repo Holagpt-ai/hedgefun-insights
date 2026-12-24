@@ -1,8 +1,8 @@
 ## 2026-12-24 — Filing briefs and ticker preview
 
 - Closed in production by PR #393: homepage filings are listed and headline links from Homepage and Catalyst Calendar open the same filing ID. The coverage RPC is live.
-- Open pending PR #394 production acceptance: the December 23 ADT 8-K returned source-only fallback on Calendar while Homepage rendered extracted takeaways with encoded punctuation. The proposed shared filing query caches successes and retries a transient failure once. Both extractors decode numeric entities.
-- Open pending PR #394 preview acceptance: the ADBT ticker hover chart was too compact to read. The proposed TradeCanvas price plot places the latest close and data timing outside the plot and links to the full chart.
+- Closed by PR #394: the December 23 ADT 8-K showed takeaways without raw HTML entities in both live entry points. Quote padding and legal sentence boundaries are covered by the follow-up release pending production verification.
+- Closed by PR #394: the ADBT quick view uses a TradeCanvas price plot with the latest close and data timing outside the plot.
 
 ## 2026-12-24 - SEC prevalidated checkpoint
 
