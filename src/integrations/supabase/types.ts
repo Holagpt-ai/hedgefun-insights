@@ -9360,6 +9360,56 @@ export type Database = {
         }
         Relationships: []
       }
+      sec_edgar_massive_checkpoint: {
+        Row: {
+          allowed_empty_dates: string[]
+          canonical_revision: number
+          generation: number
+          issuer_universe: NonNullable<Json>
+          replay_date: string
+          singleton: boolean
+          through_date: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allowed_empty_dates?: string[]
+          canonical_revision: number
+          generation?: number
+          issuer_universe: NonNullable<Json>
+          replay_date: string
+          singleton?: boolean
+          through_date: string
+          updated_at?: string
+        }
+        Update: {
+          allowed_empty_dates?: string[]
+          canonical_revision?: number
+          generation?: number
+          issuer_universe?: NonNullable<Json>
+          replay_date?: string
+          singleton?: boolean
+          through_date?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sec_edgar_massive_day_observation: {
+        Row: {
+          eligible_pairs: NonNullable<Json>
+          filing_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          eligible_pairs: NonNullable<Json>
+          filing_date: string
+        }
+        Update: {
+          eligible_pairs?: NonNullable<Json>
+          filing_date?: string
+        }
+        Relationships: []
+      }
       sec_edgar_sync_lease: {
         Row: {
           acquired_at: string
@@ -11427,6 +11477,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      commit_sec_edgar_massive_window_v1: {
+        Args: {
+          p_days: Json
+          p_generation: number
+          p_replay_date: string
+          p_through_date: string
+        }
+        Returns: Json
+      }
       community_waitlist_enroll_v1: {
         Args: {
           p_consent_version: string
@@ -11501,6 +11560,16 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      cutover_sec_edgar_massive_v1: {
+        Args: {
+          p_activate: boolean
+          p_boundary: string
+          p_days: Json
+          p_issuer_universe: Json
+          p_official_pairs: Json
+        }
+        Returns: Json
       }
       day_trade_qualification_apply_batch_v1: {
         Args: { p_batch: Json }
@@ -12058,6 +12127,19 @@ export type Database = {
           p_expected_revision: number
           p_fresh_anchors: Json
           p_head_updated_at: string
+          p_lease_holder: string
+          p_observed_at: string
+          p_recovery_id: string
+          p_write_authorized: boolean
+        }
+        Returns: string
+      }
+      reconcile_sec_edgar_gap_checkpoint_v2: {
+        Args: {
+          p_expected_revision: number
+          p_fresh_anchors: Json
+          p_head_updated_at: string
+          p_independent_boundary_reached: boolean
           p_lease_holder: string
           p_observed_at: string
           p_recovery_id: string
