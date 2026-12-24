@@ -4,11 +4,11 @@ import { secArchiveMatchesFiling } from "../filings/sec-archive.ts";
 export type FilingRow = {
   id: string; dedupe_key: string; symbol: string; title: string; source_name: string | null;
   source_url: string | null; provider: string; event_date: string; attribution_class: string | null; ticker_specific: boolean | null;
-  description?: string | null; company_name?: string | null; event_type?: string | null;
+  published_at?: string | null; description?: string | null; company_name?: string | null; event_type?: string | null;
 };
 export type HomepageFiling = {
   id: string; symbol: string; title: string; url: string; source: string; date: string; kind: "filing" | "announcement";
-  description: string | null; companyName: string | null;
+  publishedAt?: string | null; description: string | null; companyName: string | null;
 };
 
 export function selectHomepageFiling(row: FilingRow): HomepageFiling | null {
@@ -25,7 +25,7 @@ export function selectHomepageFiling(row: FilingRow): HomepageFiling | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(row.event_date)) return null;
   return {
     id: row.id, symbol: row.symbol, title: row.title, url, source: row.source_name || row.provider,
-    date: row.event_date, kind, description: row.description ?? null, companyName: row.company_name ?? null,
+    date: row.event_date, kind, publishedAt: row.published_at ?? null, description: row.description ?? null, companyName: row.company_name ?? null,
   };
 }
 

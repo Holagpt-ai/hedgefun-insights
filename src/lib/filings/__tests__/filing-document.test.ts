@@ -26,7 +26,13 @@ describe("filing document extract", () => {
     expect(extract.items.some((item) => /Item 8\.01/i.test(item))).toBe(true);
     expect(extract.bullets.join(" ")).toMatch(/Agreement and Plan of Merger|three complaints|\$10\.00/);
     expect(extract.bullets.length).toBeGreaterThan(0);
-    expect(extract.bullets.length).toBeLessThanOrEqual(3);
+    expect(extract.bullets.length).toBeLessThanOrEqual(5);
+  });
+
+  it("keeps complete legal citations and normalizes quote spacing", () => {
+    const { bullets } = extractFilingDocument("Item 8.01 Other Events. The Company (the &#8220; Company &#8221;) supplemented its proxy statement. Three complaints were filed against the Company, styled Clark v. ADT Inc., No. 123, and two related actions filed in the same court. The Company provided these supplemental disclosures in response.");
+    expect(bullets.join(" ")).toContain("the “Company”");
+    expect(bullets.join(" ")).toContain("Clark v. ADT Inc., No. 123, and two related actions filed in the same court.");
   });
 
   it("returns no bullets for empty documents", () => {

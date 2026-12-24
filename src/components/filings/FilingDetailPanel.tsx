@@ -7,7 +7,8 @@ import { AuthModals } from "@/components/auth/AuthModals";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { filingCopy, suggestedFilingQuestions, type FilingLang } from "@/lib/filings/filing-copy";
-import { decodeFilingEntities, extractFilingDocument } from "@/lib/filings/filing-document";
+import { decodeFilingEntities, extractFilingDocument, normalizeFilingSpacing } from "@/lib/filings/filing-document";
+import { filingPreview, filingPublication } from "@/lib/filings/filing-preview";
 import type { HomepageFiling } from "@/lib/homepage/homepage-filing-selection";
 import { homepageIntelligenceCopy, safeHomepageSourceUrl, type HomepageAnswer } from "@/lib/homepage/homepage-intelligence";
 import { useHomepageIntelligence } from "@/components/home/v21/HomepageIntelligenceContext";
@@ -40,7 +41,7 @@ async function fetchFilingBrief(id: string, language: FilingLang): Promise<Filin
     throw new FilingBriefError(response.status >= 500 || response.ok);
   }
   const textList = (value: unknown) => Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string").map(decodeFilingEntities)
+    ? value.filter((item): item is string => typeof item === "string").map((item) => normalizeFilingSpacing(decodeFilingEntities(item)))
     : [];
   const bullets = textList(body.bullets);
   if (body.documentAvailable !== true || !bullets.length) throw new FilingBriefError(true);
@@ -147,9 +148,12 @@ export function FilingDetailPanel({
     ? extractFilingDocument(filing.description).bullets
     : [];
   const takeaways = brief?.bullets ?? [];
+  const moreTakeaways = takeaways.slice(3);
+  const publication = filingPublication(filing.publishedAt, lang);
+  const preview = filingPreview(filing, lang);
   const topic = filing.kind === "filing" && /\breverse stock split\b/i.test(takeaways.join(" "))
     ? copy.reverseSplit
-    : filing.title;
+    : preview ?? filing.title;
   const errorMessage = answerError === "SIGNUP_PROMPT" ? copy.signIn
     : answerError === "GATED" ? copy.gated
     : answerError === "DAILY_LIMIT_REACHED" || answerError === "RATE_LIMITED" ? copy.rate
@@ -173,16 +177,26 @@ export function FilingDetailPanel({
               </p>
               <p className="text-xs text-muted-foreground">
                 {filing.kind === "filing" ? copy.filingKind : copy.announcementKind} · {filing.date}
+                {publication && <> · <time dateTime={publication.iso}>
+                  {publication.easternDate === filing.date ? "" : publication.easternDate + " "}{publication.clock}
+                </time> · {publication.age}</>}
               </p>
               <h3 className="text-sm font-semibold">{topic}</h3>
+              {topic !== filing.title && <p className="text-xs text-muted-foreground">{filing.title}</p>}
             </div>
           </SheetHeader>
           <div className="mt-4 space-y-4 text-sm">
             <section>
               <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{copy.takeaways}</h4>
               {briefLoading ? <p role="status">{copy.loading}</p>
-                : takeaways.length ? <ul className="list-disc space-y-1 pl-5">{takeaways.map((item) => <li key={item}>{item}</li>)}</ul>
+                : takeaways.length ? <ul className="list-disc space-y-1 pl-5">{takeaways.slice(0, 3).map((item) => <li key={item}>{item}</li>)}</ul>
                 : <p className="text-muted-foreground">{copy.sourceOnly}</p>}
+              {moreTakeaways.length > 0 && (
+                <details className="mt-3 rounded border border-border p-2">
+                  <summary className="cursor-pointer font-medium">{copy.moreDisclosures}</summary>
+                  <ul className="mt-2 list-disc space-y-2 pl-5">{moreTakeaways.map((item) => <li key={item}>{item}</li>)}</ul>
+                </details>
+              )}
               {!briefLoading && !takeaways.length && fallbackBullets.length ? (
                 <ul className="mt-2 list-disc space-y-1 pl-5">{fallbackBullets.map((item) => <li key={item}>{item}</li>)}</ul>
               ) : null}

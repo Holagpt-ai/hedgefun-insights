@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
 import { fetchHomepageFilings } from "@/lib/homepage/homepage-filings";
 import { filingCopy, filingFreshnessCopy } from "@/lib/filings/filing-copy";
+import { filingPreview, filingPublication } from "@/lib/filings/filing-preview";
 import { filingDetailSearch } from "@/components/filings/FilingDetailHost";
 import { publicStockDetailPath } from "@/lib/public/public-workflow-links";
 import { useHomepageCopy } from "./HomepageTabs";
@@ -14,7 +15,7 @@ export function FilingsCard() {
   const [params, setParams] = useSearchParams();
   const query = useQuery({ queryKey: ["homepage-public-filings", new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date())], queryFn: fetchHomepageFilings, staleTime: 300_000 });
+  }).format(new Date())], queryFn: fetchHomepageFilings, staleTime: 300_000, refetchInterval: 300_000 });
   const freshness = query.data?.coverage
     ? filingFreshnessCopy(query.data.coverage, lang)
     : labels.unverified;
@@ -23,15 +24,22 @@ export function FilingsCard() {
     <p className="hp-data-note">{labels.window} · {freshness}</p>
     {query.isLoading ? <p role="status">{labels.loading}</p> : query.isError ? <p role="status">{labels.error}</p>
       : !query.data?.rows.length ? <p className="hp-empty">{labels.empty}</p>
-      : <ul className="hp-brief">{query.data.rows.map((row) => <li key={row.id}>
+      : <ul className="hp-brief">{query.data.rows.map((row) => {
+        const publication = filingPublication(row.publishedAt, lang);
+        const preview = filingPreview(row, lang);
+        return <li key={row.id}>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1"><TickerQuickViewLink symbol={row.symbol} href={publicStockDetailPath(row.symbol)} className="text-[var(--hp-blue)] hover:underline" />
           {row.companyName && <span className="min-w-0 text-muted-foreground">{row.companyName}</span>}
           <HomepageExplainButton context={{ kind: "filing", id: row.id }} subject={row.title} className="hp-ask-icon ml-auto" /></div>
         <button type="button" className="text-left text-[var(--hp-blue)] hover:underline" onClick={() => {
           setParams(new URLSearchParams(filingDetailSearch(row.id, row.date, params)), { replace: false });
         }}>{row.title}</button>
-        <small>{row.source} · {row.date}</small>
-      </li>)}</ul>}
+        <small>{row.source} · {row.date}{publication && <> · <time dateTime={publication.iso}>
+          {publication.easternDate === row.date ? "" : publication.easternDate + " "}{publication.clock}
+        </time> · {publication.age}</>}</small>
+        {preview && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{preview}</p>}
+      </li>;
+      })}</ul>}
     {query.data?.partial && <p className="hp-data-note">{labels.partial}</p>}
   </section>;
 }
