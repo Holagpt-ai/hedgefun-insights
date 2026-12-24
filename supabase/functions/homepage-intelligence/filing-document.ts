@@ -1,6 +1,7 @@
 const MAX_BULLETS = 5;
 const MAX_BULLET_CHARS = 1800;
 const MAX_DOCUMENT_BYTES = 400_000;
+const MAX_SEC_PRIMARY_BYTES = 4_000_000;
 
 export type FilingDocumentExtract = {
   items: string[];
@@ -81,14 +82,30 @@ function disclosureText(text: string): string {
 }
 
 export function extractFilingDocument(raw: string): FilingDocumentExtract {
-  const text = filingPlainText(raw).slice(0, 80_000);
+  const fullText = filingPlainText(raw);
+  const text = fullText.slice(0, 80_000);
   const disclosure = disclosureText(text);
+  const form = /<TYPE>[ \t]*(10-Q|10-K|20-F)(?:\/A)?\b/i.exec(raw.slice(0, 32_000))?.[1];
+  if (form) {
+    const period = /\bfor the (?:quarterly period|fiscal year|year) ended\s+([A-Z][a-z]+ \d{1,2},\s+\d{4})\b/i.exec(text)?.[1];
+    const concern = /\bmanagement (?:believes|concluded|concludes) (?:that )?there is substantial doubt about the Company[’']s ability to continue as a going concern\b/i.test(fullText);
+    if (period) {
+      const label = form.toUpperCase() === "10-Q" ? "quarter" : "fiscal year";
+      const preview = "Reported results for the " + label + " ended " + period
+        + (concern ? " and disclosed substantial doubt about its ability to continue as a going concern." : ".");
+      return { items: [], bullets: [preview], excerpt: preview };
+    }
+  }
   const items = [...disclosure.matchAll(/\bItem\s+(\d+\.\d+)[.:]?\s+([A-Z][^.]{0,80})/g)]
     .map((match) => `Item ${match[1]} ${match[2].trim()}`)
     .filter((item, index, all) => all.indexOf(item) === index)
     .slice(0, 6);
 
-  const bullets: string[] = [];
+  const intro = /\bIntroductory Note\b\s+([\s\S]+?)(?=\bItem\s+9\.01[.:\s]+Financial Statements and Exhibits\b)/i.exec(text)?.[1];
+  const introSentences = intro ? sentences(intro) : [];
+  const acquisition = introSentences.find((line) => /\b(?:completed|closed)\b.{0,100}\bacquisition\b/i.test(line));
+  const amendment = introSentences.find((line) => /\bAmendment provides the required financial statements and pro forma financial information\b/i.test(line));
+  const bullets: string[] = [acquisition, amendment].flatMap((line) => line ? [clip(line)] : []);
   const itemStarts = [...disclosure.matchAll(/\bItem\s+\d+\.\d+\b/gi)].map((match) => match.index!);
   const itemBlocks = itemStarts.map((start, index) => disclosure.slice(start, itemStarts[index + 1]));
   for (const block of itemBlocks) {
@@ -129,9 +146,57 @@ export async function fetchOfficialFilingDocument(url: string, userAgent: string
   } catch {
     return null;
   }
-  const buffer = new Uint8Array(await response.arrayBuffer());
-  if (!buffer.byteLength || buffer.byteLength > MAX_DOCUMENT_BYTES) return null;
-  return new TextDecoder("utf-8", { fatal: false }).decode(buffer);
+  return readFilingResponse(response, isSecSubmission(finalUrl));
+}
+
+function isSecSubmission(url: string): boolean {
+  const parsed = new URL(url);
+  return /^(?:www\.)?sec\.gov$/i.test(parsed.hostname)
+    && /^\/Archives\/edgar\/data\/\d+\/(?:\d{18}\/)?\d{10}-\d{2}-\d{6}\.txt$/i.test(parsed.pathname);
+}
+
+/** Return the SEC header and the complete primary filing, omitting embedded exhibits. */
+export async function readFilingResponse(response: Response, secSubmission: boolean): Promise<string | null> {
+  const reader = response.body?.getReader();
+  if (!reader) return null;
+  const decoder = new TextDecoder();
+  const limit = secSubmission ? MAX_SEC_PRIMARY_BYTES : MAX_DOCUMENT_BYTES;
+  let bytes = 0;
+  let document = "";
+  let scanned = 0;
+  let primaryStart = -1;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        document += decoder.decode();
+        return document && bytes <= MAX_DOCUMENT_BYTES ? document : null;
+      }
+      const remaining = limit - bytes;
+      const chunk = value.subarray(0, remaining);
+      bytes += chunk.length;
+      document += decoder.decode(chunk, { stream: true });
+      if (secSubmission) {
+        if (primaryStart < 0) {
+          const type = /<DOCUMENT>[ \t\r\n]*<TYPE>[ \t]*(?:8-K|10-Q|10-K|20-F)(?:\/A)?(?=[ \t\r\n<])/i;
+          const match = type.exec(document.slice(scanned));
+          if (match) primaryStart = scanned + match.index;
+          else scanned = Math.max(0, document.length - 128);
+        }
+        if (primaryStart >= 0) {
+          const end = document.indexOf("</DOCUMENT>", Math.max(primaryStart, scanned));
+          if (end >= 0) {
+            const headerEnd = document.indexOf("<DOCUMENT>");
+            return document.slice(0, headerEnd) + document.slice(primaryStart, end + "</DOCUMENT>".length);
+          }
+          scanned = Math.max(primaryStart, document.length - 16);
+        }
+      }
+      if (bytes >= limit || value.length > remaining) return null;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
 }
 
 const easternOffset = new Intl.DateTimeFormat("en-US", {

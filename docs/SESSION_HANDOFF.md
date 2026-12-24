@@ -1,6 +1,10 @@
+## 2026-12-24 — Live homepage filing excerpt audit
+
+At PR #396, all six homepage records were audited. AIAI and AIR used generic form labels and lacked a time. Their official filings contain the quarter and going-concern disclosure, and the MRO Holdings acquisition financial-statement amendment, respectively. The filing brief now reads the primary document of a large SEC submission within a bounded stream, preserves the EDGAR header, and avoids reading exhibits. The homepage surfaces source-backed actions for short 8-K excerpts and identifies unavailable excerpts. Release verification covers all six visible records and leaves recurring SEC ingestion outside the change.
+
 ## 2026-12-24 — Filing citation and ALCO excerpt follow-up
 
-PR #395 is live at `3401941f`. Its production check verified ALCO’s December 23 acceptance time at 5:21 p.m. EST, but the card showed the standard Item 5.02 heading. On ADT, quote spacing was clean and `Clark v.` stayed together, but court abbreviations still split the citation. This follow-up preserves citations inside parentheticals and displays the named officer’s resignation intent and effective date from the disclosure. Production acceptance requires the updated Vercel frontend and only the `homepage-intelligence` Edge deployment.
+PR #395 is live at `3401941f`. Its production check verified ALCO’s December 23 acceptance time at 5:21 p.m. EST, but the card showed the standard Item 5.02 heading. On ADT, quote spacing was clean and `Clark v.` stayed together, but court abbreviations still split the citation. This follow-up preserves citations inside parentheticals and displays the named officer’s resignation intent and effective date from the disclosure. PR #396 merged at `3ac87d4a`. Live Homepage and Calendar showed the full ADT citation, and ALCO’s homepage card showed the CFO resignation and effective date.
 
 ## 2026-12-24 — Filing timestamps and expanded disclosures
 

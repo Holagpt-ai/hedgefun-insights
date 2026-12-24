@@ -152,7 +152,7 @@ async function filingBriefResponse(raw: unknown) {
       acceptedAt: document && row.provider === "sec_edgar" ? filingAcceptedAt(document) : null,
       source: sourceRecord,
     };
-    if (available) {
+    if (available || brief.acceptedAt) {
       filingBriefCache.delete(id);
       if (filingBriefCache.size >= 128) {
         const oldest = filingBriefCache.keys().next();
