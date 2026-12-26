@@ -1,3 +1,7 @@
+## 2026-12-26 — Filing button reliability
+
+On live PR #399, some Homepage and Day view filing clicks did not keep the shared detail panel open. These entry points now seed the filing record from the displayed row when it is already validated, so a click can open without a repeat day-feed lookup. The shared panel retains the selected URL and uses Close or Escape for dismissal. Direct filing links can still fetch their records. Vercel frontend only.
+
 ## 2026-12-24 — Filing briefs and ticker preview
 
 - Closed in production by PR #393: homepage filings are listed and headline links from Homepage and Catalyst Calendar open the same filing ID. The coverage RPC is live.

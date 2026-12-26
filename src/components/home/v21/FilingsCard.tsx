@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
-import { fetchHomepageFilings } from "@/lib/homepage/homepage-filings";
+import { fetchHomepageFilings, publicFilingQuery } from "@/lib/homepage/homepage-filings";
 import { filingCopy, filingFreshnessCopy } from "@/lib/filings/filing-copy";
 import { filingBriefQuery } from "@/lib/filings/filing-brief";
 import { filingDisclosurePreview, filingPreview, filingPublication } from "@/lib/filings/filing-preview";
@@ -12,6 +12,7 @@ import { useHomepageCopy } from "./HomepageTabs";
 import { HomepageExplainButton } from "./HomepageIntelligenceContext";
 
 export function FilingsCard() {
+  const queryClient = useQueryClient();
   const { copy, lang } = useHomepageCopy();
   const labels = filingCopy[lang];
   const [params, setParams] = useSearchParams();
@@ -59,6 +60,7 @@ export function FilingsCard() {
           {row.companyName && <span className="min-w-0 text-muted-foreground">{row.companyName}</span>}
           <HomepageExplainButton context={{ kind: "filing", id: row.id }} subject={row.title} className="hp-ask-icon ml-auto" /></div>
         <button type="button" className="text-left text-[var(--hp-blue)] hover:underline" onClick={() => {
+          queryClient.setQueryData(publicFilingQuery(row.id, row.date).queryKey, row);
           setParams(new URLSearchParams(filingDetailSearch(row.id, row.date, params)), { replace: false });
         }}>{row.title}</button>
         <small>{row.source} · {row.date}{publication && <> · <time dateTime={publication.iso}>
