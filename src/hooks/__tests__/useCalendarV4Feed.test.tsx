@@ -61,7 +61,10 @@ describe("useCalendarV4Feed selected-day supplement", () => {
 
     rerender({ selected: "2026-12-22" });
     await waitFor(() => expect(ids(result.current.events)).toEqual(["early", "other"]));
-    expect(fetchRange).toHaveBeenCalledWith("2026-12-22", "2026-12-22");
+    expect(fetchRange).toHaveBeenCalledWith("2026-12-22", "2026-12-22", {
+      complete: true,
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it("does not fetch the day when the month is complete", async () => {

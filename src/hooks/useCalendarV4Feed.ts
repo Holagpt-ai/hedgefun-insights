@@ -12,7 +12,7 @@ import {
 } from "@/lib/calendar-v4/normalize";
 import type { CalendarV4Event } from "@/lib/calendar-v4/contract";
 
-export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedDate: string, highlightedEventId: string | null) {
+export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedDate: string, highlightedEventId: string | null = null) {
   const etToday = etTodayParts().iso;
   const { from, to } = calendarCatalystQueryRange(viewYear, viewMonth, selectedDate);
   const catalystQuery = useQuery({
