@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -34,6 +35,8 @@ import { CalendarPowerSection } from "@/components/calendar-v4/CalendarPowerSect
 import type { CalendarV4Event } from "@/lib/calendar-v4/contract";
 import { HomepageIntelligenceProvider } from "@/components/home/v21/HomepageIntelligenceContext";
 import { FilingDetailHost } from "@/components/filings/FilingDetailHost";
+import { publicFilingQuery } from "@/lib/homepage/homepage-filings";
+import { selectHomepageFiling } from "@/lib/homepage/homepage-filing-selection";
 import { FILING_QUERY } from "@/lib/filings/filing-copy";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { getEffectiveLanguage } from "@/config/locale-v1.policy";
@@ -46,6 +49,7 @@ function isFilingCalendarEvent(event: CalendarV4Event): boolean {
 
 export default function CatalystCalendarPage() {
   const url = useCalendarUrlState();
+  const queryClient = useQueryClient();
   const { language } = useLanguage();
   const { pathname } = useLocation();
   const lang = getEffectiveLanguage(language, pathname) === "es" ? "es" : "en";
@@ -124,10 +128,26 @@ export default function CatalystCalendarPage() {
   const pinTicker = (symbol: string, event: CalendarV4Event) => {
     setPinnedSymbol(symbol.toUpperCase());
     setPinnedEvent(event);
+    const filing = event.dedupeKey ? selectHomepageFiling({
+      id: event.eventId,
+      dedupe_key: event.dedupeKey,
+      symbol: symbol.toUpperCase(),
+      title: event.title,
+      source_name: event.source,
+      source_url: event.sourceUrl,
+      provider: "sec_edgar",
+      event_date: event.eventDate,
+      description: event.description,
+      company_name: event.companyName,
+      published_at: event.publishedAt,
+      attribution_class: null,
+      ticker_specific: null,
+    }) : null;
+    if (filing) queryClient.setQueryData(publicFilingQuery(filing.id, filing.date).queryKey, filing);
     url.patch({
       [CALENDAR_V4_QUERY.event]: event.eventId,
       [CALENDAR_V4_QUERY.date]: event.eventDate,
-      ...(isFilingCalendarEvent(event)
+      ...(filing || isFilingCalendarEvent(event)
         ? { [FILING_QUERY.event]: event.eventId, [FILING_QUERY.date]: event.eventDate }
         : { [FILING_QUERY.event]: null, [FILING_QUERY.date]: null }),
     });

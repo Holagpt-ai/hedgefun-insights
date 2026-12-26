@@ -1,3 +1,7 @@
+## 2026-12-26 — Filing button reliability
+
+On live PR #399, some Homepage and Day view filing clicks did not keep the shared detail panel open. These entry points now seed the filing record from the displayed row when it is already validated, so a click can open without a repeat day-feed lookup. The shared panel retains the selected URL and uses Close or Escape for dismissal. Direct filing links can still fetch their records. Vercel frontend only.
+
 ## 2026-12-24 — AIR verified disclosure fallback
 
 PR #398 merged at `abd0e705`. The deployed Edge brief returned the AIR amendment sentence once and the live Calendar showed it once. A cold Homepage open still showed the source-only record. The shared panel can now display one reviewed Item 9.01 excerpt for issuer CIK 1750 and accession `0001104659-26-140617` while the dynamic brief is unavailable. A successful live brief takes precedence and is never combined with the reviewed excerpt. The official SEC source remains linked. This is a Vercel-only release and needs no Edge deploy, migration, or ingestion change.

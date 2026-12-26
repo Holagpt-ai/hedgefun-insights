@@ -1,25 +1,18 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { FilingDetailPanel } from "@/components/filings/FilingDetailPanel";
 import { FILING_QUERY, type FilingLang } from "@/lib/filings/filing-copy";
-import { fetchPublicFilingById } from "@/lib/homepage/homepage-filings";
-import type { HomepageFiling } from "@/lib/homepage/homepage-filing-selection";
+import { publicFilingQuery } from "@/lib/homepage/homepage-filings";
 import { HOMEPAGE_CALENDAR_QUERY } from "@/config/homepage-v21";
 
 export function FilingDetailHost({ lang }: { lang: FilingLang }) {
   const [params, setParams] = useSearchParams();
   const filingId = params.get(FILING_QUERY.event);
   const filingDate = params.get(FILING_QUERY.date) ?? params.get(HOMEPAGE_CALENDAR_QUERY.date);
-  const [filing, setFiling] = useState<HomepageFiling | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!filingId) { setFiling(null); return; }
-    void fetchPublicFilingById(filingId, filingDate).then((row) => {
-      if (!cancelled) setFiling(row);
-    });
-    return () => { cancelled = true; };
-  }, [filingDate, filingId]);
+  const { data: filing = null } = useQuery({
+    ...publicFilingQuery(filingId ?? "", filingDate),
+    enabled: Boolean(filingId),
+  });
 
   const close = () => {
     const next = new URLSearchParams(params);
