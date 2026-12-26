@@ -1,3 +1,7 @@
+## 2026-12-26 — CAL-01 Calendar coverage and syndication
+
+[PR #403](https://github.com/Holagpt-ai/hedgefun-insights/pull/403), implementation commit `302b334dc0e80dad7c55b18a081f05cc82d17a6b`, is open. Focused tests cover all 18,776 rows and a week extending into January, plus DDC-style GlobeNewswire duplicates and links to either copy. After the approved Vercel release, check late-December month cells, the week snapshot, and one December 23 DDC tender offer. The next queued development item is QT-03 replay monitoring. Recurring SEC ingestion was untouched.
+
 ## 2026-12-26 — Filing question request isolation
 
 Suggested Questions and Ask Stocksist use the shared panel and the filing ID in its current query. Source inspection found that an earlier answer could resolve after selecting another filing or question. The panel now isolates state by filing and cancels superseded requests. The existing sign-in gate, model routing, and filing briefs are unchanged. This is a frontend-only fix.
