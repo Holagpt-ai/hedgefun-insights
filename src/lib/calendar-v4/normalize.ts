@@ -138,3 +138,51 @@ export function dedupeCalendarEvents(events: CalendarV4Event[]): CalendarV4Event
   }
   return out;
 }
+
+const SYNDICATION_WIRES = [
+  ["globenewswire", /\bglobe[\s-]*newswire\b/i],
+  ["businesswire", /\bbusiness[\s-]*wire\b/i],
+  ["prnewswire", /\bpr[\s-]*newswire\b/i],
+  ["accesswire", /\baccess[\s-]*wire\b/i],
+  ["newsfile", /\bnewsfile\b/i],
+] as const;
+
+function syndicatedStoryKey(event: CalendarV4Event): string | undefined {
+  if (event.feedType !== "catalyst" || event.legendCategory === "sec_filing" || !event.symbols[0]) {
+    return undefined;
+  }
+  const wire = SYNDICATION_WIRES.find(([, pattern]) => pattern.test(event.source ?? ""));
+  const headline = event.title.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+  if (!wire || !headline) return undefined;
+  return JSON.stringify([wire[0], event.eventDate, event.symbols[0].toUpperCase(), headline]);
+}
+
+/** Collapse wire copies before filtering or counting, while honoring links to either copy. */
+export function dedupeSyndicatedCalendarStories(
+  events: CalendarV4Event[],
+  highlightedEventId: string | null,
+): CalendarV4Event[] {
+  const indexesByStory = new Map<string, number>();
+  const result: CalendarV4Event[] = [];
+
+  for (const event of events) {
+    const key = syndicatedStoryKey(event);
+    const index = key === undefined ? undefined : indexesByStory.get(key);
+    if (index === undefined) {
+      if (key !== undefined) indexesByStory.set(key, result.length);
+      result.push(event);
+      continue;
+    }
+
+    const existing = result[index];
+    const preferred = event.eventId === highlightedEventId ||
+      (existing.eventId !== highlightedEventId && !existing.sourceUrl && !!event.sourceUrl)
+      ? event
+      : existing;
+    result[index] = {
+      ...preferred,
+      symbols: Array.from(new Set([...preferred.symbols, ...existing.symbols, ...event.symbols])),
+    };
+  }
+  return result;
+}

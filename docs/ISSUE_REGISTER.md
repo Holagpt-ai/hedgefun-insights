@@ -30,8 +30,8 @@ PR #390 adds a read-only `massive_diagnostic` plus an opt-in `SEC_EDGAR_FEED_PRO
 
 ## 2026-12-23 — Calendar follow-ups from the PR #389 review
 
-- Open: a month with more than 6,000 public catalyst rows (December: 18,776) loads only its first 6,000, so later month cells and the week snapshot miss events. PR #389 restores only the selected date.
-- Open: the DDC December 23 tender offer appears twice on the guest calendar, under source labels `GlobeNewswire Inc.` and `globenewswire`.
+- Fixed in [PR #403](https://github.com/Holagpt-ai/hedgefun-insights/pull/403), pending production verification: a month with more than 6,000 public catalyst rows (December: 18,776) loads only its first 6,000, so later month cells and the week snapshot miss events. PR #389 restores only the selected date.
+- Fixed in [PR #403](https://github.com/Holagpt-ai/hedgefun-insights/pull/403), pending production verification: the DDC December 23 tender offer appears twice on the guest calendar, under source labels `GlobeNewswire Inc.` and `globenewswire`.
 
 ## 2026-12-23 — Polygon guest calendar coverage
 

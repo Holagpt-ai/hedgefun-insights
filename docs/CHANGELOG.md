@@ -1,3 +1,7 @@
+## 2026-12-26 — CAL-01 Calendar coverage and syndication
+
+[PR #403](https://github.com/Holagpt-ai/hedgefun-insights/pull/403) removes Calendar’s 6,000-row cutoff for month and week views and groups same-wire copies of the same issuer headline. Implementation `302b334dc0e80dad7c55b18a081f05cc82d17a6b`. Production verification is pending a Vercel release.
+
 ## 2026-12-26 — Filing question request isolation
 
 Suggested Questions and Ask Stocksist use the shared panel and the filing ID in its current query. Source inspection found that an earlier answer could resolve after selecting another filing or question. The panel now isolates state by filing and cancels superseded requests. The existing sign-in gate, model routing, and filing briefs are unchanged. This is a frontend-only fix.
