@@ -23,6 +23,7 @@ export function FilingDetailHost({ lang }: { lang: FilingLang }) {
 
   return (
     <FilingDetailPanel
+      key={JSON.stringify([filingId, filingDate, lang])}
       filing={filing}
       lang={lang}
       open={Boolean(filingId && filing)}
