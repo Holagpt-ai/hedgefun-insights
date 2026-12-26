@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { filingCopy, suggestedFilingQuestions, type FilingLang } from "@/lib/filings/filing-copy";
 import { extractFilingDocument } from "@/lib/filings/filing-document";
+import { reviewedFilingTakeaway } from "@/lib/filings/reviewed-takeaway";
 import { filingBriefQuery } from "@/lib/filings/filing-brief";
 import { filingPreview, filingPublication } from "@/lib/filings/filing-preview";
 import type { HomepageFiling } from "@/lib/homepage/homepage-filing-selection";
@@ -109,7 +110,10 @@ export function FilingDetailPanel({
   const fallbackBullets = !brief?.bullets.length && filing.description
     ? extractFilingDocument(filing.description).bullets
     : [];
-  const takeaways = brief?.bullets ?? [];
+  const reviewedTakeaway = reviewedFilingTakeaway(filing);
+  const showingReviewed = !brief?.bullets.length && Boolean(reviewedTakeaway);
+  const takeaways = brief?.bullets.length ? brief.bullets : reviewedTakeaway ? [reviewedTakeaway] : [];
+  const loadingTakeaways = briefLoading && !showingReviewed;
   const moreTakeaways = takeaways.slice(3);
   const publication = filingPublication(brief?.acceptedAt ?? filing.publishedAt, lang);
   const preview = filingPreview(filing, lang);
@@ -150,16 +154,17 @@ export function FilingDetailPanel({
           <div className="mt-4 space-y-4 text-sm">
             <section>
               <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{copy.takeaways}</h4>
-              {briefLoading ? <p role="status">{copy.loading}</p>
+              {loadingTakeaways ? <p role="status">{copy.loading}</p>
                 : takeaways.length ? <ul className="list-disc space-y-1 pl-5">{takeaways.slice(0, 3).map((item) => <li key={item}>{item}</li>)}</ul>
                 : <p className="text-muted-foreground">{copy.sourceOnly}</p>}
+              {showingReviewed && <p className="mt-2 text-xs text-muted-foreground">{copy.reviewedExcerpt}</p>}
               {moreTakeaways.length > 0 && (
                 <details className="mt-3 rounded border border-border p-2">
                   <summary className="cursor-pointer font-medium">{copy.moreDisclosures}</summary>
                   <ul className="mt-2 list-disc space-y-2 pl-5">{moreTakeaways.map((item) => <li key={item}>{item}</li>)}</ul>
                 </details>
               )}
-              {!briefLoading && !takeaways.length && fallbackBullets.length ? (
+              {!loadingTakeaways && !takeaways.length && fallbackBullets.length ? (
                 <ul className="mt-2 list-disc space-y-1 pl-5">{fallbackBullets.map((item) => <li key={item}>{item}</li>)}</ul>
               ) : null}
             </section>

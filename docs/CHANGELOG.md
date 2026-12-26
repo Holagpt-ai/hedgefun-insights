@@ -1,3 +1,7 @@
+## 2026-12-24 — AIR verified disclosure fallback
+
+PR #398 merged at `abd0e705`. The deployed Edge brief returned the AIR amendment sentence once and the live Calendar showed it once. A cold Homepage open still showed the source-only record. The shared panel can now display one reviewed Item 9.01 excerpt for issuer CIK 1750 and accession `0001104659-26-140617` while the dynamic brief is unavailable. A successful live brief takes precedence and is never combined with the reviewed excerpt. The official SEC source remains linked. This is a Vercel-only release and needs no Edge deploy, migration, or ingestion change.
+
 ## 2026-12-24 — AIR amendment takeaway
 
 PR #397 merged at `d1be04bf`. All six homepage rows showed substantive excerpts and Eastern filing times in production. AIR’s Item 9.01 sentence appeared twice in its detail view because it was extracted from both the introductory note and the item text. This follow-up preserves the first occurrence before the takeaway limit and deduplicates the normalized client response. Verify AIR from Homepage and Catalyst Calendar after the scoped Edge release.
