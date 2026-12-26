@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CornerDownRight, X } from "lucide-react";
 import { useTickerQuickViewSeries } from "@/hooks/useTickerQuickViewSeries";
@@ -44,7 +44,7 @@ export function FilingDetailPanel({
       style: "currency", currency: "USD", maximumFractionDigits: lastClose < 1 ? 4 : 2,
     }).format(lastClose)
     : null;
-  const [question, setQuestion] = useState("");
+  const answerRequest = useRef<AbortController | null>(null);
   const [answer, setAnswer] = useState<HomepageAnswer | null>(null);
   const [answerError, setAnswerError] = useState("");
   const [answerLoading, setAnswerLoading] = useState(false);
@@ -62,7 +62,8 @@ export function FilingDetailPanel({
   useEffect(() => {
     setAnswer(null);
     setAnswerError("");
-    setQuestion("");
+    setAnswerLoading(false);
+    return () => answerRequest.current?.abort();
   }, [filingId, lang, open]);
 
   const questions = useMemo(() => filing ? suggestedFilingQuestions({
@@ -73,17 +74,22 @@ export function FilingDetailPanel({
     if (!filing) return;
     const q = text.trim().slice(0, 1500);
     if (!q) return;
-    setQuestion(q);
+    answerRequest.current?.abort();
+    setAnswerLoading(false);
     setAnswer(null);
     setAnswerError("");
     if (!user) { setAnswerError("SIGNUP_PROMPT"); return; }
     if (availability !== "enabled") { setAnswerError(availability === "signed-out" ? "SIGNUP_PROMPT" : "GATED"); return; }
+    const request = new AbortController();
+    answerRequest.current = request;
     setAnswerLoading(true);
     try {
       const { data: { session }, error } = await supabase.auth.getSession();
+      if (request.signal.aborted) return;
       if (error || !session) { setAnswerError("SIGNUP_PROMPT"); return; }
       const response = await fetch(import.meta.env.VITE_SUPABASE_URL + "/functions/v1/homepage-intelligence", {
         method: "POST",
+        signal: request.signal,
         headers: {
           "Content-Type": "application/json",
           apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
@@ -95,13 +101,17 @@ export function FilingDetailPanel({
         }),
       });
       const body = await response.json();
+      if (request.signal.aborted) return;
       if (!response.ok) { setAnswerError(typeof body.error === "string" ? body.error : "UNAVAILABLE"); return; }
       if (typeof body.answer !== "string" || !Array.isArray(body.sources)) { setAnswerError("UNAVAILABLE"); return; }
       setAnswer(body as HomepageAnswer);
     } catch {
-      setAnswerError("UNAVAILABLE");
+      if (!request.signal.aborted) setAnswerError("UNAVAILABLE");
     } finally {
-      setAnswerLoading(false);
+      if (answerRequest.current === request) {
+        answerRequest.current = null;
+        if (!request.signal.aborted) setAnswerLoading(false);
+      }
     }
   };
 
