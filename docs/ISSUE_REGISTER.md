@@ -1,3 +1,7 @@
+## 2026-12-26 — Filing question request isolation
+
+Suggested Questions and Ask Stocksist use the shared panel and the filing ID in its current query. Source inspection found that an earlier answer could resolve after selecting another filing or question. The panel now isolates state by filing and cancels superseded requests. The existing sign-in gate, model routing, and filing briefs are unchanged. This is a frontend-only fix.
+
 ## 2026-12-26 — Filing panel Close button
 
 The Homepage Close → next filing sequence worked on production PR #400. A click on the Calendar close glyph left the filing URL and panel open. The shared filing panel now has an explicit 44px Close button that calls the existing URL close handler. Escape and direct links use the existing behavior. Verify two consecutive filing buttons without a refresh on each route after the frontend release.
