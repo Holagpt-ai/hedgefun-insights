@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CornerDownRight } from "lucide-react";
+import { CornerDownRight, X } from "lucide-react";
 import { useTickerQuickViewSeries } from "@/hooks/useTickerQuickViewSeries";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AuthModals } from "@/components/auth/AuthModals";
@@ -130,11 +130,22 @@ export function FilingDetailPanel({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side={mobile ? "bottom" : "right"}
-          className={mobile ? "max-h-[90vh] overflow-y-auto rounded-t-2xl" : "w-full overflow-y-auto sm:max-w-lg"}
+          className={mobile
+            ? "max-h-[90vh] overflow-y-auto rounded-t-2xl data-[state=open]:!animate-none"
+            : "w-full overflow-y-auto sm:max-w-lg data-[state=open]:!animate-none"}
+          hideCloseButton
           onInteractOutside={(event) => event.preventDefault()}
           data-testid="filing-detail-panel"
         >
-          <SheetHeader className="space-y-2 text-left">
+          <button
+            type="button"
+            aria-label={copy.close}
+            className="absolute right-2 top-2 z-10 grid h-11 w-11 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => onOpenChange(false)}
+          >
+            <X aria-hidden="true" className="pointer-events-none h-5 w-5" />
+          </button>
+          <SheetHeader className="space-y-2 pr-9 text-left">
             <SheetTitle>{copy.detail}</SheetTitle>
             <div className="space-y-1 pr-5">
               <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
