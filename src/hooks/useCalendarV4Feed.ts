@@ -7,23 +7,24 @@ import { calendarCatalystQueryRange } from "@/lib/calendar-v4/calendar-range";
 import {
   catalystToCalendarV4Event,
   dedupeCalendarEvents,
+  dedupeSyndicatedCalendarStories,
   economicToCalendarV4Event,
 } from "@/lib/calendar-v4/normalize";
 import type { CalendarV4Event } from "@/lib/calendar-v4/contract";
 
-export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedDate: string) {
+export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedDate: string, highlightedEventId: string | null) {
   const etToday = etTodayParts().iso;
   const { from, to } = calendarCatalystQueryRange(viewYear, viewMonth, selectedDate);
   const catalystQuery = useQuery({
-    queryKey: ["public-catalyst-calendar", from, to],
-    queryFn: () => fetchPublicCatalystCalendarRange(from, to),
+    queryKey: ["public-catalyst-calendar-complete", from, to],
+    queryFn: ({ signal }) => fetchPublicCatalystCalendarRange(from, to, { complete: true, signal }),
     staleTime: 60_000,
   });
-  // A capped month can omit the selected day before the UI applies ticker filters.
+  // Recover the selected date separately if the range changes while paging.
   const needsSelectedDay = catalystQuery.data?.coverageIncomplete === true && from !== to;
   const selectedDayQuery = useQuery({
-    queryKey: ["public-catalyst-calendar", selectedDate, selectedDate],
-    queryFn: () => fetchPublicCatalystCalendarRange(selectedDate, selectedDate),
+    queryKey: ["public-catalyst-calendar-complete", selectedDate, selectedDate],
+    queryFn: ({ signal }) => fetchPublicCatalystCalendarRange(selectedDate, selectedDate, { complete: true, signal }),
     enabled: needsSelectedDay,
     staleTime: 60_000,
   });
@@ -51,14 +52,17 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
     const economicRows = (economicQuery.data?.events ?? []).map((row) =>
       economicToCalendarV4Event(row, etToday),
     );
-    return dedupeCalendarEvents([...catalystRows, ...economicRows]).sort((a, b) => {
+    return dedupeSyndicatedCalendarStories(
+      dedupeCalendarEvents([...catalystRows, ...economicRows]),
+      highlightedEventId,
+    ).sort((a, b) => {
       if (a.eventDate !== b.eventDate) return a.eventDate.localeCompare(b.eventDate);
       const ta = a.eventTime ?? "";
       const tb = b.eventTime ?? "";
       if (ta !== tb) return ta.localeCompare(tb);
       return a.title.localeCompare(b.title);
     });
-  }, [catalystQuery.data?.events, selectedDayData, economicQuery.data?.events, etToday, retrievedAt, selectedDayRetrievedAt]);
+  }, [catalystQuery.data?.events, selectedDayData, economicQuery.data?.events, etToday, retrievedAt, selectedDayRetrievedAt, highlightedEventId]);
 
   // The day supplement must not blank the month view, so it has its own flag.
   const isLoading = catalystQuery.isLoading;
