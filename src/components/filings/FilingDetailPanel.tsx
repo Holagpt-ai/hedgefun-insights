@@ -131,6 +131,7 @@ export function FilingDetailPanel({
         <SheetContent
           side={mobile ? "bottom" : "right"}
           className={mobile ? "max-h-[90vh] overflow-y-auto rounded-t-2xl" : "w-full overflow-y-auto sm:max-w-lg"}
+          onInteractOutside={(event) => event.preventDefault()}
           data-testid="filing-detail-panel"
         >
           <SheetHeader className="space-y-2 text-left">

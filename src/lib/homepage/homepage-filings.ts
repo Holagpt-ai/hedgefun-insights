@@ -91,3 +91,11 @@ export async function fetchPublicFilingById(id: string, date?: string | null): P
   }
   return null;
 }
+
+export function publicFilingQuery(id: string, date: string | null) {
+  return {
+    queryKey: ["public-filing-record", id, date] as const,
+    queryFn: () => fetchPublicFilingById(id, date),
+    staleTime: 5 * 60_000,
+  };
+}
