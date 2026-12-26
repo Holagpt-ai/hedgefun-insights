@@ -1,3 +1,7 @@
+## 2026-12-26 — CAL-01 Calendar coverage
+
+[PR #403](https://github.com/Holagpt-ai/hedgefun-insights/pull/403) reads the full visible month and week range from the existing public catalyst RPC and collapses same-wire headline copies in Calendar. The homepage widget retains its bounded fetch. Production acceptance is pending a Vercel release.
+
 ## 2026-12-24 - SEC prevalidated checkpoint
 
 Massive cutover bridges the completed recovery ledger by exact filing-date identities and independently compares the next finalized date with the official EDGAR daily master index. The activation RPC commits revision 16, the filing-date cursor, and the first successful Massive write in one transaction. Direct-feed anchors stay historical. Production remains paused at revision 15 pending both live gates.

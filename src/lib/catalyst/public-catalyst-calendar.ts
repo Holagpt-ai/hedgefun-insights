@@ -100,18 +100,22 @@ async function fetchPublicCatalystPage(
   to: string,
   limit: number,
   offset: number,
+  signal?: AbortSignal,
 ): Promise<RpcPage> {
-  const { data, error } = await (supabase as unknown as {
+  const request = (supabase as unknown as {
     rpc: (
       fn: string,
       args: { p_from: string; p_to: string; p_limit: number; p_offset: number },
-    ) => Promise<{ data: unknown; error: { message: string } | null }>;
+    ) => PromiseLike<{ data: unknown; error: { message: string } | null }> & {
+      abortSignal(signal: AbortSignal): PromiseLike<{ data: unknown; error: { message: string } | null }>;
+    };
   }).rpc(PUBLIC_CATALYST_CALENDAR_RPC, {
     p_from: from,
     p_to: to,
     p_limit: limit,
     p_offset: offset,
   });
+  const { data, error } = await (signal ? request.abortSignal(signal) : request);
   if (error) throw new Error(error.message);
   return (data ?? {
     rows: [],
@@ -121,27 +125,35 @@ async function fetchPublicCatalystPage(
   }) as RpcPage;
 }
 
-/** Canonical public-safe catalyst feed (homepage + /calendar) with paginated RPC. */
-export async function fetchPublicCatalystCalendarRange(from: string, to: string): Promise<PublicCatalystFeedResult> {
+/** Public-safe catalyst feed with bounded pages. Calendar requests the complete range. */
+export async function fetchPublicCatalystCalendarRange(
+  from: string,
+  to: string,
+  options: { complete?: boolean; signal?: AbortSignal } = {},
+): Promise<PublicCatalystFeedResult> {
   assertPublicCatalystRange(from, to);
-  const allRows: PublicCatalystCalendarRow[] = [];
+  const rowsById = new Map<string, PublicCatalystCalendarRow>();
+  const maxPages = options.complete ? Infinity : PUBLIC_CATALYST_MAX_PAGES;
   let offset = 0;
   let totalCount = 0;
-  for (let page = 0; page < PUBLIC_CATALYST_MAX_PAGES; page += 1) {
-    const result = await fetchPublicCatalystPage(from, to, PUBLIC_CATALYST_PAGE_SIZE, offset);
+  let hasMore = false;
+
+  for (let page = 0; page < maxPages; page += 1) {
+    options.signal?.throwIfAborted();
+    const result = await fetchPublicCatalystPage(from, to, PUBLIC_CATALYST_PAGE_SIZE, offset, options.signal);
     const rows = Array.isArray(result.rows) ? result.rows : [];
-    allRows.push(...rows);
-    totalCount = Number(result.total_count ?? allRows.length);
-    if (!result.has_more || rows.length < PUBLIC_CATALYST_PAGE_SIZE) break;
-    offset += PUBLIC_CATALYST_PAGE_SIZE;
+    const priorCount = rowsById.size;
+    for (const row of rows) rowsById.set(row.id, row);
+    totalCount = Number(result.total_count ?? rowsById.size);
+    hasMore = result.has_more;
+    if (!hasMore || rows.length < PUBLIC_CATALYST_PAGE_SIZE || rowsById.size === priorCount) break;
+    offset += rows.length;
   }
 
-  const coverageIncomplete = totalCount > allRows.length;
-
   return {
-    events: hydrateCatalystEvents(allRows.map(rowToCatalystEvent)),
+    events: hydrateCatalystEvents(Array.from(rowsById.values(), rowToCatalystEvent)),
     totalCount,
-    coverageIncomplete,
-    catalystFetchedCount: allRows.length,
+    coverageIncomplete: hasMore || totalCount > rowsById.size,
+    catalystFetchedCount: rowsById.size,
   };
 }

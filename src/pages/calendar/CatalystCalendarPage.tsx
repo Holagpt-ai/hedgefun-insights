@@ -55,7 +55,7 @@ export default function CatalystCalendarPage() {
   const lang = getEffectiveLanguage(language, pathname) === "es" ? "es" : "en";
   const today = etTodayParts();
   const watchlist = useCalendarWatchlistSymbols();
-  const feed = useCalendarV4Feed(url.viewYear, url.viewMonth, url.selectedDate);
+  const feed = useCalendarV4Feed(url.viewYear, url.viewMonth, url.selectedDate, url.highlightedEventId);
 
   const [hiddenLegend, setHiddenLegend] = useState<Set<CalendarV4LegendCategory>>(new Set());
   const [pinnedSymbol, setPinnedSymbol] = useState<string | null>(null);
@@ -217,7 +217,7 @@ export default function CatalystCalendarPage() {
           {macroSourceLine ? <p className="text-xs text-muted-foreground mt-1">{macroSourceLine}</p> : null}
           {feed.catalystCoverageIncomplete ? (
             <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
-              Monthly catalyst feed capped at {feed.catalystFetchedCount} of {feed.catalystTotalCount} events.
+              The catalyst feed returned {feed.catalystFetchedCount} of {feed.catalystTotalCount} events.
               {" "}{feed.selectedDayUnavailable
                 ? "Additional events for the selected date are temporarily unavailable."
                 : feed.selectedDayLoading
