@@ -1,3 +1,7 @@
+## 2026-12-26 — Filing panel Close button
+
+The Homepage Close → next filing sequence worked on production PR #400. A click on the Calendar close glyph left the filing URL and panel open. The shared filing panel now has an explicit 44px Close button that calls the existing URL close handler. Escape and direct links use the existing behavior. Verify two consecutive filing buttons without a refresh on each route after the frontend release.
+
 ## 2026-12-26 — Filing button reliability
 
 On live PR #399, some Homepage and Day view filing clicks did not keep the shared detail panel open. These entry points now seed the filing record from the displayed row when it is already validated, so a click can open without a repeat day-feed lookup. The shared panel retains the selected URL and uses Close or Escape for dismissal. Direct filing links can still fetch their records. Vercel frontend only.
