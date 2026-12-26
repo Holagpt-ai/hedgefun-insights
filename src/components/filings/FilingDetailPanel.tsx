@@ -130,7 +130,9 @@ export function FilingDetailPanel({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side={mobile ? "bottom" : "right"}
-          className={mobile ? "max-h-[90vh] overflow-y-auto rounded-t-2xl" : "w-full overflow-y-auto sm:max-w-lg"}
+          className={mobile
+            ? "max-h-[90vh] overflow-y-auto rounded-t-2xl data-[state=open]:!animate-none"
+            : "w-full overflow-y-auto sm:max-w-lg data-[state=open]:!animate-none"}
           hideCloseButton
           onInteractOutside={(event) => event.preventDefault()}
           data-testid="filing-detail-panel"
