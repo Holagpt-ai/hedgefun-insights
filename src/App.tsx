@@ -72,7 +72,6 @@ import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import AllStocksPage from "./pages/stocks/AllStocksPage";
 import { RecentIposPage, UpcomingIposPage } from "./pages/ipos/IpoPages";
-import IpoStatisticsPage from "./pages/ipos/IpoStatisticsPage";
 import IpoNewsPage from "./pages/ipos/IpoNewsPage";
 import IpoScreenerPage from "./pages/ipos/IpoScreenerPage";
 import ProPage from "./pages/pro/ProPage";
@@ -84,7 +83,6 @@ import StockComparePage from "./pages/stocks/StockComparePage";
 import IndustryPage from "./pages/stocks/IndustryPage";
 import StockListsPage from "./pages/stocks/StockListsPage";
 import TopAnalystsPage from "./pages/stocks/TopAnalystsPage";
-import AnalystProfilePage from "./pages/stocks/AnalystProfilePage";
 import TopStocksPage from "./pages/stocks/TopStocksPage";
 import CorporateActionsPage from "./pages/stocks/CorporateActionsPage";
 import StockListDetailPage from "./pages/stocks/StockListDetailPage";
@@ -114,8 +112,6 @@ import AffiliatesPage from "./pages/static/AffiliatesPage";
 import SupportPage from "./pages/static/SupportPage";
 import SitemapPage from "./pages/static/SitemapPage";
 import DownloadPage from "./pages/static/DownloadPage";
-import CagrCalculatorPage from "./pages/tools/CagrCalculatorPage";
-import DividendCalculatorPage from "./pages/tools/DividendCalculatorPage";
 import SymbolLookupPage from "./pages/tools/SymbolLookupPage";
 import ArticlesPage from "./pages/articles/ArticlesPage";
 import ScrollToTop from "./components/utils/ScrollToTop";
@@ -129,6 +125,11 @@ import DividendsPage from "./pages/stocks/DividendsPage";
 import StockSplitsPage from "./pages/stocks/StockSplitsPage";
 import EtfTopPage from "./pages/etf/EtfTopPage";
 import SpacPage from "./pages/ipos/SpacPage";
+
+const IpoStatisticsPage = lazy(() => import("./pages/ipos/IpoStatisticsPage"));
+const AnalystProfilePage = lazy(() => import("./pages/stocks/AnalystProfilePage"));
+const CagrCalculatorPage = lazy(() => import("./pages/tools/CagrCalculatorPage"));
+const DividendCalculatorPage = lazy(() => import("./pages/tools/DividendCalculatorPage"));
 
 const queryClient = new QueryClient();
 
