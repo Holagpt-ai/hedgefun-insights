@@ -1,3 +1,7 @@
+## 2026-12-27 — LAUNCH-01 Homepage and chart loading
+
+[PR #406](https://github.com/Holagpt-ai/hedgefun-insights/pull/406), implementation `0ed0898e2209cdb8ca2dd71fcce2cd583343db73`. Compact TradeCanvas plots load their renderer on demand. Stock detail starts the selected chart request alongside the quote and schedules secondary requests after chart settlement or when their tab opens.
+
 ﻿# Architecture
 
 Stocksist is a Vite React SPA with a Supabase backend and a few long-running Fly workers. Production web traffic is served by Vercel at `https://stocksist.com`. The Supabase project (`zcjptaolpumhtlwhlemq`) is **managed in Lovable Cloud**; GitHub `main` holds the authoritative backend source.

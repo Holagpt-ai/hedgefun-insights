@@ -4,6 +4,7 @@ import { selectHomepageFiling, selectHomepageFilings, type FilingRow, type Homep
 import type { FilingCoverageStatus } from "@/lib/filings/filing-copy";
 
 const WINDOW_DAYS = 7;
+const DAYS_IN_FLIGHT = 3;
 const PAGE_SIZE = 500;
 const MAX_PAGES_PER_DAY = 4;
 
@@ -53,22 +54,32 @@ export async function fetchHomepageFilingCoverage(): Promise<FilingCoverageStatu
 }
 
 export async function fetchHomepageFilings() {
+  // Coverage and the public rows are independent. Start both before paging.
+  const coverageRequest = fetchHomepageFilingCoverage().catch(() => ({
+    verified: false, ingestionPaused: null, latestFilingDate: null,
+  }));
   const today = etTodayParts().iso;
   const collected: FilingRow[] = [];
+  let selected: HomepageFiling[] = [];
   let partial = false;
   let latestFilingDate: string | null = null;
-  for (let offset = 0; offset < WINDOW_DAYS; offset++) {
-    const day = shiftIsoDate(today, -offset);
-    const page = await fetchDayRows(day);
-    partial = partial || page.partial;
-    collected.push(...page.rows);
-    const selectedToday = selectHomepageFilings(page.rows, 50);
-    if (!latestFilingDate && selectedToday[0]) latestFilingDate = selectedToday[0].date;
-    if (selectHomepageFilings(collected).length >= 6 && latestFilingDate) break;
+  for (let offset = 0; offset < WINDOW_DAYS && selected.length < 6; offset += DAYS_IN_FLIGHT) {
+    const days = Array.from({ length: Math.min(DAYS_IN_FLIGHT, WINDOW_DAYS - offset) },
+      (_, index) => shiftIsoDate(today, -(offset + index)));
+    const pages = await Promise.allSettled(days.map(fetchDayRows));
+    for (const page of pages) {
+      if (page.status === "rejected") throw page.reason;
+      partial ||= page.value.partial;
+      collected.push(...page.value.rows);
+      const newest = selectHomepageFilings(page.value.rows, 1)[0];
+      latestFilingDate ??= newest?.date ?? null;
+      selected = selectHomepageFilings(collected);
+      if (selected.length >= 6) break;
+    }
   }
-  const coverage = await fetchHomepageFilingCoverage();
+  const coverage = await coverageRequest;
   return {
-    rows: selectHomepageFilings(collected),
+    rows: selected,
     partial,
     date: today,
     coverage: {
