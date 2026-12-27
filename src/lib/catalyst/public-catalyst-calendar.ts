@@ -125,6 +125,41 @@ async function fetchPublicCatalystPage(
   }) as RpcPage;
 }
 
+const CALENDAR_PAGES_IN_FLIGHT = 6;
+
+async function fetchStableCalendarRange(
+  readPage: (offset: number) => Promise<RpcPage>,
+): Promise<PublicCatalystCalendarRow[] | null> {
+  const first = await readPage(0);
+  const total = first.total_count;
+  if (!Number.isSafeInteger(total) || total < 0) return null;
+
+  const rowsById = new Map<string, PublicCatalystCalendarRow>();
+  function append(page: RpcPage, offset: number): boolean {
+    const expected = Math.min(PUBLIC_CATALYST_PAGE_SIZE, total - offset);
+    if (
+      page.total_count !== total ||
+      !Array.isArray(page.rows) ||
+      page.rows.length !== expected ||
+      page.has_more !== (offset + expected < total)
+    ) return false;
+    for (const row of page.rows) rowsById.set(row.id, row);
+    return rowsById.size === offset + expected;
+  }
+
+  if (!append(first, 0)) return null;
+  const waveSize = CALENDAR_PAGES_IN_FLIGHT * PUBLIC_CATALYST_PAGE_SIZE;
+  for (let start = PUBLIC_CATALYST_PAGE_SIZE; start < total; start += waveSize) {
+    const count = Math.min(CALENDAR_PAGES_IN_FLIGHT, Math.ceil((total - start) / PUBLIC_CATALYST_PAGE_SIZE));
+    const offsets = Array.from({ length: count }, (_, index) => start + index * PUBLIC_CATALYST_PAGE_SIZE);
+    const pages = await Promise.all(offsets.map(readPage));
+    // Promise.all keeps offset order even when later requests finish first.
+    if (!pages.every((page, index) => append(page, offsets[index]))) return null;
+  }
+
+  return Array.from(rowsById.values());
+}
+
 /** Public-safe catalyst feed with bounded pages. Calendar requests the complete range. */
 export async function fetchPublicCatalystCalendarRange(
   from: string,
@@ -132,6 +167,24 @@ export async function fetchPublicCatalystCalendarRange(
   options: { complete?: boolean; signal?: AbortSignal } = {},
 ): Promise<PublicCatalystFeedResult> {
   assertPublicCatalystRange(from, to);
+  const readPage = (offset: number) => {
+    options.signal?.throwIfAborted();
+    return fetchPublicCatalystPage(from, to, PUBLIC_CATALYST_PAGE_SIZE, offset, options.signal);
+  };
+  if (options.complete) {
+    const rows = await fetchStableCalendarRange(readPage);
+    if (rows) {
+      return {
+        events: hydrateCatalystEvents(rows.map(rowToCatalystEvent)),
+        totalCount: rows.length,
+        coverageIncomplete: false,
+        catalystFetchedCount: rows.length,
+      };
+    }
+    // Offset boundaries may move while the feed changes. Restart sequentially
+    // so the normal incomplete-coverage and selected-day recovery paths apply.
+  }
+
   const rowsById = new Map<string, PublicCatalystCalendarRow>();
   const maxPages = options.complete ? Infinity : PUBLIC_CATALYST_MAX_PAGES;
   let offset = 0;
@@ -139,8 +192,7 @@ export async function fetchPublicCatalystCalendarRange(
   let hasMore = false;
 
   for (let page = 0; page < maxPages; page += 1) {
-    options.signal?.throwIfAborted();
-    const result = await fetchPublicCatalystPage(from, to, PUBLIC_CATALYST_PAGE_SIZE, offset, options.signal);
+    const result = await readPage(offset);
     const rows = Array.isArray(result.rows) ? result.rows : [];
     const priorCount = rowsById.size;
     for (const row of rows) rowsById.set(row.id, row);
