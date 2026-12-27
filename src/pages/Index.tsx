@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { HomepageIntelligenceProvider } from "@/components/home/v21/HomepageIntelligenceContext";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import { BRAND } from "@/config/brand";
@@ -6,24 +7,24 @@ import { HOMEPAGE_V21_HEADLINE } from "@/config/homepage-v21";
 import { GlobalMarketClocks } from "@/components/home/GlobalMarketClocks";
 import Disclaimer from "@/components/layout/Disclaimer";
 import { HomepageHeroV21 } from "@/components/home/v21/HomepageHeroV21";
-import { StockIndexCarousel } from "@/components/home/v21/StockIndexCarousel";
-import { SignificantMarketMovesV21 } from "@/components/home/v21/SignificantMarketMovesV21";
-import { MarketMoversV21 } from "@/components/home/v21/MarketMoversV21";
-import { MyAssetsRail } from "@/components/home/v21/MyAssetsRail";
-import { HomepageTradingCalendar } from "@/components/home/v21/HomepageTradingCalendar";
-import { FeatureGridV21 } from "@/components/home/v21/FeatureGridV21";
-import { MarketNewsV21 } from "@/components/home/v21/MarketNewsV21";
-import { TrendingNowRail } from "@/components/home/v21/TrendingNowRail";
 import { FilingsCard } from "@/components/home/v21/FilingsCard";
 import { FilingDetailHost } from "@/components/filings/FilingDetailHost";
 import { useHomepageCopy } from "@/components/home/v21/HomepageTabs";
-import { MarketOverviewCard } from "@/components/home/v21/MarketOverviewCard";
-import { HomepageV21Ipos } from "@/components/home/v21/HomepageV21Ipos";
 import { HomepageV21Footer } from "@/components/home/v21/HomepageV21Footer";
 import "@/components/home/v21/homepage-v21.css";
 
+const MarketSections = lazy(() => import("@/components/home/v21/HomepageMarketSections").then(
+  ({ HomepageMarketSections }) => ({ default: HomepageMarketSections }),
+));
+const NewsSections = lazy(() => import("@/components/home/v21/HomepageMarketSections").then(
+  ({ HomepageNewsSections }) => ({ default: HomepageNewsSections }),
+));
+const TrendingRail = lazy(() => import("@/components/home/v21/TrendingNowRail").then(
+  ({ TrendingNowRail }) => ({ default: TrendingNowRail }),
+));
+
 const Index = () => {
-  const { lang } = useHomepageCopy();
+  const { lang, copy } = useHomepageCopy();
 
   usePageSeo({
     title: `${BRAND.name} — ${HOMEPAGE_V21_HEADLINE}`,
@@ -41,32 +42,20 @@ const Index = () => {
       <div className="hp-page">
       <HomepageHeroV21 />
 
-      <StockIndexCarousel />
-
-      <div className="hp-cols top-band">
-        <div className="hp-stack band-col-left">
-          <div className="band-moves min-w-0">
-            <MarketOverviewCard><SignificantMarketMovesV21 /></MarketOverviewCard>
-          </div>
-          <MarketMoversV21 />
-        </div>
-        <div className="hp-stack band-col-right">
-          <div className="band-assets min-w-0">
-            <MyAssetsRail />
-          </div>
-          <HomepageTradingCalendar />
-        </div>
-      </div>
-
-      <FeatureGridV21 />
+      <Suspense fallback={<div className="hp-card hp-empty" role="status">{copy.loadingData}</div>}>
+        <MarketSections />
+      </Suspense>
 
       <div className="hp-cols layout-bottom">
         <div className="hp-stack">
-          <MarketNewsV21 />
-          <HomepageV21Ipos />
+          <Suspense fallback={<p className="hp-empty" role="status">{copy.loadingData}</p>}>
+            <NewsSections />
+          </Suspense>
         </div>
         <div className="hp-stack">
-          <TrendingNowRail />
+          <Suspense fallback={null}>
+            <TrendingRail />
+          </Suspense>
           <FilingsCard />
         </div>
       </div>

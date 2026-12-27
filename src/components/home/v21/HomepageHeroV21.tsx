@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { lazy, Suspense, useState, useRef, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Sparkles, Mic, Lock } from "lucide-react";
 import { ACCESS_TIER_LABELS } from "@/config/ai-analyst-presets.config";
@@ -21,7 +21,9 @@ import { type HomepageAnswer, type HomepageContext, type HomepageMessage } from 
 import { useHomepageIntelligence } from "./HomepageIntelligenceContext";
 import { supabase } from "@/integrations/supabase/client";
 import { AiAnswerPanel } from "./AiAnswerPanel";
-import { WhatMattersToday } from "./WhatMattersToday";
+const WhatMattersToday = lazy(() => import("./WhatMattersToday").then(
+  ({ WhatMattersToday }) => ({ default: WhatMattersToday }),
+));
 
 export function HomepageHeroV21() {
   const navigate = useNavigate();
@@ -217,7 +219,9 @@ export function HomepageHeroV21() {
           </div>
           <p className="hp-data-note" aria-live="polite">{isSearching ? copy.searchSearching : searchMsg}</p>
         </div>
-        <WhatMattersToday />
+        <Suspense fallback={<div className="hp-card hp-empty" role="status">{copy.loadingData}</div>}>
+          <WhatMattersToday />
+        </Suspense>
       </div>
       <AuthModals mode={authMode} onClose={() => setAuthMode(null)} onSwitch={setAuthMode} />
     </>
