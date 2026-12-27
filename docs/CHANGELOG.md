@@ -1,3 +1,7 @@
+## 2026-12-27 — LAUNCH-01 Calendar load time
+
+[PR #404](https://github.com/Holagpt-ai/hedgefun-insights/pull/404), implementation `e613addc1f7823e076058999c238de9fe17f22d7`. The Calendar now reads up to six public RPC pages in parallel across the full month and week window, with a sequential fallback for changing page boundaries. DDC deduplication still applies. Production verification is pending.
+
 ## 2026-12-26 — CAL-01 Calendar coverage and syndication
 
 [PR #403](https://github.com/Holagpt-ai/hedgefun-insights/pull/403) removes Calendar’s 6,000-row cutoff for month and week views and groups same-wire copies of the same issuer headline. Implementation `302b334dc0e80dad7c55b18a081f05cc82d17a6b`. Production verification is pending a Vercel release.
