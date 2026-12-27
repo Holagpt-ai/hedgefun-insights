@@ -1,3 +1,7 @@
+## 2026-12-27 — LAUNCH-01 signed-out stock catalyst summary
+
+[PR #405](https://github.com/Holagpt-ai/hedgefun-insights/pull/405) at implementation `730d9ee9eaa2e5703a7e0e64292641fc9f1e73de` routes guest stock summaries through the existing public catalyst feed. In signed-out 390 px tests, production VBIO rendered its chart but the private catalyst lookup returned HTTP 401. The candidate rendered its chart and showed the no-verified-event state after four HTTP 200 public feed responses. The Catalyst workspace requires sign-in. Production verification is pending a Vercel release.
+
 ## 2026-12-27 — LAUNCH-01 Calendar load time
 
 [PR #404](https://github.com/Holagpt-ai/hedgefun-insights/pull/404), implementation `e613addc1f7823e076058999c238de9fe17f22d7`. The December Calendar needed 41.0 seconds in the 390 px baseline lab. The candidate took 25.3 seconds with up to six concurrent public RPC reads. Frontend release and production verification are pending.
