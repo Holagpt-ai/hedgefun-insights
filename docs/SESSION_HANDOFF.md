@@ -1,3 +1,7 @@
+## 2026-12-27 — LAUNCH-01 Calendar load time
+
+[PR #404](https://github.com/Holagpt-ai/hedgefun-insights/pull/404), implementation `e613addc1f7823e076058999c238de9fe17f22d7`. The 390 px cold-load lab populated the December grid in 25.3 seconds versus 41.0 seconds for the baseline. DDC rendered one tender-offer row. Production verification is pending a Vercel release. After approval, verify December month and week counts and the DDC row. QT-03 continues monitoring.
+
 ## 2026-12-26 — CAL-01 Calendar coverage and syndication
 
 [PR #403](https://github.com/Holagpt-ai/hedgefun-insights/pull/403), implementation commit `302b334dc0e80dad7c55b18a081f05cc82d17a6b`, is open. Focused tests cover all 18,776 rows and a week extending into January, plus DDC-style GlobeNewswire duplicates and links to either copy. After the approved Vercel release, check late-December month cells, the week snapshot, and one December 23 DDC tender offer. The next queued development item is QT-03 replay monitoring. Recurring SEC ingestion was untouched.
