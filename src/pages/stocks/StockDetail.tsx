@@ -52,9 +52,6 @@ const StockDetail = () => {
   const chartView = useChartView("1D", "candlestick");
   const { range: timeRange, interval, session } = chartView;
 
-  const companyName = undefined as string | undefined; // populated after details fetch below
-
-
   const {
     data: snapshot,
     isLoading: snapLoading,
@@ -67,6 +64,15 @@ const StockDetail = () => {
     retry: (count, error) =>
       count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
     staleTime: 30_000,
+  });
+
+  const { data: chartBundle, isLoading: chartLoading, isFetched: chartFetched } = useQuery({
+    queryKey: ["chart-aggregates", ticker, timeRange, interval, session],
+    queryFn: () => fetchChartAggregateBars(ticker, timeRange, undefined, { interval, session }),
+    enabled: !!ticker && (activeTab === "Overview" || activeTab === "Chart"),
+    retry: (count, error) =>
+      count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
+    staleTime: 60_000,
   });
 
   const { data: details, isLoading: detailsLoading } = useQuery({
@@ -86,7 +92,7 @@ const StockDetail = () => {
   const { data: news } = useQuery({
     queryKey: ["ticker-news", ticker],
     queryFn: () => getTickerNews(ticker, 10),
-    enabled: !!ticker && snapshotFetched,
+    enabled: !!ticker && (activeTab === "News" || (activeTab === "Overview" && chartFetched)),
     retry: (count, error) =>
       count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
     staleTime: 60_000,
@@ -95,7 +101,7 @@ const StockDetail = () => {
   const { data: dividends, isLoading: dividendsLoading } = useQuery({
     queryKey: ["dividends", ticker],
     queryFn: () => getDividends(ticker, 20),
-    enabled: !!ticker && snapshotFetched,
+    enabled: !!ticker && (activeTab === "Dividends" || (activeTab === "Overview" && chartFetched)),
     retry: (count, error) =>
       count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
     staleTime: 300_000,
@@ -104,7 +110,7 @@ const StockDetail = () => {
   const { data: splits, isLoading: splitsLoading } = useQuery({
     queryKey: ["splits", ticker],
     queryFn: () => getSplits(ticker, 20),
-    enabled: !!ticker && snapshotFetched,
+    enabled: !!ticker && activeTab === "Splits",
     retry: (count, error) =>
       count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
     staleTime: 300_000,
@@ -119,16 +125,7 @@ const StockDetail = () => {
         Array.isArray(payload) ? payload : (payload as { results?: unknown[] })?.results ?? payload,
       );
     },
-    enabled: !!ticker && snapshotFetched,
-    retry: (count, error) =>
-      count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
-    staleTime: 60_000,
-  });
-
-  const { data: chartBundle, isLoading: chartLoading } = useQuery({
-    queryKey: ["chart-aggregates", ticker, timeRange, interval, session],
-    queryFn: () => fetchChartAggregateBars(ticker, timeRange, undefined, { interval, session }),
-    enabled: !!ticker && snapshotFetched,
+    enabled: !!ticker && activeTab === "Overview" && chartFetched,
     retry: (count, error) =>
       count < 1 && !(error instanceof MarketDataRequestError && error.isRateLimited()),
     staleTime: 60_000,
@@ -192,8 +189,6 @@ const StockDetail = () => {
   const chartFreshness = chartBundle
     ? chartFreshnessFromBars(chartBundle.bars, chartBundle.usesPriorSessionFallback)
     : chartFreshnessFromBars([]);
-
-  const ohlcvYearData: OHLCVData[] = toOhlcvSeries(yearAggs, "daily");
 
   return (
     <div className="flex flex-col min-w-0 max-w-full">
