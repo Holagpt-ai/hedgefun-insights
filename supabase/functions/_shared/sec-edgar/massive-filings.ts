@@ -1,4 +1,4 @@
-import type { SecFeedEntry } from "./ingest.ts";
+import { SEC_INCLUDED_FORMS, type SecFeedEntry } from "./ingest.ts";
 
 const endpoint = new URL("https://api.massive.com/stocks/filings/vX/index");
 const pageLimit = 10;
@@ -119,9 +119,14 @@ export async function fetchMassiveFilingDay(
       const key = `${entry.accession_number}|${entry.cik}`;
       const previous = entries.get(key);
       if (previous && JSON.stringify(previous) !== JSON.stringify(entry)) {
-        return { ok: false, error: "MASSIVE_INVALID_RESPONSE", pages: pages + 1 };
+        // A combined filing may be indexed under multiple excluded forms.
+        // Keep rejecting differences in identity or any conflict involving an eligible form.
+        const sameFiling = JSON.stringify({ ...previous, form_type: entry.form_type }) === JSON.stringify(entry);
+        if (!sameFiling || SEC_INCLUDED_FORMS.has(previous.form_type) || SEC_INCLUDED_FORMS.has(entry.form_type)) {
+          return { ok: false, error: "MASSIVE_INVALID_RESPONSE", pages: pages + 1 };
+        }
       }
-      entries.set(key, entry);
+      if (!previous || entry.form_type < previous.form_type) entries.set(key, entry);
       rawRows++;
     }
     const cursor = payload.next_url;
