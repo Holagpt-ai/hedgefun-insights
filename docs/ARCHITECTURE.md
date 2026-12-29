@@ -1,3 +1,7 @@
+## 2026-12-27 — LAUNCH-01 Homepage hero first render
+
+[PR #407](https://github.com/Holagpt-ai/hedgefun-insights/pull/407), implementation `0871f948fbc4638ec3a60875ce7fb6ebe288eda4`. The app loads secondary Homepage market and news sections separately from the hero and filing card. Public data-heavy routes use the existing route suspense boundary.
+
 ## 2026-12-27 — LAUNCH-01 Homepage and chart loading
 
 [PR #406](https://github.com/Holagpt-ai/hedgefun-insights/pull/406), implementation `0ed0898e2209cdb8ca2dd71fcce2cd583343db73`. Compact TradeCanvas plots load their renderer on demand. Stock detail starts the selected chart request alongside the quote and schedules secondary requests after chart settlement or when their tab opens.

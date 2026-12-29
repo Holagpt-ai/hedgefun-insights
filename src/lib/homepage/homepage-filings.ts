@@ -20,10 +20,10 @@ function shiftIsoDate(iso: string, deltaDays: number): string {
   return start.toISOString().slice(0, 10);
 }
 
-async function fetchDayRows(day: string): Promise<{ rows: FilingRow[]; partial: boolean }> {
+async function fetchDayRows(day: string, stillNeeded = () => true): Promise<{ rows: FilingRow[]; partial: boolean }> {
   const rows: FilingRow[] = [];
   let partial = false;
-  for (let page = 0; page < MAX_PAGES_PER_DAY; page++) {
+  for (let page = 0; page < MAX_PAGES_PER_DAY && stillNeeded(); page++) {
     const { data, error } = await client.rpc("public_catalyst_calendar_range_v1", {
       p_from: day, p_to: day, p_limit: PAGE_SIZE, p_offset: page * PAGE_SIZE,
     });
@@ -53,12 +53,7 @@ export async function fetchHomepageFilingCoverage(): Promise<FilingCoverageStatu
   };
 }
 
-export async function fetchHomepageFilings() {
-  // Coverage and the public rows are independent. Start both before paging.
-  const coverageRequest = fetchHomepageFilingCoverage().catch(() => ({
-    verified: false, ingestionPaused: null, latestFilingDate: null,
-  }));
-  const today = etTodayParts().iso;
+export async function fetchHomepageFilingRows(today = etTodayParts().iso) {
   const collected: FilingRow[] = [];
   let selected: HomepageFiling[] = [];
   let partial = false;
@@ -66,22 +61,40 @@ export async function fetchHomepageFilings() {
   for (let offset = 0; offset < WINDOW_DAYS && selected.length < 6; offset += DAYS_IN_FLIGHT) {
     const days = Array.from({ length: Math.min(DAYS_IN_FLIGHT, WINDOW_DAYS - offset) },
       (_, index) => shiftIsoDate(today, -(offset + index)));
-    const pages = await Promise.allSettled(days.map(fetchDayRows));
-    for (const page of pages) {
-      if (page.status === "rejected") throw page.reason;
-      partial ||= page.value.partial;
-      collected.push(...page.value.rows);
-      const newest = selectHomepageFilings(page.value.rows, 1)[0];
-      latestFilingDate ??= newest?.date ?? null;
-      selected = selectHomepageFilings(collected);
-      if (selected.length >= 6) break;
+    // Fetch concurrently but consume in date order. Attach rejection handlers
+    // immediately since an older day may finish after the card is full.
+    let needed = true;
+    const pages = days.map(day => fetchDayRows(day, () => needed).then(
+      value => ({ status: "fulfilled" as const, value }),
+      (reason: unknown) => ({ status: "rejected" as const, reason }),
+    ));
+    try {
+      for (const pending of pages) {
+        const page = await pending;
+        if (page.status === "rejected") throw page.reason;
+        partial ||= page.value.partial;
+        collected.push(...page.value.rows);
+        const newest = selectHomepageFilings(page.value.rows, 1)[0];
+        latestFilingDate ??= newest?.date ?? null;
+        selected = selectHomepageFilings(collected);
+        if (selected.length >= 6) break;
+      }
+    } finally {
+      needed = false;
     }
   }
-  const coverage = await coverageRequest;
+  return { rows: selected, partial, date: today, latestFilingDate };
+}
+
+export async function fetchHomepageFilings() {
+  const [{ latestFilingDate, ...result }, coverage] = await Promise.all([
+    fetchHomepageFilingRows(),
+    fetchHomepageFilingCoverage().catch(() => ({
+      verified: false, ingestionPaused: null, latestFilingDate: null,
+    })),
+  ]);
   return {
-    rows: selected,
-    partial,
-    date: today,
+    ...result,
     coverage: {
       ...coverage,
       latestFilingDate: coverage.latestFilingDate ?? latestFilingDate,
