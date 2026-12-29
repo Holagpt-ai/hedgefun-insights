@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent } from "react";
+import { serializeRadarReplayCapture } from "@/lib/nautilus/radar-replay-capture";
 import { readStrategyLabResult } from "@/lib/nautilus/read-result";
 import type { StrategyLabResult } from "@/lib/nautilus/contracts";
 
@@ -8,6 +9,8 @@ export default function StrategyLabPreview() {
   const [result, setResult] = useState<StrategyLabResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [captureError, setCaptureError] = useState("");
+  const [preparing, setPreparing] = useState(false);
   const request = useRef(0);
   const last = result?.equity_curve.at(-1);
 
@@ -32,12 +35,44 @@ export default function StrategyLabPreview() {
     }
   }
 
+  async function prepareReplay(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    setCaptureError("");
+    setPreparing(true);
+    try {
+      if (file.size > 1024 * 1024) throw new Error("Choose a Radar capture under 1 MiB.");
+      const replay = serializeRadarReplayCapture(JSON.parse(await file.text()));
+      const url = URL.createObjectURL(new Blob([replay], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "stocksist-radar-replay.json";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (cause) {
+      setCaptureError(cause instanceof SyntaxError ? "Choose a valid Radar capture JSON file." :
+        cause instanceof Error ? cause.message : "Could not prepare the replay export.");
+    } finally {
+      setPreparing(false);
+    }
+  }
+
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold">Strategy Lab</h1>
         <p className="text-muted-foreground">Delayed paper simulation. Open a worker result to review fills and reconciliation.</p>
       </header>
+      <section className="space-y-2 rounded-lg border p-4" aria-label="Prepare Radar replay">
+        <label className="block text-sm font-medium">
+          Radar capture JSON
+          <input className="mt-2 block max-w-full" type="file" accept=".json,application/json"
+            disabled={preparing} onChange={prepareReplay} />
+        </label>
+        <p className="text-sm text-muted-foreground">Select a captured Radar event and its minute bars to download worker input.</p>
+        {captureError && <p role="alert" className="text-destructive">{captureError}</p>}
+      </section>
       <label className="block text-sm font-medium">
         Replay result JSON
         <input className="mt-2 block max-w-full" type="file" accept=".json,application/json" onChange={load} />
