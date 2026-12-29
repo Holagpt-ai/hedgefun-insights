@@ -24,3 +24,7 @@ limit 1;
 Verify the feed entitlement and market session hours independently, then fetch canonical adjusted 1-minute bars for the exact ticker and session. Pass the persisted event and candidate plus the delayed tape and known venue to the existing `serializeRadarReplayCapture` converter. Run existing native offline replay and reconcile fills, fees, and realized P&L. Never relabel a non-delayed/unknown feed or construct a synthetic replacement. If the first capture is empty or rejected, report that fact.
 
 No production deployment, migration, permission, or runtime change performed. Historical replay remains open until one genuine filled capture reconciles.
+
+## December 29 migration verification
+
+Applied the repository's entire isolated Radar PostgreSQL migration chain (bootstrap, 17 prerequisite migrations, QT-03 migration) in disposable PostgreSQL 19.0. Exercised the actual `replace_radar_v22_candidates_v1` RPC. Four targeted checks passed: complete qualifying same-generation capture and feed telemetry while excluding partial, below-HOD and non-trigger rows; survival across generation replacement and idempotent duplicate event; private access; event deletion cascade. No production data was used. Deployment still requires Lovable Cloud production source/schema parity and post-apply readback. #410 merged at `73e64fe7d02ddd0bcbaf288603c46504fbeeb9fe` and Vercel deployment `dpl_8XxB9SewZdNjC4vu3v7pPTZgJJae` is READY.
