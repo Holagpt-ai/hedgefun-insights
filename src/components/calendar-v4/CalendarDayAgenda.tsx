@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Star, NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
@@ -15,6 +16,7 @@ interface Props {
   onOpenFiling?: (event: CalendarV4Event) => void;
   selectedEventId: string | null;
   loading?: boolean;
+  unavailable?: boolean;
 }
 
 function formatTime(t: string | null): string {
@@ -22,7 +24,8 @@ function formatTime(t: string | null): string {
   return t.slice(0, 5);
 }
 
-export function CalendarDayAgenda({ date, events, onPin, onOpenChart, onOpenFiling, selectedEventId, loading }: Props) {
+export function CalendarDayAgenda({ date, events, onPin, onOpenChart, onOpenFiling, selectedEventId, loading, unavailable }: Props) {
+  const [visibleCount, setVisibleCount] = useState(20);
   const { add, isAdded } = useAddToWatchlist();
   const heading = new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
     weekday: "long",
@@ -41,11 +44,11 @@ export function CalendarDayAgenda({ date, events, onPin, onOpenChart, onOpenFili
       </header>
       {!events.length ? (
         <p className="cal-agenda-empty px-4 py-6 text-sm text-muted-foreground">
-          {loading ? "Loading events for this date." : "No verified events on this day for the active filters."}
+          {loading ? "Loading events for this date." : unavailable ? "Events for this date are temporarily unavailable or incomplete." : "No verified events on this day for the active filters."}
         </p>
       ) : (
         <div className="cal-ev-list">
-          {events.slice(0, 20).map((ev) => {
+          {events.slice(0, visibleCount).map((ev) => {
             const sym = ev.symbols[0];
             return (
               <article
@@ -115,6 +118,11 @@ export function CalendarDayAgenda({ date, events, onPin, onOpenChart, onOpenFili
               </article>
             );
           })}
+          {visibleCount < events.length ? (
+            <Button variant="outline" className="m-3" onClick={() => setVisibleCount(count => count + 20)}>
+              Show more events ({Math.min(visibleCount, events.length)} of {events.length})
+            </Button>
+          ) : null}
         </div>
       )}
     </section>

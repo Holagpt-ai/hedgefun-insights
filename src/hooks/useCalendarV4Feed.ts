@@ -15,20 +15,26 @@ import type { CalendarV4Event } from "@/lib/calendar-v4/contract";
 export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedDate: string, highlightedEventId: string | null = null) {
   const etToday = etTodayParts().iso;
   const { from, to } = calendarCatalystQueryRange(viewYear, viewMonth, selectedDate);
-  const catalystQuery = useQuery({
-    queryKey: ["public-catalyst-calendar-complete", from, to],
-    queryFn: ({ signal }) => fetchPublicCatalystCalendarRange(from, to, { complete: true, signal }),
-    staleTime: 60_000,
-  });
-  // Recover the selected date separately if the range changes while paging.
-  const needsSelectedDay = catalystQuery.data?.coverageIncomplete === true && from !== to;
+  // The agenda needs only one date. Start it independently of the full
+  // range so a slow or failed month request cannot hide existing filings.
+  const needsSelectedDay = from !== to;
   const selectedDayQuery = useQuery({
     queryKey: ["public-catalyst-calendar-complete", selectedDate, selectedDate],
     queryFn: ({ signal }) => fetchPublicCatalystCalendarRange(selectedDate, selectedDate, { complete: true, signal }),
     enabled: needsSelectedDay,
     staleTime: 60_000,
+    retry: 1,
+  });
+  const catalystQuery = useQuery({
+    queryKey: ["public-catalyst-calendar-complete", from, to],
+    queryFn: ({ signal }) => fetchPublicCatalystCalendarRange(from, to, { complete: true, signal }),
+    staleTime: 60_000,
+    // Finish the smaller request before starting month pagination.
+    enabled: !needsSelectedDay || !selectedDayQuery.isPending,
   });
   const selectedDayData = needsSelectedDay ? selectedDayQuery.data : undefined;
+  const monthComplete = !!catalystQuery.data && !catalystQuery.data.coverageIncomplete;
+  const dayComplete = monthComplete || (!!selectedDayData && !selectedDayData.coverageIncomplete);
   const economicQuery = useEconomicCalendarMonth(viewYear, viewMonth);
 
   const retrievedAt = catalystQuery.dataUpdatedAt
@@ -65,7 +71,7 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
   }, [catalystQuery.data?.events, selectedDayData, economicQuery.data?.events, etToday, retrievedAt, selectedDayRetrievedAt, highlightedEventId]);
 
   // The day supplement must not blank the month view, so it has its own flag.
-  const isLoading = catalystQuery.isLoading;
+  const isLoading = catalystQuery.isPending;
   const isError = catalystQuery.isError;
   const economicStatus = economicQuery.isLoading
     ? "loading"
@@ -75,8 +81,8 @@ export function useCalendarV4Feed(viewYear: number, viewMonth: number, selectedD
     events,
     isLoading,
     isError,
-    selectedDayLoading: needsSelectedDay && selectedDayQuery.isLoading,
-    selectedDayUnavailable: needsSelectedDay && selectedDayQuery.isError,
+    selectedDayLoading: !dayComplete && (needsSelectedDay ? selectedDayQuery.isPending : catalystQuery.isPending),
+    selectedDayUnavailable: !dayComplete && (needsSelectedDay ? selectedDayQuery.isError || !!selectedDayData?.coverageIncomplete : catalystQuery.isError || !!catalystQuery.data?.coverageIncomplete),
     error: catalystQuery.error,
     refetch: catalystQuery.refetch,
     economicStatus,
