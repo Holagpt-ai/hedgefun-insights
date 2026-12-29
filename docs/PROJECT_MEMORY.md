@@ -1,14 +1,6 @@
-## 2026-12-28 — SEC-01 Massive replay blocker
+## 2026-12-27 — LAUNCH-01 Homepage and chart loading
 
-Job 52 dispatched on schedule. The worker returned HTTP 409 `MASSIVE_INVALID_RESPONSE` on the December 21 replay before reaching the next filing date. Lovable Cloud verified revision 16 enabled, generation 5 through December 23, and zero December 28 rows in both filing stores. The managed provider diagnostic found one accession/CIK pair with identical metadata and two excluded form types. [PR #409](https://github.com/Holagpt-ai/hedgefun-insights/pull/409) keeps rejection for eligible-form conflicts and differing metadata. Implementation and tests at `9c603e578c262d7ed23c62d732631a839f74b395`. Three targeted regression cases passed locally. Production merge, scoped worker deploy, and live cursor and Calendar verification are pending. The writer considers December 28 finalized starting December 29 ET.
-
-## 2026-12-27 — SEC-01 Massive cutover production closeout
-
-The managed December 24 cutover already succeeded. A read-only Lovable Cloud check on December 27 confirmed ingestion enabled at revision 16 with zero consecutive failures, recovery reconciled through December 22, and a completed bridge with 276 public and 553 private overlap records. The recorded independent December 23 official EDGAR comparison passed with 1,187 eligible accession/CIK pairs. The cutover response recorded provider `massive`, generation 1 through December 23, 307 public inserts and 536 private issuer inserts. The live database still contains those counts. The December 24 17:30 UTC scheduler record succeeded (job 52, run 611181), and the contemporaneous managed readback recorded generation 2 through December 23 after that run.
-
-The live Massive cursor is now generation 5 through December 23, last updated December 24 at 19:00 UTC. This confirms activation and the first scheduled sync. Current filing coverage beyond December 23 is unverified. Scheduler success alone does not establish a completed provider write. No migration, deploy, replay, checkpoint mutation or scheduler change was performed in this readback. QT-03 continues; QC and SEO are deferred.
-
-December 27 managed update: only December 24 and 25 were added to the Massive checkpoint's approved empty dates. Live readback confirmed revision 16 active and generation 5 still through December 23. Job 52 first becomes eligible Monday, December 28 at 4:00 a.m. ET. Keep SEC-01 open until a scheduled Massive commit advances the cursor. QT-03 remains active. QC moves to a later pass. SEO is removed from the Stocksist closeout backlog because the owner is building a separate SEO system.
+[PR #406](https://github.com/Holagpt-ai/hedgefun-insights/pull/406), implementation `0ed0898e2209cdb8ca2dd71fcce2cd583343db73`. The signed-out 390 px lab used locally served builds, the public backend and 4× CPU slowdown. Two baseline and candidate runs showed VBIO chart readiness at 18.9–48.2 s versus 15.0–19.5 s. Homepage filing rows appeared at 24.4–32.2 s versus 24.6–26.4 s. Homepage hero timing was slower in both runs, even with a smaller initial JavaScript payload. Production verification is pending. SEO remains deferred.
 
 ## 2026-12-29 — LAUNCH-01 filing load follow-up
 
@@ -17,10 +9,6 @@ December 27 managed update: only December 24 and 25 were added to the Massive ch
 ## 2026-12-27 — LAUNCH-01 Homepage hero first render
 
 [PR #407](https://github.com/Holagpt-ai/hedgefun-insights/pull/407), implementation `0871f948fbc4638ec3a60875ce7fb6ebe288eda4`. The signed-out 390 px lab measured the hero at 2.8–3.8 s on the baseline and 2.1–2.6 s on the candidate. Filing rows took 14.8–16.1 s and 16.7 s, respectively. Initial JavaScript fell from 2.29 MB to 1.54 MB uncompressed. Production verification remains open. SEO stays deferred.
-
-## 2026-12-27 — LAUNCH-01 Homepage and chart loading
-
-[PR #406](https://github.com/Holagpt-ai/hedgefun-insights/pull/406), implementation `0ed0898e2209cdb8ca2dd71fcce2cd583343db73`. The signed-out 390 px lab used locally served builds, the public backend and 4× CPU slowdown. Two baseline and candidate runs showed VBIO chart readiness at 18.9–48.2 s versus 15.0–19.5 s. Homepage filing rows appeared at 24.4–32.2 s versus 24.6–26.4 s. Homepage hero timing was slower in both runs, even with a smaller initial JavaScript payload. Production verification is pending. SEO remains deferred.
 
 ## 2026-12-27 — LAUNCH-01 signed-out stock catalyst summary
 
