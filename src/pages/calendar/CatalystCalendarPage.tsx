@@ -260,7 +260,11 @@ export default function CatalystCalendarPage() {
 
       <CalendarLegend hidden={hiddenLegend} onToggle={toggleLegend} />
 
-      <CalendarAIDayBrief date={url.selectedDate} events={dayEvents} />
+      {!dayEvents.length && (feed.selectedDayLoading || feed.selectedDayUnavailable) ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {feed.selectedDayLoading ? "Loading events for the selected date." : "Events for the selected date are temporarily unavailable or incomplete."}
+        </p>
+      ) : <CalendarAIDayBrief date={url.selectedDate} events={dayEvents} />}
 
       <div className="cal-cal-card relative">
         {feed.isLoading ? (
@@ -323,6 +327,7 @@ export default function CatalystCalendarPage() {
 
       <div className="cal-dayview">
         <CalendarDayAgenda
+          key={url.selectedDate}
           date={url.selectedDate}
           events={dayEvents}
           onPin={pinTicker}
@@ -330,6 +335,7 @@ export default function CatalystCalendarPage() {
           onOpenFiling={(ev) => pinTicker(ev.symbols[0] ?? "", ev)}
           selectedEventId={url.highlightedEventId}
           loading={feed.selectedDayLoading}
+          unavailable={feed.selectedDayUnavailable}
         />
         <CalendarPinnedIntelligence
           symbol={pinnedSymbol}
