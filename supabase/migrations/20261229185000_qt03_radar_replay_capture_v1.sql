@@ -9,12 +9,18 @@ CREATE TABLE public.radar_v22_replay_capture_v1 (
   event_at timestamptz NOT NULL,
   generation_id uuid NOT NULL,
   candidate jsonb NOT NULL CHECK (jsonb_typeof(candidate) = 'object'),
+  market_data_provider text,
+  market_data_feed_mode text,
+  feed_telemetry_stale boolean,
   captured_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (trading_date, session_kind, symbol, event_type, event_at),
   FOREIGN KEY (trading_date, session_kind, symbol, event_type, event_at)
     REFERENCES public.radar_v22_events
       (trading_date, session_kind, symbol, event_type, event_at) ON DELETE CASCADE
 );
+
+CREATE INDEX radar_v22_replay_capture_generation_idx
+  ON public.radar_v22_replay_capture_v1 (generation_id);
 
 ALTER TABLE public.radar_v22_replay_capture_v1 ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.radar_v22_replay_capture_v1 FROM PUBLIC, anon, authenticated;
@@ -72,6 +78,33 @@ CREATE TRIGGER capture_radar_v22_replay_v1
 AFTER INSERT ON public.radar_v22_events
 REFERENCING NEW TABLE AS inserted_radar_events
 FOR EACH STATEMENT EXECUTE FUNCTION public.capture_radar_v22_replay_v1();
+
+-- Feed state is written after events in the generation RPC. Attach the
+-- reported mode only on the matching generation; never infer a delayed label.
+CREATE FUNCTION public.capture_radar_v22_replay_feed_v1()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+BEGIN
+  UPDATE public.radar_v22_replay_capture_v1
+  SET market_data_provider = NEW.market_data_provider,
+      market_data_feed_mode = NEW.market_data_feed_mode,
+      feed_telemetry_stale = NEW.feed_telemetry_stale
+  WHERE generation_id = NEW.v2_generation_id
+    AND trading_date = NEW.session_date
+    AND NEW.v2_synced_at = (candidate ->> 'updated_at')::timestamptz
+    AND market_data_feed_mode IS NULL;
+  RETURN NULL;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.capture_radar_v22_replay_feed_v1() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER capture_radar_v22_replay_feed_v1
+AFTER INSERT OR UPDATE ON public.radar_v22_feed_state
+FOR EACH ROW WHEN (NEW.state_key = 'current' AND NEW.v2_generation_id IS NOT NULL)
+EXECUTE FUNCTION public.capture_radar_v22_replay_feed_v1();
 
 COMMENT ON TABLE public.radar_v22_replay_capture_v1 IS
   'Private bounded QT-03 candidate evidence. Canonical delayed bars and feed entitlement must be independently established before replay; no execution authority.';
