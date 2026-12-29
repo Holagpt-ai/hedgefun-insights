@@ -35,7 +35,6 @@ export default defineConfig(({ mode }) => ({
       output: {
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined;
-          if (id.includes("recharts")) return "vendor-recharts";
           if (id.includes("lightweight-charts")) return "vendor-lwc";
           if (id.includes("@supabase")) return "vendor-supabase";
           if (id.includes("react-router")) return "vendor-router";

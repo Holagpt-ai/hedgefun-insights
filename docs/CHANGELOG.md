@@ -12,6 +12,10 @@ The live Massive cursor is now generation 5 through December 23, last updated De
 
 [PR #406](https://github.com/Holagpt-ai/hedgefun-insights/pull/406), implementation `0ed0898e2209cdb8ca2dd71fcce2cd583343db73`. The signed-out 390 px lab used locally served builds, the public backend and 4× CPU slowdown. Two baseline and candidate runs showed VBIO chart readiness at 18.9–48.2 s versus 15.0–19.5 s. Homepage filing rows appeared at 24.4–32.2 s versus 24.6–26.4 s. Homepage hero timing was slower in both runs, even with a smaller initial JavaScript payload. Production verification is pending. SEO remains deferred.
 
+## 2026-12-27 — LAUNCH-01 Homepage hero first render
+
+[PR #407](https://github.com/Holagpt-ai/hedgefun-insights/pull/407), implementation `0871f948fbc4638ec3a60875ce7fb6ebe288eda4`. The signed-out 390 px lab measured the hero at 2.8–3.8 s on the baseline and 2.1–2.6 s on the candidate. Filing rows took 14.8–16.1 s and 16.7 s, respectively. Initial JavaScript fell from 2.29 MB to 1.54 MB uncompressed. Production verification remains open. SEO stays deferred.
+
 ## 2026-12-27 — LAUNCH-01 signed-out stock catalyst summary
 
 [PR #405](https://github.com/Holagpt-ai/hedgefun-insights/pull/405) at implementation `730d9ee9eaa2e5703a7e0e64292641fc9f1e73de` routes guest stock summaries through the existing public catalyst feed. In signed-out 390 px tests, production VBIO rendered its chart but the private catalyst lookup returned HTTP 401. The candidate rendered its chart and showed the no-verified-event state after four HTTP 200 public feed responses. The Catalyst workspace requires sign-in. Production verification is pending a Vercel release.

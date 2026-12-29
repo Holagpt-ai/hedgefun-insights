@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
-import { fetchHomepageFilings, publicFilingQuery } from "@/lib/homepage/homepage-filings";
+import { fetchHomepageFilingRows, fetchHomepageFilingCoverage, publicFilingQuery } from "@/lib/homepage/homepage-filings";
+import { etTodayParts } from "@/lib/homepage/calendar-month";
 import { filingCopy, filingFreshnessCopy } from "@/lib/filings/filing-copy";
 import { filingBriefQuery } from "@/lib/filings/filing-brief";
 import { filingDisclosurePreview, filingPreview, filingPublication } from "@/lib/filings/filing-preview";
@@ -16,9 +17,19 @@ export function FilingsCard() {
   const { copy, lang } = useHomepageCopy();
   const labels = filingCopy[lang];
   const [params, setParams] = useSearchParams();
-  const query = useQuery({ queryKey: ["homepage-public-filings", new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date())], queryFn: fetchHomepageFilings, staleTime: 300_000, refetchInterval: 300_000 });
+  const today = etTodayParts().iso;
+  const refresh = { staleTime: 300_000, refetchInterval: 300_000 };
+  const query = useQuery({
+    queryKey: ["homepage-public-filing-rows", today],
+    queryFn: () => fetchHomepageFilingRows(today),
+    ...refresh,
+  });
+  const coverage = useQuery({
+    queryKey: ["homepage-public-filing-coverage", today],
+    queryFn: fetchHomepageFilingCoverage,
+    retry: false,
+    ...refresh,
+  });
   const cardRef = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -42,8 +53,11 @@ export function FilingsCard() {
       retry: false,
     })),
   });
-  const freshness = query.data?.coverage
-    ? filingFreshnessCopy(query.data.coverage, lang)
+  const freshness = coverage.data && !coverage.isError
+    ? filingFreshnessCopy({
+      ...coverage.data,
+      latestFilingDate: coverage.data.latestFilingDate ?? query.data?.latestFilingDate ?? null,
+    }, lang)
     : labels.unverified;
   return <section ref={cardRef} className="hp-card hp-grow" aria-labelledby="hp-filings-title">
     <div className="hp-head"><h2 id="hp-filings-title">{labels.title}</h2><Link to="/calendar">{copy.viewAll}</Link></div>
