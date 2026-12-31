@@ -2,13 +2,13 @@ import ReactMarkdown from "react-markdown";
 import { homepageIntelligenceCopy, safeHomepageSourceUrl, type HomepageAnswer } from "@/lib/homepage/homepage-intelligence";
 import { useHomepageCopy } from "./HomepageTabs";
 
-export function AiAnswerPanel({ question, result, error, loading, onClose, onFollowUp, onSignIn }: {
+export function AiAnswerPanel({ question, result, error, loading, onClose, onFollowUp, onSignIn, gatedMessage }: {
   question: string; result: HomepageAnswer | null; error: string; loading: boolean;
-  onClose: () => void; onFollowUp: (question: string) => void; onSignIn: () => void;
+  onClose: () => void; onFollowUp: (question: string) => void; onSignIn: () => void; gatedMessage?: string;
 }) {
   const { copy, lang } = useHomepageCopy();
   const labels = homepageIntelligenceCopy[lang];
-  const message = error === "GATED" ? copy.aiDisabled : error === "SIGNUP_PROMPT" ? labels.signup
+  const message = error === "GATED" ? gatedMessage ?? copy.aiDisabled : error === "SIGNUP_PROMPT" ? labels.signup
     : error === "DAILY_LIMIT_REACHED" || error === "RATE_LIMITED" ? labels.rate : copy.aiError;
   return <section id="hp-home-ai-answer" className="hp-answer" aria-label={copy.aiAnswer} aria-live="polite" tabIndex={-1}>
     <div className="hp-head"><strong>{question}</strong><button className="hp-control" type="button" onClick={onClose}>{copy.close}</button></div>

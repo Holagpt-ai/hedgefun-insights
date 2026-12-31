@@ -31,14 +31,8 @@ function publisherInitial(source: string | null): string {
   return (source ?? "?").charAt(0).toUpperCase();
 }
 
-export function MarketNewsV21() {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const { language } = useLanguage();
-  const lang = getEffectiveLanguage(language, pathname) as HomepageV21Lang;
-  const copy = homepageV21Copy(lang);
-
-  const { data: news, isLoading, isError } = useQuery({
+export function useMarketNewsV21() {
+  return useQuery({
     queryKey: ["market-news", "homepage-v21"],
     queryFn: async (): Promise<MarketNewsRow[]> => {
       const { data, error } = await supabase
@@ -53,6 +47,16 @@ export function MarketNewsV21() {
     },
     staleTime: 120_000,
   });
+}
+
+export function MarketNewsV21() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { language } = useLanguage();
+  const lang = getEffectiveLanguage(language, pathname) as HomepageV21Lang;
+  const copy = homepageV21Copy(lang);
+
+  const { data: news, isLoading, isError } = useMarketNewsV21();
 
   const featured = news?.[0];
   const secondary = news?.slice(1, 7) ?? [];

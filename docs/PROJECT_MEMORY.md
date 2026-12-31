@@ -942,3 +942,9 @@ Use these words in handoffs and the issue register:
 ## Historical continuity snapshots (superseded baselines)
 
 Older top-of-file baselines and master-reset paragraphs referenced SHAs such as `03449198`, `d86e0c69`, `a03407c2`, and pre–Oct 28 handoff states. **Do not use those for current production decisions.** Detailed triage history: `docs/release/master-reset-2026-10-27.md`. Batch **171–189** completion map: `docs/CHANGELOG.md` and `docs/release/next-approved-batches.md`.
+
+## Phone presentation (MOBILE-01)
+
+- Phones are 0–767px, chosen with `useIsPhone()` (width, correct on first render, no user-agent checks). Only one tree mounts.
+- Phone UI lives in `src/components/mobile/` with styles scoped to `.m-*`. Change it there; do not restyle shared desktop components for phones.
+- Phone and desktop share data hooks and React Query keys.

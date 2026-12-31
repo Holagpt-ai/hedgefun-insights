@@ -36,8 +36,15 @@ function getSessionToken(): string {
   return token;
 }
 
-export function ChatWidget() {
-  const [open, setOpen] = useState(false);
+export function ChatWidget({ open: controlledOpen, onOpenChange, hideLauncher = false }: {
+  /** Phone shell: opened from the bottom navigation instead of the floating launcher. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideLauncher?: boolean;
+} = {}) {
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = controlledOpen ?? ownOpen;
+  const setOpen = (next: boolean) => { setOwnOpen(next); onOpenChange?.(next); };
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -103,6 +110,7 @@ export function ChatWidget() {
   );
 
   if (!open) {
+    if (hideLauncher) return null;
     return (
       <button
         onClick={() => setOpen(true)}
@@ -130,7 +138,8 @@ export function ChatWidget() {
       className={cn(
         "fixed z-50 bg-surface-card border border-border flex flex-col overflow-hidden",
         // Mobile: full screen. Desktop: bottom-right panel.
-        "inset-0 md:inset-auto md:bottom-20 md:right-6 md:w-[400px] md:h-[520px] md:rounded-xl md:shadow-2xl"
+        "inset-0 md:inset-auto md:bottom-20 md:right-6 md:w-[400px] md:h-[520px] md:rounded-xl md:shadow-2xl",
+        hideLauncher && "h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       )}
       style={{ animation: "snap-in 0.2s ease-out" }}
     >

@@ -6,9 +6,9 @@ import { Badge } from "@/components/ui/badge";
 
 const EDGE = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/market-data`;
 
-function IpoTable({ title, linkTo, status }: { title: string; linkTo: string; status: string }) {
-  const navigate = useNavigate();
-  const { data, isLoading } = useQuery({
+/** Shared IPO rows and date window for the desktop tables and the phone list. */
+export function useIpoRows(status: string) {
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["ipos", status],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -28,6 +28,27 @@ function IpoTable({ title, linkTo, status }: { title: string; linkTo: string; st
     retry: 2,
   });
 
+  const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+  const now = new Date();
+  const filtered = (data ?? []).filter((ipo: any) => {
+    if (status === "recent") {
+      if (!ipo.ipo_date) return false;
+      const d = new Date(ipo.ipo_date);
+      return d >= ninetyDaysAgo && d <= now;
+    }
+    if (status === "upcoming") {
+      if (!ipo.ipo_date) return true;
+      return new Date(ipo.ipo_date) > now;
+    }
+    return true;
+  });
+  return { rows: filtered, isLoading, isError };
+}
+
+function IpoTable({ title, linkTo, status }: { title: string; linkTo: string; status: string }) {
+  const navigate = useNavigate();
+  const { rows: filtered, isLoading } = useIpoRows(status);
+
   const isWithin7Days = (dateStr: string) => {
     const diff = new Date(dateStr).getTime() - Date.now();
     return diff > 0 && diff < 7 * 24 * 60 * 60 * 1000;
@@ -41,21 +62,6 @@ function IpoTable({ title, linkTo, status }: { title: string; linkTo: string; st
       </div>
 
       {(() => {
-        const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
-        const now = new Date();
-        const filtered = (data ?? []).filter((ipo: any) => {
-          if (status === "recent") {
-            if (!ipo.ipo_date) return false;
-            const d = new Date(ipo.ipo_date);
-            return d >= ninetyDaysAgo && d <= now;
-          }
-          if (status === "upcoming") {
-            if (!ipo.ipo_date) return true;
-            return new Date(ipo.ipo_date) > now;
-          }
-          return true;
-        });
-
         if (isLoading) return (
           <div className="space-y-2">
             {Array.from({ length: 4 }).map((_, i) => (

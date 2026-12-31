@@ -131,7 +131,7 @@ export function FilingDetailPanel({
     ? copy.reverseSplit
     : preview ?? filing.title;
   const errorMessage = answerError === "SIGNUP_PROMPT" ? copy.signIn
-    : answerError === "GATED" ? copy.gated
+    : answerError === "GATED" ? (mobile ? copy.gatedPublic : copy.gated)
     : answerError === "DAILY_LIMIT_REACHED" || answerError === "RATE_LIMITED" ? copy.rate
     : answerError ? copy.unavailable : "";
 
@@ -141,7 +141,7 @@ export function FilingDetailPanel({
         <SheetContent
           side={mobile ? "bottom" : "right"}
           className={mobile
-            ? "max-h-[90vh] overflow-y-auto rounded-t-2xl data-[state=open]:!animate-none"
+            ? "max-h-[90dvh] overflow-y-auto rounded-t-2xl pb-[calc(1.5rem+env(safe-area-inset-bottom))] data-[state=open]:!animate-none"
             : "w-full overflow-y-auto sm:max-w-lg data-[state=open]:!animate-none"}
           hideCloseButton
           onInteractOutside={(event) => event.preventDefault()}

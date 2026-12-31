@@ -7,15 +7,21 @@ import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { MobileSidebarDrawer } from "@/components/layout/MobileSidebarDrawer";
 import { ChatWidget } from "@/components/chatbot/ChatWidget";
 import { Footer } from "@/components/layout/Footer";
+import { useIsPhone } from "@/components/mobile/useIsPhone";
+import { MobileHeader } from "@/components/mobile/MobileHeader";
 
 export default function PublicLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { pathname } = useLocation();
+  const isPhone = useIsPhone();
+  const [chatOpen, setChatOpen] = useState(false);
   const showTicker = pathname === "/watchlist" || pathname.startsWith("/watchlist/");
 
   return (
     <>
-      <Header onMenuToggle={() => setMobileMenuOpen(true)} />
+      {isPhone
+        ? <MobileHeader onMenuToggle={() => setMobileMenuOpen(true)} />
+        : <Header onMenuToggle={() => setMobileMenuOpen(true)} />}
       {showTicker && <MarketTicker />}
       <div className="flex">
         <AppSidebar />
@@ -30,9 +36,12 @@ export default function PublicLayout() {
         </main>
       </div>
       {pathname === "/" ? null : <Footer />}
-      <MobileBottomNav />
+      {isPhone && pathname !== "/" && <div className="m-nav-spacer" aria-hidden />}
+      <MobileBottomNav askOpen={chatOpen} onAskAi={() => setChatOpen(true)} />
       <MobileSidebarDrawer open={mobileMenuOpen} onOpenChange={setMobileMenuOpen} />
-      <ChatWidget />
+      {isPhone
+        ? <ChatWidget open={chatOpen} onOpenChange={setChatOpen} hideLauncher />
+        : <ChatWidget />}
     </>
   );
 }
