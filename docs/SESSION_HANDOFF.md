@@ -6,9 +6,9 @@
 
 ## 2026-12-31 — MOBILE-01 phone experience (PR open, not merged or deployed)
 
-- Branch `claude/mobile-01-financial-app-experience` from `main` `07f3c04b`. PR: PR_LINE
+- Branch `claude/mobile-01-financial-app-experience` from `main` `07f3c04b`. PR: https://github.com/Holagpt-ai/hedgefun-insights/pull/411 (implementation head `7b2ccc59`).
 - Phones (0–767px) get their own homepage, header, search sheet, bottom navigation, grouped drawer, ticker sheet and footer under `src/components/mobile/`. Tablet and desktop render the existing components.
-- Checked locally: typecheck, build and integrity pass; targeted tests show the same 59 failures (363 passing) before and after; 320/390/400x512/767px browser checks; 768/1024/1440px comparison against untouched `main`. Vercel preview, signed-in and Pro states, and physical devices are not checked.
+- Checked locally: typecheck, build and integrity pass; targeted tests match `main` (59 failing, 363 passing) on the main comparison run, with intermittent `AIAnalystChat` failures on a rerun; 320/390/400x512/767px browser checks; 768/1024/1440px comparison against untouched `main`. Vercel preview, signed-in and Pro states, and physical devices are not checked.
 - No Supabase, migration, Edge Function, Fly, cron or dependency changes. Production state was not touched.
 - Open: see MOBILE-01 entries in `docs/ISSUE_REGISTER.md`.
 - Next: owner review of the preview. MOBILE-02 (destination pages) is not started.
