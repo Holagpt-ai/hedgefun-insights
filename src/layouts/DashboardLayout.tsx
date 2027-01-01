@@ -9,12 +9,20 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ScannerAlertToastListener } from "@/components/scanner-alerts/ScannerAlertToastListener";
 import { PriceAlertToastListener } from "@/components/alerts/PriceAlertToastListener";
 import { useRobotsNoIndex } from "@/hooks/useRobotsNoIndex";
+import { useIsPhone } from "@/components/mobile/useIsPhone";
+import { MobileHeader } from "@/components/mobile/MobileHeader";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { ChatWidget } from "@/components/chatbot/ChatWidget";
 
 export default function DashboardLayout() {
   const { user, loading } = useAuth();
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   useRobotsNoIndex(true);
+  const isPhone = useIsPhone();
+  const [chatOpen, setChatOpen] = useState(false);
+  // These pages pin their own composer to the bottom of the screen.
+  const showBottomNav = isPhone && !["/dashboard/ai", "/dashboard/alerts"].includes(location.pathname);
 
   if (loading) {
     return (
@@ -32,7 +40,9 @@ export default function DashboardLayout() {
     <>
       <ScannerAlertToastListener />
       <PriceAlertToastListener />
-      <Header onMenuToggle={() => setMobileNavOpen(true)} />
+      {isPhone
+        ? <MobileHeader onMenuToggle={() => setMobileNavOpen(true)} />
+        : <Header onMenuToggle={() => setMobileNavOpen(true)} />}
       <MarketTicker />
       <div className="flex">
         {/* Desktop/tablet sidebar — hidden on mobile so it does not reserve width */}
@@ -59,6 +69,13 @@ export default function DashboardLayout() {
           </div>
         </SheetContent>
       </Sheet>
+      {showBottomNav && (
+        <>
+          <div className="m-nav-spacer" aria-hidden />
+          <MobileBottomNav askOpen={chatOpen} onAskAi={() => setChatOpen(true)} />
+          <ChatWidget open={chatOpen} onOpenChange={setChatOpen} hideLauncher />
+        </>
+      )}
     </>
   );
 }

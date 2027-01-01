@@ -17,9 +17,9 @@ import { homepageV21Copy, type HomepageV21Lang } from "@/lib/homepage/homepage-v
 import { getEffectiveLanguage } from "@/config/locale-v1.policy";
 import { useLocation } from "react-router-dom";
 import { PUBLIC_MARKET_DATA_DELAY_DISCLOSURE } from "@/lib/price-utils";
-import { type HomepageAnswer, type HomepageContext, type HomepageMessage } from "@/lib/homepage/homepage-intelligence";
+import { type HomepageContext } from "@/lib/homepage/homepage-intelligence";
 import { useHomepageIntelligence } from "./HomepageIntelligenceContext";
-import { supabase } from "@/integrations/supabase/client";
+import { useHomepageAsk } from "./useHomepageAsk";
 import { AiAnswerPanel } from "./AiAnswerPanel";
 const WhatMattersToday = lazy(() => import("./WhatMattersToday").then(
   ({ WhatMattersToday }) => ({ default: WhatMattersToday }),
@@ -45,14 +45,8 @@ export function HomepageHeroV21() {
   const requestGen = useRef(0);
   const controller = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [question, setQuestion] = useState("");
-  const [result, setResult] = useState<HomepageAnswer | null>(null);
-  const [answerLoading, setAnswerLoading] = useState(false);
-  const historyRef = useRef<HomepageMessage[]>([]);
-  const contextRef = useRef<HomepageContext | null>(null);
   const consumedRequest = useRef(0);
   const { request, enabled: homepageAiEnabled } = useHomepageIntelligence();
-  const [answerError, setAnswerError] = useState("");
   const [speechSupported, setSpeechSupported] = useState(false);
   const [pickedModel, setPickedModel] = useState<HomepageAiModelId>(HOMEPAGE_AI_DEFAULT_MODEL);
   // Display and request both use the plan-checked value; the server still decides the real model.
@@ -60,43 +54,14 @@ export function HomepageHeroV21() {
   const modelNames: Record<HomepageAiModelId, [string, string]> = { fast: [copy.modelFast, copy.modelFastHint], standard: [copy.modelStandard, copy.modelStandardHint], deep: [copy.modelDeep, copy.modelDeepHint] };
   useEffect(() => {
     setSpeechSupported("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
-    return () => { controller.current?.abort(); if (debounceRef.current) clearTimeout(debounceRef.current); requestGen.current++; };
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); requestGen.current++; };
   }, []);
-  const closeAnswer = () => {
-    controller.current?.abort(); setQuestion(""); setAnswerLoading(false);
-    historyRef.current = []; contextRef.current = null; inputRef.current?.focus();
-  };
-  const ask = useCallback(async (text: string, context: HomepageContext | null = null, followUp = false) => {
-    controller.current?.abort();
-    const q = text.trim().slice(0, 1500);
-    if (!q) return;
-    setQuestion(q); setResult(null); setAnswerError(""); setShowResults(false); setAnswerLoading(false);
-    if (!followUp) { historyRef.current = []; contextRef.current = context; }
-    if (!user) { setAnswerError("SIGNUP_PROMPT"); return; }
-    if (!homepageAiEnabled) { setAnswerError("GATED"); return; }
-    const abort = new AbortController(); controller.current = abort;
-    setAnswerLoading(true);
-    const history = followUp ? historyRef.current.slice(-6) : [];
-    try {
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError || !session) { if (!abort.signal.aborted) setAnswerError("SIGNUP_PROMPT"); return; }
-      const response = await fetch(import.meta.env.VITE_SUPABASE_URL + "/functions/v1/homepage-intelligence", {
-        method: "POST", signal: abort.signal,
-        headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + session.access_token },
-        body: JSON.stringify({ question: q, history, model, context: followUp ? contextRef.current : context, language: lang }),
-      });
-      const body = await response.json();
-      if (abort.signal.aborted) return;
-      if (!response.ok) { setAnswerError(typeof body.error === "string" ? body.error : "UNAVAILABLE"); return; }
-      if (typeof body.answer !== "string" || !Array.isArray(body.sources) || !Array.isArray(body.followUps) || typeof body.asOf !== "string") {
-        setAnswerError("UNAVAILABLE"); return;
-      }
-      const answer = body as HomepageAnswer;
-      setResult(answer); contextRef.current = answer.context ?? context;
-      historyRef.current = [...history, { role: "user" as const, content: q }, { role: "assistant" as const, content: answer.answer.slice(0, 2000) }].slice(-6);
-    } catch { if (!abort.signal.aborted) setAnswerError("UNAVAILABLE"); }
-    finally { if (!abort.signal.aborted) setAnswerLoading(false); }
-  }, [user, model, lang, homepageAiEnabled]);
+  const { question, result, error: answerError, loading: answerLoading, ask: askAi, close, followUp } = useHomepageAsk({ model, lang, enabled: homepageAiEnabled });
+  const closeAnswer = () => { close(); inputRef.current?.focus(); };
+  const ask = useCallback((text: string, context: HomepageContext | null = null) => {
+    if (text.trim()) setShowResults(false);
+    return askAi(text, context);
+  }, [askAi]);
   useEffect(() => {
     if (!request || consumedRequest.current === request.id) return;
     consumedRequest.current = request.id;
@@ -212,7 +177,7 @@ export function HomepageHeroV21() {
               </li>)}
             </ul>}
           </div>
-          {question && <AiAnswerPanel question={question} result={result} error={answerError} loading={answerLoading} onClose={closeAnswer} onSignIn={() => setAuthMode("login")} onFollowUp={(q) => void ask(q, contextRef.current, true)} />}
+          {question && <AiAnswerPanel question={question} result={result} error={answerError} loading={answerLoading} onClose={closeAnswer} onSignIn={() => setAuthMode("login")} onFollowUp={followUp} />}
           <div className="hp-try"><small>{copy.tryLabel}</small>
             {trending.map((row) => <button type="button" key={row.symbol} onClick={() => void ask(lang === "es" ? "¿Qué datos explican el movimiento de " + row.symbol + "?" : "Why is " + row.symbol + " moving today?", { kind: "symbol", symbol: row.symbol })}>{lang === "es" ? "¿Por qué " + row.symbol + "?" : "Why is " + row.symbol + " moving?"}</button>)}
             <Link to={HOMEPAGE_V21_BASICS_HREF}>{copy.basicsLink}</Link>

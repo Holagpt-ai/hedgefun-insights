@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { TickerQuickViewLink } from "@/components/visual-intelligence/TickerQuickViewLink";
 import { fetchHomepageFilingRows, fetchHomepageFilingCoverage, publicFilingQuery } from "@/lib/homepage/homepage-filings";
 import { etTodayParts } from "@/lib/homepage/calendar-month";
-import { filingCopy, filingFreshnessCopy } from "@/lib/filings/filing-copy";
+import { filingCopy, filingFreshnessCopy, type FilingLang } from "@/lib/filings/filing-copy";
 import { filingBriefQuery } from "@/lib/filings/filing-brief";
 import { filingDisclosurePreview, filingPreview, filingPublication } from "@/lib/filings/filing-preview";
 import { filingDetailSearch } from "@/components/filings/FilingDetailHost";
@@ -12,11 +12,9 @@ import { publicStockDetailPath } from "@/lib/public/public-workflow-links";
 import { useHomepageCopy } from "./HomepageTabs";
 import { HomepageExplainButton } from "./HomepageIntelligenceContext";
 
-export function FilingsCard() {
-  const queryClient = useQueryClient();
-  const { copy, lang } = useHomepageCopy();
+/** Shared public filing rows, inline previews and coverage line. */
+export function useHomepageFilingList(lang: FilingLang, limit = 6) {
   const labels = filingCopy[lang];
-  const [params, setParams] = useSearchParams();
   const today = etTodayParts().iso;
   const refresh = { staleTime: 300_000, refetchInterval: 300_000 };
   const query = useQuery({
@@ -44,7 +42,7 @@ export function FilingsCard() {
     return () => observer.disconnect();
   }, []);
 
-  const rows = query.data?.rows ?? [];
+  const rows = (query.data?.rows ?? []).slice(0, limit);
   const briefs = useQueries({
     queries: rows.map((row) => ({
       ...filingBriefQuery(row.id, lang),
@@ -59,11 +57,20 @@ export function FilingsCard() {
       latestFilingDate: coverage.data.latestFilingDate ?? query.data?.latestFilingDate ?? null,
     }, lang)
     : labels.unverified;
+  return { query, rows, briefs, freshness, cardRef };
+}
+
+export function FilingsCard() {
+  const queryClient = useQueryClient();
+  const { copy, lang } = useHomepageCopy();
+  const labels = filingCopy[lang];
+  const [params, setParams] = useSearchParams();
+  const { query, rows, briefs, freshness, cardRef } = useHomepageFilingList(lang);
   return <section ref={cardRef} className="hp-card hp-grow" aria-labelledby="hp-filings-title">
     <div className="hp-head"><h2 id="hp-filings-title">{labels.title}</h2><Link to="/calendar">{copy.viewAll}</Link></div>
     <p className="hp-data-note">{labels.window} · {freshness}</p>
     {query.isLoading ? <p role="status">{labels.loading}</p> : query.isError ? <p role="status">{labels.error}</p>
-      : !query.data?.rows.length ? <p className="hp-empty">{labels.empty}</p>
+      : !rows.length ? <p className="hp-empty">{labels.empty}</p>
       : <ul className="hp-brief">{rows.map((row, index) => {
         const brief = briefs[index]?.data;
         const publication = filingPublication(brief?.acceptedAt ?? row.publishedAt, lang);

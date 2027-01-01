@@ -11,12 +11,16 @@ import { MobileSidebarDrawer } from "@/components/layout/MobileSidebarDrawer";
 import { ChatWidget } from "@/components/chatbot/ChatWidget";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIsPhone } from "@/components/mobile/useIsPhone";
+import { MobileHeader } from "@/components/mobile/MobileHeader";
 
 export default function SmartLayout() {
   const { user, loading } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const { pathname } = useLocation();
+  const isPhone = useIsPhone();
+  const [chatOpen, setChatOpen] = useState(false);
   useRobotsNoIndex(
     pathname.startsWith("/account") || pathname === "/journal" || pathname.startsWith("/journal/"),
   );
@@ -32,7 +36,9 @@ export default function SmartLayout() {
   if (user) {
     return (
       <>
-        <Header onMenuToggle={() => setMobileNavOpen(true)} />
+        {isPhone
+          ? <MobileHeader onMenuToggle={() => setMobileNavOpen(true)} />
+          : <Header onMenuToggle={() => setMobileNavOpen(true)} />}
         <MarketTicker />
         <div className="flex">
           <div className="hidden md:block">
@@ -56,13 +62,22 @@ export default function SmartLayout() {
             </div>
           </SheetContent>
         </Sheet>
+        {isPhone && (
+          <>
+            <div className="m-nav-spacer" aria-hidden />
+            <MobileBottomNav askOpen={chatOpen} onAskAi={() => setChatOpen(true)} />
+            <ChatWidget open={chatOpen} onOpenChange={setChatOpen} hideLauncher />
+          </>
+        )}
       </>
     );
   }
 
   return (
     <>
-      <Header onMenuToggle={() => setMobileMenuOpen(true)} />
+      {isPhone
+        ? <MobileHeader onMenuToggle={() => setMobileMenuOpen(true)} />
+        : <Header onMenuToggle={() => setMobileMenuOpen(true)} />}
       <div className="flex">
         <AppSidebar />
         <main className="flex-1 min-w-0 pb-16 md:pb-0">
@@ -70,9 +85,12 @@ export default function SmartLayout() {
         </main>
       </div>
       <Footer />
-      <MobileBottomNav />
+      {isPhone && <div className="m-nav-spacer" aria-hidden />}
+      <MobileBottomNav askOpen={chatOpen} onAskAi={() => setChatOpen(true)} />
       <MobileSidebarDrawer open={mobileMenuOpen} onOpenChange={setMobileMenuOpen} />
-      <ChatWidget />
+      {isPhone
+        ? <ChatWidget open={chatOpen} onOpenChange={setChatOpen} hideLauncher />
+        : <ChatWidget />}
     </>
   );
 }

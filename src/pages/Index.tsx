@@ -12,6 +12,7 @@ import { FilingDetailHost } from "@/components/filings/FilingDetailHost";
 import { useHomepageCopy } from "@/components/home/v21/HomepageTabs";
 import { HomepageV21Footer } from "@/components/home/v21/HomepageV21Footer";
 import "@/components/home/v21/homepage-v21.css";
+import { useIsPhone } from "@/components/mobile/useIsPhone";
 
 const MarketSections = lazy(() => import("@/components/home/v21/HomepageMarketSections").then(
   ({ HomepageMarketSections }) => ({ default: HomepageMarketSections }),
@@ -23,7 +24,10 @@ const TrendingRail = lazy(() => import("@/components/home/v21/TrendingNowRail").
   ({ TrendingNowRail }) => ({ default: TrendingNowRail }),
 ));
 
+const MobileHome = lazy(() => import("@/components/mobile/home/MobileHome"));
+
 const Index = () => {
+  const isPhone = useIsPhone();
   const { lang, copy } = useHomepageCopy();
 
   usePageSeo({
@@ -31,6 +35,17 @@ const Index = () => {
     description: `Discover session movers, research stocks, and continue into the Stocksist dashboard. ${marketPulseDelayDisclosure()}`,
     canonical: "/",
   });
+
+  // Phones get their own presentation; only one tree is ever mounted.
+  if (isPhone) {
+    return (
+      <HomepageIntelligenceProvider>
+        <Suspense fallback={<p className="p-4 text-sm text-muted-foreground" role="status">{copy.loadingData}</p>}>
+          <MobileHome />
+        </Suspense>
+      </HomepageIntelligenceProvider>
+    );
+  }
 
   return (
     <HomepageIntelligenceProvider>

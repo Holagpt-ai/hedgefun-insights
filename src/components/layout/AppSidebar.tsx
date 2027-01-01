@@ -18,7 +18,7 @@ interface NavItem {
   children?: { labelKey: string; route: string }[];
 }
 
-const navItems: NavItem[] = [
+export const navItems: NavItem[] = [
   { labelKey: "home", icon: Home, route: "/" },
   { labelKey: "watchlist", icon: Star, route: "/watchlist" },
   { labelKey: "stockJournal", icon: BookMarked, route: "/journal" },
