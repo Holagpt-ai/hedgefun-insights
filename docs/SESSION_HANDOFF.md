@@ -1,3 +1,7 @@
+## 2027-01-01 — CLOUD-01 release blocker
+
+Lovable managed native read-only diagnostic `umsg_01mb94tp2yfm18tcjqmms53x2x` confirmed Cloud backend paused, `zero_balance`, 0.00 spendable Cloud credits; production and PR #411 preview Calendar/macro and authentication are affected. External auth/REST probes HTTP 503; managed SQL UNAVAILABLE. See CLOUD-01 in `docs/ISSUE_REGISTER.md` for evidence and caveats. Owner/billing administrator must replenish Cloud credits; resume only if required and authorized. Verify backend health, SEC job 52/cursor and catch-up, then complete mobile acceptance before merging #411. Prior PRO preview entitlement/watchlist/filing smoke passed before pause; Free preview and independent phone-width preview checks are unverified. Owner permits individual Free account audit later, not a false backend pass. No production or application-code changes in this diagnostic. PERF-01 index already applied; do not reapply.
+
 ## 2026-12-31 — PERF-01 market news index and MOBILE-01 preview acceptance
 
 - **PERF-01 runtime optimization: verified on production Lovable Cloud** (project `zcjptaolpumhtlwhlemq`, Lovable project `417e2d28-74eb-46af-bc29-6f03aed6facf`). Owner authorized the index. Applied `CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_market_news_published_at ON public.market_news USING btree (published_at DESC)` via Lovable SQL. Catalog readback confirms ready/valid, 1,336 kB. No other schema, data, Edge Function, cron or frontend changes.
